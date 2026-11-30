@@ -166,9 +166,10 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
     '</span>' +
     '<span class="vit-in"><span class="nome">' + esc(i.nome) + '</span>' +
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
-    '<span class="li-r">' + setaR + a.fmtNum(i.rap) + '</span>' +
+    // v7.5.3: rótulo pequeno, o número e a seta com a % no fim ("RAP 3.978 ▲ 6,3%").
+    '<span class="li-r"><small>RAP</small>' + a.fmtNum(i.rap) + setaR + '</span>' +
     // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
-    '<span class="li-v' + (i.value != null ? '' : ' sem') + '"><small>Value</small>' + (i.value != null ? setaV + a.fmtNum(i.value) : '—') + '</span>' +
+    '<span class="li-v' + (i.value != null ? '' : ' sem') + '"><small>Value</small>' + (i.value != null ? a.fmtNum(i.value) + setaV : '—') + '</span>' +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
     '</span></div>'
   );
@@ -380,8 +381,9 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .li-r{margin-top:2px;font-size:19px;font-weight:800;line-height:1.15;color:var(--rap)}
 .li-v{font-size:13px;font-weight:700;line-height:1.2}
 .li-v.sem{color:var(--sub)}
-.li-v>small:not(.seta){margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
-.vit-in small.seta{display:inline-block;margin-right:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.li-r>small:not(.seta),.li-v>small:not(.seta){margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+/* v7.5.3: a seta com a % vem depois do número. */
+.vit-in small.seta{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
 .li-b{font-size:12.5px;font-weight:700;line-height:1.2;color:var(--sub)}
 .li-b small{margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
