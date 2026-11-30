@@ -107,10 +107,10 @@ function capitulo1(cfg) {
 
   <h3>Por que o app confia no value</h3>
   <p>O RAP só muda quando alguém compra o item, e um grupo pode vender caro entre si para inflar o número. O value é revisado por quem acompanha o mercado. Por isso o app faz todas as contas pelo value, e o RAP aparece só como informação.</p>
-  <div class="aj-dica"><b>Value base.</b> Alguns itens ainda não têm value. Nesse caso o app usa o RAP no lugar e escreve "RAP" ao lado do número, para você saber que é uma conta menos segura.</div>
+  <div class="aj-dica"><b>Value base.</b> Alguns itens ainda não têm value. Nesse caso o app usa o RAP no lugar nas contas, e o Value do item aparece como "—", para você saber que é uma conta menos segura.</div>
 
   <span class="aj-exemplo">Exemplo · item sem value no Avaliar trade</span>
-  <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item recém-lançado</span></div><div class="item-num"><span class="v">8.900<small class="tag sub">RAP</small></span><span class="r"><small>RAP</small>8.900</span></div></div></div>
+  <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item recém-lançado</span></div><div class="item-num"><span class="r"><small>RAP</small>8.900</span><span class="v"><small>Value</small>—</span></div></div></div>
 
   <h3 id="aj-robux">Robux numa trade</h3>
   <p>Dá para colocar Robux junto dos itens. Só que o Roblox fica com <b>${taxa}%</b> de quem recebe. O app já desconta isso nas contas.</p>
@@ -259,12 +259,11 @@ function capitulo2(cfg) {
     <div class="ver-pct">${pctS(pUp)}</div>
     <div class="ver-sub">em value · −1.000</div>
     <ul class="motivos">
-      <li>Você paga cerca de ${pct(pUp)} a mais em value (−1.000).</li>
-      <li>É um upgrade (você dá mais itens e recebe menos, porém maiores): pagar um pouco a mais é normal. Pagar até ${pct(ru[3])} a mais é ótimo, até ${pct(ru[2])} ainda vale a pena, e acima de ${pct(ru[1])} não vale.</li>
-      <li>O que você recebe tem demanda maior que o que você dá: fica mais fácil revender.</li>
+      <li><b>Upgrade</b>: vale pagando até ${pct(ru[2])} a mais</li>
+      <li><b>Demanda maior</b>: mais fácil revender</li>
     </ul>
   </div>
-  <p class="aj-legenda">A pílula diz o veredito e a gíria dos traders (W ganhou, F justa, L perdeu); o número grande é a diferença de value; embaixo vêm os motivos.</p>
+  <p class="aj-legenda">A pílula diz o veredito e a gíria dos traders (W ganhou, F justa, L perdeu); o número grande é a diferença de value. No app, os motivos curtos ficam no "Motivos ▴" da barra do veredito.</p>
 
   <h3>Exemplo de downgrade</h3>
   <p>O caminho contrário: você dá um item de 4.700 e recebe três menores que somam 5.200. Você ganha ${pct(pDown)}, e o app diz "${vDown[0]}". Se ganhasse só 3%, diria "${vDown3[0]}": ficar com vários itens pequenos dá trabalho para girar, então pouco extra não compensa.</p>
@@ -337,7 +336,7 @@ function capitulo3(cfg) {
     <li><b>Quantas vendas ele tem.</b> Toque no item e abra "Ver no Rolimon's": veja quantas vezes ele foi vendido nos últimos dias. Item que quase não vende fica parado no seu inventário.</li>
     <li><b>Tendência e setas.</b> Caindo, ou ▼ grande em 24h? O value pode cair logo depois da troca.</li>
     <li><b>Etiquetas de alerta.</b> Projected e hyped são armadilhas comuns (explicadas abaixo).</li>
-    <li><b>O veredito do app.</b> Se aparecer "Cuidado", leia o motivo antes de tudo.</li>
+    <li><b>O veredito do app.</b> Se aparecer "Cuidado", toque em "Motivos ▴" e leia o alerta antes de tudo.</li>
   </ol>
   <div class="aj-dica"><b>Na dúvida, não aceite.</b> Sempre aparece outra trade. Um item ruim, depois de aceito, não volta.</div>
 
@@ -363,7 +362,7 @@ function capitulo3(cfg) {
     <div><dt><span class="tag warn">Hyped</span></dt><dd>Subida passageira por moda. O preço pode cair quando a moda passar.</dd></div>
     <div><dt><span class="tag neg">RAP disparando</span></dt><dd>RAP subindo mais de ${pct(cfg.ALERTA_RAP_24H_PCT)} em 24h pode ser manipulação. No Avaliar, vira "Cuidado".</dd></div>
     <div><dt><span class="tag warn">Hold</span></dt><dd>Item recém-chegado fica travado e não pode ser trocado: 2 dias depois de uma trade, 7 dias depois de comprar no catálogo do Roblox. Seus itens em hold não entram nas sugestões dos Anúncios.</dd></div>
-    <div><dt><span class="tag sub">Sem value</span></dt><dd>O app usa o RAP no lugar, que é uma conta menos segura. No Perfil e no widget o value aparece como "—"; no Avaliar, o número ganha o selo "RAP".</dd></div>
+    <div><dt><span class="tag sub">Sem value</span></dt><dd>O app usa o RAP no lugar, que é uma conta menos segura. No Perfil, no Avaliar e no widget o value aparece como "—".</dd></div>
     <div><dt><span class="tag sub">Rare</span></dt><dd>Para o Rolimon's, item com até 100 cópias existentes. Raridade sozinha não garante valor: sem procura, um item raro também fica parado.</dd></div>
   </dl>
 
@@ -387,15 +386,15 @@ function capitulo3(cfg) {
   </ul>
 
   <h3>Quando aparece "Cuidado"</h3>
-  <p>O veredito vira "Cuidado" quando o que você recebe é projected, tem demanda terrível ou teve o RAP disparando, ou quando você dá um item em hold. O cartão mostra o motivo primeiro e diz qual seria o veredito sem o alerta.</p>
+  <p>O veredito vira "Cuidado" quando o que você recebe é projected, tem demanda terrível ou teve o RAP disparando, ou quando você dá um item em hold. No "Motivos ▴" da barra, o primeiro motivo diz qual seria o veredito sem o alerta, e o alerta aparece na lista de alertas, embaixo dos motivos, com "!".</p>
   <span class="aj-exemplo">Exemplo · veredito com alerta</span>
   <div class="veredito aj-veredito" data-cor="cuidado">
     <span class="selo">Cuidado</span>
     <div class="ver-pct">${pctS(-4)}</div>
     <div class="ver-sub">em value · −400</div>
     <ul class="motivos">
-      <li>Item de exemplo é projected: o RAP está inflado, confie só no value.</li>
-      <li>Você paga cerca de 4% a mais em value (−400). Sem esse alerta, o veredito seria "${NIVEIS[nivel(-4, ru)][0]}" (num upgrade).</li>
+      <li><b>Sem o alerta de projected</b>: ${NIVEIS[nivel(-4, ru)][0]} (num upgrade)</li>
+      <li><b class="neg">!</b> <b>Item de exemplo</b>: <span class="neg">projected: o RAP está inflado, confie no value</span></li>
     </ul>
   </div>
   ${subir()}
@@ -444,16 +443,19 @@ function capitulo4(cfg) {
 
   <h3 id="aj-avaliar">Avaliar trade</h3>
   <ul class="aj-lista">
-    <li><b>Duas colunas:</b> Dou à esquerda e Recebo à direita, cada uma com o total em cima, um bloco por item (até ${cfg.MAX_ITENS_POR_LADO}), "+ Adicionar" e o campo de Robux no fim.</li>
-    <li><b>Dou:</b> escolha itens do seu inventário. Também dá para pegar do catálogo; aí a proposta vira uma simulação (o bloco mostra "simulação").</li>
+    <li><b>Dou em cima, Recebo embaixo:</b> cada lado tem o total em value no título (sempre, mesmo com 1 item), um item por linha (até ${cfg.MAX_ITENS_POR_LADO}) e, embaixo, "+ Adicionar" e o campo de Robux lado a lado.</li>
+    <li><b>Linha de cada item:</b> foto pequena, o nome inteiro e, embaixo, as vendas por dia e a demanda (e "hold" ou "simulação", quando for o caso). À direita, o <b>RAP</b> (lilás) e o <b>Value</b> ("—" quando o item não tem value).</li>
+    <li><b>Dou:</b> escolha itens do seu inventário. Também dá para pegar do catálogo; aí a proposta vira uma simulação (a linha do item mostra "simulação").</li>
     <li><b>Recebo:</b> busque o item pelo nome ou pela sigla.</li>
-    <li><b>Value base:</b> o número grande de cada item é o value do Rolimon's; item sem value entra pelo RAP, com "RAP" ao lado do número.</li>
+    <li><b>Value base:</b> o total de cada lado soma o value do Rolimon's de cada item; item sem value entra pelo RAP.</li>
+    <li><b>RAP total:</b> com os dois lados montados, uma linha fina logo embaixo do Recebo mostra o RAP total do Dou e do Recebo. É só informação: não muda o veredito.</li>
     <li><b>Robux:</b> digite nos dois lados. Os totais já incluem os Robux, e o que você recebe já entra com o desconto de ${Math.round(cfg.TAXA_ROBUX * 100)}% do Roblox (quem recebe fica com ${Math.round((1 - cfg.TAXA_ROBUX) * 100)}%).</li>
     <li><b>Barra do veredito:</b> fica presa embaixo, acima da barra das telas, com a % na cor do veredito, o selo e a forma da trade. Aparece quando os dois lados têm algo. ${ir('aj-regua', 'Ver as réguas')}</li>
+    <li><b>Motivos ▴:</b> toque na barra do veredito para abrir, logo acima dela, os motivos curtos (forma da trade, RAP, demanda, Robux, simulação) e, depois de uma linha fina, os alertas em vermelho e laranja, com "!". Outro toque fecha. O ganho em value não se repete ali: ele já está na barra. O painel sempre começa fechado.</li>
     <li><b>Régua da forma:</b> no upgrade (você dá mais itens e recebe menos, porém maiores), pagar até ${pct(-cfg.VEREDITO_UPGRADE_PCT[3])} a mais é ótimo e acima de ${pct(-cfg.VEREDITO_UPGRADE_PCT[1])} não vale. No downgrade (você recebe mais itens, porém menores), o normal é receber a mais: abaixo de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[1])} não compensa e a partir de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[2])} vale a pena.</li>
-    <li><b>Embaixo das colunas:</b> os motivos do veredito, logo abaixo os alertas em vermelho e laranja (sempre abertos) e a comparação linha a linha do item principal de cada lado: RAP, vendas por dia, demanda e OP. "Limpar proposta" pede dois toques.</li>
-    <li><b>OP da comparação:</b> em <b>Recebo</b>, o OP para <b>dar</b> (laranja): quanto pagar a mais para pegar o item. Em <b>Dou</b>, o OP para <b>pedir</b> (verde): quanto pedir a mais por ele. São os mesmos números da tela do item, e o valor em Robux fica nela. Isso <b>não muda o veredito</b>.</li>
-    <li><b>De onde vêm as vendas:</b> do que já está guardado no iPhone (a busca do Perfil guarda por ${cfg.CARTAO_LINHA_PAGINA_H}h). Ao abrir esta aba e ao adicionar um item, os que faltam são buscados por trás, um por vez e na frente da fila do Perfil; enquanto isso aparece "…/dia". Item sem demanda no Rolimon's espera as vendas para calcular o OP com a demanda estimada.</li>
+    <li><b>Limpar proposta:</b> pede dois toques.</li>
+    <li><b>OP:</b> fica na tela do item (toque no item): o OP para <b>dar</b> (laranja), quanto pagar a mais para pegar o item, e o OP para <b>pedir</b> (verde), quanto pedir a mais por ele, com o valor em Robux. Isso <b>não muda o veredito</b>.</li>
+    <li><b>De onde vêm as vendas:</b> do que já está guardado no iPhone (a busca do Perfil guarda por ${cfg.CARTAO_LINHA_PAGINA_H}h). Ao abrir esta aba e ao adicionar um item, os que faltam são buscados por trás, um por vez e na frente da fila do Perfil; enquanto isso aparece "…/dia".</li>
     <li><b>Toque num item da proposta:</b> abre a tela do item; "Remover da proposta" fica no fim dela. ${ir('aj-cartao', 'Ver a tela do item')}</li>
   </ul>
 
@@ -464,7 +466,7 @@ function capitulo4(cfg) {
     <li><b>Topo:</b> na primeira linha, a forma da trade (com quantos anúncios cada uma tem). Na segunda, os chips <b>Um item ▾</b> (só os anúncios com aquele item seu), <b>Ordem ▾</b> e <b>Meus itens ▾</b>, que abrem uma folha. Em <b>Meus itens</b> você desmarca o que não quer ver nas sugestões (um ovo de 200 Robux, por exemplo): o item some de todas, inclusive como add, e também da aba Plano. A escolha fica salva no iPhone e vale também para as notificações da conta principal. O chip mostra <b>"2 de 3 itens"</b> enquanto houver algum desmarcado. Na terceira, quantos anúncios foram vistos e o botão <b>↻</b>, que busca de novo.</li>
     <li><b>Filtro de um item seu:</b> mostra só os anúncios em que esse item vai no seu lado. Com um item escolhido, o chip mostra o item; o ✕ tira o filtro.</li>
     <li><b>Selo "gira" ou "parado":</b> fica na linha fechada, ao lado do que você recebe. Usa as vendas por dia do item de maior value desse lado: "gira" a partir de 1 venda por dia, "parado" abaixo disso. As vendas são buscadas por trás, um item por vez (enquanto isso aparece "…"), e ficam guardadas por ${cfg.CARTAO_LINHA_PAGINA_H} h. Ao abrir o cartão, o selo some e cada item mostra a própria linha.</li>
-    <li><b>Linha de cada item do cartão aberto (ex.: Alta · 15/dia · OP dar 0–6%):</b> a mesma do Avaliar. Em Recebo, o OP dar (laranja); em Dou, o OP pedir (verde).</li>
+    <li><b>Linha de cada item do cartão aberto (ex.: Alta · 15/dia · OP dar 0–6%):</b> em Recebo, o OP dar (laranja); em Dou, o OP pedir (verde). São os mesmos números da tela do item.</li>
     <li><b>Todos, Seu upgrade, Seu downgrade:</b> a forma da trade do seu lado. Seu upgrade: você dá vários itens e recebe 1. Seu downgrade: você dá 1 e recebe 2 ou 3. Vale para anúncios que pedem seus itens e para as sugestões; sidegrade e "por Robux" só aparecem em Todos. Se o anúncio aceita as duas formas, cada filtro monta a sugestão daquela forma, e por isso os números podem somar mais que Todos.</li>
     <li><b>Ordem:</b> maior ganho, mais recentes ou maior value recebido.</li>
     <li><b>Toque num item do cartão aberto:</b> abre a tela do item, com as mudanças de RAP e value em 24h no fim. O "Ver no Rolimon's" fica embaixo dela. ${ir('aj-cartao', 'Ver a tela do item')}</li>
