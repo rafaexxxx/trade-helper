@@ -114,33 +114,37 @@ function extrasItem(i) {
   return x.join(' · ');
 }
 
-// v7.0: linha pequena do item: "Demanda · N/dia · extras".
-// v7.5 (Perfil): o Best saiu daqui e virou o 3º número à direita (bestHtml).
-// As vendas/dia e o Best chegam depois, pela fila; a página refaz a linha com
-// a mesma regra (montarDt, no script do Perfil).
-function textoDt(demT, demC, vt, vc, ex) {
+// v7.0: linha pequena do item. v7.5.7: só "Demanda · extras"; o Best (v7.5) e
+// as vendas/dia (v7.5.7) foram para a tabelinha do cartão.
+function textoDt(demT, demC, ex) {
   const p = [];
   if (demT) p.push('<span class="' + esc(demC) + '">' + esc(demT) + '</span>');
-  if (vt) p.push('<span class="' + esc(vc) + '">' + esc(vt) + '</span>');
   if (ex) p.push(esc(ex));
   return p.join(' · ');
 }
 
-// v7.5 (protótipo D2, roxo): Best Price embaixo do RAP. Fica roxo e com ▲ só
-// quando está ACIMA do RAP (o item está sendo vendido mais caro: vale esperar o
-// RAP subir); abaixo ou igual, fica cinza. Sem Best guardado, não aparece.
+// v7.5.7 (protótipo V3): uma faixa da tabelinha do cartão, com o rótulo
+// pequeno à esquerda e o número à direita. "cls" vai na faixa; "numCls" no número.
+function faixa(cls, rot, num, numCls) {
+  return '<span class="tf ' + cls + '"><span class="rp">' + rot + '</span><span class="num' + (numCls ? ' ' + numCls : '') + '">' + num + '</span></span>';
+}
+
+// v7.5 (protótipo D2, roxo): Best Price. Fica roxo e com ▲ só quando está ACIMA
+// do RAP (o item está sendo vendido mais caro: vale esperar o RAP subir); abaixo
+// ou igual, fica cinza. v7.5.7: sem Best guardado, a faixa mostra "—" (a página
+// troca quando ele chega, no montarDt).
 function bestHtml(b, tb, rap) {
-  if (b == null || !tb) return '<span class="li-b oculto"></span>';
+  if (b == null || !tb) return faixa('li-b', 'Best', '—', 'sem');
   const acima = b > rap;
-  return '<span class="li-b' + (acima ? ' on' : '') + '"><small>Best</small>' + esc(tb) + (acima ? ' ▲' : '') + '</span>';
+  return faixa('li-b' + (acima ? ' on' : ''), 'Best', esc(tb) + (acima ? ' ▲' : ''));
 }
 
 
 // Um cartão da Vitrine do Perfil (v7.5.2, protótipo I1: a Vitrine de 2 colunas
 // da v7.2 de volta). Foto em cima, com as etiquetas (hold, alertas) sobre ela;
-// embaixo, o nome, "demanda · vendas/dia · extras" e os números em coluna:
-// RAP (grande, lilás; ele sempre existe), Value (menor, com o rótulo "Value")
-// e Best. A classe .grupo faz cada tema pintar o cartão (moldura, borda, cantos).
+// embaixo, o nome, "demanda · extras" e (v7.5.7, protótipo V3) a tabelinha com
+// 4 faixas: Vendas, RAP (lilás; ele sempre existe), Value e Best.
+// A classe .grupo faz cada tema pintar o cartão (moldura, borda, cantos).
 // "motivos" são os alertas do item; "vari" a variação em 24h; "ln" (v6.11) as
 // vendas/dia e o Best Price guardados (cartao.linha) ou null.
 function linhaItem(i, miniatura, motivos, vari, lim, ln) {
@@ -149,7 +153,7 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
   const vt = ln && ln.tv ? ln.tv : '';
   const vc = ln && ln.tv ? ln.c || '' : '';
   const ex = extrasItem(i);
-  const dt = textoDt(demT, demC, vt, vc, ex);
+  const dt = textoDt(demT, demC, ex);
   const tag = etiqueta(motivos);
   const img = miniatura
     ? '<img class="thumb" src="' + esc(miniatura) + '" alt="">'
@@ -170,12 +174,15 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
     '</span>' +
     '<span class="vit-in"><span class="nome">' + esc(i.nome) + '</span>' +
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
-    // v7.5.3: rótulo pequeno, o número e a seta com a % no fim ("RAP 3.978 ▲ 6,3%").
-    '<span class="li-r"><small>RAP</small>' + a.fmtNum(i.rap) + setaR + '</span>' +
+    '<span class="tab">' +
+    // Vendas/dia na cor de hoje (escala da demanda); "—" até chegar pela fila.
+    (vt ? faixa('li-vd', 'Vendas', esc(vt), esc(vc)) : faixa('li-vd', 'Vendas', '—', 'sem')) +
+    // v7.5.3: a seta com a % de 24h vem no fim do número.
+    faixa('li-r', 'RAP', a.fmtNum(i.rap) + setaR) +
     // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
-    '<span class="li-v' + (i.value != null ? '' : ' sem') + '"><small>Value</small>' + (i.value != null ? a.fmtNum(i.value) + setaV : '—') + '</span>' +
+    (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value) + setaV) : faixa('li-v sem', 'Value', '—')) +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
-    '</span></div>'
+    '</span></span></div>'
   );
 }
 
@@ -384,29 +391,34 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .vit-in{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 10px 10px;min-width:0}
 .vit .nome{max-width:100%;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vit .dt{font-size:11.5px;color:var(--sub);line-height:1.35}
-/* v7.5.1/v7.5.2: RAP (grande, lilás) · Value (menor) · Best por último. */
-.li-r{margin-top:2px;font-size:19px;font-weight:800;line-height:1.15;color:var(--rap)}
-.li-v{font-size:13px;font-weight:700;line-height:1.2}
-.li-v.sem{color:var(--sub)}
-.li-r>small:not(.seta),.li-v>small:not(.seta){margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
-/* v7.5.3: a seta com a % vem depois do número. */
-.vit-in small.seta{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
+/* v7.5.7 (protótipo V3): tabelinha com 4 faixas (Vendas, RAP, Value, Best),
+   rótulo pequeno à esquerda e número à direita, faixas ímpares com fundo leve. */
+.vit-in .tab{display:flex;flex-direction:column;width:100%;margin-top:4px;border-radius:9px;overflow:hidden}
+.tab>.tf{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0;padding:4px 7px;font-size:13px;font-weight:700;line-height:1.2}
+.tab>.tf:nth-child(odd){background:var(--faixa)}
+.tab .rp{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.tab .num{min-width:0;text-align:right}
+.tab .sem{color:var(--sub)}
+.tab small.seta{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;white-space:nowrap}
+.tf.li-vd{font-size:12px}
+.tf.li-r{font-size:16px;font-weight:800;color:var(--rap)}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
-.li-b{font-size:12.5px;font-weight:700;line-height:1.2;color:var(--sub)}
-.li-b small{margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
-/* v7.5.4 (protótipo O2): o número que está ordenando (RAP ou Value, v7.5.5)
-   fica realçado em todos os cartões (fundo leve + sublinhado). Os números viram
-   "pílulas" que não mudam o lugar do texto. */
-.vit-in :is(.li-r,.li-v,.li-b){max-width:100%;padding:1px 6px;margin-left:-6px;border-radius:6px 6px 3px 3px}
-:root{--realce:rgba(0,0,0,.06)}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){--realce:rgba(255,255,255,.09)}}
-${temasEscuros}{--realce:rgba(255,255,255,.09)}
-.inv-lista[data-campo=rap] .li-r,.inv-lista[data-campo=value] .li-v{background:var(--realce);box-shadow:inset 0 -2px 0 currentColor}
+.tf.li-b{font-size:12.5px;color:var(--sub)}
+.tf.li-b.on{color:var(--best);font-weight:800}
+.tf.li-b.on .rp{color:var(--best)}
+:root{--faixa:rgba(0,0,0,.04)}
+@media (prefers-color-scheme: dark){:root:not([data-tema]){--faixa:rgba(255,255,255,.055)}}
+${temasEscuros}{--faixa:rgba(255,255,255,.055)}
+/* Realce da Ordem (V3): a faixa do campo ativo (RAP ou Value) fica tingida na
+   cor do número, o rótulo acende e ganha a seta da direção (↓ ou ↑). */
+.inv-lista[data-campo=rap] .tf.li-r,.inv-lista[data-campo=value] .tf.li-v{background:rgba(127,127,127,.2);background:color-mix(in srgb,currentColor 18%,transparent)}
+.inv-lista[data-campo=rap] .li-r .rp,.inv-lista[data-campo=value] .li-v .rp{color:var(--fg)}
+.inv-lista[data-campo=rap][data-dir=desc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=desc] .li-v .rp::after{content:" ↓"}
+.inv-lista[data-campo=rap][data-dir=asc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=asc] .li-v .rp::after{content:" ↑"}
 @media (prefers-reduced-motion: no-preference){
-  .inv-lista.pisca[data-campo=rap] .li-r,.inv-lista.pisca[data-campo=value] .li-v{animation:thRealce .6s ease-out}
+  .inv-lista.pisca[data-campo=rap] .tf.li-r,.inv-lista.pisca[data-campo=value] .tf.li-v{animation:thRealce .6s ease-out}
 }
-@keyframes thRealce{0%{background:rgba(127,127,127,.35)}100%{background:var(--realce)}}
-.li-b.on{color:var(--best);font-weight:800}
+@keyframes thRealce{0%{filter:brightness(1.6)}100%{filter:none}}
 :root{--best:#7c3aed}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--best:#c084fc}}
 ${temasEscuros}{--best:#c084fc}
@@ -558,7 +570,7 @@ function inventario(r, cfg) {
 </div>
 ${temAvisos ? '<div class="inv-avisos f-aviso oculto">' + avisos + '</div>' : ''}
 
-<div class="inv-lista${r.itens.length ? '' : ' oculto'}" data-campo="rap">${linhas}</div>
+<div class="inv-lista${r.itens.length ? '' : ' oculto'}" data-campo="rap" data-dir="desc">${linhas}</div>
 ${r.itens.length ? '' : '<p class="vazio">Nenhum item.</p>'}
 ${ajuda.link('aj-armadilhas', 'O que significam as etiquetas?')}`;
   return { html, menu: dadosDoMenu(alertas, d), titulo: per ? per.longo : 'Mudanças' };
@@ -866,6 +878,8 @@ ${ajuda.secao(cfg)}
       linhas.forEach(function(l){ lista.appendChild(l); });
       // Realce do campo em cada cartão (CSS .inv-lista[data-campo=...]).
       lista.setAttribute('data-campo', campo);
+      // v7.5.7: a direção também, para a seta (↓/↑) no rótulo da faixa ativa.
+      lista.setAttribute('data-dir', dir);
       // Piscadinha curta só quando a pessoa troca a ordem (o CSS respeita o
       // "reduzir movimento"); sai logo, para os números que chegam depois não piscarem.
       lista.classList.remove('pisca');
@@ -932,26 +946,22 @@ ${ajuda.secao(cfg)}
       setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     } catch (e) {}
   }
-  // v7.0: mesma regra do textoDt (html.js): "Demanda · N/dia · extras".
-  // v7.5: o Best vai para o 3º número à direita (mesma regra do bestHtml):
-  // roxo e com ▲ só quando está acima do RAP.
+  // v7.5.7 (V3): as vendas/dia e o Best chegam depois, pela fila, e preenchem
+  // as faixas da tabelinha (mesma regra do linhaItem/bestHtml no html.js). A
+  // linha cinza (.dt) fica só com "Demanda · extras" e não muda aqui.
   function montarDt(it, ln){
-    var p = [];
-    var dem = it.getAttribute('data-dt-dem'), ex = it.getAttribute('data-dt-ex');
-    if (dem) p.push('<span class="' + textoSeguro(it.getAttribute('data-dt-dc')) + '">' + textoSeguro(dem) + '</span>');
-    if (ln.tv) p.push('<span class="' + textoSeguro(ln.c || '') + '">' + textoSeguro(ln.tv) + '</span>');
-    if (ex) p.push(textoSeguro(ex));
-    var el = it.querySelector('.dt');
-    if (el) {
-      el.innerHTML = p.join(' · ');
-      el.classList.toggle('oculto', !p.length);
+    var ev = it.querySelector('.li-vd .num');
+    if (ev && ln.tv) {
+      ev.textContent = ln.tv;
+      ev.className = 'num' + (ln.c ? ' ' + ln.c : '');
     }
     var eb = it.querySelector('.li-b');
-    if (eb && ln.tb && typeof ln.b === 'number') {
+    var nb = eb && eb.querySelector('.num');
+    if (nb && ln.tb && typeof ln.b === 'number') {
       var acima = ln.b > Number(it.getAttribute('data-rap'));
-      eb.innerHTML = '<small>Best</small>' + textoSeguro(ln.tb) + (acima ? ' ▲' : '');
+      nb.textContent = ln.tb + (acima ? ' ▲' : '');
+      nb.classList.remove('sem');
       eb.classList.toggle('on', acima);
-      eb.classList.remove('oculto');
     }
   }
   window.receberLinhas = function(mapa, diag){
