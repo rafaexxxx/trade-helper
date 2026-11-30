@@ -179,6 +179,16 @@ function parametros(cfg, meuId) {
     planoMax: cfg.PLANO_MAX != null ? cfg.PLANO_MAX : 5,
     planoAlvos: cfg.PLANO_ALVOS != null ? cfg.PLANO_ALVOS : 4,
     maxLista: cfg.ANUNCIOS_MAX_NA_LISTA,
+    // v7.7: régua de giro (3 cores), demanda que adianta o vermelho e o sinal de
+    // risco ↓. Padrões se o config.js for antigo.
+    giro: {
+      verdeAte: cfg.ANUNCIO_GIRO_VERDE_ATE || [5000, 15000],
+      verdeVendas: cfg.ANUNCIO_GIRO_VERDE_VENDAS || [3, 2, 1],
+      vermelhoValue: cfg.ANUNCIO_GIRO_VERMELHO_VALUE != null ? cfg.ANUNCIO_GIRO_VERMELHO_VALUE : 20000,
+      vermelhoVendas: cfg.ANUNCIO_GIRO_VERMELHO_VENDAS || [1, 0.3],
+      demVermelha: cfg.ANUNCIO_GIRO_DEMANDA_VERMELHA != null ? cfg.ANUNCIO_GIRO_DEMANDA_VERMELHA : 1,
+      riscoPct: cfg.ANUNCIO_RISCO_VALUE_PCT != null ? cfg.ANUNCIO_RISCO_VALUE_PCT : 15,
+    },
   };
 }
 
@@ -362,22 +372,77 @@ function css() {
 .an-ftodos{display:grid;place-items:center;color:var(--sub);font-size:15px}
 .folha .op.on{font-weight:700}
 .folha .op.on::after{content:"  ✓"}
-/* v6.13: selo de giro na linha fechada (vendas/dia do item principal que você
-   recebe). Some quando o cartão abre: lá cada item mostra o número. */
-.giro{flex:none;display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap}
-.giro.pos{background:var(--pos-bg);color:var(--pos)}
-.giro.neg{background:var(--neg-bg);color:var(--neg)}
-.giro.esp{background:var(--card2);color:var(--sub)}
-.an-it.aberto .giro{display:none}
+/* v7.7 (protótipo final: L3 + R4 + C1 + D3). Só variáveis do tema (o laranja
+   do sinal de risco é o --warn), para valer nos 21 temas e na conta 2.
+   Lista em três partes (Itens bons, Buscando…, Outros). */
+#an-lista{display:flex;flex-direction:column;gap:10px}
+#an-lista .an-mais{margin:0}
+.an-parte{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px;padding:0 2px}
+.an-parte h2{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-size:19px;font-weight:var(--t-peso);letter-spacing:-.01em}
+.an-parte span{font-size:12px;color:var(--sub);text-align:right}
+.an-r4{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:13px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.an-r4>span:first-child{flex:1;font-size:14px;font-weight:600;color:var(--sub)}
+.an-r4[aria-expanded="true"] .an-chev{transform:rotate(90deg)}
+.an-r4-l .an-it:first-child{border-top:1px solid var(--borda)}
+/* Linha fechada L3: topo (jogador; etiqueta e tempo; a % e o veredito) e
+   Recebo | Dou lado a lado, com o total no topo de cada lado. */
+.an-lx{display:flex;flex-direction:column;gap:10px;width:100%;margin:0;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.an-lx:active,.an-it.aberto>.an-lx{background:var(--card2)}
+.an-lx-top{display:flex;align-items:center;gap:10px}
+.an-lx-q{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.an-lx-q b{max-width:100%;font-size:15px;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-lx-s{display:flex;align-items:center;gap:6px}
+.an-l3{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden}
+.an-l3-c{display:flex;flex-direction:column;gap:7px;min-width:0;padding:7px 7px 8px}
+.an-l3-c.rec{background:var(--rec-bg)}
+.an-l3-c.dou{background:var(--dou-bg);border-left:1px solid var(--borda)}
+.an-l3-c.sug{outline:1.5px dashed var(--borda);outline-offset:-1.5px}
+.an-l3-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.an-l3-h small{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.an-l3-h b{font-size:16px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.an-l3-f{display:flex;flex-wrap:wrap;gap:3px}
+.an-l3-it{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.an-ft{position:relative;flex:none;display:block}
+.an-l3 .an-ft .thumb{width:34px;height:34px;border-radius:8px}
+.an-rbx2{display:grid;place-items:center;color:var(--pos);font-size:12px;font-weight:800}
+/* Sinal de risco: ↑ (Dou: Best acima do RAP) e ↓ (Recebo: value bem acima). */
+.an-rk{position:absolute;top:-4px;right:-4px;z-index:1;width:15px;height:15px;border-radius:50%;background:var(--warn);color:var(--on-status);font-style:normal;font-size:10px;font-weight:800;line-height:15px;text-align:center;box-shadow:0 0 0 2px var(--card)}
+/* Giro embaixo da foto: verde, cinza ou vermelho pela régua; "…" buscando. */
+.an-gv{display:inline-block;padding:1px 2px;border-radius:5px;font-size:9.5px;font-weight:700;line-height:1.35;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--card2);color:var(--sub)}
+.an-gv.pos{background:var(--pos-bg);color:var(--pos)}
+.an-gv.neg{background:var(--neg-bg);color:var(--neg)}
+.an-gv.cin{color:var(--fg)}
+.an-gt.pos{color:var(--pos)}.an-gt.neg{color:var(--neg)}.an-gt.cin{color:var(--fg)}
+/* Cartão aberto C1 + D3: um item por linha, a caixa da Abertura e "Abrir trade". */
+.an-cd{display:flex;flex-direction:column;gap:12px;padding:4px 14px 14px;background:var(--card2)}
+.an-cl{border-radius:14px;overflow:hidden;background:var(--card)}
+.an-cl-h{padding:9px 12px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.an-ci{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+button.an-ci:active{background:var(--card2)}
+.an-ci+.an-ci{border-top:1px solid var(--borda)}
+.an-ci .an-ft .thumb{width:34px;height:34px;border-radius:8px}
+.an-ci .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.an-ci .nm{font-size:13.5px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.an-ci .t small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
+.an-ci .n{flex:none;display:flex;gap:8px}
+.an-ci .n>span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:40px}
+.an-ci .n i{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.an-ci .n b{font-size:13px;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.an-ci .n b.r{color:var(--rap)}
+.an-ci .n b.sem{color:var(--sub)}
+.an-of{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;background:var(--card)}
+.an-of small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.an-of .l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.an-of b{font-size:22px;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:var(--c)}
+.an-of em{font-style:normal;font-size:13px;font-weight:700;color:var(--c)}
+.an-of .vd{font-size:12.5px;font-weight:600;color:var(--c)}
+.an-trade{display:block;padding:13px 16px;font-size:15px;font-weight:700;text-align:center;text-decoration:none}
 
 .an-grupo{display:flex;flex-direction:column;border-radius:18px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .an-grupo{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 .an-it+.an-it{border-top:1px solid var(--borda)}
-.an-linha{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;background:none;text-align:left;-webkit-tap-highlight-color:transparent}
-.an-linha:active,.an-it.aberto>.an-linha{background:var(--card2)}
-.an-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
-.an-l1{display:flex;align-items:center;gap:6px;min-width:0}
-.an-l1 b{min-width:0;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v7.7: as regras da linha e do cartão antigos (.an-linha, .an-det, .an-lado,
+   .an-i, .an-tot, .dg-caixa...) saíram; as que ficaram aqui o Plano também usa. */
 .an-tempo{flex:none;font-size:12px;color:var(--sub)}
 .an-etq{flex:none;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.02em;background:var(--card2);color:var(--sub)}
 .an-etq.seus{background:var(--dou-bg);color:var(--acc-t)}
@@ -395,47 +460,14 @@ function css() {
 .an-chev{flex:none;color:var(--sub);font-size:20px;line-height:1;transition:transform .15s}
 .an-it.aberto .an-chev{transform:rotate(90deg)}
 
-.an-det{display:flex;flex-direction:column;gap:12px;padding:4px 14px 14px;background:var(--card2)}
 .an-nota{margin:0;font-size:13px;color:var(--sub)}
 .an-aviso{margin:0;padding:8px 10px;border-radius:10px;background:var(--card);font-size:13px;color:var(--sub)}
 .an-aviso b{color:var(--fg)}
-.an-lado{border-radius:14px;overflow:hidden;background:var(--card)}
-.an-lcab{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 6px;font-size:14px;font-weight:700}
-.an-lcab span:last-child{font-size:12px;font-weight:500;color:var(--sub)}
-.an-lado.rec .an-lcab{color:var(--pos)}
-.an-lado.dou .an-lcab{color:var(--acc-t)}
-.an-i{display:flex;align-items:center;gap:10px;padding:8px 12px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-button.an-i{width:100%;margin:0;border:0;background:none;font:inherit;text-align:left}
-button.an-i:active{background:var(--card2)}
-.an-i .thumb{width:34px;height:34px;border-radius:9px}
-.an-i .item-txt{gap:1px}
-.an-i .nome{font-size:14px}
-.an-i .det{font-size:12px}
-.an-val{flex:none;text-align:right;font-size:15px;font-weight:700;line-height:1;white-space:nowrap}
-.an-val small{display:inline-block;width:36px;margin-left:4px;text-align:left;font-size:11px;font-weight:500;color:var(--sub)}
-.an-seta{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--acc-t);font-size:12px}
-.an-seta.vazia{visibility:hidden}
-.an-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--borda);font-weight:700}
-.an-tot span:first-child{flex:1}
-.an-pe{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.an-pe .selo{font-size:14px;padding:6px 12px}
-.an-ganho{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.an-ganho b{font-size:30px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--c)}
-.an-ganho small{font-size:15px;font-weight:700;color:var(--c)}
 .an-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .an-acoes .btn{display:block;padding:10px 8px;font-size:14px;text-align:center;text-decoration:none}
 .an-mais{margin:8px 0 0;font-size:13px;color:var(--sub)}
-/* v6.16: degraus (abertura + teto/mínimo), do protótipo aprovado. */
+/* v6.16: degraus (abertura + teto/mínimo). v7.7: só o Plano mostra o 2º degrau. */
 .an-pct b{white-space:nowrap}
-.dg-n{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:6px;border-radius:50%;background:var(--dou-bg);color:var(--acc-t);font-size:11px;font-weight:700;vertical-align:1px}
-.an-lado.rec .dg-n{background:var(--rec-bg);color:var(--pos)}
-.an-lcab .dg-p{font-size:14px;font-weight:700;color:var(--c)}
-.dg-pe{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.dg-caixa{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border-radius:14px;background:var(--card)}
-.dg-caixa .rot{font-size:12px;font-weight:600;color:var(--sub)}
-.dg-caixa b{font-size:24px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--c)}
-.dg-caixa small{font-size:13px;font-weight:700;color:var(--c)}
-.dg-caixa .selo{align-self:flex-start;max-width:100%;font-size:12px;padding:4px 10px}
 .dg-dica{margin:0;font-size:12px;color:var(--sub)}
 /* v6.17/v6.18: aba Plano (protótipos aprovados). As trades do plano combinado
    usam .pl-*; os passos, .pz-*; a escadinha, .ez. */
@@ -974,18 +1006,6 @@ function paginaAnuncios(D, P, PA) {
   // v6.8: filtro de forma, do SEU ponto de vista (mesmo texto da etiqueta da linha).
   var FORMAS = { todos: 'Todos', upgrade: 'Seu upgrade', downgrade: 'Seu downgrade' };
 
-  function lerSalvo(k, padrao) {
-    try {
-      var v = localStorage.getItem(k);
-      return v == null ? padrao : v;
-    } catch (e) {
-      return padrao;
-    }
-  }
-  function gravarSalvo(k, v) {
-    try { localStorage.setItem(k, v); } catch (e) {}
-  }
-
   var estado = {
     carregando: false, carregou: false, manual: false, res: null, timer: null,
     lista: [], mostrados: [], diag: null, pedidos: {},
@@ -993,11 +1013,11 @@ function paginaAnuncios(D, P, PA) {
     formas: { todos: [], upgrade: [], downgrade: [] },
     // v7.4: o filtro "Um item" voltou. degrau = o degrau mostrado no anúncio
     // aberto dentro do Plano ("Serve agora", desenho da v7).
-    item: lerSalvo('an-filtro-item', ''), ordem: lerSalvo('an-ordem', 'ganho'), aberto: null, degrau: 0,
-    forma: lerSalvo('an-forma', 'todos'),
+    // v7.7 (decisão do Rafael): os filtros SEMPRE começam no padrão (Todos,
+    // Maior ganho, sem item); nada disso fica mais guardado no iPhone.
+    // outros = a parte "Outros" da lista aberta (começa fechada).
+    item: '', ordem: 'ganho', aberto: null, degrau: 0, forma: 'todos', outros: false,
   };
-  if (!ORDENS[estado.ordem]) estado.ordem = 'ganho';
-  if (!FORMAS[estado.forma]) estado.forma = 'todos';
 
   function $(id) {
     return document.getElementById(id);
@@ -1028,8 +1048,8 @@ function paginaAnuncios(D, P, PA) {
   // ---------- Seus itens disponíveis (sem hold e com dados no Rolimon's) ----------
   // v5.2: o inventário pode ser trocado pelo da conta 2 (window.thAnunciosConta).
   // v6.2: as regras (itens, combinações e análise) ficam em criarAnalisador (AN).
-  // AN.meuId = dono do inventário (os anúncios dele ficam de fora); chave = sufixo
-  // do filtro "Um item seu" guardado no iPhone ('' na sua conta, '-c2' na outra).
+  // AN.meuId = dono do inventário (os anúncios dele ficam de fora); chaveConta =
+  // '' na sua conta, '-c2' na outra (v7.7: o filtro "Um item" não fica mais guardado).
   var AN = criarAnalisador(D, P, PA);
   var chaveConta = '';
   // v6.20: itens desmarcados em "Meus itens" ({ assetId: 1 }), por conta (id do
@@ -1064,12 +1084,16 @@ function paginaAnuncios(D, P, PA) {
   }
   montarMeus(D.inventario);
 
+  // v7.7 (D3): a aba mostra só a Abertura (o 1º degrau ou a oferta), então
+  // "Maior ganho" e "Maior value" ordenam pela Abertura, que é o que aparece.
   function ordenar(lista) {
     var o = estado.ordem;
     lista.sort(function (x, y) {
       if (o === 'recentes') return (y.ad[1] || 0) - (x.ad[1] || 0);
-      if (o === 'value') return y.tr.value - x.tr.value;
-      return (y.pct == null ? -1e9 : y.pct) - (x.pct == null ? -1e9 : x.pct);
+      var gx = primeiro(x);
+      var gy = primeiro(y);
+      if (o === 'value') return gy.tr.value - gx.tr.value;
+      return (gy.pct == null ? -1e9 : gy.pct) - (gx.pct == null ? -1e9 : gx.pct);
     });
   }
 
@@ -1418,7 +1442,7 @@ function paginaAnuncios(D, P, PA) {
   // guardadas no iPhone (D.linhas) mais as que chegam por window.thAoReceberLinhasAn.
   var LN = {};
   (function () { var l = D.linhas || {}; for (var id in l) LN[id] = l[id]; })();
-  var vendasAn = { pedidosPor: {}, pendentes: {}, timer: null, redesenho: null };
+  var vendasAn = { pedidosPor: {}, pendentes: {}, timer: null, redesenho: null, ate: 0 };
   function nivelVendas(v) {
     var n = 0;
     (P.demVendas || []).forEach(function (l) { if (v >= l) n++; });
@@ -1429,9 +1453,8 @@ function paginaAnuncios(D, P, PA) {
     itens.forEach(function (i) { if (!m || valorEfetivo(i) > valorEfetivo(m)) m = i; });
     return m;
   }
-  // Selo da linha fechada: "gira" a partir de 1 venda por dia (Normal na escala
-  // da demanda), "parado" abaixo disso, "…" enquanto as vendas não chegam.
   // v6.16: a linha fechada mostra a abertura (o 1º degrau); sem degraus, a oferta.
+  // (v7.7: o selo "gira/parado" saiu; cada item mostra o próprio giro.)
   function primeiro(r) {
     return r.degraus && r.degraus.length ? r.degraus[0] : r;
   }
@@ -1443,20 +1466,81 @@ function paginaAnuncios(D, P, PA) {
     });
     return l;
   }
-  // v7.4: o selo "gira/parado" da linha fechada voltou (desenho da v6.21).
-  function seloGiro(r) {
-    var i = principal(primeiro(r).rec);
-    if (!i) return '';
+  // ---------- v7.7: giro (régua de 3 cores), risco e as partes da lista ----------
+  // Vendas por dia guardadas de um item (null = ainda não chegaram).
+  function vendasDe(i) {
     var ln = LN[i.id];
-    if (ln && ln.v != null) {
-      var gira = nivelVendas(ln.v) >= 2;
-      return '<span class="giro ' + (gira ? 'pos' : 'neg') + '" title="' + esc(i.nome) + ': ' + esc(ln.tv) + '">' + (gira ? 'gira' : 'parado') + '</span>';
-    }
-    if (vendasAn.pendentes[i.id]) return '<span class="giro esp" aria-label="Buscando as vendas">…</span>';
-    return '';
+    return ln && ln.v != null ? ln.v : null;
   }
-  // Pede as vendas que faltam: o item principal de cada anúncio mostrado e os
-  // itens do cartão aberto. Uma vez por item em cada abertura do painel.
+  // Cor do giro pela régua do Rafael (vendas/dia × value base): 'pos' verde,
+  // 'neg' vermelho, 'cin' cinza; 'esp' = buscando; '' = sem vendas.
+  function corGiro(i) {
+    var v = vendasDe(i);
+    if (v == null) return vendasAn.pendentes[i.id] ? 'esp' : '';
+    var G = PA.giro;
+    var b = valorEfetivo(i);
+    var verde = b <= G.verdeAte[0] ? G.verdeVendas[0] : b <= G.verdeAte[1] ? G.verdeVendas[1] : G.verdeVendas[2];
+    if (v >= verde) return 'pos';
+    if (v < (b < G.vermelhoValue ? G.vermelhoVendas[0] : G.vermelhoVendas[1])) return 'neg';
+    return 'cin';
+  }
+  // Texto curto do giro embaixo da foto: "2,6/d", "…" buscando, "—" sem vendas.
+  function giroCurto(i) {
+    var ln = LN[i.id];
+    if (ln && ln.v != null && ln.tv) return String(ln.tv).replace('/dia', '/d');
+    return vendasAn.pendentes[i.id] ? '…' : '—';
+  }
+  // Item do Recebo: 'neg' (vermelho), 'ok' (verde ou cinza) ou 'sem' (sem vendas).
+  // Enquanto as vendas não chegam, demanda Baixa/Terrível do Rolimon's já conta
+  // como vermelho (decisão do Rafael); quando chegam, as vendas decidem.
+  function giroRec(i) {
+    var c = corGiro(i);
+    if (c === 'neg') return 'neg';
+    if (c === 'pos' || c === 'cin') return 'ok';
+    if (i.dem >= 0 && i.dem <= PA.giro.demVermelha) return 'neg';
+    return 'sem';
+  }
+  // Parte da lista: 'outros' = algum item do RECEBO vermelho (em qualquer
+  // degrau; o Dou não conta); 'busca' = algum item do Recebo ainda sem vendas;
+  // 'bons' = o resto.
+  function parteDe(r) {
+    var sem = false;
+    var vistos = [];
+    var ds = degrausDe(r);
+    for (var k = 0; k < ds.length; k++) {
+      for (var j = 0; j < ds[k].rec.length; j++) {
+        var i = ds[k].rec[j];
+        if (vistos.indexOf(i) >= 0) continue;
+        vistos.push(i);
+        var e = giroRec(i);
+        if (e === 'neg') return 'outros';
+        if (e === 'sem') sem = true;
+      }
+    }
+    return sem ? 'busca' : 'bons';
+  }
+  // Sinal de risco (precisa do Best guardado; sem Best, sem sinal).
+  // Dou: Best acima do RAP (o RAP deve subir: você daria um item que valoriza).
+  // Recebo: value PA.giro.riscoPct% ou mais acima do maior entre RAP e Best.
+  function risco(i, lado) {
+    var ln = LN[i.id];
+    var b = ln && ln.b > 0 ? ln.b : null;
+    if (b == null) return null;
+    if (lado === 'dou') return i.rap > 0 && b > i.rap ? { s: '↑', t: 'Best acima do RAP: o RAP deve subir' } : null;
+    if (i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * Math.max(i.rap || 0, b)) {
+      return { s: '↓', t: 'Value bem acima do RAP e do Best: pode cair' };
+    }
+    return null;
+  }
+  // Foto com o sinal de risco no canto (laranja).
+  function fotoRisco(i, lado) {
+    var rk = risco(i, lado);
+    return '<span class="an-ft">' + miniatura(i.id) +
+      (rk ? '<i class="an-rk" title="' + esc(rk.t) + '" aria-label="' + esc(rk.t) + '">' + rk.s + '</i>' : '') + '</span>';
+  }
+  // Pede as vendas que faltam (v7.7: TODOS os itens do Recebo, em todos os
+  // degraus, e os do Dou da Abertura de cada anúncio mostrado, na ordem da
+  // lista) e os itens do cartão aberto. Uma vez por item em cada abertura do painel.
   function pedirVendasAn() {
     var ids = [];
     function quer(i) {
@@ -1468,7 +1552,8 @@ function paginaAnuncios(D, P, PA) {
     var aberto = null;
     estado.mostrados.forEach(function (r) {
       if (estado.aberto === r.ad[0]) aberto = r;
-      quer(principal(primeiro(r).rec));
+      degrausDe(r).forEach(function (g) { g.rec.forEach(quer); });
+      primeiro(r).dou.forEach(quer);
     });
     // v6.17: a trade aberta no Plano também conta como cartão aberto.
     if (!aberto) aberto = pernaAberta();
@@ -1495,12 +1580,15 @@ function paginaAnuncios(D, P, PA) {
         setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
       }, n * 400);
     });
-    // Sem resposta (Scriptable ocupado ou fechado): tira os "…" depois de 4 min.
+    // Sem resposta (Scriptable ocupado ou fechado): tira os "…" depois de 4 min
+    // (v7.7: mais 3 s por item pedido, porque agora são muitos itens).
+    vendasAn.ate = Math.max(vendasAn.ate || 0, Date.now() + 240000 + ids.length * 3000);
     clearTimeout(vendasAn.timer);
     vendasAn.timer = setTimeout(function () {
       vendasAn.pendentes = {};
+      vendasAn.ate = 0;
       if (estado.carregou) desenharLista();
-    }, 240000);
+    }, vendasAn.ate - Date.now());
   }
   window.thAoReceberLinhasAn = function (mapa) {
     var mexeu = false;
@@ -1520,39 +1608,25 @@ function paginaAnuncios(D, P, PA) {
     function c(p) { return String(Math.round(p * 10) / 10).replace('.', ','); }
     return (l[0] === l[1] ? c(l[0]) : c(l[0]) + '–' + c(l[1])) + '%';
   }
-  // Embaixo do nome, no cartão aberto (v6.13, igual ao Avaliar): demanda ·
-  // vendas/dia · só o OP do lado. Recebo = OP dar (laranja); Dou = OP pedir (verde).
-  function detalhes(i, lado) {
-    var d = [];
+  // v7.7 (protótipo C1): item do cartão aberto, uma linha da largura toda (como
+  // o Avaliar novo): foto (com o sinal de risco), nome, "vendas/dia · demanda"
+  // embaixo (vendas na cor da régua) e, à direita, RAP (lilás), Value ("—" sem
+  // value) e Best ("—" sem Best guardado). O OP saiu (fica só na tela do item).
+  // O toque abre a tela do item (cartao.js), que tem o "Ver no Rolimon's".
+  function itemCartao(i, lado) {
+    var s = [];
     var ln = LN[i.id];
-    if (i.dem >= 0) d.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
-    if (ln && ln.tv) d.push('<span class="' + esc(ln.c) + '">' + esc(ln.tv) + '</span>');
-    else if (vendasAn.pendentes[i.id]) d.push('<span class="sub">…/dia</span>');
-    var dem = i.dem;
-    if (!(dem >= 0) && ln && ln.v != null) dem = nivelVendas(ln.v);
-    var base = valorEfetivo(i);
-    if (base > 0 && P.opRegua && (dem >= 0 || !vendasAn.pendentes[i.id])) {
-      var op = opFaixas(base, dem, P.opRegua);
-      d.push(lado === 'rec'
-        ? '<span class="warn">OP dar ' + faixaPctAn(op.dar.pct) + '</span>'
-        : '<span class="pos">OP pedir ' + faixaPctAn(op.pedir.pct) + '</span>');
-    }
-    return d.length ? d.join(' · ') : '<span class="sub">Sem dados</span>';
-  }
-  // Valor com a fonte ao lado ("value" ou "RAP"); a fonte tem largura fixa
-  // para os números ficarem alinhados.
-  function valor(n, fonte) {
-    return '<span class="an-val">' + fmtNum(n) + '<small>' + fonte + '</small></span>';
-  }
-  // Item do cartão aberto. v6.12: o toque abre a tela do item (cartao.js), que
-  // tem o "Ver no Rolimon's" embaixo.
-  function linhaItem(i, lado) {
+    var c = corGiro(i);
+    if (ln && ln.v != null && ln.tv) s.push('<span class="an-gt ' + c + '">' + esc(ln.tv) + '</span>');
+    else if (c === 'esp') s.push('…/dia');
+    if (i.dem >= 0) s.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
+    var b = ln && ln.b > 0 ? ln.b : null;
     return (
-      '<button type="button" class="an-i" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + miniatura(i.id) +
-      '<span class="item-txt"><span class="nome">' + esc(i.nome) + '</span>' +
-      '<span class="det">' + detalhes(i, lado) + '</span></span>' +
-      valor(valorEfetivo(i), i.value != null ? 'value' : 'RAP') +
-      '<span class="an-seta" aria-hidden="true">›</span></button>'
+      '<button type="button" class="an-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + fotoRisco(i, lado) +
+      '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' + (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span>' +
+      '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
+      '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span>' +
+      '<span><i>Best</i>' + (b != null ? '<b>' + fmtNum(b) + '</b>' : '<b class="sem">—</b>') + '</span></span></button>'
     );
   }
   // Mudanças de 24h que a lista já tem (sem busca extra), no fim da tela do item.
@@ -1573,33 +1647,26 @@ function paginaAnuncios(D, P, PA) {
       tituloMud: 'Mudanças em 24h',
     });
   }
-  // Um lado (Recebo ou Dou) com a linha Total (value base, Robux já incluídos).
-  // rotulo e direita são HTML (v6.16: direita = % do degrau no lugar de "Valor").
-  function blocoLado(classe, rotulo, itens, robux, recebe, t, direita) {
-    var h = '<div class="an-lado ' + classe + '"><div class="an-lcab"><span>' + rotulo + '</span>' + (direita || '<span>Valor</span>') + '</div>';
-    h += itens.map(function (i) { return linhaItem(i, classe); }).join('');
+  // v7.7: um lado do cartão aberto (Recebo ou Dou), sem a linha Total (o total
+  // já está na linha). Robux recebidos entram como uma linha, já sem a taxa.
+  function ladoCartao(lado, rotulo, itens, robux) {
+    var h = '<div class="an-cl"><div class="an-cl-h">' + rotulo + '</div>';
+    h += itens.map(function (i) { return itemCartao(i, lado); }).join('');
     if (robux) {
-      var liquido = recebe ? Math.floor(robux * (1 - P.taxaRobux)) : robux;
-      h += '<div class="an-i"><span class="item-txt"><span class="nome">+ ' + fmtNum(robux) + ' Robux</span>' +
-        (recebe ? '<span class="det">já sem a taxa de ' + Math.round(P.taxaRobux * 100) + '%</span>' : '') + '</span>' +
-        valor(liquido, recebe ? 'líq.' : '') + '<span class="an-seta vazia"></span></div>';
+      var liquido = Math.floor(robux * (1 - P.taxaRobux));
+      h += '<div class="an-ci"><span class="an-ft"><span class="thumb an-rbx2">R$</span></span>' +
+        '<span class="t"><span class="nm">+ ' + fmtNum(robux) + ' Robux</span><small>já sem a taxa de ' + Math.round(P.taxaRobux * 100) + '%</small></span>' +
+        '<span class="n"><span><i>Líquido</i><b>' + fmtNum(liquido) + '</b></span></span></div>';
     }
-    h += '<div class="an-tot"><span>Total</span>' + valor(t.value, '') + '<span class="an-seta vazia"></span></div>';
     return h + '</div>';
   }
-  // Miniaturas pequenas de um lado, na linha fechada.
+  // Miniaturas pequenas de um lado (v7.7: só as linhas da aba Plano usam).
   function grupo(itens, robux, classe) {
     return (
       '<span class="an-grp ' + classe + '">' +
       itens.map(function (i) { return miniatura(i.id); }).join('') +
       (robux ? '<span class="an-rbx">R$</span>' : '') + '</span>'
     );
-  }
-  // Cartão aberto: nota, aviso do mesmo item, Recebo, Dou, veredito com a % e o
-  // ganho em R$ (value base), e os botões do jogador e do trade.
-  // v6.16: chave de um lado (para saber se ele muda entre os degraus).
-  function chaveLado(l) {
-    return l.map(function (i) { return i.id + ':' + (i.uaid || ''); }).join(',');
   }
   // v6.16.1: sugestão com uma combinação só: o 2º degrau vira o LIMITE em
   // número (Rafael). Seu upgrade: o máximo de value que você dá (teto);
@@ -1615,65 +1682,30 @@ function paginaAnuncios(D, P, PA) {
     }
     return null;
   }
+  // v7.7 (protótipo final C1 + D3): cartão aberto da aba Anúncios. Mostra SÓ a
+  // Abertura (o 1º degrau ou a oferta): aviso curto do mesmo item, Recebo e Dou
+  // com um item por linha, a caixa da Abertura (%, R$ e veredito) e o botão
+  // largo "Abrir trade". Saíram: a nota, o OP de cada item, "Ver jogador", a
+  // dica em texto, as linhas de Total e o Teto/Mínimo (que continua calculado:
+  // a aba Plano usa no anuncioAberto/caixasDegraus).
   function detalhe(r) {
     var ad = r.ad;
-    var d = r.degraus || [];
-    var h = '<div class="an-det">';
-    if (r.nota) h += '<p class="an-nota">' + esc(r.nota) + '</p>';
-    if (r.mesmo && r.mesmo.length) {
-      h += '<p class="an-aviso">Tem <b>' + esc(r.mesmo.join(', ')) + '</b> dos dois lados. Continua na lista porque o ganho não é negativo.</p>';
-    }
-    var lim = d.length < 2 ? limite(r) : null;
-    if (lim) {
-      // v6.16.1: uma combinação só. A 1ª caixa é a oferta e a 2ª, o limite em
-      // número (até onde você cede numa contraproposta).
-      h += blocoLado('rec', 'Recebo', r.rec, r.robux, true, r.tr);
-      h += blocoLado('dou', 'Dou (oferta)', r.dou, 0, false, r.td);
-      var dl = r.tr.value - r.td.value;
-      var corL = corVeredito(r.v);
-      h += '<div class="dg-pe">' +
-        '<div class="dg-caixa" data-cor="' + corL + '"><span class="rot">1 · Oferta</span><b>' + pctTxt(r.pct) + '</b>' +
-        '<small>' + (dl > 0 ? '+' : '') + fmtNum(dl) + ' R$</small><span class="selo">' + esc(r.v ? tituloWFL(r.v) : '') + '</span></div>' +
-        '<div class="dg-caixa" data-cor="justa"><span class="rot">2 · ' + lim.nome + '</span><b>' + pctTxt(lim.pct) + '</b>' +
-        '<small>' + esc(lim.txt) + '</small></div></div>';
-      h += '<p class="dg-dica">' + (r.tipo === 'downgrade'
-        ? 'Mande a 1. Se ele fizer contraproposta, aceite só a partir do mínimo da 2.'
-        : 'Mande a 1. Se ele fizer contraproposta, ceda só até o teto da 2.') + '</p>';
-    } else if (d.length < 2) {
-      h += blocoLado('rec', 'Recebo', r.rec, r.robux, true, r.tr);
-      h += blocoLado('dou', r.modo === 'tag' ? 'Dou (oferta)' : 'Dou', r.dou, 0, false, r.td);
-      var dif = r.tr.value - r.td.value;
-      h += '<div class="an-pe" data-cor="' + corVeredito(r.v) + '"><span class="selo">' + esc(r.v ? tituloWFL(r.v) : '') + '</span>' +
-        '<span class="an-ganho"><b>' + pctTxt(r.pct) + '</b><small>' + (dif > 0 ? '+' : '') + fmtNum(dif) + ' R$</small></span></div>';
-    } else {
-      // v6.16 (protótipo aprovado): o lado que não muda aparece uma vez; o que
-      // muda aparece em cada degrau, com a % do degrau no cabeçalho. No seu
-      // downgrade o 2º degrau é o "Mínimo" (o menor ganho que você aceita).
-      var nomes = r.tipo === 'downgrade' ? ['Abertura', 'Mínimo'] : ['Abertura', 'Teto'];
-      var recFixo = chaveLado(d[0].rec) === chaveLado(d[1].rec);
-      var douFixo = chaveLado(d[0].dou) === chaveLado(d[1].dou);
-      if (recFixo) h += blocoLado('rec', 'Recebo', d[0].rec, 0, true, d[0].tr);
-      if (douFixo) h += blocoLado('dou', 'Dou', d[0].dou, 0, false, d[0].td);
-      var caixas = '';
-      d.forEach(function (g, k) {
-        var cor = corVeredito(g.v);
-        var dir = '<span class="dg-p" data-cor="' + cor + '">' + pctTxt(g.pct) + '</span>';
-        var cab = '<span class="dg-n">' + (k + 1) + '</span>' + nomes[k];
-        if (!recFixo) h += blocoLado('rec', 'Recebo · ' + cab, g.rec, 0, true, g.tr, douFixo ? dir : '');
-        if (!douFixo) h += blocoLado('dou', 'Dou · ' + cab, g.dou, 0, false, g.td, dir);
-        var dg = g.tr.value - g.td.value;
-        caixas += '<div class="dg-caixa" data-cor="' + cor + '"><span class="rot">' + (k + 1) + ' · ' + nomes[k] + '</span>' +
-          '<b>' + pctTxt(g.pct) + '</b><small>' + (dg > 0 ? '+' : '') + fmtNum(dg) + ' R$</small>' +
-          '<span class="selo">' + esc(g.v ? tituloWFL(g.v) : '') + '</span></div>';
-      });
-      h += '<div class="dg-pe">' + caixas + '</div>';
-      h += '<p class="dg-dica">' + (r.tipo === 'downgrade'
-        ? 'Mande a 1. Se ele recusar ou fizer contraproposta, desça até a 2 e não aceite menos.'
-        : 'Mande a 1. Se ele recusar ou fizer contraproposta, suba até a 2 e não passe dela.') + '</p>';
-    }
-    h += '<div class="an-acoes">' +
-      '<a class="btn sec" href="https://www.rolimons.com/player/' + ad[2] + '">Ver jogador</a>' +
-      '<a class="btn" href="https://www.roblox.com/users/' + ad[2] + '/trade">Abrir trade</a></div>';
+    var g = primeiro(r);
+    var robux = g === r ? r.robux : 0;
+    var h = '<div class="an-cd">';
+    // O mesmo item dos dois lados, na Abertura.
+    var noRec = {};
+    g.rec.forEach(function (i) { noRec[i.id] = 1; });
+    var mesmo = [];
+    g.dou.forEach(function (i) { if (noRec[i.id] && mesmo.indexOf(i.nome) < 0) mesmo.push(i.nome); });
+    if (mesmo.length) h += '<p class="an-aviso">Tem <b>' + esc(mesmo.join(', ')) + '</b> dos dois lados.</p>';
+    h += ladoCartao('rec', 'Recebo', g.rec, robux);
+    h += ladoCartao('dou', 'Dou', g.dou, 0);
+    var dl = g.tr.value - g.td.value;
+    h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><small>Oferta</small>' +
+      '<span class="l"><b>' + pctTxt(g.pct) + '</b><em>' + (dl > 0 ? '+' : '') + fmtNum(dl) + ' R$</em></span>' +
+      '<span class="vd">' + esc(g.v ? g.v.titulo : '') + '</span></div>';
+    h += '<a class="btn an-trade" href="https://www.roblox.com/users/' + ad[2] + '/trade">Abrir trade</a>';
     return h + '</div>';
   }
   // Etiqueta da linha: a forma da trade do SEU ponto de vista (a tag do dono fica
@@ -1693,6 +1725,7 @@ function paginaAnuncios(D, P, PA) {
   // O toque abre/fecha o cartão completo logo abaixo.
   // v6.16: com dois degraus, a linha mostra a faixa em números inteiros
   // ("-2 a -8%"); o veredito ao lado é o do teto/mínimo (r.v).
+  // v7.7: só a aba Plano usa (a aba Anúncios mostra só a Abertura).
   function pctLinha(r) {
     var d = r.degraus;
     if (!d || d.length < 2) return pctTxt(r.pct);
@@ -1702,23 +1735,35 @@ function paginaAnuncios(D, P, PA) {
     }
     return n(d[0].pct) + ' a ' + n(d[1].pct) + '%';
   }
-  // v7.4: linha da lista da v6.21 (o toque abre o cartão logo abaixo).
+  // v7.7 (protótipo final L3 + D3): linha fechada. Em cima, o jogador (com a
+  // etiqueta da forma e o tempo embaixo), a % e o veredito da ABERTURA e o ›.
+  // Embaixo, Recebo | Dou lado a lado, cada um com o total no topo e as fotos
+  // de 34 px com as vendas/dia embaixo (cor da régua) e o sinal de risco.
+  // O Dou da sugestão continua tracejado. O toque abre o cartão logo abaixo.
+  function ladoL3(lado, rotulo, itens, robux, total, sug) {
+    var fotos = itens.map(function (i) {
+      return '<span class="an-l3-it">' + fotoRisco(i, lado) +
+        '<span class="an-gv ' + (corGiro(i) || 'sem') + '">' + esc(giroCurto(i)) + '</span></span>';
+    }).join('');
+    if (robux) fotos += '<span class="an-l3-it"><span class="an-ft"><span class="thumb an-rbx2">R$</span></span></span>';
+    return '<span class="an-l3-c ' + lado + (sug ? ' sug' : '') + '"><span class="an-l3-h"><small>' + rotulo + '</small>' +
+      '<b>' + fmtNum(total.value) + '</b></span><span class="an-l3-f">' + fotos + '</span></span>';
+  }
   function linha(r, k) {
     var ad = r.ad;
     var aberto = estado.aberto === ad[0];
     var sug = r.modo === 'tag';
-    var cor = corVeredito(r.v);
-    var g0 = primeiro(r);
+    var g = primeiro(r);
+    var robux = g === r ? r.robux : 0;
     return (
       '<div class="an-it' + (aberto ? ' aberto' : '') + '">' +
-      '<button type="button" class="an-linha" data-k="' + k + '" aria-expanded="' + aberto + '">' +
-      '<span class="an-main"><span class="an-l1"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
-      '<span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
-      '<span class="an-tempo">' + haQuanto(ad[1]) + '</span></span>' +
-      '<span class="an-l2">' + grupo(g0.rec, r.robux, 'rec') + seloGiro(r) + '<span class="an-tr">⇄</span>' +
-      grupo(g0.dou, 0, 'dou' + (sug ? ' sug' : '')) + '</span></span>' +
-      '<span class="an-pct" data-cor="' + cor + '"><b>' + pctLinha(r) + '</b><small>' + esc(r.v ? r.v.titulo : '') + '</small></span>' +
-      '<span class="an-chev">›</span></button>' +
+      '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
+      '<span class="an-lx-top"><span class="an-lx-q"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
+      '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
+      '<span class="an-tempo">' + haQuanto(ad[1]) + '</span></span></span>' +
+      '<span class="an-pct" data-cor="' + corVeredito(g.v) + '"><b>' + pctTxt(g.pct) + '</b><small>' + esc(g.v ? g.v.titulo : '') + '</small></span>' +
+      '<span class="an-chev">›</span></span>' +
+      '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span></button>' +
       (aberto ? detalhe(r) : '') + '</div>'
     );
   }
@@ -2111,10 +2156,26 @@ function paginaAnuncios(D, P, PA) {
       return;
     }
     estado.mostrados = lista.slice(0, PA.maxLista);
-    // v6.13: antes de desenhar, pede as vendas que faltam (o selo já sai com "…").
+    // v6.13: antes de desenhar, pede as vendas que faltam (já saem com "…").
     pedirVendasAn();
-    // v7.4: de volta à lista de cartões da v6.21.
-    var h = '<div class="an-grupo">' + estado.mostrados.map(linha).join('') + '</div>';
+    // v7.7 (protótipo R4): três partes, cada uma na ordem do chip Ordem.
+    // "Itens bons" em cima; "Buscando…" (item do Recebo ainda sem vendas; esvazia
+    // sozinha quando elas chegam); "Outros" (item vermelho no Recebo), fechado.
+    var partes = { bons: [], busca: [], outros: [] };
+    estado.mostrados.forEach(function (r, k) { partes[parteDe(r)].push(linha(r, k)); });
+    function cab(titulo, info) {
+      return '<div class="an-parte"><h2>' + titulo + '</h2><span>' + info + '</span></div>';
+    }
+    function qtd(n) { return n + (n === 1 ? ' anúncio' : ' anúncios'); }
+    var h = '';
+    if (partes.bons.length) h += cab('Itens bons', qtd(partes.bons.length)) + '<div class="an-grupo">' + partes.bons.join('') + '</div>';
+    if (partes.busca.length) h += cab('Buscando…', qtd(partes.busca.length) + ' sem vendas ainda') + '<div class="an-grupo">' + partes.busca.join('') + '</div>';
+    if (partes.outros.length) {
+      h += cab('Outros', qtd(partes.outros.length) + ' com item vermelho no Recebo') +
+        '<div class="an-grupo"><button type="button" class="an-r4" id="an-outros" aria-expanded="' + estado.outros + '">' +
+        '<span>' + (estado.outros ? 'Esconder' : 'Mostrar') + '</span><span class="an-chev">›</span></button>' +
+        (estado.outros ? '<div class="an-r4-l">' + partes.outros.join('') + '</div>' : '') + '</div>';
+    }
     if (lista.length > estado.mostrados.length) h += '<p class="an-mais">Mostrando ' + estado.mostrados.length + ' de ' + lista.length + '.</p>';
     $('an-lista').innerHTML = h;
   }
@@ -2241,7 +2302,8 @@ function paginaAnuncios(D, P, PA) {
     chaveConta = nova;
     estado.invConta = dados ? dados.inventario : null;
     AN.meuId = dados ? Number(dados.meuId) || 0 : PA.meuId;
-    estado.item = lerSalvo('an-filtro-item' + chaveConta, '');
+    // v7.7: o filtro "Um item" volta ao padrão (sem item) ao trocar de conta.
+    estado.item = '';
     estado.ocultos = lerOcultos();
     estado.aberto = null;
     estado.degrau = 0;
@@ -2325,7 +2387,6 @@ function paginaAnuncios(D, P, PA) {
     estado.degrau = 0;
     // (montarMeus refaz a lista, limpa as combinações e desfaz o "Um item" desmarcado)
     montarMeus(invAtual());
-    gravarSalvo('an-filtro-item' + chaveConta, estado.item);
     desenharMeus();
     if (estado.carregou) processar();
     else desenhar();
@@ -2344,7 +2405,6 @@ function paginaAnuncios(D, P, PA) {
   }
   function escolherItem(id) {
     estado.item = id && AN.porAsset[id] ? id : '';
-    gravarSalvo('an-filtro-item' + chaveConta, estado.item);
     estado.aberto = null;
     if (estado.carregou) processar();
     else desenhar();
@@ -2390,7 +2450,6 @@ function paginaAnuncios(D, P, PA) {
     var b = ev.target.closest('button[data-o]');
     if (b && ORDENS[b.getAttribute('data-o')]) {
       estado.ordem = b.getAttribute('data-o');
-      gravarSalvo('an-ordem', estado.ordem);
       ['todos', 'upgrade', 'downgrade'].forEach(function (f) { ordenar(estado.formas[f]); });
       estado.aberto = null;
       desenhar();
@@ -2402,7 +2461,6 @@ function paginaAnuncios(D, P, PA) {
     var b = ev.target.closest('button[data-f]');
     if (!b || !FORMAS[b.getAttribute('data-f')]) return;
     estado.forma = b.getAttribute('data-f');
-    gravarSalvo('an-forma', estado.forma);
     estado.lista = estado.formas[estado.forma];
     estado.aberto = null;
     desenhar();
@@ -2416,8 +2474,14 @@ function paginaAnuncios(D, P, PA) {
       return;
     }
     if (ev.target.closest('a')) return;
-    // v7.4: de volta à v6.21: o toque na linha abre e fecha o cartão.
-    var l = ev.target.closest('.an-linha');
+    // v7.7: "Mostrar"/"Esconder" da parte Outros.
+    if (ev.target.closest('#an-outros')) {
+      estado.outros = !estado.outros;
+      desenharLista();
+      return;
+    }
+    // v7.4: o toque na linha abre e fecha o cartão (v7.7: linha .an-lx).
+    var l = ev.target.closest('.an-lx');
     if (!l) return;
     var r = estado.mostrados[Number(l.getAttribute('data-k'))];
     if (!r) return;

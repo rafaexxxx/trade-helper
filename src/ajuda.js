@@ -48,6 +48,10 @@ function pctS(x) {
 function num(n) {
   return a.fmtNum(n).replace('-', '−');
 }
+// v7.7: número pequeno com vírgula ("0,3", "1").
+function dec(x) {
+  return String(x).replace('.', ',');
+}
 
 // Miniatura de exemplo: iniciais; o script troca pela imagem real quando consegue.
 function mini(k) {
@@ -176,9 +180,16 @@ function capitulo2(cfg) {
   const linhaDou = (k, dem, v) =>
     '<div class="item">' + mini(k) + '<div class="item-txt"><span class="nome">' + esc(IT[k].nome) + '</span><span class="det">' + dem +
     '</span></div><div class="item-num"><span class="v">' + num(v) + '</span></div></div>';
-  const anItem = (k, dem, v) =>
-    '<div class="an-i">' + mini(k) + '<span class="item-txt"><span class="nome">' + esc(IT[k].nome) + '</span><span class="det">' + dem +
-    '</span></span><span class="an-val">' + num(v) + '<small>value</small></span></div>';
+  // v7.7: exemplo no desenho novo dos Anúncios (linha L3 e cartão C1 com só a
+  // Abertura). rk = sinal de risco ('↑' ou '↓'); cor = cor do giro.
+  const ftRisco = (k, rk) => '<span class="an-ft">' + mini(k) + (rk ? '<i class="an-rk">' + rk + '</i>' : '') + '</span>';
+  const l3It = (k, cor, txt, rk) =>
+    '<span class="an-l3-it">' + ftRisco(k, rk) + '<span class="an-gv ' + cor + '">' + txt + '</span></span>';
+  const ciIt = (k, cor, vd, dem, rap, val, best, rk) =>
+    '<div class="an-ci">' + ftRisco(k, rk) + '<span class="t"><span class="nm">' + esc(IT[k].nome) + '</span>' +
+    '<small><span class="an-gt ' + cor + '">' + vd + '</span> · ' + dem + '</small></span>' +
+    '<span class="n"><span><i>RAP</i><b class="r">' + num(rap) + '</b></span><span><i>Value</i><b>' + num(val) + '</b></span>' +
+    '<span><i>Best</i><b>' + num(best) + '</b></span></span></div>';
   const alta = '<span class="pos">Alta</span>';
   const normal = '<span>Normal</span>';
 
@@ -285,32 +296,31 @@ function capitulo2(cfg) {
     <li><b>Seu downgrade</b> (tag upgrade): você dá <b>1 item só</b> e pede pelo menos ${minMedios} itens médios dele.</li>
     <li><b>Seu upgrade</b> (tag downgrade): você dá vários itens (de 2 a ${max}) por <b>1 item só</b> dele.</li>
     <li><b>Em degraus</b>, como fazem os traders experientes: comece pela pior oferta que ainda não faz o outro te ignorar e vá cedendo. A <b>abertura</b> é a primeira oferta que você manda: no seu upgrade, paga perto de ${pct(upAb)} a mais; no seu downgrade, pede perto de ${pct(downAb)} a mais. Se ele recusar, o 2º degrau é o seu limite: o <b>teto</b> do upgrade (até ${pct(upTeto)} a mais) ou o <b>mínimo</b> do downgrade (pelo menos ${pct(downMin)}). Cada degrau traz a própria combinação de itens.</li>
-    <li>Na linha fechada aparece a faixa (por exemplo, "-2 a -8%") com o veredito do 2º degrau, o pior caso para você. "Maior ganho" também ordena por ele. Quando só uma combinação cabe na faixa, o cartão mostra essa oferta e, no 2º degrau, o limite em número: quanto você dá no máximo (upgrade) ou aceita receber no mínimo (downgrade) numa contraproposta.</li>
+    <li>Na aba <b>Anúncios</b> aparece só a <b>abertura</b> (a oferta que você manda): a %, o veredito e os itens dela. "Maior ganho" também ordena por ela. O 2º degrau (teto ou mínimo) continua sendo calculado e aparece no anúncio aberto da aba <b>Plano</b>.</li>
     <li><b>Adds</b>: itens de até ${num(addMax)} de value (ovos e itens pequenos). No seu downgrade entram no máximo ${addsMax}, e só como complemento: os itens médios sozinhos já têm que fechar a conta.</li>
     <li><b>Tag any</b> (sidegrade): o app não sugere, porque quase ninguém aceita. Um anúncio que só tem essa tag fica de fora.</li>
     <li>A sugestão nunca põe o mesmo item dos dois lados.</li>
   </ul>
-  <span class="aj-exemplo">Exemplo · o mesmo upgrade, num anúncio aberto</span>
+  <span class="aj-exemplo">Exemplo · o mesmo upgrade, num anúncio aberto (vendas, RAP e Best inventados)</span>
   <div class="an-grupo aj-grupo">
     <div class="an-it aberto">
-      <div class="an-linha">
-        <span class="an-main">
-          <span class="an-l1"><b>jogador_exemplo</b><span class="an-etq">seu upgrade</span><span class="an-tempo">há 12 min</span></span>
-          <span class="an-l2"><span class="an-grp rec">${mini('vh')}</span><span class="an-tr">⇄</span><span class="an-grp dou sug">${mini('sf')}${mini('ch')}${mini('bh')}</span></span>
+      <div class="an-lx">
+        <span class="an-lx-top"><span class="an-lx-q"><b>jogador_exemplo</b><span class="an-lx-s"><span class="an-etq">seu upgrade</span><span class="an-tempo">há 12 min</span></span></span>
+          <span class="an-pct" data-cor="${vUp[1]}"><b>${pctS(pUp)}</b><small>${vUp[0]}</small></span><span class="an-chev">›</span></span>
+        <span class="an-l3">
+          <span class="an-l3-c rec"><span class="an-l3-h"><small>Recebo</small><b>27.500</b></span><span class="an-l3-f">${l3It('vh', 'pos', '1,2/d')}</span></span>
+          <span class="an-l3-c dou sug"><span class="an-l3-h"><small>Dou</small><b>28.500</b></span><span class="an-l3-f">${l3It('sf', 'pos', '2,4/d', '↑')}${l3It('ch', 'cin', '1,5/d')}${l3It('bh', 'neg', '0,6/d')}</span></span>
         </span>
-        <span class="an-pct" data-cor="${vUp[1]}"><b>${pctS(pUp)}</b><small>${vUp[0]}</small></span>
-        <span class="an-chev">›</span>
       </div>
-      <div class="an-det">
-        <p class="an-nota">Ele quer downgrade, então para você é upgrade: você dá vários itens seus e pede o item dele. Só uma combinação sua cabe na faixa.</p>
-        <div class="an-lado rec"><div class="an-lcab"><span>Recebo</span><span>Valor</span></div>${anItem('vh', alta, 27500)}<div class="an-tot"><span>Total</span><span class="an-val">27.500<small></small></span></div></div>
-        <div class="an-lado dou"><div class="an-lcab"><span>Dou (oferta)</span><span>Valor</span></div>${anItem('sf', alta, 12000)}${anItem('ch', normal, 9500)}${anItem('bh', normal, 7000)}<div class="an-tot"><span>Total</span><span class="an-val">28.500<small></small></span></div></div>
-        <div class="dg-pe"><div class="dg-caixa" data-cor="${vUp[1]}"><span class="rot">1 · Oferta</span><b>${pctS(pUp)}</b><small>−1.000 R$</small><span class="selo">${vUp[0]} · ${wflUp}</span></div><div class="dg-caixa" data-cor="justa"><span class="rot">2 · Teto</span><b>${pctS(-upTeto)}</b><small>dê no máximo ${num(Math.floor(27500 / (1 - upTeto / 100)))} de value</small></div></div>
-        <p class="dg-dica">Mande a 1. Se ele fizer contraproposta, ceda só até o teto da 2.</p>
+      <div class="an-cd">
+        <div class="an-cl"><div class="an-cl-h">Recebo</div>${ciIt('vh', 'pos', '1,2/dia', alta, 27000, 27500, 26800)}</div>
+        <div class="an-cl"><div class="an-cl-h">Dou</div>${ciIt('sf', 'pos', '2,4/dia', alta, 11800, 12000, 12500, '↑')}${ciIt('ch', 'cin', '1,5/dia', normal, 9300, 9500, 9200)}${ciIt('bh', 'neg', '0,6/dia', normal, 6900, 7000, 6800)}</div>
+        <div class="an-of" data-cor="${vUp[1]}"><small>Oferta</small><span class="l"><b>${pctS(pUp)}</b><em>−1.000 R$</em></span><span class="vd">${vUp[0]}</span></div>
+        <span class="btn an-trade">Abrir trade</span>
       </div>
     </div>
   </div>
-  <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item para ver no Rolimon's.</p>
+  <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item do cartão para abrir a tela dele. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Itens bons". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
 
   <h3 id="aj-plano">Aba Plano: o seu próximo degrau</h3>
   <p>A aba <b>Plano</b> olha para os seus itens fora de hold e diz o que fazer para subir na escadinha. Ela funciona mesmo sem anúncio: cada passo vem com a faixa em números e com itens do catálogo para mirar.</p>
@@ -402,6 +412,14 @@ function capitulo3(cfg) {
 }
 
 function capitulo4(cfg) {
+  // v7.7: régua de giro e sinal de risco dos Anúncios (padrões se o config.js for antigo).
+  const gv = cfg.ANUNCIO_GIRO_VERDE_ATE || [5000, 15000];
+  const vv = (cfg.ANUNCIO_GIRO_VERDE_VENDAS || [3, 2, 1]).map((x) => dec(x));
+  const gr = cfg.ANUNCIO_GIRO_VERMELHO_VALUE != null ? cfg.ANUNCIO_GIRO_VERMELHO_VALUE : 20000;
+  const rv = cfg.ANUNCIO_GIRO_VERMELHO_VENDAS || [1, 0.3];
+  const dv = cfg.ANUNCIO_GIRO_DEMANDA_VERMELHA != null ? cfg.ANUNCIO_GIRO_DEMANDA_VERMELHA : 1;
+  const dvTxt = dv >= 1 ? 'Baixa ou Terrível' : 'Terrível';
+  const rp = cfg.ANUNCIO_RISCO_VALUE_PCT != null ? cfg.ANUNCIO_RISCO_VALUE_PCT : 15;
   return `<section class="aj-cap" id="aj-cap4">
   <div class="aj-cab"><span class="aj-eb">Capítulo 4</span><h2>Como usar o app</h2></div>
   <div class="aj-dica"><b>O app só lê.</b> Ele não faz login, não envia trades e não mexe na sua conta. Os botões "Abrir trade" e "Ver no Rolimon's" só abrem o site.</div>
@@ -465,10 +483,15 @@ function capitulo4(cfg) {
     <li><b>O que fica de fora:</b> ofertas com item projected, com demanda terrível ou com o RAP subindo mais de ${pct(cfg.ALERTA_RAP_24H_PCT)} em 24h. Seus itens em hold não entram. Trade com o mesmo item dos dois lados só aparece se você não perder value.</li>
     <li><b>Topo:</b> na primeira linha, a forma da trade (com quantos anúncios cada uma tem). Na segunda, os chips <b>Um item ▾</b> (só os anúncios com aquele item seu), <b>Ordem ▾</b> e <b>Meus itens ▾</b>, que abrem uma folha. Em <b>Meus itens</b> você desmarca o que não quer ver nas sugestões (um ovo de 200 Robux, por exemplo): o item some de todas, inclusive como add, e também da aba Plano. A escolha fica salva no iPhone e vale também para as notificações da conta principal. O chip mostra <b>"2 de 3 itens"</b> enquanto houver algum desmarcado. Na terceira, quantos anúncios foram vistos e o botão <b>↻</b>, que busca de novo.</li>
     <li><b>Filtro de um item seu:</b> mostra só os anúncios em que esse item vai no seu lado. Com um item escolhido, o chip mostra o item; o ✕ tira o filtro.</li>
-    <li><b>Selo "gira" ou "parado":</b> fica na linha fechada, ao lado do que você recebe. Usa as vendas por dia do item de maior value desse lado: "gira" a partir de 1 venda por dia, "parado" abaixo disso. As vendas são buscadas por trás, um item por vez (enquanto isso aparece "…"), e ficam guardadas por ${cfg.CARTAO_LINHA_PAGINA_H} h. Ao abrir o cartão, o selo some e cada item mostra a própria linha.</li>
-    <li><b>Linha de cada item do cartão aberto (ex.: Alta · 15/dia · OP dar 0–6%):</b> em Recebo, o OP dar (laranja); em Dou, o OP pedir (verde). São os mesmos números da tela do item.</li>
+    <li><b>Filtros ao abrir:</b> sempre começam em Todos, Maior ganho e sem item (o que você escolheu antes não fica guardado). Meus itens continua salvo.</li>
+    <li><b>Linha fechada:</b> o jogador, a forma e há quanto tempo; à direita, a % e o veredito da abertura (a oferta que você manda). Embaixo, <b>Recebo</b> e <b>Dou</b> lado a lado, cada um com o value total em cima e as fotos com as <b>vendas por dia</b> de cada item embaixo ("2,6/d").</li>
+    <li><b>Cores das vendas por dia (giro):</b> a régua junta as vendas com o value base do item (o value, ou o RAP sem value). <span class="pos">Verde</span> = gira bem: até ${num(gv[0])} de value com ${vv[0]} ou mais por dia; de ${num(gv[0])} a ${num(gv[1])}, ${vv[1]} ou mais; acima de ${num(gv[1])}, ${vv[2]} ou mais. <span class="neg">Vermelho</span> = trava: abaixo de ${num(gr)} com menos de ${dec(rv[0])} por dia; de ${num(gr)} para cima com menos de ${dec(rv[1])}. Cinza = o meio. "…" = as vendas ainda estão sendo buscadas, por trás e um item por vez; depois ficam guardadas por ${cfg.CARTAO_LINHA_PAGINA_H} h.</li>
+    <li><b>Três partes:</b> <b>Itens bons</b> em cima; <b>Buscando…</b> com os anúncios em que algum item do Recebo ainda não tem vendas (ela esvazia sozinha quando elas chegam); e <b>Outros</b>, fechada (toque em Mostrar), com os anúncios em que algum item do <b>Recebo</b> está vermelho. Item vermelho no Dou não conta: dar um item parado é bom para você. Dentro de cada parte vale a Ordem escolhida.</li>
+    <li><b>A demanda adianta:</b> enquanto as vendas de um item do Recebo não chegam, demanda ${dvTxt} no Rolimon's já conta como vermelho (o anúncio vai para Outros). Quando as vendas chegam, são elas que decidem, e o anúncio pode voltar para Itens bons.</li>
+    <li><b>Sinais de risco (bolinha laranja na foto):</b> <b>↑</b> num item que você dá = o Best está acima do RAP; o RAP deve subir e você estaria dando um item que vai valorizar. <b>↓</b> num item que você recebe = o value está ${pct(rp)} ou mais acima do maior entre RAP e Best; o value pode cair. Sem Best guardado, não aparece sinal.</li>
+    <li><b>Cartão aberto:</b> o aviso quando o mesmo item está dos dois lados; Recebo e Dou com um item por linha (foto, nome, vendas por dia e demanda; à direita RAP (lilás), Value, com "—" no item sem value, e Best); a caixa da oferta (%, diferença em R$ e veredito) e o botão largo <b>Abrir trade</b>. Mostra só a abertura. O OP de cada item fica na tela do item.</li>
     <li><b>Todos, Seu upgrade, Seu downgrade:</b> a forma da trade do seu lado. Seu upgrade: você dá vários itens e recebe 1. Seu downgrade: você dá 1 e recebe 2 ou 3. Vale para anúncios que pedem seus itens e para as sugestões; sidegrade e "por Robux" só aparecem em Todos. Se o anúncio aceita as duas formas, cada filtro monta a sugestão daquela forma, e por isso os números podem somar mais que Todos.</li>
-    <li><b>Ordem:</b> maior ganho, mais recentes ou maior value recebido.</li>
+    <li><b>Ordem:</b> maior ganho, mais recentes ou maior value recebido (ganho e value da abertura, o que aparece na linha).</li>
     <li><b>Toque num item do cartão aberto:</b> abre a tela do item, com as mudanças de RAP e value em 24h no fim. O "Ver no Rolimon's" fica embaixo dela. ${ir('aj-cartao', 'Ver a tela do item')}</li>
     <li><b>↻ (atualizar):</b> os anúncios são buscados ao abrir a aba, no máximo a cada ${cfg.ANUNCIOS_CACHE_MIN} min. Os vistos ficam guardados por ${cfg.ANUNCIOS_GUARDAR_HORAS} h e podem já ter sido fechados.</li>
   </ul>
@@ -704,8 +727,8 @@ function css() {
 .aj-tela .item:active{background:none}
 span.thumb.aj-mini{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--sub);background-color:var(--card2);background-size:cover;background-position:center}
 .an-grp span.thumb.aj-mini{font-size:8px}
-.an-i span.thumb.aj-mini{font-size:10px}
-.aj-tela .an-linha{cursor:default}
+.an-ft span.thumb.aj-mini{font-size:10px}
+.aj-tela .an-lx{cursor:default}
 .aj-veredito{border:1px solid var(--card-borda)}
 .aj-veredito .motivos{margin-bottom:0}
 .aj-veredito .motivos li:last-child{border-bottom:0}

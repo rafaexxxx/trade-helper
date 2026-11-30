@@ -143,6 +143,24 @@ module.exports = {
   ANUNCIO_COMBINACAO_MAX_ITENS: 25,
   // Quantos cartões cada bloco da aba mostra.
   ANUNCIOS_MAX_NA_LISTA: 40,
+  // v7.7: régua de GIRO dos Anúncios (decidida pelo Rafael em 30/11/2026):
+  // vendas por dia de cada item × o value base dele (value; RAP se não tiver).
+  // VERDE (gira bem): value até 5.000 com 3 ou mais por dia; de 5.000 a 15.000
+  // com 2 ou mais; acima de 15.000 com 1 ou mais.
+  ANUNCIO_GIRO_VERDE_ATE: [5000, 15000],
+  ANUNCIO_GIRO_VERDE_VENDAS: [3, 2, 1],
+  // VERMELHO (trava): abaixo de 20.000 com menos de 1 por dia; de 20.000 para
+  // cima com menos de 0,3 por dia. CINZA = o meio.
+  ANUNCIO_GIRO_VERMELHO_VALUE: 20000,
+  ANUNCIO_GIRO_VERMELHO_VENDAS: [1, 0.3],
+  // Trade com item VERMELHO no Recebo vai para "Outros" (o Dou não conta).
+  // Enquanto as vendas de um item do Recebo não chegam, demanda do Rolimon's até
+  // este nível (0 Terrível, 1 Baixa) já conta como vermelho; quando as vendas
+  // chegam, elas decidem.
+  ANUNCIO_GIRO_DEMANDA_VERMELHA: 1,
+  // Sinal de risco ↓ na foto de um item do Recebo: value X% ou mais acima do
+  // maior entre RAP e Best (o value pode cair). O ↑ do Dou é Best acima do RAP.
+  ANUNCIO_RISCO_VALUE_PCT: 15,
 
   // ===== Notificações (v6.2) =====
   // Quando o widget atualiza, manda UMA notificação-resumo (só a conta principal):
