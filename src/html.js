@@ -135,10 +135,11 @@ function bestHtml(b, tb, rap) {
   return '<span class="li-b' + (acima ? ' on' : '') + '"><small>Best</small>' + esc(tb) + (acima ? ' ▲' : '') + '</span>';
 }
 
-// Uma linha da lista do Perfil (v7.5, protótipo B2): foto à esquerda; nome,
-// "demanda · vendas" e etiquetas no meio; RAP, Value e Best à direita.
-// v7.5.1: o RAP vem primeiro (grande, lilás), como no perfil do Rolimon's,
-// porque ele sempre existe; o Value desce, menor, com o rótulo "Value".
+// Um cartão da Vitrine do Perfil (v7.5.2, protótipo I1: a Vitrine de 2 colunas
+// da v7.2 de volta). Foto em cima, com as etiquetas (hold, alertas) sobre ela;
+// embaixo, o nome, "demanda · vendas/dia · extras" e os números em coluna:
+// RAP (grande, lilás; ele sempre existe), Value (menor, com o rótulo "Value")
+// e Best. A classe .grupo faz cada tema pintar o cartão (moldura, borda, cantos).
 // "motivos" são os alertas do item; "vari" a variação em 24h; "ln" (v6.11) as
 // vendas/dia e o Best Price guardados (cartao.linha) ou null.
 function linhaItem(i, miniatura, motivos, vari, lim, ln) {
@@ -156,17 +157,18 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
   const setaR = seta(vari && vari.r, lim);
   const tags = (i.hold ? '<span class="tag warn">hold</span>' : '') + tag;
   return (
-    '<div class="item lin' + (i.hold ? ' h' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
+    '<div class="item grupo vit' + (i.hold ? ' h' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
     '" data-vendas="' + (ln && ln.v != null ? ln.v : -1) +
     '" data-dt-dem="' + esc(demT) + '" data-dt-dc="' + esc(demC) + '" data-dt-ex="' + esc(ex) + '">' +
-    '<span class="lin-ft">' + img + '</span>' +
-    '<span class="lin-meio"><span class="nome">' + esc(i.nome) + '</span>' +
+    '<span class="vit-ft">' + img +
+    (tags ? '<span class="vit-tags">' + tags + '</span>' : '') +
+    '</span>' +
+    '<span class="vit-in"><span class="nome">' + esc(i.nome) + '</span>' +
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
-    (tags ? '<span class="lin-tags">' + tags + '</span>' : '') + '</span>' +
-    '<span class="lin-nums">' +
     '<span class="li-r">' + setaR + a.fmtNum(i.rap) + '</span>' +
-    '<span class="li-v' + (i.value != null ? '' : ' vazio') + '"><small>Value</small>' + (i.value != null ? setaV + a.fmtNum(i.value) : '—') + '</span>' +
+    // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
+    '<span class="li-v' + (i.value != null ? '' : ' sem') + '"><small>Value</small>' + (i.value != null ? setaV + a.fmtNum(i.value) : '—') + '</span>' +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
     '</span></div>'
   );
@@ -315,18 +317,21 @@ input[type=search]::placeholder{color:var(--sub)}
 .item-num small{margin-right:5px;font-size:13px;font-weight:500;color:var(--sub)}
 .item-num .v small.tag{margin:0 0 0 5px}
 
-/* v7.5: Perfil (protótipos A1, B2 e D2; antes era a Vitrine da v7.0).
-   O topo é uma .faixa (cada tema pinta como pinta o herói) e a lista é um
-   .grupo com uma linha por item (cada tema pinta como pinta as listas). */
+/* v7.5: Perfil (protótipos A1 e D2). O topo é uma .faixa (cada tema pinta como
+   pinta o herói). v7.5.2 (protótipo I1): os itens voltam à Vitrine de 2
+   colunas, cada cartão um .grupo (cada tema pinta como pinta os cartões). */
 .inv.aba{gap:14px}
-/* v7.5.1 (protótipo S2): palco de 140px e a skin INTEIRA, de pé no chão. */
-.faixa.pf{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:stretch}
-.pf-palco{position:relative;display:flex;align-items:flex-end;justify-content:center;min-height:176px;border-radius:14px;overflow:hidden;
-  background:radial-gradient(85% 42% at 50% calc(100% - 67px),rgba(255,255,255,.16),transparent 72%),rgba(127,127,127,.14)}
+/* v7.5.2 (protótipo T3, skin solta): sem caixa atrás da skin, só um brilho
+   leve e elíptico no chão. A skin fica inteira e de pé, com 150px. */
+.faixa.pf{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:end}
+.pf-palco{position:relative;align-self:end;display:flex;align-items:flex-end;justify-content:center;min-width:0}
+.pf-palco::before{content:"";position:absolute;left:8%;right:8%;bottom:2px;height:26px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}
 /* A imagem da skin é quadrada (420x420), com os acessórios largos quase nas
-   bordas: ocupa a largura do palco, sem cortar nada. */
-.pf-skin{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
-.pf-sem{align-self:center;font-size:44px;font-weight:800;opacity:.45}
+   bordas: ocupa a largura da coluna, sem cortar nada. */
+.pf-skin{position:relative;display:block;width:100%;height:auto;max-width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
+/* Sem skin: a inicial no meio de um quadrado do mesmo tamanho. */
+.pf-sem{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;font-size:44px;font-weight:800;opacity:.45}
 .pf-info{display:flex;flex-direction:column;gap:9px;min-width:0}
 .pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .pf-nome{max-width:100%;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -343,7 +348,7 @@ input[type=search]::placeholder{color:var(--sub)}
 [data-tema=oled] .pf .f-sobe{color:var(--pos);opacity:1}
 [data-tema=oled] .pf .f-desce{color:var(--neg);opacity:1}
 [data-tema=oled] .pf-hold{color:var(--warn)}
-[data-tema=oled] .pf-palco{background:radial-gradient(85% 42% at 50% calc(100% - 67px),rgba(255,255,255,.15),transparent 72%),var(--card2)}
+[data-tema=oled] .pf-palco::before{background:radial-gradient(closest-side,rgba(255,255,255,.2),transparent)}
 /* No Perfil o "Trocar conta" fica no cartão: o chip do cabeçalho some só aqui. */
 body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{display:none}
 
@@ -355,28 +360,30 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .inv-avisos{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--fg);font-size:13px;line-height:1.35}
 .inv-avisos p{margin:0}
 
-/* Lista (B2): foto | nome, demanda · vendas, etiquetas | Value, RAP, Best. */
-.inv-lista{display:flex;flex-direction:column}
-.inv-lista>.item+.item{border-top:1px solid var(--borda)}
-.inv-lista .item.lin{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:11px;align-items:center;padding:10px 12px;text-align:left}
-.lin-ft{position:relative;display:block;width:54px;height:54px;border-radius:13px;overflow:hidden;background:radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.16),transparent 72%),var(--card2)}
-.lin-ft .thumb{width:100%;height:100%;border-radius:0;background:none;object-fit:contain;transform:scale(1.3)}
-.lin.h .lin-ft .thumb{opacity:.5;filter:saturate(.45)}
-.lin-meio{display:flex;flex-direction:column;gap:3px;min-width:0}
-.lin .nome{font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lin .dt{font-size:12px;color:var(--sub);line-height:1.35}
-.lin-tags{display:flex;flex-wrap:wrap;gap:4px}
-.lin-tags .tags{display:contents}
-.lin-tags .tag{font-size:11px;white-space:normal;border-radius:10px}
-.lin-nums{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap}
-/* v7.5.1: RAP em cima (grande, lilás) · Value embaixo (menor) · Best por último. */
-.li-r{font-size:17px;font-weight:800;line-height:1.15;color:var(--rap)}
-.li-v{font-size:14px;font-weight:700;line-height:1.15}
-.li-v.vazio{color:var(--sub)}
+/* v7.5.2 (I1): a Vitrine de 2 colunas da v7.2 de volta. Foto em cima (com as
+   etiquetas sobre ela); embaixo, nome, demanda · vendas e RAP, Value e Best. */
+.inv-lista{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.inv-lista .item.vit{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;text-align:left;min-width:0}
+.inv-lista .item.vit:active{background:var(--card)}
+/* v7.2: quadro da foto baixo; a foto do Roblox é ampliada para a sobra em
+   volta sumir (o item fica do mesmo tamanho). */
+.vit-ft{position:relative;display:block;aspect-ratio:1.6;padding:0;overflow:hidden;background:radial-gradient(75% 70% at 50% 45%,rgba(255,255,255,.16),transparent 72%),var(--card2)}
+.vit-ft .thumb{width:100%;height:100%;border-radius:0;background:none;object-fit:contain;transform:scale(1.42)}
+.vit.h .vit-ft .thumb{opacity:.5;filter:saturate(.45)}
+.vit-tags{position:absolute;left:8px;top:8px;right:8px;z-index:1;display:flex;flex-wrap:wrap;gap:4px}
+.vit-tags .tags{display:contents}
+.vit-tags .tag{white-space:normal;border-radius:10px}
+.vit-in{display:flex;flex-direction:column;gap:3px;padding:8px 10px 10px;min-width:0}
+.vit .nome{font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vit .dt{font-size:11.5px;color:var(--sub);line-height:1.35}
+/* v7.5.1/v7.5.2: RAP (grande, lilás) · Value (menor) · Best por último. */
+.li-r{margin-top:2px;font-size:19px;font-weight:800;line-height:1.15;color:var(--rap)}
+.li-v{font-size:13px;font-weight:700;line-height:1.2}
+.li-v.sem{color:var(--sub)}
 .li-v>small:not(.seta){margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
-.lin-nums small.seta{margin-right:4px;font-size:10.5px;font-weight:700}
+.vit-in small.seta{display:inline-block;margin-right:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
-.li-b{font-size:13px;font-weight:700;line-height:1.15;color:var(--sub)}
+.li-b{font-size:12.5px;font-weight:700;line-height:1.2;color:var(--sub)}
 .li-b small{margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .li-b.on{color:var(--best);font-weight:800}
 :root{--best:#7c3aed}
@@ -399,7 +406,7 @@ ${temasEscuros}{--best:#c084fc}
 /* v7.1 (protótipo de ajustes, opção A): as fotos dos itens ficam soltas, só com
    uma sombra leve. Os temas põem moldura, recorte e animação na miniatura
    pequena (.thumb); nas fotos grandes das telas novas isso sai. */
-:is(.lin-ft,.an-fts,.an-fila,.av-tile,.pz-mi,.pz-al,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+:is(.vit-ft,.an-fts,.an-fila,.av-tile,.pz-mi,.pz-al,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
 :root{--c-up:#7c3aed;--c-down:#d9620b}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--c-up:#b794ff;--c-down:#ff9f5a}}
@@ -504,7 +511,8 @@ function inventario(r, cfg) {
     .join('');
 
   // v7.5 (Perfil, protótipo A1): a skin de corpo inteiro à esquerda; à direita,
-  // o nome, "Trocar conta" (só com conta 2), RAP (grande, v7.5.1) e Value com a variação em 24h e
+  // o nome, "Trocar conta" (só com conta 2), RAP (grande, v7.5.1, com a variação
+  // em 24h), Value (menor; v7.5.2: sem a variação) e
   // "N itens · N em hold". É uma .faixa, para cada tema pintar como pinta o herói.
   // Embaixo, o botão "Ordem" e o "!" dos avisos gerais.
   const u = r.usuario || {};
@@ -518,7 +526,7 @@ function inventario(r, cfg) {
   <div class="pf-info">
     <div class="pf-quem"><span class="pf-nome">${esc(nome)}</span><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}"><span class="av">⇄</span>Trocar conta</button></div>
     <div class="pf-num"><span class="f-rot">RAP</span><span class="f-num pf-rap">${a.fmtNum(t.rap)}</span>${varTotal(d.var && d.var.rap, per)}</div>
-    <div class="pf-num"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span>${varTotal(d.var && d.var.value, per)}</div>
+    <div class="pf-num"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span></div>
     <div class="pf-pe">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}${holdTxt}</div>
   </div>
 </div>
@@ -529,7 +537,7 @@ function inventario(r, cfg) {
 </div>
 ${temAvisos ? '<div class="inv-avisos f-aviso oculto">' + avisos + '</div>' : ''}
 
-<div class="inv-lista grupo${r.itens.length ? '' : ' oculto'}">${linhas}</div>
+<div class="inv-lista${r.itens.length ? '' : ' oculto'}">${linhas}</div>
 ${r.itens.length ? '' : '<p class="vazio">Nenhum item.</p>'}
 ${ajuda.link('aj-armadilhas', 'O que significam as etiquetas?')}`;
   return { html, menu: dadosDoMenu(alertas, d), titulo: per ? per.longo : 'Mudanças' };
