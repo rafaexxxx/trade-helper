@@ -121,8 +121,7 @@ function extrasItem(i) {
 function textoDt(demT, demC, vt, vc, ex) {
   const p = [];
   if (demT) p.push('<span class="' + esc(demC) + '">' + esc(demT) + '</span>');
-  // v7.5.4: "c-vd" fixo, para o realce da Ordem por Vendas achar as vendas/dia.
-  if (vt) p.push('<span class="c-vd ' + esc(vc) + '">' + esc(vt) + '</span>');
+  if (vt) p.push('<span class="' + esc(vc) + '">' + esc(vt) + '</span>');
   if (ex) p.push(esc(ex));
   return p.join(' · ');
 }
@@ -136,22 +135,15 @@ function bestHtml(b, tb, rap) {
   return '<span class="li-b' + (acima ? ' on' : '') + '"><small>Best</small>' + esc(tb) + (acima ? ' ▲' : '') + '</span>';
 }
 
-// v7.5.4 (protótipo O2): as 8 opções da folha "Ordem dos itens" (4 campos ×
-// maior/menor primeiro), cada uma com a explicação cinza. O ✓ vai no .o-ck.
+// v7.5.5: a folha "Ordem dos itens" ficou só com 2 opções, sempre do maior
+// para o menor (a v7.5.4 tinha 8). O ✓ vai no .o-ck.
 const ORDEM_CAMPOS = [
-  ['rap', 'RAP', 'Pelo preço médio de venda, do mais caro ao mais barato', 'Pelo preço médio de venda, do mais barato ao mais caro'],
-  ['value', 'Value', 'Itens sem value vão para o fim', 'Itens sem value vão para o fim'],
-  ['vendas', 'Vendas por dia', 'Os que mais vendem por dia primeiro', 'Os que menos vendem por dia primeiro'],
-  ['best', 'Best', 'Pelo menor preço à venda agora, do maior ao menor', 'Pelo menor preço à venda agora, do menor ao maior'],
+  ['rap', 'RAP'],
+  ['value', 'Value'],
 ];
 function opcoesOrdem() {
-  const ops = [];
-  ORDEM_CAMPOS.forEach((c) => {
-    ops.push([c[0], 'desc', c[1] + ' · maior primeiro', c[2]]);
-    ops.push([c[0], 'asc', c[1] + ' · menor primeiro', c[3]]);
-  });
-  return ops
-    .map((o) => '<button type="button" class="op o-op" data-campo="' + o[0] + '" data-dir="' + o[1] + '"><span class="o-tx"><b>' + esc(o[2]) + '</b><small>' + esc(o[3]) + '</small></span><span class="o-ck"></span></button>')
+  return ORDEM_CAMPOS
+    .map((c) => '<button type="button" class="op o-op" data-campo="' + c[0] + '"><span class="o-tx">' + esc(c[1] + ' · maior primeiro') + '</span><span class="o-ck"></span></button>')
     .join('');
 }
 
@@ -181,9 +173,8 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
     '" data-vendas="' + (ln && ln.v != null ? ln.v : -1) +
     // v7.5.4 (Ordem): data-v é o value real (vazio = sem value; o data-value
-    // usa o RAP no lugar) e data-best o Best guardado (vazio = sem Best).
+    // usa o RAP no lugar, e o item sem value precisa ir para o fim).
     '" data-v="' + (i.value != null ? i.value : '') +
-    '" data-best="' + (ln && typeof ln.b === 'number' && ln.tb ? ln.b : '') +
     '" data-dt-dem="' + esc(demT) + '" data-dt-dc="' + esc(demC) + '" data-dt-ex="' + esc(ex) + '">' +
     '<span class="vit-ft">' + img +
     (tags ? '<span class="vit-tags">' + tags + '</span>' : '') +
@@ -411,17 +402,16 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
 .li-b{font-size:12.5px;font-weight:700;line-height:1.2;color:var(--sub)}
 .li-b small{margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
-/* v7.5.4 (protótipo O2): o número que está ordenando fica realçado em todos os
-   cartões (fundo leve + sublinhado). Os números viram "pílulas" que não mudam
-   o lugar do texto; as vendas/dia (.c-vd) ficam no meio da linha cinza. */
+/* v7.5.4 (protótipo O2): o número que está ordenando (RAP ou Value, v7.5.5)
+   fica realçado em todos os cartões (fundo leve + sublinhado). Os números viram
+   "pílulas" que não mudam o lugar do texto. */
 .vit-in :is(.li-r,.li-v,.li-b){max-width:100%;padding:1px 6px;margin-left:-6px;border-radius:6px 6px 3px 3px}
-.vit-in .c-vd{padding:0 3px;margin:0 -3px;border-radius:5px 5px 2px 2px}
 :root{--realce:rgba(0,0,0,.06)}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--realce:rgba(255,255,255,.09)}}
 ${temasEscuros}{--realce:rgba(255,255,255,.09)}
-.inv-lista[data-campo=rap] .li-r,.inv-lista[data-campo=value] .li-v,.inv-lista[data-campo=best] .li-b,.inv-lista[data-campo=vendas] .c-vd{background:var(--realce);box-shadow:inset 0 -2px 0 currentColor}
+.inv-lista[data-campo=rap] .li-r,.inv-lista[data-campo=value] .li-v{background:var(--realce);box-shadow:inset 0 -2px 0 currentColor}
 @media (prefers-reduced-motion: no-preference){
-  .inv-lista.pisca[data-campo=rap] .li-r,.inv-lista.pisca[data-campo=value] .li-v,.inv-lista.pisca[data-campo=best] .li-b,.inv-lista.pisca[data-campo=vendas] .c-vd{animation:thRealce .6s ease-out}
+  .inv-lista.pisca[data-campo=rap] .li-r,.inv-lista.pisca[data-campo=value] .li-v{animation:thRealce .6s ease-out}
 }
 @keyframes thRealce{0%{background:rgba(127,127,127,.35)}100%{background:var(--realce)}}
 .li-b.on{color:var(--best);font-weight:800}
@@ -462,14 +452,12 @@ ${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .folha .blocos button.lg{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:0}
 .blocos .lg .ic{background:var(--card);color:var(--sub);box-shadow:none}
 .blocos .lg span:last-child{display:flex;flex-direction:column;gap:2px}
-/* v7.5.4 (protótipo O2): folha da Ordem com 8 opções por extenso, cada uma com
-   uma linha cinza de explicação e um ✓ só na marcada. */
-.folha .op.o-op{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 18px;text-align:left;color:var(--fg)}
-.folha .o-op .o-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
-.folha .o-op .o-tx b{font-size:15px;font-weight:600;color:var(--fg)}
-.folha .o-op .o-tx small{font-size:12px;font-weight:500;line-height:1.3;color:var(--sub)}
+/* v7.5.5: folha da Ordem com 2 opções (RAP e Value, maior primeiro), numa
+   linha cada, e um ✓ só na marcada. */
+.folha .op.o-op{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;text-align:left;font-weight:600;color:var(--fg)}
+.folha .o-op .o-tx{min-width:0}
 .folha .o-op .o-ck{flex:none;width:18px;text-align:right;font-weight:800;color:var(--acc-t)}
-.folha .op.o-op.on .o-tx b{color:var(--acc-t);font-weight:800}
+.folha .op.o-op.on{color:var(--acc-t);font-weight:800}
 /* O ✓ duplicado vinha daqui: a folha dos Anúncios põe um ✓ em toda
    ".folha .op.on::after" (anuncios.js). Nesta folha o ✓ é só o do .o-ck. */
 #o-folha .op.on::after{content:none}
@@ -770,11 +758,11 @@ ${ajuda.secao(cfg)}
 <script>
 (function(){
   var PONTE = ${avaliador.serializar(avaliador.PONTE)};
-  // v7.5.4: campos da Ordem e o atributo de cada um no .item. O Value usa o
-  // data-v (o value real; vazio = sem value), e não o data-value (que tem o RAP
-  // no lugar), para o item sem value ir para o fim.
-  var ROTULOS = { rap: 'RAP', value: 'Value', vendas: 'Vendas', best: 'Best' };
-  var ATRIB = { rap: 'data-rap', value: 'data-v', vendas: 'data-vendas', best: 'data-best' };
+  // v7.5.4/v7.5.5: campos da Ordem e o atributo de cada um no .item. O Value
+  // usa o data-v (o value real; vazio = sem value), e não o data-value (que tem
+  // o RAP no lugar), para o item sem value ir para o fim.
+  var ROTULOS = { rap: 'RAP', value: 'Value' };
+  var ATRIB = { rap: 'data-rap', value: 'data-v' };
   function $(id){ return document.getElementById(id); }
   function textoSeguro(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -868,33 +856,28 @@ ${ajuda.secao(cfg)}
   // Liga um bloco do Inventário (o seu ou o da conta 2).
   // INV = menu de cada item (por uaid): a = alertas, m = mudanças em 24h.
   // v7.0: a ordem é escolhida numa folha. Saíram a busca, o "Com alerta" e os outros chips.
-  // v7.5.4 (protótipo O2): 4 campos (RAP, Value, Vendas, Best) e a direção
-  // (desc = maior primeiro, asc = menor primeiro). Sempre começa em RAP ↓ (a
-  // escolha não é salva). Item sem dado no campo vai SEMPRE para o fim, nas
-  // duas direções; entre eles, pelo RAP, do maior para o menor.
+  // v7.5.5: só RAP ou Value, sempre do maior para o menor. Sempre começa em
+  // RAP ↓ (a escolha não é salva). Item sem value vai para o fim na ordem por
+  // Value; entre eles (e nos empates), pelo RAP, do maior para o menor.
   function numOrdem(it, campo){
     var s = it.getAttribute(ATRIB[campo]);
     if (s == null || s === '') return null;
     var n = Number(s);
-    if (!isFinite(n) || (campo === 'vendas' && n < 0)) return null;
-    return n;
+    return isFinite(n) ? n : null;
   }
   function ligarInventario(raiz, INV, TITULO_MUD){
     var lista = raiz.querySelector('.inv-lista');
     var botaoOrdem = raiz.querySelector('.inv-ordem');
     raiz.thOrdem = 'rap';
-    raiz.thDir = 'desc';
-    raiz.thOrdenar = function(campo, dir, pisca){
+    raiz.thOrdenar = function(campo, pisca){
       if (!ROTULOS[campo]) campo = 'rap';
-      if (dir !== 'asc') dir = 'desc';
       raiz.thOrdem = campo;
-      raiz.thDir = dir;
       var linhas = Array.prototype.slice.call(lista.children);
       linhas.sort(function(x, y){
         var p = numOrdem(x, campo), q = numOrdem(y, campo);
         if ((p === null) !== (q === null)) return p === null ? 1 : -1;
         if (p === null || p === q) return Number(y.getAttribute('data-rap')) - Number(x.getAttribute('data-rap'));
-        return dir === 'desc' ? q - p : p - q;
+        return q - p;
       });
       linhas.forEach(function(l){ lista.appendChild(l); });
       // Realce do campo em cada cartão (CSS .inv-lista[data-campo=...]).
@@ -909,9 +892,9 @@ ${ajuda.secao(cfg)}
         raiz.thPisca = setTimeout(function(){ lista.classList.remove('pisca'); }, 700);
       }
       var n = botaoOrdem && botaoOrdem.querySelector('.o-n');
-      if (n) n.textContent = ROTULOS[campo] + (dir === 'desc' ? ' ↓' : ' ↑');
+      if (n) n.textContent = ROTULOS[campo] + ' ↓';
     };
-    raiz.thOrdenar('rap', 'desc');
+    raiz.thOrdenar('rap');
     if (botaoOrdem) botaoOrdem.addEventListener('click', function(){ abrirOrdem(raiz); });
 
     // Avisos gerais: o "!" mostra ou esconde o texto.
@@ -945,7 +928,7 @@ ${ajuda.secao(cfg)}
     ordemDe = raiz;
     var ops = document.querySelectorAll('#o-folha .o-op');
     for (var k = 0; k < ops.length; k++) {
-      var on = ops[k].getAttribute('data-campo') === raiz.thOrdem && ops[k].getAttribute('data-dir') === raiz.thDir;
+      var on = ops[k].getAttribute('data-campo') === raiz.thOrdem;
       ops[k].classList.toggle('on', on);
       ops[k].querySelector('.o-ck').textContent = on ? '✓' : '';
     }
@@ -961,7 +944,7 @@ ${ajuda.secao(cfg)}
   $('o-folha').addEventListener('click', function(ev){
     var b = ev.target.closest('.o-op');
     if (!b || !ordemDe) return;
-    ordemDe.thOrdenar(b.getAttribute('data-campo'), b.getAttribute('data-dir'), true);
+    ordemDe.thOrdenar(b.getAttribute('data-campo'), true);
     fecharOrdem();
   });
   ligarInventario($('inv-1'), ${avaliador.serializar(menu)}, ${avaliador.serializar(tituloMud)});
@@ -985,7 +968,7 @@ ${ajuda.secao(cfg)}
     var p = [];
     var dem = it.getAttribute('data-dt-dem'), ex = it.getAttribute('data-dt-ex');
     if (dem) p.push('<span class="' + textoSeguro(it.getAttribute('data-dt-dc')) + '">' + textoSeguro(dem) + '</span>');
-    if (ln.tv) p.push('<span class="c-vd ' + textoSeguro(ln.c || '') + '">' + textoSeguro(ln.tv) + '</span>');
+    if (ln.tv) p.push('<span class="' + textoSeguro(ln.c || '') + '">' + textoSeguro(ln.tv) + '</span>');
     if (ex) p.push(textoSeguro(ex));
     var el = it.querySelector('.dt');
     if (el) {
@@ -1011,17 +994,10 @@ ${ajuda.secao(cfg)}
       for (var k = 0; k < its.length; k++) {
         var it = its[k];
         it.setAttribute('data-vendas', ln.v != null ? ln.v : -1);
-        // v7.5.4: o Best também entra na Ordem (vazio = sem Best).
-        if (ln.tb && typeof ln.b === 'number') it.setAttribute('data-best', ln.b);
         if (ln.tv || ln.tb) montarDt(it, ln);
       }
     }
-    // Se a Vitrine está em "Vendas" ou "Best", reordena com o número que chegou.
-    var invs = [$('inv-1'), $('inv-2')];
-    for (var k = 0; k < invs.length; k++) {
-      var iv = invs[k];
-      if (iv && iv.thOrdenar && (iv.thOrdem === 'vendas' || iv.thOrdem === 'best')) iv.thOrdenar(iv.thOrdem, iv.thDir);
-    }
+    // v7.5.5: a Ordem é só por RAP ou Value, que não mudam aqui: nada a reordenar.
     // v6.12: a linha dos itens da proposta (Avaliar) usa as mesmas respostas.
     if (window.thAoReceberLinhas) { try { window.thAoReceberLinhas(mapa || {}); } catch (e) {} }
     // v6.13: e também o selo de giro e os itens do cartão aberto dos Anúncios.
