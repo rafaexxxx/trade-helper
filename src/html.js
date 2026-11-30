@@ -115,7 +115,7 @@ function extrasItem(i) {
 }
 
 // v7.0: linha pequena do item. v7.5.7: só "Demanda · extras"; o Best (v7.5) e
-// as vendas/dia (v7.5.7) foram para a tabelinha do cartão.
+// as vendas/dia (v7.5.7) foram para as linhas de baixo do cartão.
 function textoDt(demT, demC, ex) {
   const p = [];
   if (demT) p.push('<span class="' + esc(demC) + '">' + esc(demT) + '</span>');
@@ -123,15 +123,16 @@ function textoDt(demT, demC, ex) {
   return p.join(' · ');
 }
 
-// v7.5.7 (protótipo V3): uma faixa da tabelinha do cartão, com o rótulo
-// pequeno à esquerda e o número à direita. "cls" vai na faixa; "numCls" no número.
+// v7.5.8 (protótipo V2, linhas finas): uma linha do cartão, alinhada à
+// esquerda: rótulo pequeno (opcional; as vendas não têm) e o número logo depois.
+// "cls" vai na linha; "numCls" no número.
 function faixa(cls, rot, num, numCls) {
-  return '<span class="tf ' + cls + '"><span class="rp">' + rot + '</span><span class="num' + (numCls ? ' ' + numCls : '') + '">' + num + '</span></span>';
+  return '<span class="tf ' + cls + '">' + (rot ? '<span class="rp">' + rot + '</span>' : '') + '<span class="num' + (numCls ? ' ' + numCls : '') + '">' + num + '</span></span>';
 }
 
 // v7.5 (protótipo D2, roxo): Best Price. Fica roxo e com ▲ só quando está ACIMA
 // do RAP (o item está sendo vendido mais caro: vale esperar o RAP subir); abaixo
-// ou igual, fica cinza. v7.5.7: sem Best guardado, a faixa mostra "—" (a página
+// ou igual, fica cinza. v7.5.7: sem Best guardado, a linha mostra "—" (a página
 // troca quando ele chega, no montarDt).
 function bestHtml(b, tb, rap) {
   if (b == null || !tb) return faixa('li-b', 'Best', '—', 'sem');
@@ -142,8 +143,9 @@ function bestHtml(b, tb, rap) {
 
 // Um cartão da Vitrine do Perfil (v7.5.2, protótipo I1: a Vitrine de 2 colunas
 // da v7.2 de volta). Foto em cima, com as etiquetas (hold, alertas) sobre ela;
-// embaixo, o nome, "demanda · extras" e (v7.5.7, protótipo V3) a tabelinha com
-// 4 faixas: Vendas, RAP (lilás; ele sempre existe), Value e Best.
+// embaixo, o nome, "demanda · extras" e (v7.5.8, protótipo V2) 4 linhas
+// separadas por linhas finas: vendas/dia, RAP (lilás; ele sempre existe),
+// Value e Best.
 // A classe .grupo faz cada tema pintar o cartão (moldura, borda, cantos).
 // "motivos" são os alertas do item; "vari" a variação em 24h; "ln" (v6.11) as
 // vendas/dia e o Best Price guardados (cartao.linha) ou null.
@@ -174,15 +176,14 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
     '</span>' +
     '<span class="vit-in"><span class="nome">' + esc(i.nome) + '</span>' +
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
-    '<span class="tab">' +
-    // Vendas/dia na cor de hoje (escala da demanda); "—" até chegar pela fila.
-    (vt ? faixa('li-vd', 'Vendas', esc(vt), esc(vc)) : faixa('li-vd', 'Vendas', '—', 'sem')) +
+    // Vendas/dia sem rótulo, na cor de hoje (escala da demanda); "—" até chegar pela fila.
+    (vt ? faixa('li-vd', '', esc(vt), esc(vc)) : faixa('li-vd', '', '—', 'sem')) +
     // v7.5.3: a seta com a % de 24h vem no fim do número.
     faixa('li-r', 'RAP', a.fmtNum(i.rap) + setaR) +
     // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
     (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value) + setaV) : faixa('li-v sem', 'Value', '—')) +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
-    '</span></span></div>'
+    '</span></div>'
   );
 }
 
@@ -388,33 +389,29 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .vit-tags{position:absolute;left:8px;top:8px;right:8px;z-index:1;display:flex;flex-wrap:wrap;gap:4px}
 .vit-tags .tags{display:contents}
 .vit-tags .tag{white-space:normal;border-radius:10px}
-.vit-in{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 10px 10px;min-width:0}
-.vit .nome{max-width:100%;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vit .dt{font-size:11.5px;color:var(--sub);line-height:1.35}
-/* v7.5.7 (protótipo V3): tabelinha com 4 faixas (Vendas, RAP, Value, Best),
-   rótulo pequeno à esquerda e número à direita, faixas ímpares com fundo leve. */
-.vit-in .tab{display:flex;flex-direction:column;width:100%;margin-top:4px;border-radius:9px;overflow:hidden}
-.tab>.tf{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0;padding:4px 7px;font-size:13px;font-weight:700;line-height:1.2}
-.tab>.tf:nth-child(odd){background:var(--faixa)}
-.tab .rp{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
-.tab .num{min-width:0;text-align:right}
-.tab .sem{color:var(--sub)}
-.tab small.seta{display:inline-block;margin-left:4px;font-size:10px;font-weight:700;white-space:nowrap}
-.tf.li-vd{font-size:12px}
-.tf.li-r{font-size:16px;font-weight:800;color:var(--rap)}
+/* v7.5.8 (protótipo V2, linhas finas): cada informação numa linha da largura
+   toda do cartão, com uma linha fina em cima; tudo alinhado à esquerda. */
+.vit-in{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 10px 4px;min-width:0}
+.vit .nome{max-width:100%;padding-bottom:5px;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vit .dt{padding-bottom:5px;font-size:11.5px;color:var(--sub);line-height:1.35}
+.vit-in>.tf{display:block;width:calc(100% + 20px);margin:0 -10px;padding:5px 10px;border-top:1px solid var(--borda);font-size:13px;font-weight:700;line-height:1.2}
+.tf .rp{margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.tf.sem,.tf .sem{color:var(--sub)}
+.tf small.seta{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.tf.li-vd{font-size:11.5px;font-weight:600;color:var(--sub)}
+.tf.li-r{font-size:19px;font-weight:800;line-height:1.15;color:var(--rap)}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
 .tf.li-b{font-size:12.5px;color:var(--sub)}
 .tf.li-b.on{color:var(--best);font-weight:800}
 .tf.li-b.on .rp{color:var(--best)}
-:root{--faixa:rgba(0,0,0,.04)}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){--faixa:rgba(255,255,255,.055)}}
-${temasEscuros}{--faixa:rgba(255,255,255,.055)}
-/* Realce da Ordem (V3): a faixa do campo ativo (RAP ou Value) fica tingida na
-   cor do número, o rótulo acende e ganha a seta da direção (↓ ou ↑). */
-.inv-lista[data-campo=rap] .tf.li-r,.inv-lista[data-campo=value] .tf.li-v{background:rgba(127,127,127,.2);background:color-mix(in srgb,currentColor 18%,transparent)}
-.inv-lista[data-campo=rap] .li-r .rp,.inv-lista[data-campo=value] .li-v .rp{color:var(--fg)}
-.inv-lista[data-campo=rap][data-dir=desc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=desc] .li-v .rp::after{content:" ↓"}
-.inv-lista[data-campo=rap][data-dir=asc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=asc] .li-v .rp::after{content:" ↑"}
+/* Realce da Ordem (V2): a linha do campo ativo (RAP ou Value) ganha um fundo
+   leve neutro e o rótulo mostra a seta da direção (↓ ou ↑). */
+:root{--realce:rgba(0,0,0,.06)}
+@media (prefers-color-scheme: dark){:root:not([data-tema]){--realce:rgba(255,255,255,.09)}}
+${temasEscuros}{--realce:rgba(255,255,255,.09)}
+.inv-lista[data-campo=rap] .tf.li-r,.inv-lista[data-campo=value] .tf.li-v{background:var(--realce)}
+.inv-lista[data-campo=rap][data-dir=desc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=desc] .li-v .rp::after{content:" ↓";font-weight:800}
+.inv-lista[data-campo=rap][data-dir=asc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=asc] .li-v .rp::after{content:" ↑";font-weight:800}
 @media (prefers-reduced-motion: no-preference){
   .inv-lista.pisca[data-campo=rap] .tf.li-r,.inv-lista.pisca[data-campo=value] .tf.li-v{animation:thRealce .6s ease-out}
 }
@@ -946,8 +943,8 @@ ${ajuda.secao(cfg)}
       setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     } catch (e) {}
   }
-  // v7.5.7 (V3): as vendas/dia e o Best chegam depois, pela fila, e preenchem
-  // as faixas da tabelinha (mesma regra do linhaItem/bestHtml no html.js). A
+  // v7.5.7/v7.5.8: as vendas/dia e o Best chegam depois, pela fila, e preenchem
+  // as linhas do cartão (mesma regra do linhaItem/bestHtml no html.js). A
   // linha cinza (.dt) fica só com "Demanda · extras" e não muda aqui.
   function montarDt(it, ln){
     var ev = it.querySelector('.li-vd .num');
