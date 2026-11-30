@@ -639,7 +639,8 @@ function pequeno(w, r, k) {
     if (vi != null) texto(st, (vi > 0 ? '▲ ' : vi < 0 ? '▼ ' : '') + a.fmtPct(Math.abs(vi)) + ' em 24h', Font.semiboldSystemFont(tamanho), i.hold ? k.sub : corVarK(vi, k), 0.7);
     else if (i.hold) texto(st, 'hold', Font.semiboldSystemFont(tamanho), k.sub, 0.8);
   }
-  const itens = r.itens.slice(0, 3);
+  // v7.4.6: de volta aos 4 itens (com 3 ficava espaçado demais).
+  const itens = r.itens.slice(0, MAX_ITENS_NOVOS);
 
   // v7.4.3: com 1 item só, ele é o destaque (foto grande, valor e variação).
   // O total não aparece: seria o mesmo número.
@@ -677,7 +678,7 @@ function pequeno(w, r, k) {
   w.addSpacer();
 
   // v7.4.3: com 2 itens, cada um vira uma linha (foto ou pílula, valor e
-  // variação de 24h). Com 3, a fila de fotos.
+  // variação de 24h). Com 3 ou 4, a fila de fotos.
   if (itens.length === 2) {
     itens.forEach((i, n) => {
       if (n) w.addSpacer(4);
