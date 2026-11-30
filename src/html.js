@@ -391,27 +391,30 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .vit-tags .tag{white-space:normal;border-radius:10px}
 /* v7.5.8 (protótipo V2, linhas finas): cada informação numa linha da largura
    toda do cartão, com uma linha fina em cima; tudo alinhado à esquerda. */
-.vit-in{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 10px 4px;min-width:0}
-.vit .nome{max-width:100%;padding-bottom:5px;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vit .dt{padding-bottom:5px;font-size:11.5px;color:var(--sub);line-height:1.35}
-.vit-in>.tf{display:block;width:calc(100% + 20px);margin:0 -10px;padding:5px 10px;border-top:1px solid var(--borda);font-size:13px;font-weight:700;line-height:1.2}
-.tf .rp{margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+/* v7.5.9: o nome e a linha cinza ficam no meio do espaço deles (6px em cima e
+   embaixo); em cada linha, rótulo, número e seta ficam centralizados na altura,
+   com o mesmo espaço em cima e embaixo. */
+.vit-in{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:6px 10px 4px;min-width:0}
+.vit .nome{max-width:100%;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vit .dt{padding-top:2px;font-size:11.5px;color:var(--sub);line-height:1.35}
+.vit-in>.li-vd{margin-top:6px}
+.vit-in>.tf{display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:calc(100% + 20px);margin-left:-10px;margin-right:-10px;padding:6px 10px;border-top:1px solid var(--borda);font-size:13px;font-weight:700;line-height:1.2}
+.tf .num{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.tf .rp{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
 .tf.sem,.tf .sem{color:var(--sub)}
-.tf small.seta{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.tf small.seta{font-size:10.5px;font-weight:700;white-space:nowrap}
 .tf.li-vd{font-size:11.5px;font-weight:600;color:var(--sub)}
-.tf.li-r{font-size:19px;font-weight:800;line-height:1.15;color:var(--rap)}
+.tf.li-r{font-size:19px;font-weight:800;line-height:1;color:var(--rap)}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
 .tf.li-b{font-size:12.5px;color:var(--sub)}
 .tf.li-b.on{color:var(--best);font-weight:800}
 .tf.li-b.on .rp{color:var(--best)}
 /* Realce da Ordem (V2): a linha do campo ativo (RAP ou Value) ganha um fundo
-   leve neutro e o rótulo mostra a seta da direção (↓ ou ↑). */
+   leve neutro. v7.5.9: a seta da direção fica só nos botões "Por RAP ↓". */
 :root{--realce:rgba(0,0,0,.06)}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--realce:rgba(255,255,255,.09)}}
 ${temasEscuros}{--realce:rgba(255,255,255,.09)}
 .inv-lista[data-campo=rap] .tf.li-r,.inv-lista[data-campo=value] .tf.li-v{background:var(--realce)}
-.inv-lista[data-campo=rap][data-dir=desc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=desc] .li-v .rp::after{content:" ↓";font-weight:800}
-.inv-lista[data-campo=rap][data-dir=asc] .li-r .rp::after,.inv-lista[data-campo=value][data-dir=asc] .li-v .rp::after{content:" ↑";font-weight:800}
 @media (prefers-reduced-motion: no-preference){
   .inv-lista.pisca[data-campo=rap] .tf.li-r,.inv-lista.pisca[data-campo=value] .tf.li-v{animation:thRealce .6s ease-out}
 }
@@ -875,7 +878,7 @@ ${ajuda.secao(cfg)}
       linhas.forEach(function(l){ lista.appendChild(l); });
       // Realce do campo em cada cartão (CSS .inv-lista[data-campo=...]).
       lista.setAttribute('data-campo', campo);
-      // v7.5.7: a direção também, para a seta (↓/↑) no rótulo da faixa ativa.
+      // v7.5.7: a direção também (v7.5.9: a seta saiu do rótulo; o atributo fica).
       lista.setAttribute('data-dir', dir);
       // Piscadinha curta só quando a pessoa troca a ordem (o CSS respeita o
       // "reduzir movimento"); sai logo, para os números que chegam depois não piscarem.
