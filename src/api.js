@@ -203,6 +203,50 @@ function miniaturasEmCache(store) {
   return r;
 }
 
+// v7.5: imagem da skin (corpo inteiro) para o topo do Perfil, pela mesma API de
+// thumbnails do Roblox das miniaturas. Opcional: se falhar, o Perfil segue sem a
+// skin (e usa a última guardada, se houver). Guardada por AVATAR_CACHE_H horas.
+// Retorna { url, origem } (origem vai para o Diagnóstico).
+// Depois de uma falha, só tenta de novo em AVATAR_ESPERA_FALHA_H (para a abertura
+// não ficar lenta com as novas tentativas toda vez).
+const AVATAR_CACHE_H = 24;
+const AVATAR_ESPERA_FALHA_H = 1;
+async function buscarAvatar(store, userId) {
+  if (!userId) return { url: null, origem: 'sem id da conta' };
+  const k = String(userId);
+  const cache = store.ler('avatares') || {};
+  const c = cache[k];
+  const agora = Date.now();
+  if (c && c.url && agora - c.em < AVATAR_CACHE_H * 3600000) return { url: c.url, origem: 'guardada' };
+  if (c && c.falhaEm && agora - c.falhaEm < AVATAR_ESPERA_FALHA_H * 3600000) {
+    return { url: c.url || null, origem: 'falhou há pouco (' + (c.motivo || '?') + '); tenta de novo em até 1h' };
+  }
+  let motivo;
+  try {
+    const j = await requisitar(
+      'https://thumbnails.roblox.com/v1/users/avatar?userIds=' + encodeURIComponent(k) +
+        '&size=420x420&format=Png&isCircular=false'
+    );
+    const d = j && j.data && j.data[0];
+    if (d && d.imageUrl && d.state === 'Completed') {
+      cache[k] = { url: d.imageUrl, em: agora };
+      store.gravar('avatares', cache);
+      return { url: d.imageUrl, origem: 'buscada agora' };
+    }
+    motivo = 'sem imagem (estado ' + (d ? d.state : 'vazio') + ')';
+  } catch (e) {
+    motivo = 'falhou (' + (e.message || String(e)) + ')';
+  }
+  try {
+    cache[k] = Object.assign({}, c || {}, { falhaEm: agora, motivo: String(motivo).slice(0, 160) });
+    store.gravar('avatares', cache);
+  } catch (e) {
+    // sem guardar a falha: tenta de novo na próxima abertura
+  }
+  if (c && c.url) return { url: c.url, origem: 'guardada antiga; ' + motivo };
+  return { url: null, origem: motivo };
+}
+
 // Anúncios de trade recentes do Rolimon's (aba Anúncios).
 // Formato esperado (fontes de terceiros, conferido no Diagnóstico):
 // { success, trade_ad_count, trade_ads: [[id, criado, userId, username, {items, robux}, {items, tags}], ...] }
@@ -354,4 +398,4 @@ async function buscarMenorPreco(assetId) {
   return { preco, ms: r.ms };
 }
 
-module.exports = { carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };
+module.exports = { carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };

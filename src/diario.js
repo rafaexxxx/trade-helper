@@ -562,8 +562,8 @@ function script(dadosJson, ponteJson, miniJson) {
     h += '<p class="nota">' + (n || np
       ? 'Value de hoje do que entrou − value de hoje do que saiu + Robux. Toque numa trade para ver os itens. Se o que saiu e o que entrou aparecerem em consultas diferentes, o app junta os dois numa pergunta só (em até ${janelaH()}h). Duas trades entre consultas aparecem juntas; compra e venda também podem gerar pergunta.'
       : D.comecou
-        ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Inventário se foi uma trade.'
-        : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no topo do Inventário se foi uma trade.') + '</p>';
+        ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.'
+        : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.') + '</p>';
     $('dia-secao').innerHTML = h;
   }
   function tudo(){

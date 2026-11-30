@@ -114,48 +114,59 @@ function extrasItem(i) {
   return x.join(' · ');
 }
 
-// v7.0: linha pequena do cartão: "Demanda · N/dia · Best N · extras".
+// v7.0: linha pequena do item: "Demanda · N/dia · extras".
+// v7.5 (Perfil): o Best saiu daqui e virou o 3º número à direita (bestHtml).
 // As vendas/dia e o Best chegam depois, pela fila; a página refaz a linha com
-// a mesma regra (montarDt, no script do Inventário).
-function textoDt(demT, demC, vt, vc, bt, ex) {
+// a mesma regra (montarDt, no script do Perfil).
+function textoDt(demT, demC, vt, vc, ex) {
   const p = [];
   if (demT) p.push('<span class="' + esc(demC) + '">' + esc(demT) + '</span>');
   if (vt) p.push('<span class="' + esc(vc) + '">' + esc(vt) + '</span>');
-  if (bt) p.push('Best ' + esc(bt));
   if (ex) p.push(esc(ex));
   return p.join(' · ');
 }
 
-// Um cartão da Vitrine. "motivos" são os alertas do item; "vari" a variação em 24h;
-// "ln" (v6.11) as vendas/dia e o Best Price guardados (cartao.linha) ou null.
-// A classe .grupo faz cada tema pintar o cartão (moldura, borda, cantos).
+// v7.5 (protótipo D2, roxo): Best Price embaixo do RAP. Fica roxo e com ▲ só
+// quando está ACIMA do RAP (o item está sendo vendido mais caro: vale esperar o
+// RAP subir); abaixo ou igual, fica cinza. Sem Best guardado, não aparece.
+function bestHtml(b, tb, rap) {
+  if (b == null || !tb) return '<span class="li-b oculto"></span>';
+  const acima = b > rap;
+  return '<span class="li-b' + (acima ? ' on' : '') + '"><small>Best</small>' + esc(tb) + (acima ? ' ▲' : '') + '</span>';
+}
+
+// Uma linha da lista do Perfil (v7.5, protótipo B2): foto à esquerda; nome,
+// "demanda · vendas" e etiquetas no meio; Value, RAP e Best à direita.
+// "motivos" são os alertas do item; "vari" a variação em 24h; "ln" (v6.11) as
+// vendas/dia e o Best Price guardados (cartao.linha) ou null.
 function linhaItem(i, miniatura, motivos, vari, lim, ln) {
   const demT = i.demanda >= 0 ? a.demandaCurta(i.demanda) : '';
   const demC = i.demanda >= 0 ? corDemanda(i.demanda) : '';
   const vt = ln && ln.tv ? ln.tv : '';
   const vc = ln && ln.tv ? ln.c || '' : '';
-  const bt = ln && ln.tb ? ln.tb : '';
   const ex = extrasItem(i);
-  const dt = textoDt(demT, demC, vt, vc, bt, ex);
+  const dt = textoDt(demT, demC, vt, vc, ex);
   const tag = etiqueta(motivos);
   const img = miniatura
     ? '<img class="thumb" src="' + esc(miniatura) + '" alt="">'
     : '<span class="thumb"></span>';
   const setaV = i.value != null ? seta(vari && vari.v, lim) : '';
   const setaR = seta(vari && vari.r, lim);
+  const tags = (i.hold ? '<span class="tag warn">hold</span>' : '') + tag;
   return (
-    '<div class="item grupo vit' + (i.hold ? ' h' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
+    '<div class="item lin' + (i.hold ? ' h' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
     '" data-vendas="' + (ln && ln.v != null ? ln.v : -1) +
     '" data-dt-dem="' + esc(demT) + '" data-dt-dc="' + esc(demC) + '" data-dt-ex="' + esc(ex) + '">' +
-    '<span class="vit-ft">' + img +
-    (i.hold || tag ? '<span class="vit-tags">' + (i.hold ? '<span class="tag warn">hold</span>' : '') + tag + '</span>' : '') +
-    '</span>' +
-    '<span class="vit-in"><span class="nome">' + esc(i.nome) + '</span>' +
-    '<span class="par"><span><small>Value</small><b>' + (i.value != null ? setaV + a.fmtNum(i.value) : '<span class="sub">—</span>') + '</b></span>' +
-    '<span class="r"><small>RAP</small><b>' + setaR + a.fmtNum(i.rap) + '</b></span></span>' +
-    '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span></span>' +
-    '</div>'
+    '<span class="lin-ft">' + img + '</span>' +
+    '<span class="lin-meio"><span class="nome">' + esc(i.nome) + '</span>' +
+    '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
+    (tags ? '<span class="lin-tags">' + tags + '</span>' : '') + '</span>' +
+    '<span class="lin-nums">' +
+    '<span class="li-v">' + (i.value != null ? setaV + a.fmtNum(i.value) : '<span class="sub">—</span>') + '</span>' +
+    '<span class="li-r">' + setaR + a.fmtNum(i.rap) + '</span>' +
+    bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
+    '</span></div>'
   );
 }
 
@@ -194,7 +205,9 @@ function quando(ms, agora) {
 function varTotal(v, per) {
   if (!per || !v || v.pct == null) return '<span class="f-var vazio">—</span>';
   const s = v.pct > 0 ? '▲ ' : v.pct < 0 ? '▼ ' : '';
-  return '<span class="f-var">' + s + a.fmtPct(Math.abs(v.pct)) + ' ' + esc(per.curto) + '</span>';
+  // v7.5: f-sobe/f-desce só ganham cor no OLED (nos outros temas o herói tem fundo colorido).
+  const c = v.pct > 0 ? ' f-sobe' : v.pct < 0 ? ' f-desce' : '';
+  return '<span class="f-var' + c + '">' + s + a.fmtPct(Math.abs(v.pct)) + ' ' + esc(per.curto) + '</span>';
 }
 
 // v7.1: seletor dos temas escuros (as cores de upgrade/downgrade ficam mais claras neles).
@@ -300,41 +313,68 @@ input[type=search]::placeholder{color:var(--sub)}
 .item-num small{margin-right:5px;font-size:13px;font-weight:500;color:var(--sub)}
 .item-num .v small.tag{margin:0 0 0 5px}
 
-/* v7.0: Inventário em Vitrine (grade de 2 colunas). Cada cartão é um .grupo,
-   para os temas pintarem a moldura como pintam as listas. */
+/* v7.5: Perfil (protótipos A1, B2 e D2; antes era a Vitrine da v7.0).
+   O topo é uma .faixa (cada tema pinta como pinta o herói) e a lista é um
+   .grupo com uma linha por item (cada tema pinta como pinta as listas). */
 .inv.aba{gap:14px}
+.faixa.pf{display:grid;grid-template-columns:108px minmax(0,1fr);gap:14px;align-items:stretch}
+.pf-palco{position:relative;display:flex;align-items:center;justify-content:center;min-height:176px;border-radius:14px;overflow:hidden;
+  background:radial-gradient(60% 55% at 50% 58%,rgba(255,255,255,.16),transparent 72%),rgba(127,127,127,.14)}
+/* A imagem da skin é quadrada, com o boneco no meio: ocupa a altura toda e
+   sobra dos lados (cortada pelo palco). */
+.pf-skin{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
+.pf-sem{font-size:44px;font-weight:800;opacity:.45}
+.pf-info{display:flex;flex-direction:column;gap:9px;min-width:0}
+.pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.pf-nome{max-width:100%;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-trocar{font-size:12.5px}
+.pf-trocar .av{width:20px;height:20px;font-size:11px}
+.pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pf .f-num{font-size:28px;overflow-wrap:anywhere}
+.pf .f-num.pf-rap{font-size:21px}
+.pf-pe{padding-top:9px;border-top:1px solid var(--heroi-linha);font-size:12.5px;font-weight:600;opacity:.92}
+.pf-hold{color:var(--heroi-aviso)}
+/* OLED (o tema do Rafael, igual ao protótipo): RAP lilás, 24h verde/rosa. */
+[data-tema=oled] .pf .pf-rap{color:var(--rap)}
+[data-tema=oled] .pf .f-sobe{color:var(--pos);opacity:1}
+[data-tema=oled] .pf .f-desce{color:var(--neg);opacity:1}
+[data-tema=oled] .pf-hold{color:var(--warn)}
+[data-tema=oled] .pf-palco{background:radial-gradient(60% 55% at 50% 58%,rgba(255,255,255,.13),transparent 72%),var(--card2)}
+/* No Perfil o "Trocar conta" fica no cartão: o chip do cabeçalho some só aqui. */
+body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{display:none}
+
 .inv-barra{display:flex;align-items:center;gap:10px}
-.inv-barra .inv-n{margin-left:auto;font-size:13px;color:var(--sub);text-align:right}
 .chip.inv-ordem{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;font-weight:600}
 .chip.inv-ordem small{font-size:12.5px;font-weight:600;color:var(--sub)}
 .chip.inv-ordem:active small{color:inherit}
-.inv-barra .f-alerta{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:800;line-height:26px;text-align:center}
+.inv-barra .f-alerta{flex:none;margin-left:auto;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:800;line-height:26px;text-align:center}
 .inv-avisos{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--fg);font-size:13px;line-height:1.35}
 .inv-avisos p{margin:0}
-.inv-lista{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.inv-lista .item.vit{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;text-align:left}
-.inv-lista .item.vit:active{background:var(--card)}
-/* v7.2 (protótipo compacto, opção 2): quadro da foto bem mais baixo; a foto do
-   Roblox é ampliada para a sobra em volta sumir (o item fica do mesmo tamanho);
-   texto mais junto, com o nome numa linha só. */
-.vit-ft{position:relative;display:block;aspect-ratio:1.6;padding:0;overflow:hidden;background:radial-gradient(75% 70% at 50% 45%,rgba(255,255,255,.16),transparent 72%),var(--card2)}
-.vit-ft .thumb{width:100%;height:100%;border-radius:0;background:none;object-fit:contain;transform:scale(1.42)}
-.vit.h .vit-ft .thumb{opacity:.5;filter:saturate(.45)}
-.vit-tags{position:absolute;left:8px;top:8px;right:8px;z-index:1;display:flex;flex-wrap:wrap;gap:4px}
-.vit-tags .tags{display:contents}
-.vit-tags .tag{white-space:normal;border-radius:10px}
-.vit-in{display:flex;flex-direction:column;gap:4px;padding:8px 10px 10px;min-width:0}
-.vit .nome{font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vit .par b{font-size:17px}
-.par{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.par>span{display:flex;flex-direction:column;min-width:0}
-.par small{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
-.par b{font-size:18px;font-weight:800;line-height:1.15;white-space:nowrap}
-.par .r b{color:var(--rap)}
-.par small.seta{display:block;font-size:11.5px;letter-spacing:0;text-transform:none}
-.par small.seta.pos{color:var(--pos)}
-.par small.seta.neg{color:var(--neg)}
-.vit .dt{font-size:12.5px;color:var(--sub);line-height:1.35}
+
+/* Lista (B2): foto | nome, demanda · vendas, etiquetas | Value, RAP, Best. */
+.inv-lista{display:flex;flex-direction:column}
+.inv-lista>.item+.item{border-top:1px solid var(--borda)}
+.inv-lista .item.lin{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:11px;align-items:center;padding:10px 12px;text-align:left}
+.lin-ft{position:relative;display:block;width:54px;height:54px;border-radius:13px;overflow:hidden;background:radial-gradient(70% 70% at 50% 45%,rgba(255,255,255,.16),transparent 72%),var(--card2)}
+.lin-ft .thumb{width:100%;height:100%;border-radius:0;background:none;object-fit:contain;transform:scale(1.3)}
+.lin.h .lin-ft .thumb{opacity:.5;filter:saturate(.45)}
+.lin-meio{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lin .nome{font-size:14.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lin .dt{font-size:12px;color:var(--sub);line-height:1.35}
+.lin-tags{display:flex;flex-wrap:wrap;gap:4px}
+.lin-tags .tags{display:contents}
+.lin-tags .tag{font-size:11px;white-space:normal;border-radius:10px}
+.lin-nums{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap}
+.li-v{font-size:17px;font-weight:800;line-height:1.15}
+.li-r{font-size:14px;font-weight:700;line-height:1.15;color:var(--rap)}
+.lin-nums small.seta{margin-right:4px;font-size:10.5px;font-weight:700}
+/* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
+.li-b{font-size:13px;font-weight:700;line-height:1.15;color:var(--sub)}
+.li-b small{margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.li-b.on{color:var(--best);font-weight:800}
+:root{--best:#7c3aed}
+@media (prefers-color-scheme: dark){:root:not([data-tema]){--best:#c084fc}}
+${temasEscuros}{--best:#c084fc}
 
 /* v7.0: barra de navegação presa embaixo. O .seg.abas de dentro é o mesmo de
    antes, então cada tema continua pintando o botão da tela atual. */
@@ -349,7 +389,7 @@ input[type=search]::placeholder{color:var(--sub)}
 /* v7.1 (protótipo de ajustes, opção A): as fotos dos itens ficam soltas, só com
    uma sombra leve. Os temas põem moldura, recorte e animação na miniatura
    pequena (.thumb); nas fotos grandes das telas novas isso sai. */
-:is(.vit-ft,.an-fts,.an-fila,.av-tile,.pz-mi,.pz-al,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+:is(.lin-ft,.an-fts,.an-fila,.av-tile,.pz-mi,.pz-al,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
 :root{--c-up:#7c3aed;--c-down:#d9620b}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--c-up:#b794ff;--c-down:#ff9f5a}}
@@ -445,7 +485,6 @@ function inventario(r, cfg) {
   const temAvisos = r.avisos.length > 0;
   const avisos = r.avisos.map((x) => '<p>' + esc(x) + '</p>').join('');
   const emHold = r.itens.filter((i) => i.hold).length;
-  const pe = t.qtd + (t.qtd === 1 ? ' item' : ' itens') + (emHold ? ' · ' + emHold + ' em hold' : '');
 
   const lim = cfg.LIMITE_MUDANCA_PCT;
   const alertas = alertasPorUaid(r.riscos, per);
@@ -454,24 +493,33 @@ function inventario(r, cfg) {
     .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], variacaoItem(i, d.base), lim, lns[String(i.assetId)] || null))
     .join('');
 
-  // v7.0: totais Value | RAP lado a lado (24h embaixo de cada um); embaixo, o
-  // botão "Ordem" (folha com Value, RAP e Vendas) e a contagem. O "!" dos
-  // avisos gerais saiu da faixa e fica na mesma linha da Ordem.
-  const html = `<div class="faixa">
-  <div class="f-tot">
-    <div class="f-col"><span class="f-rot">Value</span><span class="f-num">${a.fmtNum(t.value)}</span>${varTotal(d.var && d.var.value, per)}</div>
-    <div class="f-col"><span class="f-rot">RAP</span><span class="f-num">${a.fmtNum(t.rap)}</span>${varTotal(d.var && d.var.rap, per)}</div>
+  // v7.5 (Perfil, protótipo A1): a skin de corpo inteiro à esquerda; à direita,
+  // o nome, "Trocar conta" (só com conta 2), Value e RAP com a variação em 24h e
+  // "N itens · N em hold". É uma .faixa, para cada tema pintar como pinta o herói.
+  // Embaixo, o botão "Ordem" e o "!" dos avisos gerais.
+  const u = r.usuario || {};
+  const nome = u.nome || '';
+  const skin = r.avatar
+    ? '<img class="pf-skin" src="' + esc(r.avatar) + '" alt="">'
+    : '<span class="pf-sem">' + esc(String(nome || '?').charAt(0).toUpperCase()) + '</span>';
+  const holdTxt = emHold ? ' · <span class="pf-hold">' + emHold + ' em hold</span>' : '';
+  const html = `<div class="faixa pf">
+  <div class="pf-palco">${skin}</div>
+  <div class="pf-info">
+    <div class="pf-quem"><span class="pf-nome">${esc(nome)}</span><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}"><span class="av">⇄</span>Trocar conta</button></div>
+    <div class="pf-num"><span class="f-rot">Value</span><span class="f-num">${a.fmtNum(t.value)}</span>${varTotal(d.var && d.var.value, per)}</div>
+    <div class="pf-num"><span class="f-rot">RAP</span><span class="f-num pf-rap">${a.fmtNum(t.rap)}</span>${varTotal(d.var && d.var.rap, per)}</div>
+    <div class="pf-pe">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}${holdTxt}</div>
   </div>
 </div>
 
 <div class="inv-barra">
   <button type="button" class="chip inv-ordem" aria-label="Escolher a ordem dos itens"><small>Ordem</small><span class="o-n">Value</span> ▾</button>
-  <span class="inv-n">${pe}</span>
   ${temAvisos ? '<button type="button" class="f-alerta" aria-expanded="false" aria-label="Ver avisos">!</button>' : ''}
 </div>
 ${temAvisos ? '<div class="inv-avisos f-aviso oculto">' + avisos + '</div>' : ''}
 
-<div class="inv-lista">${linhas}</div>
+<div class="inv-lista grupo${r.itens.length ? '' : ' oculto'}">${linhas}</div>
 ${r.itens.length ? '' : '<p class="vazio">Nenhum item.</p>'}
 ${ajuda.link('aj-armadilhas', 'O que significam as etiquetas?')}`;
   return { html, menu: dadosDoMenu(alertas, d), titulo: per ? per.longo : 'Mudanças' };
@@ -493,7 +541,8 @@ function linhaMeta(principal, c2, hora) {
 
 // v7.0: ícones da barra de baixo (os mesmos dos protótipos).
 const ICONES = {
-  inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM12 12.5L5.5 9.6v6L11 18zM18.5 9.6L12 12.5 13 18l5.5-2.4z',
+  // v7.5: o Inventário virou "Perfil" (ícone de pessoa).
+  inv: 'M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zM3.5 21c.6-4.6 4.2-7.5 8.5-7.5s7.9 2.9 8.5 7.5z',
   avaliar: 'M11 3h2v2l7 1.5v2L23 14h-8l3-5.5-5-1V19h4v2H7v-2h4V7.5l-5 1L9 14H1l3-5.5v-2L11 5z',
   anuncios: 'M4 9v6h4l9 5V4L8 9zM19 8.5a5 5 0 010 7z',
   plano: 'M3 20V14h5v6zM10 20V9h5v11zM17 20V4h4v16z',
@@ -509,7 +558,7 @@ function barra() {
   // v7.1: ordem escolhida pelo Rafael (da direita para a esquerda, com o Inventário na ponta).
   return '<div class="barra" id="barra"><nav class="seg abas" id="abas">' +
     botaoBarra('mais', 'Mais', false) + botaoBarra('plano', 'Plano', true) + botaoBarra('avaliar', 'Avaliar', true) +
-    botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('inv', 'Inventário', true) +
+    botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('inv', 'Perfil', true) +
     '</nav></div>';
 }
 
@@ -526,7 +575,7 @@ function gerar(r, cfg) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Inventário</title>
+<title>Perfil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
 <script>
@@ -578,7 +627,7 @@ ${temas.ceu()}
 <div class="app">
 
 <div class="cab">
-  <h1 id="titulo">Inventário</h1>${linhaMeta(r.usuario.nome, r.conta2, hora)}
+  <h1 id="titulo">Perfil</h1>${linhaMeta(r.usuario.nome, r.conta2, hora)}
 </div>
 
 <div class="faixa-conta oculto" id="faixa-conta"><span class="av c2" id="fc-ini"></span><span id="fc-txt"></span><button type="button" class="voltar" id="fc-voltar">Voltar</button></div>
@@ -636,6 +685,7 @@ ${cartao.tela()}
   <p id="diag-anuncios"></p>
   <p id="diag-cartao">Tela do item: nenhum item aberto ainda</p>
   <p id="diag-linhas">Linhas: a busca por trás começa uns segundos depois de abrir</p>
+  <p id="diag-skin">Skin: ${esc((r.diag && r.diag.skin) || 'não buscada')}</p>
   <p id="diag-conta2">Conta 2: ${r.conta2 ? 'salva, ainda não aberta nesta abertura' : 'nenhuma'}</p>
   <p id="diag-diario">Diário: ${esc(r.diario && r.diario.erro ? 'erro ao montar (' + r.diario.erro + ')' : (r.diag && r.diag.diario) || '')}</p>
   <textarea readonly>${esc(JSON.stringify(r.diag, null, 2))}</textarea>
@@ -672,7 +722,8 @@ ${ajuda.secao(cfg)}
 
   // Abas (Inventário / Avaliar trade / Anúncios / Plano). Na conta 2 o Avaliar some.
   // v6.18: aba Plano (o botão do Avaliar ficou só "Avaliar" para as 4 caberem).
-  var TITULOS = { inv: 'Inventário', avaliar: 'Avaliar trade', anuncios: 'Anúncios', plano: 'Plano' };
+  // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
+  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', plano: 'Plano' };
   function aba(x){
     if (!TITULOS[x] || (conta === 2 && x === 'avaliar')) x = 'inv';
     abaAtual = x;
@@ -835,18 +886,27 @@ ${ajuda.secao(cfg)}
       setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     } catch (e) {}
   }
-  // v7.0: mesma regra do textoDt (html.js): "Demanda · N/dia · Best N · extras".
+  // v7.0: mesma regra do textoDt (html.js): "Demanda · N/dia · extras".
+  // v7.5: o Best vai para o 3º número à direita (mesma regra do bestHtml):
+  // roxo e com ▲ só quando está acima do RAP.
   function montarDt(it, ln){
     var p = [];
     var dem = it.getAttribute('data-dt-dem'), ex = it.getAttribute('data-dt-ex');
     if (dem) p.push('<span class="' + textoSeguro(it.getAttribute('data-dt-dc')) + '">' + textoSeguro(dem) + '</span>');
     if (ln.tv) p.push('<span class="' + textoSeguro(ln.c || '') + '">' + textoSeguro(ln.tv) + '</span>');
-    if (ln.tb) p.push('Best ' + textoSeguro(ln.tb));
     if (ex) p.push(textoSeguro(ex));
     var el = it.querySelector('.dt');
-    if (!el) return;
-    el.innerHTML = p.join(' · ');
-    el.classList.toggle('oculto', !p.length);
+    if (el) {
+      el.innerHTML = p.join(' · ');
+      el.classList.toggle('oculto', !p.length);
+    }
+    var eb = it.querySelector('.li-b');
+    if (eb && ln.tb && typeof ln.b === 'number') {
+      var acima = ln.b > Number(it.getAttribute('data-rap'));
+      eb.innerHTML = '<small>Best</small>' + textoSeguro(ln.tb) + (acima ? ' ▲' : '');
+      eb.classList.toggle('on', acima);
+      eb.classList.remove('oculto');
+    }
   }
   window.receberLinhas = function(mapa, diag){
     var dl = $('diag-linhas');
@@ -881,6 +941,9 @@ ${ajuda.secao(cfg)}
   function mostrarBotoesConta(){
     var nomeAtual = conta === 2 ? c2.nome : PRINCIPAL;
     $('conta-chip').classList.toggle('oculto', !c2.nome);
+    // v7.5: o "Trocar conta" dentro do cartão do Perfil (nas duas contas).
+    var trocas = document.querySelectorAll('.pf-trocar');
+    for (var q = 0; q < trocas.length; q++) trocas[q].classList.toggle('oculto', !c2.nome);
     $('chip-nome').textContent = nomeAtual || '';
     $('chip-ini').textContent = inicial(nomeAtual);
     $('chip-ini').classList.toggle('c2', conta === 2);
@@ -990,6 +1053,12 @@ ${ajuda.secao(cfg)}
   });
   $('fc-voltar').addEventListener('click', function(){
     mostrarConta(1);
+    window.scrollTo(0, 0);
+  });
+  // v7.5: "Trocar conta" no cartão do Perfil faz o mesmo que o chip do cabeçalho.
+  document.addEventListener('click', function(ev){
+    if (!ev.target.closest || !ev.target.closest('.pf-trocar')) return;
+    mostrarConta(conta === 1 ? 2 : 1);
     window.scrollTo(0, 0);
   });
 

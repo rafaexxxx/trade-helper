@@ -363,6 +363,8 @@ function linha(g, id) {
     c: n === 0 ? 'neg' : n === 1 ? 'warn' : n >= 3 ? 'pos' : '',
     tv: v != null ? fmtVendas(v) : null,
     tb: b != null ? a.fmtNum(b) : null,
+    // v7.5: o Best em número, para o Perfil comparar com o RAP (roxo quando acima).
+    b,
   };
 }
 

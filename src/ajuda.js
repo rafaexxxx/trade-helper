@@ -54,7 +54,7 @@ function mini(k) {
   return '<span class="thumb aj-mini" data-item="' + esc(IT[k].nome) + '">' + IT[k].ini + '</span>';
 }
 
-// Linha de item (igual à do Inventário/Avaliar). v = value (null = sem value), r = RAP.
+// Linha de item (igual à do Perfil/Avaliar). v = value (null = sem value), r = RAP.
 function linha(k, det, v, r, extra) {
   return (
     '<div class="item">' + mini(k) +
@@ -95,7 +95,7 @@ function capitulo1(cfg) {
   <p>É um item do catálogo do Roblox que parou de ser vendido na loja. Como as cópias são limitadas, quem tem uma pode trocar com outros jogadores (a <b>trade</b>) ou vender. Alguns têm um <b>serial</b>: o número da cópia, como #318.</p>
   <p>Cada Limited tem dois números que você vai ver o tempo todo no app: o <b>value</b> e o <b>RAP</b>.</p>
 
-  <span class="aj-exemplo">Exemplo · uma linha do Inventário</span>
+  <span class="aj-exemplo">Exemplo · uma linha do Perfil</span>
   <div class="grupo aj-grupo">${linha('dc', '<span><span class="pos">Alta</span> · Estável · #318</span>', 45000, 41230, {
     v: '<span class="aj-bal">1</span> ',
     r: '<span class="aj-bal">2</span> ',
@@ -355,7 +355,7 @@ function capitulo3(cfg) {
   <p>Mostra para onde o preço anda: <span class="pos">Subindo</span>, Estável, <span class="warn">Instável</span>, <span class="warn">Oscila</span> ou <span class="neg">Caindo</span>. Prefira receber itens subindo ou estáveis; itens caindo são melhores de dar. Não pague OP de upgrade num item grande que está caindo.</p>
 
   <h3 id="aj-armadilhas">As armadilhas</h3>
-  <span class="aj-exemplo">Exemplo · etiqueta de alerta no Inventário</span>
+  <span class="aj-exemplo">Exemplo · etiqueta de alerta no Perfil</span>
   <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item de exemplo</span><span class="det"><span class="tags"><span class="tag neg">Projected</span></span><span><span class="warn">Baixa</span> · <span class="neg">Caindo</span></span></span></div><div class="item-num"><span class="v">3.100</span><span class="r"><small class="seta pos">▲ 22,0%</small><small>RAP</small>5.800</span></div></div></div>
   <p class="aj-legenda">A pílula só aparece para o que não está em outro lugar da linha: Projected (vermelho) e RAP longe do value (cinza). Demanda e tendência ruins ficam coloridas embaixo do nome, e a seta mostra quanto o preço mudou em 24h. Toque no item para ver tudo.</p>
   <dl class="aj-armas">
@@ -363,7 +363,7 @@ function capitulo3(cfg) {
     <div><dt><span class="tag warn">Hyped</span></dt><dd>Subida passageira por moda. O preço pode cair quando a moda passar.</dd></div>
     <div><dt><span class="tag neg">RAP disparando</span></dt><dd>RAP subindo mais de ${pct(cfg.ALERTA_RAP_24H_PCT)} em 24h pode ser manipulação. No Avaliar, vira "Cuidado".</dd></div>
     <div><dt><span class="tag warn">Hold</span></dt><dd>Item recém-chegado fica travado e não pode ser trocado: 2 dias depois de uma trade, 7 dias depois de comprar no catálogo do Roblox. Seus itens em hold não entram nas sugestões dos Anúncios.</dd></div>
-    <div><dt><span class="tag sub">Sem value</span></dt><dd>O app usa o RAP no lugar, que é uma conta menos segura. No Inventário e no widget o value aparece como "—"; no Avaliar, o número ganha o selo "RAP".</dd></div>
+    <div><dt><span class="tag sub">Sem value</span></dt><dd>O app usa o RAP no lugar, que é uma conta menos segura. No Perfil e no widget o value aparece como "—"; no Avaliar, o número ganha o selo "RAP".</dd></div>
     <div><dt><span class="tag sub">Rare</span></dt><dd>Para o Rolimon's, item com até 100 cópias existentes. Raridade sozinha não garante valor: sem procura, um item raro também fica parado.</dd></div>
   </dl>
 
@@ -409,32 +409,27 @@ function capitulo4(cfg) {
 
   <h3 id="aj-nav">Barra de baixo e "Mais"</h3>
   <ul class="aj-lista">
-    <li><b>Barra de baixo:</b> Mais, Plano, Avaliar, Anúncios e Inventário. A tela em que você está fica marcada. Na conta 2 o Avaliar some. Com o teclado aberto (ao digitar Robux), a barra se esconde.</li>
+    <li><b>Barra de baixo:</b> Mais, Plano, Avaliar, Anúncios e Perfil. A tela em que você está fica marcada. Na conta 2 o Avaliar some. Com o teclado aberto (ao digitar Robux), a barra se esconde.</li>
     <li><b>Mais:</b> abre blocos grandes com o Diário de trades (e quantas perguntas esperam), a Conta 2, os Temas (com o tema de agora), a Ajuda e o Diagnóstico.</li>
   </ul>
 
-  <h3 id="aj-inv">Inventário</h3>
-  <span class="aj-exemplo">Exemplo · faixa de totais</span>
-  <div class="faixa aj-faixa">
-    <div class="f-tot">
-      <div class="f-col"><span class="f-rot">Value</span><span class="f-num">152.300</span><span class="f-var">▲ 2,1% em 24h</span></div>
-      <div class="f-col"><span class="f-rot">RAP</span><span class="f-num">147.910</span><span class="f-var">▼ 0,8% em 24h</span></div>
-    </div>
-  </div>
+  <h3 id="aj-inv">Perfil</h3>
+  <p>A primeira tela do app (era o "Inventário"). Em cima, o seu perfil; embaixo, os seus itens, um por linha.</p>
   <ul class="aj-lista">
-    <li><b>Faixa de totais:</b> a soma do value e do RAP dos seus itens, lado a lado, e quanto cada um mudou em 24h.</li>
-    <li><b>Vitrine:</b> um cartão por item, em duas colunas, compacto para caberem mais itens na tela: a foto, o nome (nome grande termina com "…"), o Value e o RAP lado a lado e, embaixo, a demanda, as vendas por dia e o Best. Item em hold fica com a foto apagada e a etiqueta "hold".</li>
-    <li><b>Setas ▲ ▼:</b> aparecem em cima do número quando o value ou o RAP do item mudou ${pct(cfg.LIMITE_MUDANCA_PCT)} ou mais em 24h.</li>
-    <li><b>Etiqueta colorida na foto:</b> só para o que não aparece em outro lugar do cartão (Projected, RAP longe do value). Queda de preço fica na seta vermelha; a demanda fica colorida na linha de baixo. Os outros alertas ficam na tela do item.</li>
-    <li><b>Vendas por dia (ex.: 15/dia):</b> na linha de baixo, depois da demanda. É a média de 30 dias, colorida pela mesma escala da demanda: verde gira bem, vermelho quase não vende.</li>
-    <li><b>Best:</b> na mesma linha, o menor preço à venda agora.</li>
+    <li><b>Topo:</b> a sua skin do Roblox, o seu nome, o value total (grande) e o RAP total, cada um com quanto mudou em 24h, e quantos itens você tem e quantos estão em hold. A skin vem do Roblox e fica guardada por 24h. Se não vier, aparece a inicial do nome (o Diagnóstico mostra o motivo na linha "Skin").</li>
+    <li><b>Trocar conta:</b> com a conta 2 salva, o botão ⇄ no topo troca entre as contas. Nas outras telas o chip com ⇄ continua no cabeçalho.</li>
+    <li><b>Lista:</b> uma linha por item: a foto, o nome e, embaixo, a demanda e as vendas por dia; à direita, o Value, o RAP e o Best. Item em hold fica com a foto apagada e a etiqueta "hold".</li>
+    <li><b>Setas ▲ ▼:</b> aparecem ao lado do número quando o value ou o RAP do item mudou ${pct(cfg.LIMITE_MUDANCA_PCT)} ou mais em 24h.</li>
+    <li><b>Etiqueta colorida:</b> embaixo do nome, só para o que não aparece em outro lugar da linha (Projected, RAP longe do value). Queda de preço fica na seta vermelha; a demanda fica colorida. Os outros alertas ficam na tela do item.</li>
+    <li><b>Vendas por dia (ex.: 15/dia):</b> depois da demanda. É a média de 30 dias, colorida pela mesma escala da demanda: verde gira bem, vermelho quase não vende.</li>
+    <li><b>Best:</b> o menor preço à venda agora, embaixo do RAP. Fica <b>roxo e com ▲</b> quando está acima do RAP: o item está sendo vendido mais caro do que a média, e vale esperar o RAP subir. Abaixo do RAP, fica cinza.</li>
     <li><b>De onde vêm:</b> os dois são buscados por trás, uns segundos depois de a tela abrir, um item por vez, do mais valioso para o menos valioso (nas duas contas). Ficam guardados no iPhone: as vendas por ${cfg.CARTAO_LINHA_PAGINA_H}h (página do item no Rolimon's) e o Best por ${cfg.CARTAO_LINHA_BEST_MIN} min (Roblox). Se a busca falhar, fica o último valor guardado; item que nunca teve dado fica sem eles. O Diagnóstico mostra como foi a busca.</li>
-    <li><b>Ordem ▾:</b> Value, RAP ou Vendas por dia, do maior para o menor. Em Vendas, os itens ainda sem dado ficam no fim. Ao lado, quantos itens você tem e quantos estão em hold; o "!" mostra avisos gerais (dados guardados, fonte que não respondeu).</li>
+    <li><b>Ordem ▾:</b> Value, RAP ou Vendas por dia, do maior para o menor. Em Vendas, os itens ainda sem dado ficam no fim. Ao lado, o "!" mostra avisos gerais (dados guardados, fonte que não respondeu).</li>
     <li><b>Toque no item:</b> abre a tela do item, com os alertas (como o item é), as mudanças em 24h (o que mudou, com antes → depois) e os links para o Rolimon's e o Roblox. ${ir('aj-cartao', 'Ver a tela do item')}</li>
   </ul>
 
   <h3 id="aj-cartao">Tela do item</h3>
-  <p>Abre ao tocar num item no Inventário, no Avaliar e nos Anúncios. O botão "‹ Voltar", fixo embaixo, fecha. Em cima ficam a foto, o nome e o value e o RAP; logo embaixo, o gráfico; depois, os números numa lista, um por linha. Os dados vêm da página do item no Rolimon's, buscada nesse toque e guardada por ${cfg.CARTAO_CACHE_MIN} min. Se a busca por trás do Inventário acabou de trazer a página, a tela abre na hora.</p>
+  <p>Abre ao tocar num item no Perfil, no Avaliar e nos Anúncios. O botão "‹ Voltar", fixo embaixo, fecha. Em cima ficam a foto, o nome e o value e o RAP; logo embaixo, o gráfico; depois, os números numa lista, um por linha. Os dados vêm da página do item no Rolimon's, buscada nesse toque e guardada por ${cfg.CARTAO_CACHE_MIN} min. Se a busca por trás do Perfil acabou de trazer a página, a tela abre na hora.</p>
   <ul class="aj-lista">
     <li><b>Cores:</b> laranja é o que você paga; verde é o que você ganha ou o que sobe; vermelho é o que desce ou não gira.</li>
     <li><b>Gráfico:</b> o RAP dos últimos ${cfg.CARTAO_DIAS} dias, com 1 ponto por dia. Embaixo: o maior (verde) e o menor (vermelho) RAP do período, o de hoje e quanto ele mudou.</li>
@@ -458,7 +453,7 @@ function capitulo4(cfg) {
     <li><b>Régua da forma:</b> no upgrade (você dá mais itens e recebe menos, porém maiores), pagar até ${pct(-cfg.VEREDITO_UPGRADE_PCT[3])} a mais é ótimo e acima de ${pct(-cfg.VEREDITO_UPGRADE_PCT[1])} não vale. No downgrade (você recebe mais itens, porém menores), o normal é receber a mais: abaixo de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[1])} não compensa e a partir de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[2])} vale a pena.</li>
     <li><b>Embaixo das colunas:</b> os motivos do veredito, logo abaixo os alertas em vermelho e laranja (sempre abertos) e a comparação linha a linha do item principal de cada lado: RAP, vendas por dia, demanda e OP. "Limpar proposta" pede dois toques.</li>
     <li><b>OP da comparação:</b> em <b>Recebo</b>, o OP para <b>dar</b> (laranja): quanto pagar a mais para pegar o item. Em <b>Dou</b>, o OP para <b>pedir</b> (verde): quanto pedir a mais por ele. São os mesmos números da tela do item, e o valor em Robux fica nela. Isso <b>não muda o veredito</b>.</li>
-    <li><b>De onde vêm as vendas:</b> do que já está guardado no iPhone (a busca do Inventário guarda por ${cfg.CARTAO_LINHA_PAGINA_H}h). Ao abrir esta aba e ao adicionar um item, os que faltam são buscados por trás, um por vez e na frente da fila do Inventário; enquanto isso aparece "…/dia". Item sem demanda no Rolimon's espera as vendas para calcular o OP com a demanda estimada.</li>
+    <li><b>De onde vêm as vendas:</b> do que já está guardado no iPhone (a busca do Perfil guarda por ${cfg.CARTAO_LINHA_PAGINA_H}h). Ao abrir esta aba e ao adicionar um item, os que faltam são buscados por trás, um por vez e na frente da fila do Perfil; enquanto isso aparece "…/dia". Item sem demanda no Rolimon's espera as vendas para calcular o OP com a demanda estimada.</li>
     <li><b>Toque num item da proposta:</b> abre a tela do item; "Remover da proposta" fica no fim dela. ${ir('aj-cartao', 'Ver a tela do item')}</li>
   </ul>
 
@@ -477,12 +472,12 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-conta2">Conta 2</h3>
-  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco troca ou remove a conta. O chip com ⇄ embaixo do título troca entre as contas. Na conta 2 o painel muda de cor, mostra "Vendo a conta de …" e um botão Voltar. Inventário e Anúncios passam a ser os dela; o Avaliar some.</p>
+  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco troca ou remove a conta. O chip com ⇄ embaixo do título (no Perfil, o botão "Trocar conta" no topo) troca entre as contas. Na conta 2 o painel muda de cor, mostra "Vendo a conta de …" e um botão Voltar. Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
 
   <h3 id="aj-diario">Diário de trades</h3>
-  <p>Abre por Mais &gt; <b>Diário de trades</b>, numa tela própria (só na sua conta principal). A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Inventário: <b>"Você fez esta trade?"</b>.</p>
+  <p>Abre por Mais &gt; <b>Diário de trades</b>, numa tela própria (só na sua conta principal). A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Perfil: <b>"Você fez esta trade?"</b>.</p>
   <ul class="aj-lista">
-    <li><b>A pergunta:</b> no Inventário, uma faixa curta com as miniaturas do que saiu → do que entrou e a diferença pelo value de hoje. Responda Sim ou Não foi trade. Toque na faixa para ver os itens e, se quiser, colocar os Robux que entraram ou saíram. Na tela do Diário a mesma pergunta aparece frente a frente (Saiu | Entrou), com os Robux (Recebi ou Paguei) e "Sim, fiz". Enquanto houver pergunta, o bloco do Diário no Mais mostra quantas esperam.</li>
+    <li><b>A pergunta:</b> no Perfil, uma faixa curta com as miniaturas do que saiu → do que entrou e a diferença pelo value de hoje. Responda Sim ou Não foi trade. Toque na faixa para ver os itens e, se quiser, colocar os Robux que entraram ou saíram. Na tela do Diário a mesma pergunta aparece frente a frente (Saiu | Entrou), com os Robux (Recebi ou Paguei) e "Sim, fiz". Enquanto houver pergunta, o bloco do Diário no Mais mostra quantas esperam.</li>
     <li><b>Lucro até hoje:</b> o value de hoje do que entrou, menos o value de hoje do que saiu, mais os Robux. Fica no bloco de destaque e mostra se as suas trades estão dando certo com o tempo.</li>
     <li><b>Lucro acumulado:</b> o gráfico soma as trades da mais antiga até hoje. Embaixo: a melhor e a pior trade, a média e quantas deram lucro.</li>
     <li><b>Por que ele pergunta:</b> o app não vê as suas trades de verdade (não tem login). Duas trades entre uma consulta e outra aparecem juntas, e compra ou venda também podem gerar pergunta.</li>

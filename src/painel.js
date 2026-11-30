@@ -266,6 +266,16 @@ async function executar(ctx) {
   }
   resultado.linhas = cartao.linhas(guardados, itens);
 
+  // v7.5: skin da conta no topo do Perfil (só o painel; o widget não usa).
+  try {
+    const av = await api.buscarAvatar(store, dados.usuario.id);
+    resultado.avatar = av.url;
+    resultado.diag.skin = (av.url ? 'ok' : 'sem skin') + ' · ' + av.origem;
+  } catch (e) {
+    resultado.avatar = null;
+    resultado.diag.skin = 'erro: ' + (e.message || String(e));
+  }
+
   // Avaliador de trade: catálogo enxuto + variação de 24h + miniaturas conhecidas.
   // Se algo falhar aqui, só a aba do avaliador mostra o erro; o inventário segue.
   let baseCatalogo = null;
@@ -369,7 +379,17 @@ async function executar(ctx) {
     const dia2 = comparar(itens2, totais2, base2);
     const thumbs2 = await api.buscarMiniaturas(store, itens2.map((i) => String(i.assetId)));
     itensConta2 = itens2;
+    // v7.5: a skin da conta 2 no topo do Perfil dela.
+    let av2;
+    try {
+      av2 = await api.buscarAvatar(store, j.usuario.id);
+    } catch (e) {
+      av2 = { url: null, origem: 'erro: ' + (e.message || String(e)) };
+    }
     const bloco = html.inventario({
+      usuario: j.usuario,
+      avatar: av2.url,
+      conta2: true,
       itens: itens2,
       totais: totais2,
       riscos: analise.encontrarRiscos(itens2, base2, cfg),
@@ -390,6 +410,7 @@ async function executar(ctx) {
       diag: itens2.length + ' itens · origem ' + j.origem + ' · base 24h ' +
         (base2 ? analise.fmtData(base2.data) + " (retrato do catálogo)" : 'em formação') +
         ' · miniaturas ' + Object.keys(thumbs2).length + '/' + itens2.length +
+        ' · skin ' + (av2.url ? 'ok' : 'sem skin') + ' (' + av2.origem + ')' +
         (j.avisos.length ? ' · avisos: ' + j.avisos.join(' | ') : ''),
     };
   }
