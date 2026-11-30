@@ -136,7 +136,9 @@ function bestHtml(b, tb, rap) {
 }
 
 // Uma linha da lista do Perfil (v7.5, protótipo B2): foto à esquerda; nome,
-// "demanda · vendas" e etiquetas no meio; Value, RAP e Best à direita.
+// "demanda · vendas" e etiquetas no meio; RAP, Value e Best à direita.
+// v7.5.1: o RAP vem primeiro (grande, lilás), como no perfil do Rolimon's,
+// porque ele sempre existe; o Value desce, menor, com o rótulo "Value".
 // "motivos" são os alertas do item; "vari" a variação em 24h; "ln" (v6.11) as
 // vendas/dia e o Best Price guardados (cartao.linha) ou null.
 function linhaItem(i, miniatura, motivos, vari, lim, ln) {
@@ -163,8 +165,8 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
     (tags ? '<span class="lin-tags">' + tags + '</span>' : '') + '</span>' +
     '<span class="lin-nums">' +
-    '<span class="li-v">' + (i.value != null ? setaV + a.fmtNum(i.value) : '<span class="sub">—</span>') + '</span>' +
     '<span class="li-r">' + setaR + a.fmtNum(i.rap) + '</span>' +
+    '<span class="li-v' + (i.value != null ? '' : ' vazio') + '"><small>Value</small>' + (i.value != null ? setaV + a.fmtNum(i.value) : '—') + '</span>' +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
     '</span></div>'
   );
@@ -317,21 +319,23 @@ input[type=search]::placeholder{color:var(--sub)}
    O topo é uma .faixa (cada tema pinta como pinta o herói) e a lista é um
    .grupo com uma linha por item (cada tema pinta como pinta as listas). */
 .inv.aba{gap:14px}
-.faixa.pf{display:grid;grid-template-columns:108px minmax(0,1fr);gap:14px;align-items:stretch}
-.pf-palco{position:relative;display:flex;align-items:center;justify-content:center;min-height:176px;border-radius:14px;overflow:hidden;
-  background:radial-gradient(60% 55% at 50% 58%,rgba(255,255,255,.16),transparent 72%),rgba(127,127,127,.14)}
-/* A imagem da skin é quadrada, com o boneco no meio: ocupa a altura toda e
-   sobra dos lados (cortada pelo palco). */
-.pf-skin{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
-.pf-sem{font-size:44px;font-weight:800;opacity:.45}
+/* v7.5.1 (protótipo S2): palco de 140px e a skin INTEIRA, de pé no chão. */
+.faixa.pf{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:stretch}
+.pf-palco{position:relative;display:flex;align-items:flex-end;justify-content:center;min-height:176px;border-radius:14px;overflow:hidden;
+  background:radial-gradient(85% 42% at 50% calc(100% - 67px),rgba(255,255,255,.16),transparent 72%),rgba(127,127,127,.14)}
+/* A imagem da skin é quadrada (420x420), com os acessórios largos quase nas
+   bordas: ocupa a largura do palco, sem cortar nada. */
+.pf-skin{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
+.pf-sem{align-self:center;font-size:44px;font-weight:800;opacity:.45}
 .pf-info{display:flex;flex-direction:column;gap:9px;min-width:0}
 .pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .pf-nome{max-width:100%;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-trocar{font-size:12.5px}
 .pf-trocar .av{width:20px;height:20px;font-size:11px}
 .pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}
+/* v7.5.1: o RAP é o número grande (em cima); o Value vem embaixo, menor. */
 .pf .f-num{font-size:28px;overflow-wrap:anywhere}
-.pf .f-num.pf-rap{font-size:21px}
+.pf .f-num.pf-val{font-size:21px}
 .pf-pe{padding-top:9px;border-top:1px solid var(--heroi-linha);font-size:12.5px;font-weight:600;opacity:.92}
 .pf-hold{color:var(--heroi-aviso)}
 /* OLED (o tema do Rafael, igual ao protótipo): RAP lilás, 24h verde/rosa. */
@@ -339,7 +343,7 @@ input[type=search]::placeholder{color:var(--sub)}
 [data-tema=oled] .pf .f-sobe{color:var(--pos);opacity:1}
 [data-tema=oled] .pf .f-desce{color:var(--neg);opacity:1}
 [data-tema=oled] .pf-hold{color:var(--warn)}
-[data-tema=oled] .pf-palco{background:radial-gradient(60% 55% at 50% 58%,rgba(255,255,255,.13),transparent 72%),var(--card2)}
+[data-tema=oled] .pf-palco{background:radial-gradient(85% 42% at 50% calc(100% - 67px),rgba(255,255,255,.15),transparent 72%),var(--card2)}
 /* No Perfil o "Trocar conta" fica no cartão: o chip do cabeçalho some só aqui. */
 body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{display:none}
 
@@ -365,8 +369,11 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .lin-tags .tags{display:contents}
 .lin-tags .tag{font-size:11px;white-space:normal;border-radius:10px}
 .lin-nums{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap}
-.li-v{font-size:17px;font-weight:800;line-height:1.15}
-.li-r{font-size:14px;font-weight:700;line-height:1.15;color:var(--rap)}
+/* v7.5.1: RAP em cima (grande, lilás) · Value embaixo (menor) · Best por último. */
+.li-r{font-size:17px;font-weight:800;line-height:1.15;color:var(--rap)}
+.li-v{font-size:14px;font-weight:700;line-height:1.15}
+.li-v.vazio{color:var(--sub)}
+.li-v>small:not(.seta){margin-right:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
 .lin-nums small.seta{margin-right:4px;font-size:10.5px;font-weight:700}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
 .li-b{font-size:13px;font-weight:700;line-height:1.15;color:var(--sub)}
@@ -383,6 +390,9 @@ ${temasEscuros}{--best:#c084fc}
 .barra .seg.abas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 2px 6px;font-size:11.5px;font-weight:700;line-height:1.1;letter-spacing:0;color:var(--sub);-webkit-tap-highlight-color:transparent}
 .barra .seg.abas button svg{display:block;width:24px;height:24px;fill:currentColor}
 .barra .seg.abas button.on{color:var(--on-acc)}
+/* v7.5.1: nos temas em que o botão ativo não tem fundo (OLED e Noir), a regra
+   de cima deixava ícone e texto pretos sobre preto. Aqui eles voltam claros. */
+[data-tema=oled] .barra .seg.abas button.on,[data-tema=noir] .barra .seg.abas button.on{color:var(--acc-t)}
 .fundo{z-index:30}
 .folha,.an-fl,.folha-busca{z-index:31}
 
@@ -494,7 +504,7 @@ function inventario(r, cfg) {
     .join('');
 
   // v7.5 (Perfil, protótipo A1): a skin de corpo inteiro à esquerda; à direita,
-  // o nome, "Trocar conta" (só com conta 2), Value e RAP com a variação em 24h e
+  // o nome, "Trocar conta" (só com conta 2), RAP (grande, v7.5.1) e Value com a variação em 24h e
   // "N itens · N em hold". É uma .faixa, para cada tema pintar como pinta o herói.
   // Embaixo, o botão "Ordem" e o "!" dos avisos gerais.
   const u = r.usuario || {};
@@ -507,8 +517,8 @@ function inventario(r, cfg) {
   <div class="pf-palco">${skin}</div>
   <div class="pf-info">
     <div class="pf-quem"><span class="pf-nome">${esc(nome)}</span><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}"><span class="av">⇄</span>Trocar conta</button></div>
-    <div class="pf-num"><span class="f-rot">Value</span><span class="f-num">${a.fmtNum(t.value)}</span>${varTotal(d.var && d.var.value, per)}</div>
     <div class="pf-num"><span class="f-rot">RAP</span><span class="f-num pf-rap">${a.fmtNum(t.rap)}</span>${varTotal(d.var && d.var.rap, per)}</div>
+    <div class="pf-num"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span>${varTotal(d.var && d.var.value, per)}</div>
     <div class="pf-pe">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}${holdTxt}</div>
   </div>
 </div>
