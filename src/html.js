@@ -135,17 +135,6 @@ function bestHtml(b, tb, rap) {
   return '<span class="li-b' + (acima ? ' on' : '') + '"><small>Best</small>' + esc(tb) + (acima ? ' ▲' : '') + '</span>';
 }
 
-// v7.5.5: a folha "Ordem dos itens" ficou só com 2 opções, sempre do maior
-// para o menor (a v7.5.4 tinha 8). O ✓ vai no .o-ck.
-const ORDEM_CAMPOS = [
-  ['rap', 'RAP'],
-  ['value', 'Value'],
-];
-function opcoesOrdem() {
-  return ORDEM_CAMPOS
-    .map((c) => '<button type="button" class="op o-op" data-campo="' + c[0] + '"><span class="o-tx">' + esc(c[1] + ' · maior primeiro') + '</span><span class="o-ck"></span></button>')
-    .join('');
-}
 
 // Um cartão da Vitrine do Perfil (v7.5.2, protótipo I1: a Vitrine de 2 colunas
 // da v7.2 de volta). Foto em cima, com as etiquetas (hold, alertas) sobre ela;
@@ -369,9 +358,12 @@ input[type=search]::placeholder{color:var(--sub)}
 body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{display:none}
 
 .inv-barra{display:flex;align-items:center;gap:10px}
-.chip.inv-ordem{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;font-weight:600}
-.chip.inv-ordem small{font-size:12.5px;font-weight:600;color:var(--sub)}
-.chip.inv-ordem:active small{color:inherit}
+/* v7.5.6: a Ordem são 2 botões na tela, "Por RAP" e "Por value". O ativo fica
+   aceso (.chip.on de cada tema) e mostra a seta: ↓ maior primeiro, ↑ menor. */
+.inv-ord{display:flex;gap:8px;min-width:0}
+.chip.inv-o{display:inline-flex;align-items:center;gap:5px;padding:9px 14px;font-weight:600;white-space:nowrap}
+.chip.inv-o.on{font-weight:800}
+.chip.inv-o .o-seta{font-weight:800}
 .inv-barra .f-alerta{flex:none;margin-left:auto;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:800;line-height:26px;text-align:center}
 .inv-avisos{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--fg);font-size:13px;line-height:1.35}
 .inv-avisos p{margin:0}
@@ -452,15 +444,6 @@ ${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .folha .blocos button.lg{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:0}
 .blocos .lg .ic{background:var(--card);color:var(--sub);box-shadow:none}
 .blocos .lg span:last-child{display:flex;flex-direction:column;gap:2px}
-/* v7.5.5: folha da Ordem com 2 opções (RAP e Value, maior primeiro), numa
-   linha cada, e um ✓ só na marcada. */
-.folha .op.o-op{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;text-align:left;font-weight:600;color:var(--fg)}
-.folha .o-op .o-tx{min-width:0}
-.folha .o-op .o-ck{flex:none;width:18px;text-align:right;font-weight:800;color:var(--acc-t)}
-.folha .op.o-op.on{color:var(--acc-t);font-weight:800}
-/* O ✓ duplicado vinha daqui: a folha dos Anúncios põe um ✓ em toda
-   ".folha .op.on::after" (anuncios.js). Nesta folha o ✓ é só o do .o-ck. */
-#o-folha .op.on::after{content:none}
 .folha.dg{top:max(12px,env(safe-area-inset-top))}
 .dg-in{padding:12px 16px;font-size:13px;color:var(--sub);text-align:left}
 .folha .dg-in p{margin:0 0 8px;padding:0;border:0;text-align:left;font-size:13px;overflow-wrap:anywhere}
@@ -567,7 +550,10 @@ function inventario(r, cfg) {
 </div>
 
 <div class="inv-barra">
-  <button type="button" class="chip inv-ordem" aria-label="Escolher a ordem dos itens"><small>Ordem:</small><b class="o-n">RAP ↓</b> ▾</button>
+  <div class="inv-ord" role="group" aria-label="Ordem dos itens">
+    <button type="button" class="chip inv-o on" data-campo="rap" aria-pressed="true">Por RAP<span class="o-seta">↓</span></button>
+    <button type="button" class="chip inv-o" data-campo="value" aria-pressed="false">Por value<span class="o-seta"></span></button>
+  </div>
   ${temAvisos ? '<button type="button" class="f-alerta" aria-expanded="false" aria-label="Ver avisos">!</button>' : ''}
 </div>
 ${temAvisos ? '<div class="inv-avisos f-aviso oculto">' + avisos + '</div>' : ''}
@@ -722,12 +708,6 @@ ${cartao.tela()}
   <button type="button" class="op perigo" id="m-remover">Remover conta 2</button>
   <button type="button" class="op cancelar" id="c-cancelar">Cancelar</button>
 </div>
-<div id="o-fundo" class="fundo oculto"></div>
-<div id="o-folha" class="folha oculto">
-  <p>Ordem dos itens</p>
-  ${opcoesOrdem()}
-  <button type="button" class="op cancelar" id="o-fechar">Cancelar</button>
-</div>
 <div id="d-fundo" class="fundo oculto"></div>
 <div id="d-folha" class="folha dg oculto">
   <p>Diagnóstico · v${esc(r.versao)} · ${esc(String(r.sha || '').slice(0, 7))} · dados: Rolimon's e Roblox · somente leitura</p>
@@ -758,10 +738,9 @@ ${ajuda.secao(cfg)}
 <script>
 (function(){
   var PONTE = ${avaliador.serializar(avaliador.PONTE)};
-  // v7.5.4/v7.5.5: campos da Ordem e o atributo de cada um no .item. O Value
+  // v7.5.4–v7.5.6: campos da Ordem e o atributo de cada um no .item. O Value
   // usa o data-v (o value real; vazio = sem value), e não o data-value (que tem
   // o RAP no lugar), para o item sem value ir para o fim.
-  var ROTULOS = { rap: 'RAP', value: 'Value' };
   var ATRIB = { rap: 'data-rap', value: 'data-v' };
   function $(id){ return document.getElementById(id); }
   function textoSeguro(s){
@@ -855,10 +834,12 @@ ${ajuda.secao(cfg)}
 
   // Liga um bloco do Inventário (o seu ou o da conta 2).
   // INV = menu de cada item (por uaid): a = alertas, m = mudanças em 24h.
-  // v7.0: a ordem é escolhida numa folha. Saíram a busca, o "Com alerta" e os outros chips.
-  // v7.5.5: só RAP ou Value, sempre do maior para o menor. Sempre começa em
-  // RAP ↓ (a escolha não é salva). Item sem value vai para o fim na ordem por
-  // Value; entre eles (e nos empates), pelo RAP, do maior para o menor.
+  // v7.0: saíram a busca, o "Com alerta" e os outros chips.
+  // v7.5.6: a Ordem são 2 botões no bloco, "Por RAP" e "Por value". Tocar no
+  // aceso inverte a seta (↓ maior primeiro, ↑ menor primeiro); tocar no outro
+  // troca para ele, em ↓. Sempre começa em Por RAP ↓ (a escolha não é salva).
+  // Item sem value vai SEMPRE para o fim na ordem por Value, nas duas direções;
+  // entre eles (e nos empates), pelo RAP, do maior para o menor.
   function numOrdem(it, campo){
     var s = it.getAttribute(ATRIB[campo]);
     if (s == null || s === '') return null;
@@ -867,17 +848,20 @@ ${ajuda.secao(cfg)}
   }
   function ligarInventario(raiz, INV, TITULO_MUD){
     var lista = raiz.querySelector('.inv-lista');
-    var botaoOrdem = raiz.querySelector('.inv-ordem');
+    var botoesOrdem = raiz.querySelectorAll('.inv-o');
     raiz.thOrdem = 'rap';
-    raiz.thOrdenar = function(campo, pisca){
-      if (!ROTULOS[campo]) campo = 'rap';
+    raiz.thDir = 'desc';
+    raiz.thOrdenar = function(campo, dir, pisca){
+      if (!ATRIB[campo]) campo = 'rap';
+      if (dir !== 'asc') dir = 'desc';
       raiz.thOrdem = campo;
+      raiz.thDir = dir;
       var linhas = Array.prototype.slice.call(lista.children);
       linhas.sort(function(x, y){
         var p = numOrdem(x, campo), q = numOrdem(y, campo);
         if ((p === null) !== (q === null)) return p === null ? 1 : -1;
         if (p === null || p === q) return Number(y.getAttribute('data-rap')) - Number(x.getAttribute('data-rap'));
-        return q - p;
+        return dir === 'desc' ? q - p : p - q;
       });
       linhas.forEach(function(l){ lista.appendChild(l); });
       // Realce do campo em cada cartão (CSS .inv-lista[data-campo=...]).
@@ -891,11 +875,23 @@ ${ajuda.secao(cfg)}
         clearTimeout(raiz.thPisca);
         raiz.thPisca = setTimeout(function(){ lista.classList.remove('pisca'); }, 700);
       }
-      var n = botaoOrdem && botaoOrdem.querySelector('.o-n');
-      if (n) n.textContent = ROTULOS[campo] + ' ↓';
+      // O botão do campo fica aceso e com a seta; o outro, sem seta.
+      for (var k = 0; k < botoesOrdem.length; k++) {
+        var on = botoesOrdem[k].getAttribute('data-campo') === campo;
+        botoesOrdem[k].classList.toggle('on', on);
+        botoesOrdem[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+        var s = botoesOrdem[k].querySelector('.o-seta');
+        if (s) s.textContent = on ? (dir === 'desc' ? '↓' : '↑') : '';
+      }
     };
-    raiz.thOrdenar('rap');
-    if (botaoOrdem) botaoOrdem.addEventListener('click', function(){ abrirOrdem(raiz); });
+    raiz.thOrdenar('rap', 'desc');
+    for (var k = 0; k < botoesOrdem.length; k++) {
+      botoesOrdem[k].addEventListener('click', function(ev){
+        var campo = ev.currentTarget.getAttribute('data-campo');
+        var dir = campo === raiz.thOrdem ? (raiz.thDir === 'desc' ? 'asc' : 'desc') : 'desc';
+        raiz.thOrdenar(campo, dir, true);
+      });
+    }
 
     // Avisos gerais: o "!" mostra ou esconde o texto.
     var botaoAviso = raiz.querySelector('.f-alerta');
@@ -922,31 +918,6 @@ ${ajuda.secao(cfg)}
       });
     });
   }
-  // Folha da Ordem (uma só, para as duas contas: lembra qual Inventário a abriu).
-  var ordemDe = null;
-  function abrirOrdem(raiz){
-    ordemDe = raiz;
-    var ops = document.querySelectorAll('#o-folha .o-op');
-    for (var k = 0; k < ops.length; k++) {
-      var on = ops[k].getAttribute('data-campo') === raiz.thOrdem;
-      ops[k].classList.toggle('on', on);
-      ops[k].querySelector('.o-ck').textContent = on ? '✓' : '';
-    }
-    $('o-fundo').classList.remove('oculto');
-    $('o-folha').classList.remove('oculto');
-  }
-  function fecharOrdem(){
-    $('o-fundo').classList.add('oculto');
-    $('o-folha').classList.add('oculto');
-  }
-  $('o-fundo').addEventListener('click', fecharOrdem);
-  $('o-fechar').addEventListener('click', fecharOrdem);
-  $('o-folha').addEventListener('click', function(ev){
-    var b = ev.target.closest('.o-op');
-    if (!b || !ordemDe) return;
-    ordemDe.thOrdenar(b.getAttribute('data-campo'), true);
-    fecharOrdem();
-  });
   ligarInventario($('inv-1'), ${avaliador.serializar(menu)}, ${avaliador.serializar(tituloMud)});
 
   // ---------- v6.11: vendas/dia e Best Price na linha ----------
