@@ -314,7 +314,8 @@ function serializar(dados) {
 // sempre (com 1 item também); cada item é uma linha da largura toda dentro de
 // um .grupo (cada tema pinta como pinta os cartões); "+ Adicionar" e o campo de
 // Robux ficam lado a lado, numa linha só, embaixo do lado.
-function bloco(lado, titulo) {
+// v7.9 (AV-3): no Recebo, o campo de Robux já diz a taxa ("Robux −30%").
+function bloco(lado, titulo, phRobux) {
   return (
     '<div class="av-lado av-' + lado + '">' +
     '<h3>' + titulo + '<b id="tot-' + lado + '">0</b></h3>' +
@@ -322,7 +323,7 @@ function bloco(lado, titulo) {
     '<div class="grupo av-itens" id="av-' + lado + '"></div>' +
     '<div class="av-acoes">' +
     '<button type="button" class="av-add" id="add-' + lado + '">+ Adicionar</button>' +
-    '<input class="av-rbx" id="rb-' + lado + '" type="number" inputmode="numeric" min="0" step="1" placeholder="Robux">' +
+    '<input class="av-rbx" id="rb-' + lado + '" type="number" inputmode="numeric" min="0" step="1" placeholder="' + (phRobux || 'Robux') + '">' +
     '</div></div>'
   );
 }
@@ -339,13 +340,16 @@ function secao(cfg, baseData, erro) {
   }
   return (
     '<div id="aba-avaliar" class="aba oculto">' +
-    bloco('dou', 'Dou') + bloco('recebo', 'Recebo') +
+    bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux −' + Math.round((cfg.TAXA_ROBUX || 0.3) * 100) + '%') +
     '<div class="av-rapt oculto" id="av-rapt"><span class="rot">RAP total</span><span class="ld">' +
     '<small>Dou</small><b id="rapt-dou">0</b><small>· Recebo</small><b id="rapt-recebo">0</b></span></div>' +
     // v5.4: atalho para a régua do veredito na tela de Ajuda.
     ajuda.link('aj-regua', 'Como o veredito funciona?') +
     '<button class="btn sec av-limpar" id="av-limpar">Limpar proposta</button>' +
     '<div class="av-fixo" id="av-veredito" data-cor="vazio">' +
+    // v7.9 (AV-1): depois do ✕ da linha, uma faixa com "Desfazer" por 6 s.
+    '<div class="av-desf oculto" id="av-desf" role="status"><span id="av-desf-t"></span>' +
+    '<button type="button" id="av-desf-b">Desfazer</button></div>' +
     '<div class="av-painel oculto" id="av-painel">' +
     '<ul class="av-mot" id="av-ver-motivos"></ul>' +
     '<ul class="av-alertas oculto" id="av-alertas"></ul>' +
@@ -367,7 +371,8 @@ function folhas() {
     '<div class="fb-topo"><b id="fb-titulo">Adicionar</b><button id="fb-fechar">Fechar</button></div>' +
     '<div class="seg" id="fb-seg"><button data-f="inv" class="on">Meu inventário</button><button data-f="cat">Catálogo</button></div>' +
     '<input id="fb-q" type="search" placeholder="Nome ou sigla" autocomplete="off">' +
-    '<div class="seg mini" id="fb-ordem"><button data-o="value" class="on">Por value</button><button data-o="rap">Por RAP</button></div>' +
+    // v7.9 (AV-2): RAP primeiro, como no resto do app; sempre começa em Por RAP.
+    '<div class="seg mini" id="fb-ordem"><button data-o="rap" class="on">Por RAP</button><button data-o="value">Por value</button></div>' +
     '<p class="fb-info" id="fb-info"></p>' +
     '<div class="fb-lista" id="fb-lista"></div>' +
     '</div>'
@@ -401,6 +406,12 @@ function css() {
 .av-tile .n b{font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap}
 .av-tile .n b.r{color:var(--rap)}
 .av-tile .n b.sem{color:var(--sub)}
+/* v7.9 (AV-1): ✕ na própria linha tira o item; o resto da linha abre a tela do item. */
+.av-tile .av-x{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:0 -8px 0 -2px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub);font:inherit;font-size:16px;font-weight:700;line-height:1;-webkit-tap-highlight-color:transparent}
+.av-tile .av-x:active{background:var(--card2);color:var(--fg)}
+.av-desf{display:flex;align-items:center;gap:10px;margin:0 max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding:10px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);box-shadow:var(--sombra);font-size:13.5px;font-weight:600;color:var(--fg)}
+.av-desf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-desf button{flex:none;padding:0;border:0;background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800}
 .av-acoes{display:grid;grid-template-columns:1fr 128px;gap:8px}
 .av-add{padding:11px 4px;border-radius:calc(var(--r-card,16px) * .6);border:1.5px dashed var(--borda);background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800;text-align:center;-webkit-tap-highlight-color:transparent}
 .av-add:disabled{display:none}
@@ -641,12 +652,14 @@ function paginaAvaliador(D, P) {
     if (i.dem >= 0) s.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
     if (i.hold) s.push('hold');
     if (lado === 'dou' && !i.doInventario) s.push('simulação');
+    // v7.9 (AV-1): a linha virou <div role=button> para caber o ✕ (botão dentro de botão não vale).
     return (
-      '<button type="button" class="av-tile" data-k="' + k + '">' + miniatura(i.id) +
+      '<div role="button" tabindex="0" class="av-tile" data-k="' + k + '">' + miniatura(i.id) +
       '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' +
       (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span>' +
       '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
-      '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span></button>'
+      '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span>' +
+      '<button type="button" class="av-x" data-x="' + k + '" aria-label="Tirar ' + esc(i.nome) + ' da proposta">✕</button></div>'
     );
   }
   function desenharLado(lado, itens) {
@@ -792,10 +805,8 @@ function paginaAvaliador(D, P) {
   }
 
   // ---------- Busca (folha) ----------
-  var busca = { lado: 'dou', fonte: 'inv', ordem: 'value', timer: null, resultados: [] };
-  try {
-    if (localStorage.getItem('ordemBusca') === 'rap') busca.ordem = 'rap';
-  } catch (e) {}
+  // v7.9 (AV-2): começa sempre em Por RAP e não salva (igual à Ordem do Perfil).
+  var busca = { lado: 'dou', fonte: 'inv', ordem: 'rap', timer: null, resultados: [] };
   // Dois índices do catálogo, do maior para o menor: por valor efetivo e por RAP.
   // Cada linha: [id, nome minúsculo, sigla minúscula, valor efetivo, RAP]
   var indice = null;
@@ -858,8 +869,8 @@ function paginaAvaliador(D, P) {
       var i = r.i;
       return '<button class="fb-item" data-k="' + k + '">' + miniatura(i.id) +
         '<span class="fb-txt"><span class="nome">' + esc(i.nome) + '</span><span class="det">' + esc(detalheBusca(i)) + '</span></span>' +
-        '<span class="fb-num"><span class="fb-rot">Value</span>' + (i.value != null ? fmtNum(i.value) : '—') + '</span>' +
-        '<span class="fb-num"><span class="fb-rot">RAP</span>' + fmtNum(i.rap) + '</span></button>';
+        '<span class="fb-num"><span class="fb-rot">RAP</span><span class="r">' + fmtNum(i.rap) + '</span></span>' +
+        '<span class="fb-num"><span class="fb-rot">Value</span>' + (i.value != null ? fmtNum(i.value) : '—') + '</span></button>';
     }).join('');
     if (busca.fonte === 'cat') pedirMiniaturas(res.map(function (r) { return r.i.id; }));
   }
@@ -904,6 +915,35 @@ function paginaAvaliador(D, P) {
       },
     });
   }
+
+  // ---------- v7.9 (AV-1): tirar pelo ✕ da linha, com "Desfazer" ----------
+  var desf = { timer: null, lado: null, pos: -1, e: null };
+  function fecharDesfazer() {
+    clearTimeout(desf.timer);
+    desf.e = null;
+    $('av-desf').classList.add('oculto');
+  }
+  function tirarItem(lado, k) {
+    var e = proposta[lado][k];
+    if (!e) return;
+    var i = resolver(e);
+    proposta[lado].splice(k, 1);
+    desf.lado = lado;
+    desf.pos = k;
+    desf.e = e;
+    $('av-desf-t').textContent = (i ? i.nome : 'O item') + ' saiu do ' + NOMES_LADO[lado];
+    $('av-desf').classList.remove('oculto');
+    clearTimeout(desf.timer);
+    desf.timer = setTimeout(fecharDesfazer, 6000);
+    atualizar();
+  }
+  $('av-desf-b').addEventListener('click', function () {
+    if (desf.e && proposta[desf.lado].length < P.maxItens) {
+      proposta[desf.lado].splice(Math.min(desf.pos, proposta[desf.lado].length), 0, desf.e);
+      atualizar();
+    }
+    fecharDesfazer();
+  });
 
   // ---------- Ponte de miniaturas (página -> Scriptable -> página) ----------
   function atualizarDiagPonte() {
@@ -964,6 +1004,11 @@ function paginaAvaliador(D, P) {
     var inp = $('rb-' + lado);
     $('add-' + lado).addEventListener('click', function () { abrirBusca(lado); });
     $('av-' + lado).addEventListener('click', function (ev) {
+      var x = ev.target.closest('[data-x]');
+      if (x) {
+        tirarItem(lado, Number(x.getAttribute('data-x')));
+        return;
+      }
       var it = ev.target.closest('[data-k]');
       if (it) abrirMenu(lado, Number(it.getAttribute('data-k')));
     });
@@ -989,7 +1034,6 @@ function paginaAvaliador(D, P) {
   for (var k = 0; k < fbOrdem.length; k++) {
     fbOrdem[k].addEventListener('click', function () {
       busca.ordem = this.getAttribute('data-o');
-      try { localStorage.setItem('ordemBusca', busca.ordem); } catch (e) {}
       marcarOrdem();
       listarBusca();
     });

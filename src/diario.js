@@ -463,36 +463,40 @@ function script(dadosJson, ponteJson, miniJson) {
     var h = '<div class="dia-card dq' + (ab ? ' aberta' : '') + '" data-id="' + p.id + '">' +
       '<button type="button" class="dq-lin" data-abrir-p="1" aria-expanded="' + ab + '">' +
       '<span class="dq-txt"><b>Você fez esta trade?<small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></b>' +
-      '<span class="dq-mini" aria-label="Saíram ' + p.saiu.length + ', entraram ' + p.entrou.length + '">' + mini(p.saiu) + '<span class="seta">→</span>' + mini(p.entrou) + '</span></span>' +
+      '<span class="dq-mini" aria-label="Dei ' + p.saiu.length + ', recebi ' + p.entrou.length + '">' + mini(p.saiu) + '<span class="seta">→</span>' + mini(p.entrou) + '</span></span>' +
       '<span class="dq-dif"><b class="' + cor(dif) + '">' + sinal(dif) + '</b><small>value de hoje</small></span>' +
       '<span class="dq-chev" aria-hidden="true">›</span></button>';
     if (ab) {
-      h += '<div class="dq-det">' + lado(p.saiu, 'dou', 'Saíram') + lado(p.entrou, 'rec', 'Entraram') +
-        '<div class="dia-rbx"><label for="dia-r-' + p.id + '">Robux <small>(opcional: o que caiu ou saiu da conta)</small></label>' +
-        '<div class="dia-rbx-lin"><div class="seg peq"><button type="button" data-modo="rec" class="' + (r.modo === 'rec' ? 'on' : '') + '">Entraram</button>' +
-        '<button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Saíram</button></div>' +
-        '<input id="dia-r-' + p.id + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(r.txt) + '"></div></div></div>';
+      h += '<div class="dq-det">' + lado(p.saiu, 'dou', 'Dei') + lado(p.entrou, 'rec', 'Recebi') + robuxCampo('dia-r-', p, r) + '</div>';
     }
-    return h + '<div class="dia-bts"><button type="button" class="btn" data-acao="sim">Sim</button><button type="button" class="btn sec" data-acao="nao">Não foi trade</button></div></div>';
+    return h + botoesPergunta() + '</div>';
+  }
+  // v7.9 (DI-2): a pergunta é a mesma no Perfil e no Diário: "Dei / Recebi" em
+  // tudo (itens e Robux) e os botões na mesma ordem ("Sim, fiz" à esquerda,
+  // como no Perfil), para o dedo acostumado não errar.
+  function robuxCampo(pref, p, r){
+    return '<div class="dia-rbx"><label for="' + pref + p.id + '">Robux <small>(opcional: o que caiu ou saiu da conta)</small></label>' +
+      '<div class="dia-rbx-lin"><div class="seg peq"><button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Dei</button>' +
+      '<button type="button" data-modo="rec" class="' + (r.modo === 'rec' ? 'on' : '') + '">Recebi</button></div>' +
+      '<input id="' + pref + p.id + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(r.txt) + '"></div></div>';
+  }
+  function botoesPergunta(){
+    return '<div class="dia-bts"><button type="button" class="btn" data-acao="sim">Sim, fiz</button><button type="button" class="btn sec" data-acao="nao">Não foi trade</button></div>';
   }
   function desenharPerguntas(){
     $('dia-pend').innerHTML = D.pendentes.map(cartao).join('');
   }
-  // v7.0: a mesma pergunta na tela do Diário, como duelo Saiu | Entrou.
+  // v7.0: a mesma pergunta na tela do Diário, como duelo Dei | Recebi.
   function nomes(l){ return l.map(function(it){ return esc(it.n); }).join(', '); }
   function duelo(p){
     var r = rbx[p.id] || (rbx[p.id] = { modo: 'rec', txt: '' });
     var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(p.id);
     return '<div class="dia-card dd" data-id="' + p.id + '">' +
       '<div class="dd-cab"><b>Você fez esta trade?</b><small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></div>' +
-      '<div class="dd-duelo"><div class="dd-l"><small>Saiu</small><b>' + fmt(soma(p.saiu)) + '</b><div class="dd-fts">' + mini(p.saiu) + '</div><span class="dd-n">' + nomes(p.saiu) + '</span></div>' +
-      '<div class="dd-l r"><small>Entrou</small><b>' + fmt(soma(p.entrou)) + '</b><div class="dd-fts">' + mini(p.entrou) + '</div><span class="dd-n">' + nomes(p.entrou) + '</span></div></div>' +
+      '<div class="dd-duelo"><div class="dd-l"><small>Dei</small><b>' + fmt(soma(p.saiu)) + '</b><div class="dd-fts">' + mini(p.saiu) + '</div><span class="dd-n">' + nomes(p.saiu) + '</span></div>' +
+      '<div class="dd-l r"><small>Recebi</small><b>' + fmt(soma(p.entrou)) + '</b><div class="dd-fts">' + mini(p.entrou) + '</div><span class="dd-n">' + nomes(p.entrou) + '</span></div></div>' +
       '<div class="dd-dif"><span>Pelo value de hoje</span><b class="' + cor(dif) + '">' + sinal(dif) + '</b></div>' +
-      '<div class="dia-rbx"><label for="dt-r-' + p.id + '">Robux <small>(opcional: o que caiu ou saiu da conta)</small></label>' +
-      '<div class="dia-rbx-lin"><div class="seg peq"><button type="button" data-modo="rec" class="' + (r.modo === 'rec' ? 'on' : '') + '">Recebi</button>' +
-      '<button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Paguei</button></div>' +
-      '<input id="dt-r-' + p.id + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(r.txt) + '"></div></div>' +
-      '<div class="dia-bts"><button type="button" class="btn sec" data-acao="nao">Não foi trade</button><button type="button" class="btn" data-acao="sim">Sim, fiz</button></div></div>';
+      robuxCampo('dt-r-', p, r) + botoesPergunta() + '</div>';
   }
 
   // ---------- Tela do Diário ----------
