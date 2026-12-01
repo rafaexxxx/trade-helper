@@ -492,6 +492,19 @@ button.an-ci:active{background:var(--card2)}
 .an-pct{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
 .an-pct b{font-size:20px;font-weight:700;line-height:1;letter-spacing:-.01em;color:var(--c)}
 .an-pct small{font-size:11px;font-weight:600;color:var(--c);white-space:nowrap}
+/* v7.9.4 (T3): no topo da linha, à direita só o %; o veredito vira faixa de largura total acima do Recebo/Dou. */
+.an-lx-s{flex-wrap:wrap;gap:4px 8px}
+.an-lx-s .an-tempo{flex:0 1 auto}
+.an-vband{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);font-size:13px;font-weight:800}
+.an-vband svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* v7.9.4 (P2): bonequinhos antes de "N pessoas" (não herdam o corte "…" do nome). */
+.an-lx-n .an-pn{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+.an-lx-n .an-pn>b{min-width:0}
+.an-av{display:inline-flex;flex:none;padding-left:7px}
+.an-av svg{width:20px;height:20px;margin-left:-7px;border-radius:50%;box-shadow:0 0 0 2px var(--card)}
+.an-it.aberto .an-av svg{box-shadow:0 0 0 2px var(--card2)}
+/* v7.9.4 (G1): itens do grupo aberto, com foto maior. */
+.an-gi .an-ci .an-ft .thumb{width:40px;height:40px;border-radius:10px}
 .an-chev{flex:none;color:var(--sub);font-size:20px;line-height:1;transition:transform .15s}
 .an-it.aberto .an-chev{transform:rotate(90deg)}
 
@@ -1953,8 +1966,14 @@ function paginaAnuncios(D, P, PA) {
   }
   // v7.8 (G1): sublista do grupo, no lugar do cartão: cada pessoa (nome e há
   // quanto tempo, com "já abri" se já abriu) e o próprio "Abrir trade".
+  // v7.9.4 (G1): antes das pessoas, a tabela dos itens (Recebo e Dou, uma linha
+  // por item, o toque abre a tela do item); o bloquinho da linha some ao abrir.
   function sublista(L) {
-    return '<div class="an-cd"><div class="an-cl">' + L.rs.map(function (r) {
+    var r0 = L.rs[0];
+    var g = primeiro(r0);
+    var robux = g === r0 ? r0.robux : 0;
+    var itens = '<div class="an-gi">' + ladoCartao('rec', 'Recebo', g.rec, robux) + ladoCartao('dou', 'Dou', g.dou, 0, r0.modo === 'tag') + '</div>';
+    return '<div class="an-cd">' + itens + '<div class="an-cl">' + L.rs.map(function (r) {
       var ad = r.ad;
       var n = estado.vezes[ad[0]] || 1;
       return '<div class="an-sp"><span class="t"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
@@ -2008,6 +2027,20 @@ function paginaAnuncios(D, P, PA) {
   // Alvo no Recebo: a mira antes do nome. "já abri" ao lado do nome (A2: a linha
   // fica apagada; no grupo, só quando todas as pessoas foram abertas).
   // "postou N×" antes do tempo quando a pessoa repostou o mesmo anúncio.
+  // v7.9.4: faixa do veredito (ícone de selo) e bonequinhos do grupo (até 4,
+  // cores diferentes, sobrepostos, sem contador).
+  var ICO_VD = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/></svg>';
+  var CORES_AV = [['#3ff2e0', '#0b3b40'], ['#9cc8ff', '#14315c'], ['#ff9cc6', '#5a1734'], ['#ffd27a', '#4a3410']];
+  function bonequinhos(n) {
+    var h = '';
+    for (var k = 0; k < Math.min(4, n); k++) {
+      var c = CORES_AV[k];
+      h += '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="' + c[0] + '"/>' +
+        '<rect x="8" y="5" width="8" height="7.5" rx="1.8" fill="' + c[1] + '"/><rect x="6" y="13.5" width="12" height="11" rx="2.2" fill="' + c[1] + '"/>' +
+        '<rect x="9.7" y="7.6" width="1.5" height="1.7" rx=".5" fill="' + c[0] + '"/><rect x="12.8" y="7.6" width="1.5" height="1.7" rx=".5" fill="' + c[0] + '"/></svg>';
+    }
+    return '<span class="an-av">' + h + '</span>';
+  }
   function jaAbriLinha(L) {
     return L.rs.every(jaAbri);
   }
@@ -2021,16 +2054,19 @@ function paginaAnuncios(D, P, PA) {
     var ja = jaAbriLinha(L);
     var n = estado.vezes[ad[0]] || 1;
     var nome = L.grupo ? L.rs.length + ' pessoas' : ad[3] || 'Jogador ' + ad[2];
+    var nomeHtml = '<b>' + esc(nome) + '</b>';
+    if (L.grupo) nomeHtml = '<span class="an-pn">' + bonequinhos(L.rs.length) + nomeHtml + '</span>';
+    var vband = '<span class="an-vband" data-cor="' + corVeredito(g.v) + '">' + (g.v && g.v.titulo ? ICO_VD : '') + esc(g.v ? g.v.titulo : '') + '</span>';
     return (
       '<div class="an-it' + (aberto ? ' aberto' : '') + (ja ? ' ja' : '') + '">' +
       '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
       '<span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n">' + (temAlvo(r) ? miraHtml('') : '') +
-      '<b>' + esc(nome) + '</b>' + (ja ? '<span class="an-ja">já abri</span>' : '') + '</span>' +
+      nomeHtml + (ja ? '<span class="an-ja">já abri</span>' : '') + '</span>' +
       '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
       '<span class="an-tempo">' + (!L.grupo && n > 1 ? 'postou ' + n + '× · ' : '') + haQuanto(L.quando) + '</span></span></span>' +
-      '<span class="an-pct" data-cor="' + corVeredito(g.v) + '"><b>' + pctTxt(g.pct) + '</b><small>' + esc(g.v ? g.v.titulo : '') + '</small></span>' +
-      '<span class="an-chev">›</span></span>' +
-      '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span></button>' +
+      '<span class="an-pct" data-cor="' + corVeredito(g.v) + '"><b>' + pctTxt(g.pct) + '</b></span>' +
+      '<span class="an-chev">›</span></span>' + vband +
+      (aberto && L.grupo ? '' : '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span>') + '</button>' +
       (aberto ? (L.grupo ? sublista(L) : detalhe(r)) : '') + '</div>'
     );
   }

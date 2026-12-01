@@ -1048,7 +1048,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     $('m-trocar').textContent = c2.nome ? 'Mudar a conta 2 (' + c2.nome + ')' : 'Adicionar conta 2';
     $('m-remover').classList.toggle('oculto', !c2.nome);
     // v7.0: o bloco "Conta 2" do Mais diz o que o toque faz.
-    $('m-c2-sub').textContent = c2.nome ? 'Trocar ou remover' : 'Adicionar outra conta';
+    $('m-c2-sub').textContent = c2.nome ? 'Mudar ou remover' : 'Adicionar outra conta';
     // v6.13: o Diário é da conta principal; some do menu enquanto você vê a conta 2.
     if ($('m-diario')) $('m-diario').classList.toggle('oculto', conta === 2);
   }

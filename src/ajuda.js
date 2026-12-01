@@ -902,7 +902,7 @@ function css() {
 @media (prefers-reduced-motion:reduce){.aj-destaque{animation:none}}
 
 /* Componentes do app usados como exemplo */
-.aj-grupo,.aj-veredito,.aj-prop,.aj-regua,.aj-forma,.aj-bx,.aj-robux,.aj-escada li,.aj-armas,.aj-glos,.aj-faq,.aj-ind{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.aj-grupo,.aj-veredito,.aj-prop,.aj-regua,.aj-forma,.aj-bx,.aj-robux,.aj-escada li,.aj-armas,.aj-glos,.aj-faq,.aj-ind,.aj-tl{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 .aj-grupo>.item+.item{border-top:1px solid var(--borda)}
 .aj-tela .item:active{background:none}
 span.thumb.aj-mini{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--sub);background-color:var(--card2);background-size:cover;background-position:center}
