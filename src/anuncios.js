@@ -476,6 +476,7 @@ button.an-ci:active{background:var(--card2)}
 .an-grupo{display:flex;flex-direction:column;border-radius:18px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .an-grupo{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 .an-it+.an-it{border-top:1px solid var(--borda)}
+.an-soltos{display:flex;flex-direction:column;gap:12px}
 /* v7.7: as regras da linha e do cartão antigos (.an-linha, .an-det, .an-lado,
    .an-i, .an-tot, .dg-caixa...) saíram; as que ficaram aqui o Plano também usa. */
 .an-tempo{flex:none;font-size:12px;color:var(--sub)}
@@ -2489,10 +2490,14 @@ function paginaAnuncios(D, P, PA) {
       return '<div class="an-parte"><h2>' + titulo + '</h2><span>' + info + '</span></div>';
     }
     function qtd(n) { return n + (n === 1 ? ' anúncio' : ' anúncios'); }
+    // v7.9.5: cada anúncio na sua própria caixa (.an-grupo), com vão entre elas.
+    function soltos(lista) {
+      return '<div class="an-soltos">' + lista.map(function (x) { return '<div class="an-grupo">' + x + '</div>'; }).join('') + '</div>';
+    }
     var h = '';
-    if (partes.alvos.length) h += cab(miraHtml('no-titulo') + 'Alvos', qtd(partes.alvos.length)) + '<div class="an-grupo">' + partes.alvos.join('') + '</div>';
-    if (partes.bons.length) h += cab('Itens bons', qtd(partes.bons.length)) + '<div class="an-grupo">' + partes.bons.join('') + '</div>';
-    if (partes.busca.length) h += cab('Buscando…', qtd(partes.busca.length) + ' sem vendas ainda') + '<div class="an-grupo">' + partes.busca.join('') + '</div>';
+    if (partes.alvos.length) h += cab(miraHtml('no-titulo') + 'Alvos', qtd(partes.alvos.length)) + soltos(partes.alvos);
+    if (partes.bons.length) h += cab('Itens bons', qtd(partes.bons.length)) + soltos(partes.bons);
+    if (partes.busca.length) h += cab('Buscando…', qtd(partes.busca.length) + ' sem vendas ainda') + soltos(partes.busca);
     if (partes.outros.length) {
       h += cab('Outros', qtd(partes.outros.length) + ' com item vermelho no Recebo') +
         '<div class="an-grupo"><button type="button" class="an-r4" id="an-outros" aria-expanded="' + estado.outros + '">' +
