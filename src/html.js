@@ -455,6 +455,9 @@ ${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .blocos small{font-size:12.5px;font-weight:500;color:var(--sub);line-height:1.25}
 .folha .blocos button.lg{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:0}
 .blocos .lg .ic{background:var(--card);color:var(--sub);box-shadow:none}
+/* v7.8: bloco "Alvos" (ícone da mira com a cor de destaque, como os de cima). */
+.blocos .lg.al .ic{background:var(--acc-fundo);color:var(--on-acc);box-shadow:var(--btn-sombra,none)}
+.blocos .ic .mira{width:24px;height:24px}
 .blocos .lg span:last-child{display:flex;flex-direction:column;gap:2px}
 .folha.dg{top:max(12px,env(safe-area-inset-top))}
 .dg-in{padding:12px 16px;font-size:13px;color:var(--sub);text-align:left}
@@ -709,6 +712,7 @@ ${cartao.tela()}
     <button type="button" id="m-conta2"><span class="ic">⇄</span><b>Conta 2</b><small id="m-c2-sub">Adicionar outra conta</small></button>
     <button type="button" id="m-temas"><span class="ic">◐</span><b>Temas</b><small id="m-tema-sub">Agora: seguindo o iPhone</small></button>
     <button type="button" id="m-ajuda"><span class="ic">?</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
+    ${av.erro ? '' : '<button type="button" class="lg al" id="m-alvos"><span class="ic">' + cartao.MIRA + '</span><span><b>Alvos</b><small id="m-alvos-sub">Itens que você quer</small></span></button>'}
     <button type="button" class="lg" id="m-diag"><span class="ic">i</span><span><b>Diagnóstico</b><small>v${esc(r.versao)} · somente leitura</small></span></button>
   </div>
   <button type="button" class="op cancelar" id="m-cancelar">Fechar</button>
@@ -1121,9 +1125,17 @@ ${ajuda.secao(cfg)}
     var el = $('m-tema-sub');
     if (el) el.textContent = 'Agora: ' + (t && TH_TEMAS[t] && TH_TEMAS[t].n ? TH_TEMAS[t].n : 'seguindo o iPhone');
   }
+  // v7.8: o bloco "Alvos" mostra quantos itens há.
+  function subtituloAlvos(){
+    var el = $('m-alvos-sub');
+    if (!el || !window.thAlvos) return;
+    var n = window.thAlvos.qtd();
+    el.textContent = n ? n + (n === 1 ? ' item que você quer' : ' itens que você quer') : 'Itens que você quer';
+  }
   function abrirMenu(){
     mostrarBotoesConta();
     subtituloTema();
+    subtituloAlvos();
     menuAberto = true;
     marcarBarra();
     $('m-fundo').classList.remove('oculto');
@@ -1161,6 +1173,11 @@ ${ajuda.secao(cfg)}
     fecharMenu();
     $('d-fundo').classList.remove('oculto');
     $('d-folha').classList.remove('oculto');
+  });
+  // v7.8: tela "Alvos" (desenhada pela aba Anúncios).
+  if ($('m-alvos')) $('m-alvos').addEventListener('click', function(){
+    fecharMenu();
+    if (window.thAbrirAlvos) window.thAbrirAlvos();
   });
   $('d-fundo').addEventListener('click', fecharDiag);
   $('d-fechar').addEventListener('click', fecharDiag);
@@ -1279,7 +1296,7 @@ ${ajuda.secao(cfg)}
   });
 })();
 </script>
-${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens)}
+${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE))}
 ${ajuda.script()}
 ${temas.script(avaliador.PONTE)}

@@ -252,6 +252,17 @@ async function executar(ctx) {
   resultado.meusItens = anuncios.lerMeusItens(store);
   resultado.diag.meusItens = 'desmarcados nesta conta: ' +
     (Object.keys(anuncios.ocultosDe(store, dados.usuario.id)).join(', ') || 'nenhum');
+  // v7.8: alvos (dados/alvos.json) e anúncios "já abri" (dados/abertos.json, só os
+  // dos últimos ANUNCIO_JA_ABRI_DIAS dias).
+  try {
+    resultado.alvos = anuncios.lerAlvos(store);
+    resultado.abertos = anuncios.lerAbertos(store, cfg);
+    resultado.diag.alvos = resultado.alvos.length + ' alvos · ' + Object.keys(resultado.abertos).length + ' anúncios "já abri"';
+  } catch (e) {
+    resultado.alvos = [];
+    resultado.abertos = {};
+    resultado.diag.alvos = 'erro: ' + (e.message || String(e));
+  }
 
   // Só o painel grava o retrato da "última consulta".
   hist.gravarSnapshot(store, atual);
@@ -496,6 +507,53 @@ async function executar(ctx) {
         // sem gravar: a escolha vale só até fechar o app
       }
     });
+  }
+
+  // v7.8: ponte dos alvos: PONTE + 'alvos?ids=1,2&t=<ms>' grava a lista inteira
+  // (vazia = nenhum alvo). Um pedido mais antigo que o último é ignorado.
+  let ultimoAlvos = 0;
+  function atenderAlvos(url) {
+    const mi = /[?&]ids=([\d,]*)/.exec(url);
+    const mt = /[?&]t=(\d+)/.exec(url);
+    const t = mt ? Number(mt[1]) : 0;
+    if (!mi || t < ultimoAlvos) return;
+    ultimoAlvos = t;
+    filaPonte = filaPonte.then(() => {
+      try {
+        anuncios.gravarAlvos(store, mi[1].split(',').filter(Boolean));
+      } catch (e) {
+        // sem gravar: os alvos valem só até fechar o app
+      }
+    });
+  }
+
+  // v7.8: "Abrir trade" dos Anúncios: PONTE + 'abrirtrade?u=<userId>&k=<chave>&t=<ms>'.
+  // PRIMEIRO grava a marca "já abri" (FileManager é síncrono: já está no arquivo
+  // quando a linha seguinte roda) e SÓ DEPOIS abre o Roblox. Assim a marca não se
+  // perde se o iOS suspender o Scriptable logo depois que o Roblox abrir.
+  let ultimoAbrir = '';
+  function atenderAbrirTrade(url) {
+    const mu = /[?&]u=(\d+)/.exec(url);
+    const mk = /[?&]k=([^&]*)/.exec(url);
+    const mt = /[?&]t=(\d+)/.exec(url);
+    // O mesmo pedido duas vezes não abre o Roblox duas vezes.
+    const id = (mt ? mt[1] : '') + '|' + (mk ? mk[1] : '');
+    if (id === ultimoAbrir) return;
+    ultimoAbrir = id;
+    let chave = '';
+    try {
+      chave = mk ? decodeURIComponent(mk[1]) : '';
+    } catch (e) {
+      chave = '';
+    }
+    if (chave) {
+      try {
+        anuncios.marcarAberto(store, cfg, chave, Date.now());
+      } catch (e) {
+        // sem gravar: a marca vale só até fechar o app (a página já marcou)
+      }
+    }
+    if (mu && typeof Safari !== 'undefined') Safari.open('https://www.roblox.com/users/' + mu[1] + '/trade');
   }
 
   // v6.19: os sustos saíram junto com a Fita Perdida; a ponte antiga só é ignorada.
@@ -778,6 +836,14 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'meusitens') === 0) {
       atenderMeusItens(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'alvos') === 0) {
+      atenderAlvos(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'abrirtrade') === 0) {
+      atenderAbrirTrade(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'sustos') === 0) {

@@ -161,6 +161,9 @@ module.exports = {
   // Sinal de risco ↓ na foto de um item do Recebo: value X% ou mais acima do
   // maior entre RAP e Best (o value pode cair). O ↑ do Dou é Best acima do RAP.
   ANUNCIO_RISCO_VALUE_PCT: 15,
+  // v7.8: o toque em "Abrir trade" marca o anúncio como "já abri" por X dias
+  // (arquivo dados/abertos.json). O app só sabe que você tocou, não se enviou.
+  ANUNCIO_JA_ABRI_DIAS: 4,
 
   // ===== Notificações (v6.2) =====
   // Quando o widget atualiza, manda UMA notificação-resumo (só a conta principal):

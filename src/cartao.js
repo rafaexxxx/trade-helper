@@ -381,6 +381,12 @@ function linhas(g, itens) {
 }
 
 // ---------- Página ----------
+// v7.8: ícone de alvo (mira), usado na tela do item, nos Anúncios e no Mais.
+// currentColor: quem usa escolhe a cor.
+const MIRA = '<svg class="mira" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/>' +
+  '<circle cx="8" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="0.9" fill="currentColor"/>' +
+  '<path d="M8 0.6v3.2M8 12.2v3.2M0.6 8h3.2M12.2 8h3.2" stroke="currentColor" stroke-width="1.7"/></svg>';
+
 // A tela do item (uma só, usada pelo Inventário e pelo Avaliar). Fica no fim do <body>.
 function tela() {
   return (
@@ -391,6 +397,9 @@ function tela() {
     // lista grande, um por linha.
     '<div class="ti-corpo">' +
     '<div class="ti-topo"><img class="thumb oculto" id="ti-thumb" alt=""><span class="t"><b id="ti-nome"></b><span id="ti-sub"></span></span></div>' +
+    // v7.8 (protótipo M3): marcar/tirar o item dos alvos (só aparece quando a aba
+    // Anúncios está montada: window.thAlvos).
+    '<button type="button" class="ti-alvo oculto" id="ti-alvo" aria-pressed="false">' + MIRA + '<span id="ti-alvo-t">Marcar como alvo</span></button>' +
     '<div id="ti-card"></div>' +
     '<div id="ti-alertas" class="ti-bloco oculto"></div>' +
     '<div id="ti-mud" class="ti-bloco oculto"></div>' +
@@ -458,6 +467,11 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-acao{display:block;width:100%;padding:13px 8px;border-radius:14px;border:1px solid var(--card-borda);background:var(--card);font:inherit;font-size:15px;font-weight:600;text-align:center;text-decoration:none;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
 .ti-acao:active{background:var(--card2)}
 .ti-perigo{color:var(--neg)}
+/* v7.8: botão de alvo embaixo do nome (cheio quando o item é alvo). */
+.ti-alvo{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px 12px;border-radius:14px;border:1px solid var(--card-borda);background:var(--card);font:inherit;font-size:15px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
+.ti-alvo .mira{flex:none;width:20px;height:20px}
+.ti-alvo.on{background:var(--acc-fundo);border-color:var(--acc);color:var(--on-acc)}
+.ti-alvo:active{opacity:.75}
 #diag-cartao{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 }
@@ -620,6 +634,7 @@ function paginaItem(PONTE) {
     $('ti-rol').href = 'https://www.rolimons.com/item/' + id;
     $('ti-rbx').href = 'https://www.roblox.com/catalog/' + id;
     $('ti-remover').classList.toggle('oculto', !atual.remover);
+    marcarAlvo();
     $('ti-card').innerHTML = '<div class="ct-esq"></div><div class="ct-nota">Buscando os dados do item no Rolimon\'s...</div>';
     t.classList.remove('oculto');
     t.scrollTop = 0;
@@ -635,6 +650,23 @@ function paginaItem(PONTE) {
     }, 60000);
   }
 
+  // v7.8: botão de alvo. Os alvos ficam na aba Anúncios (window.thAlvos, que
+  // grava no iPhone); sem ela (Avaliar com erro), o botão não aparece.
+  function marcarAlvo() {
+    var b = $('ti-alvo');
+    if (!atual || !window.thAlvos) { b.classList.add('oculto'); return; }
+    var on = window.thAlvos.tem(atual.id);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('ti-alvo-t').textContent = on ? 'Tirar dos alvos' : 'Marcar como alvo';
+    b.classList.remove('oculto');
+  }
+  $('ti-alvo').addEventListener('click', function () {
+    if (!atual || !window.thAlvos) return;
+    window.thAlvos.alternar(atual.id);
+    marcarAlvo();
+  });
+
   $('ti-voltar').addEventListener('click', fechar);
   $('ti-remover').addEventListener('click', function () {
     var r = atual && atual.remover;
@@ -647,11 +679,12 @@ function paginaItem(PONTE) {
     if (d && res) d.textContent = 'Tela do item ' + res.id + ': ' + (res.erro || (res.diag || []).join(' · '));
     if (!res || !atual || String(res.id) !== atual.id) return;
     clearTimeout(timer);
-    // v7.0: embaixo do nome, "Value N · RAP N" (ou "RAP N · sem value").
+    // v7.0: embaixo do nome, o RAP e o value. v7.8: RAP primeiro ("RAP N · Value N"
+    // ou "RAP N · sem value"), como no resto do app.
     var sub = [];
     if (!res.erro) {
-      if (res.value != null) sub.push('Value ' + num(res.value));
       if (res.rap != null) sub.push('RAP ' + num(res.rap));
+      if (res.value != null) sub.push('Value ' + num(res.value));
       if (res.semValue && res.rap != null) sub.push('sem value');
     }
     $('ti-sub').textContent = sub.join(' · ');
@@ -666,6 +699,6 @@ function script(ponteJson) {
 
 module.exports = {
   carregar, lerPagina, tela, css, script, extrairVar, serieDoHistorico, porDia, demandaPorVendas,
-  lerGuardados, gravarGuardados, entrada, guardarPagina, guardarBest, paginaGuardada, linha, linhas,
+  lerGuardados, gravarGuardados, entrada, guardarPagina, guardarBest, paginaGuardada, linha, linhas, MIRA,
   opFaixas, reguaOp,
 };
