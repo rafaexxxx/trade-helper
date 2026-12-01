@@ -411,8 +411,9 @@ function capitulo2(cfg) {
   <div class="an-grupo aj-grupo">
     <div class="an-it aberto">
       <div class="an-lx">
-        <span class="an-lx-top"><span class="an-lx-q"><b>jogador_exemplo</b><span class="an-lx-s"><span class="an-etq">seu upgrade</span><span class="an-tempo">há 12 min</span></span></span>
-          <span class="an-pct" data-cor="${vUp[1]}"><b>${pctS(pUp)}</b><small>${vUp[0]}</small></span><span class="an-chev">›</span></span>
+        <span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n"><b>jogador_exemplo</b></span><span class="an-lx-s"><span class="an-etq">seu upgrade</span><span class="an-tempo">há 12 min</span></span></span>
+          <span class="an-pct" data-cor="${vUp[1]}"><b>${pctS(pUp)}</b></span><span class="an-chev">›</span></span>
+        <span class="an-vband" data-cor="${vUp[1]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/></svg>${vUp[0]}</span>
         <span class="an-l3">
           <span class="an-l3-c rec"><span class="an-l3-h"><small>Recebo</small><b>27.500</b></span><span class="an-l3-f">${l3It('vh', 'pos', '1,2/d')}</span></span>
           <span class="an-l3-c dou sug"><span class="an-l3-h"><small>Dou</small><b>28.500</b></span><span class="an-l3-f">${l3It('sf', 'pos', '2,4/d', '↑')}${l3It('ch', 'cin', '1,5/d')}${l3It('bh', 'neg', '0,6/d')}</span></span>
