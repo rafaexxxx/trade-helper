@@ -658,7 +658,7 @@ button.pl-linha:active,.pl-tr.aberto>.pl-linha{background:var(--card2)}
 .an-lx-n b{min-width:0}
 /* "já abri": selo ao lado do nome; a linha fica apagada e desce para o fim da parte. */
 .an-ja{flex:none;display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid var(--borda);font-size:11px;font-weight:700;line-height:1.4;color:var(--sub);white-space:nowrap}
-.an-it.ja>.an-lx{opacity:.45}
+.an-it.ja:not(.aberto)>.an-lx{opacity:.45}
 /* G1: sublista do grupo (uma linha por pessoa, com o próprio "Abrir trade"). */
 .an-sp{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .an-sp+.an-sp{border-top:1px solid var(--borda)}
@@ -2483,7 +2483,10 @@ function paginaAnuncios(D, P, PA) {
     var ja = { alvos: [], bons: [], busca: [], outros: [] };
     estado.linhasMostradas.forEach(function (L, k) {
       var p = temAlvo(L.rs[0]) ? 'alvos' : parteDe(L.rs[0]);
-      (jaAbriLinha(L) ? ja : partes)[p].push(linha(L, k));
+      // v7.9.7: a linha em que você tocou "Abrir trade" fica no lugar enquanto o
+      // cartão estiver aberto; desce só quando você fecha (ou abre outro cartão).
+      var segura = L.id === estado.segura && estado.aberto === L.id;
+      (jaAbriLinha(L) && !segura ? ja : partes)[p].push(linha(L, k));
     });
     Object.keys(partes).forEach(function (p) { partes[p] = partes[p].concat(ja[p]); });
     function cab(titulo, info) {
@@ -2989,14 +2992,14 @@ function paginaAnuncios(D, P, PA) {
       return;
     }
     // v7.8: "Abrir trade" (cartão ou sublista do grupo): marca "já abri" e o
-    // Scriptable grava a marca antes de abrir o Roblox. O cartão fecha e a linha
-    // desce para o fim da parte (A2); a sublista do grupo continua aberta.
+    // Scriptable grava a marca antes de abrir o Roblox.
+    // v7.9.7: o cartão continua aberto e no lugar (estado.segura), para você
+    // lembrar o que mandar; a linha só desce para o fim quando você fecha o cartão.
     var at = ev.target.closest('a[data-abrir]');
     if (at) {
       ev.preventDefault();
       abrirTrade(at.getAttribute('data-abrir'), at.getAttribute('data-u'));
-      var La = linhaPorId(estado.aberto);
-      if (!La || !La.grupo) estado.aberto = null;
+      estado.segura = estado.aberto;
       desenharLista();
       return;
     }
