@@ -911,6 +911,7 @@ function paginaAvaliador(D, P) {
       remover: function () {
         var pos = proposta[lado].indexOf(e);
         if (pos >= 0) proposta[lado].splice(pos, 1);
+        fecharDesfazer();
         atualizar();
       },
     });
@@ -1077,6 +1078,7 @@ function paginaAvaliador(D, P) {
     clearTimeout(limparArmado);
     limparArmado = null;
     b.textContent = 'Limpar proposta';
+    fecharDesfazer();
     proposta = { dou: [], recebo: [], robuxDou: 0, robuxRecebo: 0 };
     avisosCarga = [];
     $('rb-dou').value = '';
