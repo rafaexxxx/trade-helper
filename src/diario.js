@@ -553,7 +553,7 @@ function script(dadosJson, ponteJson, miniJson) {
       h += '<div class="dia-trs">' + l.map(function(t){
         var lu = lucro(t);
         var x = new Date(t.data);
-        var rb = t.robux ? (t.robux > 0 ? 'recebi ' : 'paguei ') + fmt(t.robux) + ' R$' : '';
+        var rb = t.robux ? (t.robux > 0 ? 'recebi ' : 'dei ') + fmt(t.robux) + ' R$' : '';
         return '<div class="dia-tr"><button type="button" class="dt-ab" data-abrir="' + t.id + '" aria-expanded="' + (aberta === t.id) + '">' +
           '<span class="dt-cab"><span class="d">' + x.getDate() + ' ' + MESES[x.getMonth()] + '</span><span class="rb">' + rb + '</span>' +
           '<span class="l ' + cor(lu) + '">' + sinal(lu) + '</span></span>' +

@@ -120,6 +120,81 @@ function sinais(cfg) {
 </section>`;
 }
 
+// v7.9 (etapa 1.5, auditoria AJ-1): "As telas num olhar". Para cada tela, um
+// trecho dela com as partes numeradas e uma linha curta por número (quadrinho,
+// não livro); o texto longo fica no capítulo 4, para consulta. O ícone do
+// título é o mesmo da barra de baixo (icBarra vem do html.js). Números e
+// nomes são de exemplo.
+function telas(cfg, icBarra) {
+  const pt = (n) => '<i class="aj-pt">' + n + '</i>';
+  const ib = (id) => icBarra && icBarra[id]
+    ? '<span class="aj-tl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + icBarra[id] + '"/></svg></span>'
+    : '';
+  const r = (n, html) => '<div class="aj-mk-r">' + pt(n) + '<div class="aj-mk-c">' + html + '</div></div>';
+  const ch = (txt, on) => '<span class="aj-mk-ch' + (on ? ' on' : '') + '">' + txt + '</span>';
+  const card = (icone, titulo, sub, mock, itens, topico, linkTxt) =>
+    '<article class="aj-tl"><div class="aj-tl-h">' + icone + '<span><b>' + titulo + '</b><small>' + sub + '</small></span></div>' +
+    '<div class="aj-tl-mk" aria-hidden="true">' + mock + '</div>' +
+    '<ol class="aj-tl-l">' + itens.map((t, k) => '<li>' + pt(k + 1) + '<span>' + t + '</span></li>').join('') + '</ol>' +
+    ir(topico, linkTxt) + '</article>';
+  const dias = cfg.CARTAO_DIAS || 30;
+
+  const perfil = card(ib('inv'), 'Perfil', 'Seus itens e o seu total',
+    r(1, '<span class="aj-mk-l"><b>Seu nome</b><span class="aj-mk-n aj-rap">52.300 <small class="pos">▲ 2,1%</small></span><small class="sub">Value 48.900 · 31 itens</small></span>') +
+    r(2, ch('Por RAP ↓', true) + ch('Por value') + '<span class="aj-mk-sp"></span>' + ch(cartao.ic('info', 'cin', 16) + '1 aviso')) +
+    r(3, '<span class="aj-mk-it">' + mini('vh') + '<span class="aj-mk-l"><b>Valkyrie Helm</b><span class="pos">3,8/dia</span>' +
+      '<span>RAP <b class="aj-rap">27.400</b> · Value 28.000</span><span>Best <b class="aj-best">28.900 ▲</b></span></span></span>'),
+    ['O seu <b>RAP total</b> (grande, com quanto mudou em 24h) e, embaixo, o value total e quantos itens você tem.',
+      '<b>Por RAP</b> ou <b>Por value</b>: tocar de novo inverte (↓ maior primeiro). <b>1 aviso</b> só aparece quando há algo a dizer (dados guardados, site fora).',
+      'Cada item: vendas por dia (cor do giro), RAP, Value e Best. Toque para abrir a tela do item.'],
+    'aj-inv', 'Ver tudo sobre o Perfil');
+
+  const anuncios = card(ib('anuncios'), 'Anúncios', 'Trades que outros jogadores postaram',
+    r(1, '<span class="aj-mk-seg"><span class="on">Todos 8</span><span>Seu upgrade 6</span><span>Seu downgrade 2</span></span>') +
+    r(2, ch(cartao.ic('cubo', '', 16, '') + 'Filtrar por item ▾') + ch(cartao.ic('ordem', '', 16, '') + 'Maior ganho ▾') + ch(cartao.ic('mochila', '', 16, '') + 'Itens para dar ▾')) +
+    r(3, '<small class="sub">54 anúncios das últimas 2h</small><span class="aj-mk-sp"></span><b>Busca das 14:30</b><span class="aj-mk-ref">↻</span>') +
+    r(4, '<span class="aj-mk-box"><span class="aj-mk-r0"><b>luhzinx</b><span class="aj-mk-sp"></span><b class="pos">−3,0%</b></span>' +
+      '<span class="aj-mk-lados"><span><small>Recebo</small>' + mini('dc') + '</span><span class="trac"><small>Dou</small>' + mini('vh') + mini('ch') + '</span></span></span>'),
+    ['A forma da trade do seu lado, com quantos anúncios cada uma tem.',
+      '<b>Filtrar por item</b> mostra só os anúncios com um item seu; a <b>Ordem</b> muda a ordem; <b>Itens para dar</b> escolhe o que pode ir no seu Dou (fica salvo).',
+      'Quantos anúncios entraram e a hora da busca, colada no <b>↻</b>, que busca de novo.',
+      'Cada linha: Recebo à esquerda, Dou à direita, a % e o veredito. O toque abre o cartão com <b>Abrir trade</b>. Dou tracejado = sugerido pelo app.'],
+    'aj-anuncios', 'Ver tudo sobre os Anúncios');
+
+  const avaliar = card(ib('avaliar'), 'Avaliar', 'Monte uma trade e veja se vale',
+    r(1, '<span class="aj-mk-r0"><b>Dou</b><span class="aj-mk-sp"></span><b class="aj-mk-n">12.000</b></span>') +
+    r(2, '<span class="aj-mk-it">' + mini('vh') + '<span class="aj-mk-l"><b>Valkyrie Helm</b><small class="sub">RAP 11.800 · Value 12.000</small></span><span class="aj-mk-x">✕</span></span>') +
+    r(3, ch('+ Adicionar') + ch('Robux −' + Math.round((cfg.TAXA_ROBUX || 0.3) * 100) + '%')) +
+    r(4, '<span class="aj-mk-bar"><b class="aj-mk-n pos">+4,2%</b><span class="aj-mk-ch">Vale a pena</span><span class="aj-mk-sp"></span><small>Motivos ▴</small></span>'),
+    ['Dou em cima e Recebo embaixo, cada um com o total em value.',
+      'O <b>✕</b> tira o item na hora (dá para desfazer); tocar no resto da linha abre a tela do item.',
+      '<b>+ Adicionar</b> busca no seu inventário ou no catálogo (RAP primeiro). No Recebo, o campo de Robux já diz a taxa.',
+      'A barra presa embaixo: a diferença, o veredito e os <b>Motivos ▴</b>.'],
+    'aj-avaliar', 'Ver tudo sobre o Avaliar');
+
+  const item = card('<span class="aj-tl-ic">' + cartao.ic('cubo', '', 24, '') + '</span>', 'Tela do item', 'Abre ao tocar em qualquer item',
+    r(1, '<span class="aj-mk-it">' + mini('sf') + '<span class="aj-mk-l"><b>Sparkle Time Fedora</b></span>' + ch('<span class="an-mira">' + cartao.MIRA + '</span>Marcar alvo') + '</span>') +
+    r(2, '<span class="aj-mk-4"><span><small>Vendas</small><b class="pos">3,8/dia</b></span><span><small>RAP</small><b class="aj-rap">9.100</b></span>' +
+      '<span><small>Value</small><b>9.000</b></span><span><small>Best</small><b class="aj-best">9.600 ▲</b></span></span>') +
+    r(3, '<span class="aj-mk-graf"><svg viewBox="0 0 120 30" preserveAspectRatio="none"><polyline points="0,22 20,20 40,24 60,15 80,17 100,9 120,11" style="fill:none;stroke:var(--rap);stroke-width:2"/></svg></span>'),
+    ['Foto, nome e <b>Marcar alvo</b> (aceso quando o item é alvo).',
+      'Os números da decisão: vendas por dia (cor do giro), RAP, Value e Best.',
+      'O RAP dos últimos ' + dias + ' dias; embaixo, o OP para dar e para pedir, a demanda e os alertas. Fecha no <b>‹ Voltar</b>.'],
+    'aj-cartao', 'Ver tudo sobre a tela do item');
+
+  const diario = card('<span class="aj-tl-ic">' + cartao.ic('lapis', '', 24, '') + '</span>', 'Diário de trades', 'Pergunta no Perfil e lista em Mais › Diário',
+    r(1, '<span class="aj-mk-box"><b>Você fez esta trade?</b><span class="aj-mk-r0"><small>Dei</small>' + mini('bh') + '<span class="sub">→</span><small>Recebi</small>' + mini('dc') +
+      '<span class="aj-mk-sp"></span><b class="pos">+350</b></span></span>') +
+    r(2, '<span class="aj-mk-btn">Sim, fiz</span><span class="aj-mk-btn sec">Não foi trade</span>'),
+    ['O app viu itens saírem e entrarem: mostra o que você deu → o que recebeu e a diferença pelo value de hoje.',
+      'Os mesmos botões, na mesma ordem, no Perfil e no Diário. "Sim, fiz" guarda a trade no Diário.'],
+    'aj-diario', 'Ver tudo sobre o Diário');
+
+  return '<section class="aj-cap" id="aj-telas"><div class="aj-cab"><span class="aj-eb">Legenda</span><h2>As telas num olhar</h2></div>' +
+    '<p>Um trecho de cada tela, com as partes numeradas. Cada número tem uma linha embaixo.</p>' +
+    perfil + anuncios + avaliar + item + diario + subir() + '</section>';
+}
+
 function capitulo1(cfg) {
   const taxa = Math.round(cfg.TAXA_ROBUX * 100);
   const fica = Math.floor(1000 * (1 - cfg.TAXA_ROBUX));
@@ -463,7 +538,7 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-inv">Perfil</h3>
-  <p>A primeira tela do app (era o "Inventário"). Em cima, o seu perfil; embaixo, os seus itens, em cartões de 2 colunas.</p>
+  <p>A primeira tela do app. Em cima, o seu perfil; embaixo, os seus itens, em cartões de 2 colunas.</p>
   <ul class="aj-lista">
     <li><b>Topo:</b> a sua skin do Roblox (inteira, de pé, solta, sem caixa atrás, só com um brilho leve no chão), o seu nome, o RAP total (o número grande, em cima, com quanto mudou em 24h), o value total (embaixo, menor, sem a variação) e quantos itens você tem e quantos estão em hold. O RAP vem primeiro, como no perfil do Rolimon's, porque todo item tem RAP e nem todo tem value. A skin vem do Roblox e fica guardada por 24h. Se não vier, aparece a inicial do nome (o Diagnóstico mostra o motivo na linha "Skin").</li>
     <li><b>Trocar conta:</b> com a conta 2 salva, o botão ⇄ no topo troca entre as contas. Nas outras telas o chip com ⇄ continua no cabeçalho.</li>
@@ -536,7 +611,7 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-conta2">Conta 2</h3>
-  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco troca ou remove a conta. O chip com ⇄ ao lado do título (no Perfil, o botão "Trocar conta" no topo) troca entre as contas, nos dois sentidos. Na conta 2 o painel muda de cor e mostra "Vendo a conta de …". Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
+  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco tem <b>Mudar a conta 2</b> (outro username) e <b>Remover conta 2</b>. Para <b>alternar</b> entre as contas há um lugar por tela: o chip com ⇄ ao lado do título ou, no Perfil (onde o chip some), o botão <b>Trocar conta</b> no topo. Os dois fazem a mesma coisa, nos dois sentidos. Na conta 2 o painel muda de cor e mostra "Vendo a conta de …". Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
 
   <h3 id="aj-diario">Diário de trades</h3>
   <p>Abre por Mais &gt; <b>Diário de trades</b>, numa tela própria (só na sua conta principal). A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Perfil: <b>"Você fez esta trade?"</b>.</p>
@@ -684,10 +759,12 @@ function perguntas(cfg) {
 }
 
 // A tela inteira (fica escondida até abrir).
-function secao(cfg) {
+// v7.9: icBarra = os desenhos da barra de baixo (html.js), para os títulos das telas.
+function secao(cfg, icBarra) {
   const ind = [
     // v7.9: a legenda visual vem primeiro (é a consulta mais rápida).
     ['aj-sinais', '•', 'Cores e sinais', 'O que cada cor e cada sinal quer dizer'],
+    ['aj-telas', '•', 'As telas num olhar', 'Cada tela com as partes numeradas'],
     ['aj-cap1', '1', 'O básico', 'Limited, value, RAP e Robux'],
     ['aj-cap2', '2', 'Upgrade, downgrade e quanto pagar a mais', 'A escadinha e o veredito'],
     ['aj-cap3', '3', 'Demanda e armadilhas', 'O que conferir antes de aceitar'],
@@ -706,6 +783,7 @@ ${temas.ceu()}
     '<button type="button" data-ajuda="' + x[0] + '"><span class="aj-n' + (x[1].length > 1 ? ' x' : '') + '">' + x[1] + '</span>' +
     '<span class="aj-t"><b>' + esc(x[2]) + '</b><small>' + esc(x[3]) + '</small></span><span class="aj-c">›</span></button>').join('')}</div>
   ${sinais(cfg)}
+  ${telas(cfg, icBarra)}
   ${capitulo1(cfg)}
   ${capitulo2(cfg)}
   ${capitulo3(cfg)}
@@ -744,6 +822,54 @@ function css() {
 .aj-rkx{position:relative;display:inline-block;width:15px;height:15px}
 .aj-rkx .an-rk{top:0;right:0}
 .aj-trac{padding:3px 10px;border-radius:8px;outline:1.5px dashed var(--borda);outline-offset:-1.5px;background:var(--dou-bg);font-size:12px}
+/* v7.9 (AJ-1): "As telas num olhar": um cartão por tela, com o trecho da tela
+   (números à esquerda de cada parte) e a legenda numerada embaixo. */
+.aj-tl{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra)}
+.aj-tl-h{display:flex;align-items:center;gap:10px}
+.aj-tl-h>span:last-child{display:flex;flex-direction:column;gap:1px;min-width:0}
+.aj-tl-h b{font-size:17px;font-weight:700}
+.aj-tl-h small{font-size:13px;color:var(--sub)}
+.aj-tl-ic{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--acc-t)}
+.aj-tl-ic>svg{width:24px;height:24px;fill:currentColor}
+.aj-tl-mk{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--borda);font-size:13px;line-height:1.3;pointer-events:none}
+.aj-mk-r{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.aj-mk-r>.aj-pt{margin-top:3px}
+.aj-mk-c{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.aj-mk-r0{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.aj-mk-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.aj-mk-l b{font-weight:700}
+.aj-mk-n{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.aj-mk-n small{font-size:12px;font-weight:700}
+.aj-mk-sp{flex:1}
+.aj-mk-ch{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--borda);border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.aj-mk-ch.on{border-color:var(--fg)}
+.aj-mk-ch .an-mira{width:16px;height:16px}
+.aj-mk-ch .an-mira .mira{width:12px;height:12px}
+.aj-mk-ref{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--borda);font-size:14px}
+.aj-mk-seg{display:flex;width:100%;padding:3px;border-radius:12px;border:1px solid var(--borda)}
+.aj-mk-seg span{flex:1;text-align:center;padding:5px 2px;border-radius:9px;font-size:11.5px;font-weight:600;color:var(--sub);white-space:nowrap}
+.aj-mk-seg span.on{background:var(--card2);color:var(--fg)}
+.aj-mk-it{display:flex;align-items:center;gap:9px;width:100%;min-width:0}
+.aj-tl-mk .thumb{flex:none;width:30px;height:30px;border-radius:8px}
+.aj-mk-box{display:flex;flex-direction:column;gap:7px;width:100%;padding:9px 10px;border-radius:12px;background:var(--card)}
+.aj-mk-lados{display:grid;grid-template-columns:1fr 1fr;gap:1px;border-radius:9px;overflow:hidden}
+.aj-mk-lados>span{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px;background:var(--rec-bg,var(--card2))}
+.aj-mk-lados>span.trac{background:var(--dou-bg,var(--card2));outline:1.5px dashed var(--borda);outline-offset:-1.5px}
+.aj-mk-lados small,.aj-mk-box small{font-size:11px;font-weight:700;color:var(--sub)}
+.aj-mk-x{flex:none;color:var(--sub);font-size:15px;font-weight:700}
+.aj-mk-bar{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-top:2px solid var(--pos);background:var(--folha)}
+.aj-mk-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.aj-mk-4>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.aj-mk-4 small{font-size:11px;font-weight:700;color:var(--sub)}
+.aj-mk-4 b{font-size:13.5px;font-weight:800;white-space:nowrap}
+.aj-mk-graf{display:block;width:100%;height:36px}
+.aj-mk-graf svg{display:block;width:100%;height:100%}
+.aj-mk-btn{flex:1;text-align:center;padding:7px 6px;border-radius:10px;border:1px solid var(--fg);font-size:12px;font-weight:700}
+.aj-mk-btn.sec{border-color:var(--borda);color:var(--sub)}
+.aj-pt{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--acc-fundo);color:var(--on-acc);font-style:normal;font-size:11px;font-weight:800;line-height:1}
+.aj-tl-l{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.4}
+.aj-tl-l li{display:flex;gap:9px;align-items:flex-start}
+.aj-tl-l .aj-pt{margin-top:2px}
 .aj-lead{margin:0;font-size:15px;color:var(--sub);scroll-margin-top:80px}
 .aj-aviso{padding:12px 14px;border-radius:14px;background:var(--card2);font-size:14px;line-height:1.45}
 .aj-aviso b{color:var(--fg)}

@@ -753,7 +753,7 @@ ${cartao.tela()}
 <div id="c-fundo" class="fundo oculto"></div>
 <div id="c-folha" class="folha oculto">
   <p>Conta 2</p>
-  <button type="button" class="op" id="m-trocar">Trocar conta 2</button>
+  <button type="button" class="op" id="m-trocar">Mudar a conta 2</button>
   <button type="button" class="op perigo" id="m-remover">Remover conta 2</button>
   <button type="button" class="op cancelar" id="c-cancelar">Fechar</button>
 </div>
@@ -782,7 +782,7 @@ ${temas.folhaTemas()}
   <div class="acoes"><button type="button" class="btn sec" id="c2-cancelar">Cancelar</button><button type="submit" class="btn" id="c2-salvar">Salvar</button></div>
 </form>
 ${av.erro ? '' : avaliador.folhas() + anuncios.folha()}
-${ajuda.secao(cfg)}
+${ajuda.secao(cfg, ICONES)}
 
 <script>
 // v7.9: régua de giro (a mesma dos Anúncios) para pintar as vendas/dia do Perfil.
@@ -1043,7 +1043,9 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     $('chip-nome').textContent = nomeAtual || '';
     $('chip-ini').textContent = inicial(nomeAtual);
     $('chip-ini').classList.toggle('c2', conta === 2);
-    $('m-trocar').textContent = c2.nome ? 'Trocar conta 2 (' + c2.nome + ')' : 'Adicionar conta 2';
+    // v7.9 (C2-1): "Trocar conta" é só alternar entre as contas (chip ⇄ ou o
+    // botão do Perfil); escolher outra pessoa como conta 2 é "Mudar a conta 2".
+    $('m-trocar').textContent = c2.nome ? 'Mudar a conta 2 (' + c2.nome + ')' : 'Adicionar conta 2';
     $('m-remover').classList.toggle('oculto', !c2.nome);
     // v7.0: o bloco "Conta 2" do Mais diz o que o toque faz.
     $('m-c2-sub').textContent = c2.nome ? 'Trocar ou remover' : 'Adicionar outra conta';
@@ -1058,7 +1060,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     } else if (c2.erro) {
       // v7.9 (ES-3): frase simples; o motivo técnico fica no Diagnóstico ("Conta 2").
       el.innerHTML = '<p class="aviso">Não deu para buscar os itens de ' + textoSeguro(c2.nome) + ' agora.</p>' +
-        '<div class="acoes"><button type="button" class="btn" id="c2-tentar">Tentar de novo</button><button type="button" class="btn sec" id="c2-trocar2">Trocar conta 2</button></div>';
+        '<div class="acoes"><button type="button" class="btn" id="c2-tentar">Tentar de novo</button><button type="button" class="btn sec" id="c2-trocar2">Mudar a conta 2</button></div>';
       $('c2-tentar').addEventListener('click', function(){ pedirConta2('conta2/carregar'); });
       $('c2-trocar2').addEventListener('click', function(){ abrirForm(); });
     } else {
