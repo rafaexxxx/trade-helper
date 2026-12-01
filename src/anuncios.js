@@ -216,7 +216,10 @@ function secao(cfg, erro) {
     '<button type="button" class="chip" id="an-ordem"></button>' +
     // v6.20: quais itens seus entram nas sugestões (aqui e no Plano).
     '<button type="button" class="chip" id="an-meus"></button></div>' +
+    // v7.9 (AN-1): uma hora só nesta tela, colada no ↻ ("Busca das 14:30"); o
+    // título fica sem hora.
     '<div class="an-status"><p class="meta" id="an-info">Os anúncios são buscados quando você abre esta aba.</p>' +
+    '<span class="an-hora oculto" id="an-hora"></span>' +
     '<button type="button" class="mais" id="an-atualizar" aria-label="Atualizar anúncios">↻</button></div>' +
     '</div>' +
     '<p class="aviso oculto" id="an-erro"></p>' +
@@ -248,15 +251,17 @@ function folha() {
   return (
     '<div id="an-fundo" class="fundo oculto"></div>' +
     '<div id="an-folha" class="an-fl oculto">' +
-    '<div class="an-fl-topo"><b>Um item seu</b><button type="button" id="an-fechar">Fechar</button></div>' +
-    '<p class="an-fl-info">Mostra só os anúncios em que esse item entra no seu lado (Dou). Nos de upgrade e downgrade, a sugestão é refeita com ele.</p>' +
+    // v7.9 (AN-3): os nomes dizem o que os chips fazem ("Filtrar por item" e
+    // "Itens para dar"), cada um com o seu ícone S1.
+    '<div class="an-fl-topo"><b>Filtrar por item</b><button type="button" id="an-fechar">Fechar</button></div>' +
+    '<p class="an-fl-info">Mostra só os anúncios em que esse item seu vai no Dou. Nos de upgrade e downgrade, a sugestão é refeita com ele.</p>' +
     '<div class="an-fl-lista" id="an-fl-lista"></div>' +
     '</div>' +
     // v6.20: folha "Meus itens" (marca e desmarca os itens que entram nas sugestões).
     '<div id="am-fundo" class="fundo oculto"></div>' +
     '<div id="am-folha" class="an-fl oculto">' +
-    '<div class="an-fl-topo"><b>Meus itens</b><button type="button" id="am-fechar">Fechar</button></div>' +
-    '<p class="an-fl-info">Só os itens marcados entram nas sugestões (inclusive como add), aqui e na aba Plano. Toque para marcar ou desmarcar.</p>' +
+    '<div class="an-fl-topo"><b>Itens para dar</b><button type="button" id="am-fechar">Fechar</button></div>' +
+    '<p class="an-fl-info">Só os itens marcados podem ir no seu Dou das sugestões (inclusive como add): aqui, no Plano e nos avisos. Fica salvo. Toque para marcar ou desmarcar.</p>' +
     '<div class="an-fl-lista" id="am-lista"></div>' +
     '</div>' +
     '<div id="ao-fundo" class="fundo oculto"></div>' +
@@ -308,6 +313,20 @@ function css() {
 .an-status{display:flex;align-items:center;gap:10px}
 .an-status .meta{flex:1;min-width:0;margin:0;font-size:12px}
 .an-status .mais{width:34px;height:34px;font-size:17px}
+/* v7.9 (AN-1): a hora da busca, colada no ↻. */
+.an-hora{flex:none;margin-right:-4px;font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap}
+/* v7.9 (AN-3): ícone S1 nos chips. */
+.an-sel .chip .s1{margin-left:-5px}
+/* v7.9 (AN-2 / AN-4 / AN-6 / AN-8): palavras no cartão aberto, "Desmarcar" e "Ver mais". */
+.an-rkw{color:var(--warn);font-weight:700;white-space:nowrap}
+.an-sugw{display:inline-block;margin-left:8px;padding:0 7px;border:1.5px dashed var(--borda);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--sub);vertical-align:1px}
+.an-jaw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px;font-size:12.5px;color:var(--sub)}
+.an-desm{flex:none;margin:0;padding:4px 0;border:0;background:none;color:var(--acc-t);font:inherit;font-size:12.5px;font-weight:700;-webkit-tap-highlight-color:transparent}
+.an-sp .an-desm{padding:0}
+.an-vermais{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}
+.an-vermais p{margin:0;font-size:12px;color:var(--sub)}
+.an-vermais .btn{width:100%}
+.an-pct[data-cor=muito] small,.an-of[data-cor=muito] .vd{font-weight:800}
 .an-status .mais:disabled{opacity:.6}
 .an-status .mais.buscando{animation:anGira .9s linear infinite}
 @keyframes anGira{to{transform:rotate(360deg)}}
@@ -1069,6 +1088,8 @@ function paginaAnuncios(D, P, PA) {
     // Maior ganho, sem item); nada disso fica mais guardado no iPhone.
     // outros = a parte "Outros" da lista aberta (começa fechada).
     item: '', ordem: 'ganho', aberto: null, degrau: 0, forma: 'todos', outros: false,
+    // v7.9 (AN-8): linhas a mais que o "Ver mais" mostrou (volta a 0 ao trocar filtro).
+    extra: 0,
     // v7.8: sem repetidos (chaves = { adId: chave }, vezes = { adId: N }, unicos =
     // quantos sobram) e trades iguais agrupadas (grupos = as linhas de cada forma).
     chaves: {}, vezes: {}, unicos: 0, grupos: { todos: [], upgrade: [], downgrade: [] }, linhas: [],
@@ -1179,6 +1200,23 @@ function paginaAnuncios(D, P, PA) {
     f.src = P.ponte + 'abrirtrade?u=' + encodeURIComponent(userId || '') + '&k=' + encodeURIComponent(chave) + '&t=' + Date.now();
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+  }
+  // v7.9 (AN-6): "Desmarcar" tira a marca na hora e pede ao Scriptable para
+  // apagar do arquivo (painel.js, atenderDesmarcarTrade).
+  function chaveDe(r) {
+    return estado.chaves[r.ad[0]] || chaveAnuncio(r.ad);
+  }
+  function desmarcarTrade(chave) {
+    if (!chave) return;
+    delete ABERTOS[chave];
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = P.ponte + 'desmarcartrade?k=' + encodeURIComponent(chave) + '&t=' + Date.now();
+    document.body.appendChild(f);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+  }
+  function desmarcarHtml(r) {
+    return '<button type="button" class="an-desm" data-desm="' + esc(chaveDe(r)) + '">Desmarcar</button>';
   }
 
   function invAtual() {
@@ -1713,8 +1751,9 @@ function paginaAnuncios(D, P, PA) {
   }
   // Foto com o sinal de risco no canto (laranja).
   // v7.8: item-alvo do Recebo ganha a mira no canto esquerdo.
-  function fotoRisco(i, lado) {
-    var rk = risco(i, lado);
+  // v7.9 (AN-2): semRisco = sem a bolinha (o cartão aberto diz com palavra).
+  function fotoRisco(i, lado, semRisco) {
+    var rk = semRisco ? null : risco(i, lado);
     return '<span class="an-ft">' + miniatura(i.id) +
       (lado === 'rec' && ehAlvo(i.id) ? miraHtml('na-foto') : '') +
       (rk ? '<i class="an-rk" title="' + esc(rk.t) + '" aria-label="' + esc(rk.t) + '">' + rk.s + '</i>' : '') + '</span>';
@@ -1807,9 +1846,13 @@ function paginaAnuncios(D, P, PA) {
     if (ln && ln.v != null && ln.tv) s.push('<span class="an-gt ' + c + '">' + esc(ln.tv) + '</span>');
     else if (c === 'esp') s.push('…/dia');
     if (i.dem >= 0) s.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
+    // v7.9 (AN-2): no cartão aberto, o risco vem com palavra (a seta igual à da
+    // bolinha da lista, para ligar uma coisa à outra).
+    var rk = risco(i, lado);
+    if (rk) s.push('<span class="an-rkw">' + (lado === 'dou' ? '↑ valoriza' : '↓ pode cair') + '</span>');
     var b = ln && ln.b > 0 ? ln.b : null;
     return (
-      '<button type="button" class="an-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + fotoRisco(i, lado) +
+      '<button type="button" class="an-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + fotoRisco(i, lado, true) +
       '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' + (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span>' +
       '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
       '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span>' +
@@ -1836,8 +1879,10 @@ function paginaAnuncios(D, P, PA) {
   }
   // v7.7: um lado do cartão aberto (Recebo ou Dou), sem a linha Total (o total
   // já está na linha). Robux recebidos entram como uma linha, já sem a taxa.
-  function ladoCartao(lado, rotulo, itens, robux) {
-    var h = '<div class="an-cl"><div class="an-cl-h">' + rotulo + '</div>';
+  // v7.9 (AN-4): sug = Dou montado pelo app: o cabeçalho ganha "sugerido" (com o
+  // mesmo tracejado do Dou da lista).
+  function ladoCartao(lado, rotulo, itens, robux, sug) {
+    var h = '<div class="an-cl"><div class="an-cl-h">' + rotulo + (sug ? '<span class="an-sugw">sugerido</span>' : '') + '</div>';
     h += itens.map(function (i) { return itemCartao(i, lado); }).join('');
     if (robux) {
       var liquido = Math.floor(robux * (1 - P.taxaRobux));
@@ -1887,11 +1932,14 @@ function paginaAnuncios(D, P, PA) {
     g.dou.forEach(function (i) { if (noRec[i.id] && mesmo.indexOf(i.nome) < 0) mesmo.push(i.nome); });
     if (mesmo.length) h += '<p class="an-aviso">Tem <b>' + esc(mesmo.join(', ')) + '</b> dos dois lados.</p>';
     h += ladoCartao('rec', 'Recebo', g.rec, robux);
-    h += ladoCartao('dou', 'Dou', g.dou, 0);
+    h += ladoCartao('dou', 'Dou', g.dou, 0, r.modo === 'tag');
     var dl = g.tr.value - g.td.value;
+    // v7.9 (AN-5): a diferença é de value (R$ fica só para Robux de verdade).
     h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><small>Oferta</small>' +
-      '<span class="l"><b>' + pctTxt(g.pct) + '</b><em>' + (dl > 0 ? '+' : '') + fmtNum(dl) + ' R$</em></span>' +
+      '<span class="l"><b>' + pctTxt(g.pct) + '</b><em>' + (dl > 0 ? '+' : '') + fmtNum(dl) + ' de value</em></span>' +
       '<span class="vd">' + esc(g.v ? g.v.titulo : '') + '</span></div>';
+    // v7.9 (AN-6): já aberto: o selo e o "Desmarcar" logo acima do botão.
+    if (jaAbri(r)) h += '<div class="an-jaw"><span><span class="an-ja">já abri</span></span>' + desmarcarHtml(r) + '</div>';
     h += botaoTrade(r, '');
     return h + '</div>';
   }
@@ -1910,7 +1958,7 @@ function paginaAnuncios(D, P, PA) {
       var ad = r.ad;
       var n = estado.vezes[ad[0]] || 1;
       return '<div class="an-sp"><span class="t"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
-        '<small>' + (n > 1 ? 'postou ' + n + '× · ' : '') + haQuanto(ad[1]) + (jaAbri(r) ? '<span class="an-ja">já abri</span>' : '') + '</small></span>' +
+        '<small>' + (n > 1 ? 'postou ' + n + '× · ' : '') + haQuanto(ad[1]) + (jaAbri(r) ? '<span class="an-ja">já abri</span>' + desmarcarHtml(r) : '') + '</small></span>' +
         botaoTrade(r, 'an-mini') + '</div>';
     }).join('') + '</div></div>';
   }
@@ -2001,18 +2049,20 @@ function paginaAnuncios(D, P, PA) {
         '<span class="x" data-limpar="1" role="button" aria-label="Tirar filtro">✕</span>';
     } else {
       b.className = 'chip';
-      b.setAttribute('aria-label', 'Escolher um item seu');
-      b.innerHTML = '<span class="t">Um item</span><span class="v" aria-hidden="true">▾</span>';
+      b.setAttribute('aria-label', 'Filtrar por um item seu');
+      b.innerHTML = (PA.ic ? PA.ic.cubo : '') + '<span class="t">Filtrar por item</span><span class="v" aria-hidden="true">▾</span>';
     }
     // v6.20: chip "Meus itens". Com algum desmarcado, destaca e mostra "2 de 3 itens".
+    // v7.9 (AN-3): virou "Itens para dar" (o que ele faz: quais itens seus podem
+    // ir no Dou das sugestões); com algum desmarcado, "2 de 3 para dar".
     var nTodos = distintos(AN.todosOrdenados).length;
     var nUsa = distintos(AN.meusOrdenados).length;
     var bm = $('an-meus');
     bm.className = nUsa < nTodos ? 'chip filtro on' : 'chip';
-    bm.setAttribute('aria-label', 'Escolher quais itens seus entram nas sugestões');
-    bm.innerHTML = '<span class="t">' + (nUsa < nTodos ? nUsa + ' de ' + nTodos + ' itens' : 'Meus itens') +
+    bm.setAttribute('aria-label', 'Escolher quais itens seus podem ir nas sugestões');
+    bm.innerHTML = (PA.ic ? PA.ic.mochila : '') + '<span class="t">' + (nUsa < nTodos ? nUsa + ' de ' + nTodos + ' para dar' : 'Itens para dar') +
       '</span><span class="v" aria-hidden="true">▾</span>';
-    $('an-ordem').innerHTML = '<span class="t">' + esc(NOMES_ORDEM[estado.ordem]) + '</span><span class="v" aria-hidden="true">▾</span>';
+    $('an-ordem').innerHTML = (PA.ic ? PA.ic.ordem : '') + '<span class="t">' + esc(NOMES_ORDEM[estado.ordem]) + '</span><span class="v" aria-hidden="true">▾</span>';
     // v6.8: forma, com quantos anúncios cada uma tem (já com o filtro do item).
     var fs = document.querySelectorAll('#an-forma button');
     for (var k = 0; k < fs.length; k++) {
@@ -2362,8 +2412,9 @@ function paginaAnuncios(D, P, PA) {
     var lista = estado.linhas;
     estado.mostrados = [];
     estado.linhasMostradas = [];
+    // v7.9 (AN-8): antes da 1ª busca, uma frase que diz o que fazer (era "—").
     if (!estado.carregou) {
-      $('an-lista').innerHTML = '<p class="vazio">' + (estado.carregando ? 'Buscando...' : '—') + '</p>';
+      $('an-lista').innerHTML = '<p class="vazio">' + (estado.carregando ? 'Buscando os anúncios das últimas ' + PA.horas + 'h...' : 'Ainda sem anúncios. Toque em ↻ para buscar.') + '</p>';
       return;
     }
     if (!lista.length) {
@@ -2381,7 +2432,7 @@ function paginaAnuncios(D, P, PA) {
     }
     // v7.8: as linhas com alvo entram primeiro no limite da lista (não ficam de fora).
     estado.linhasMostradas = lista.filter(function (L) { return temAlvo(L.rs[0]); })
-      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]); })).slice(0, PA.maxLista);
+      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]); })).slice(0, (PA.maxLista || 40) + (estado.extra || 0));
     estado.linhasMostradas.forEach(function (L) { L.rs.forEach(function (r) { estado.mostrados.push(r); }); });
     // v6.13: antes de desenhar, pede as vendas que faltam (já saem com "…").
     pedirVendasAn();
@@ -2412,31 +2463,40 @@ function paginaAnuncios(D, P, PA) {
         '<span>' + (estado.outros ? 'Esconder' : 'Mostrar') + '</span><span class="an-chev">›</span></button>' +
         (estado.outros ? '<div class="an-r4-l">' + partes.outros.join('') + '</div>' : '') + '</div>';
     }
-    if (lista.length > estado.linhasMostradas.length) h += '<p class="an-mais">Mostrando ' + estado.linhasMostradas.length + ' de ' + lista.length + '.</p>';
+    // v7.9 (AN-8): o corte ganhou "Ver mais" (mais um lote do mesmo tamanho).
+    if (lista.length > estado.linhasMostradas.length) {
+      h += '<div class="an-vermais"><p>Mostrando ' + estado.linhasMostradas.length + ' de ' + lista.length + '</p>' +
+        '<button type="button" class="btn sec" id="an-vermais">Ver mais</button></div>';
+    }
     $('an-lista').innerHTML = h;
   }
   function desenharStatus() {
     var res = estado.res;
     var info;
+    var hh = '';
     if (estado.carregando) info = 'Buscando anúncios...';
     else if (!res) info = 'Os anúncios são buscados quando você abre esta aba.';
     else {
       // v7.8: sem contar as repostagens da mesma pessoa (B · sem repetidos).
-      info = fmtNum(estado.carregou ? estado.unicos : (res.lista || []).length) + ' anúncios analisados · últimas ' + PA.horas + 'h';
-      if (res.buscadoEm) info += ' · busca ' + hora(res.buscadoEm);
+      // v7.9 (AN-1): a hora vai para o lado do ↻ ("Busca das 14:30").
+      info = fmtNum(estado.carregou ? estado.unicos : (res.lista || []).length) + ' anúncios das últimas ' + PA.horas + 'h';
+      if (res.buscadoEm) hh = 'Busca das ' + hora(res.buscadoEm);
       if (estado.manual && res.origem === 'guardados' && res.liberaEm) info += ' · nova busca às ' + hora(res.liberaEm);
     }
     $('an-info').textContent = info;
-    // v7.4: a hora da busca fica só nesta linha (embaixo do título volta o
-    // "Atualizado HH:MM" de sempre).
+    $('an-hora').textContent = hh;
+    $('an-hora').classList.toggle('oculto', !hh);
+    // v7.4: a hora da busca fica só nesta linha. v7.9 (AN-1): o título dos
+    // Anúncios fica sem hora (html.js, metaHora), para não haver duas horas.
     window.thHoraAnuncios = '';
     $('an-atualizar').disabled = estado.carregando;
     $('an-atualizar').classList.toggle('buscando', estado.carregando);
     var erro = res && res.erro;
     $('an-erro').classList.toggle('oculto', !erro);
     if (erro) {
-      $('an-erro').textContent = 'Não consegui buscar anúncios novos (' + erro + ').' +
-        ((res.lista || []).length ? ' Mostrando os guardados.' : '');
+      // v7.9 (ES-3): frase simples + o que fazer; o erro técnico fica no Diagnóstico.
+      $('an-erro').textContent = 'Não deu para buscar anúncios novos agora.' +
+        ((res.lista || []).length ? ' Mostrando os guardados.' : '') + ' Toque em ↻ para tentar de novo.';
     }
   }
   function desenharDiag() {
@@ -2815,6 +2875,7 @@ function paginaAnuncios(D, P, PA) {
   function escolherItem(id) {
     estado.item = id && AN.porAsset[id] ? id : '';
     estado.aberto = null;
+    estado.extra = 0;
     if (estado.carregou) processar();
     else desenhar();
   }
@@ -2862,6 +2923,7 @@ function paginaAnuncios(D, P, PA) {
       ['todos', 'upgrade', 'downgrade'].forEach(function (f) { ordenar(estado.formas[f]); });
       reagrupar();
       estado.aberto = null;
+      estado.extra = 0;
       desenhar();
     }
     if (b || ev.target.closest('#ao-cancelar')) fecharOrdem();
@@ -2874,6 +2936,7 @@ function paginaAnuncios(D, P, PA) {
     estado.lista = estado.formas[estado.forma];
     estado.linhas = estado.grupos[estado.forma];
     estado.aberto = null;
+    estado.extra = 0;
     desenhar();
   });
   // Links (jogador, trade) seguem sozinhos: o painel.js abre no Safari.
@@ -2893,6 +2956,19 @@ function paginaAnuncios(D, P, PA) {
       abrirTrade(at.getAttribute('data-abrir'), at.getAttribute('data-u'));
       var La = linhaPorId(estado.aberto);
       if (!La || !La.grupo) estado.aberto = null;
+      desenharLista();
+      return;
+    }
+    // v7.9 (AN-6): "Desmarcar" tira o "já abri"; o cartão (ou a sublista) segue aberto.
+    var dm = ev.target.closest('[data-desm]');
+    if (dm) {
+      desmarcarTrade(dm.getAttribute('data-desm'));
+      desenharLista();
+      return;
+    }
+    // v7.9 (AN-8): "Ver mais" mostra mais um lote.
+    if (ev.target.closest('#an-vermais')) {
+      estado.extra = (estado.extra || 0) + (PA.maxLista || 40);
       desenharLista();
       return;
     }
@@ -2977,6 +3053,8 @@ function script(cfg, meuId, meusItens, alvos, abertos) {
   PA.alvos = Array.isArray(alvos) ? alvos : [];
   PA.abertos = abertos && typeof abertos === 'object' ? abertos : {};
   PA.mira = cartao.MIRA;
+  // v7.9 (AN-3): ícones S1 dos chips (o ic() roda aqui, no Scriptable).
+  PA.ic = { cubo: cartao.ic('cubo', '', 20, ''), mochila: cartao.ic('mochila', '', 20, ''), ordem: cartao.ic('ordem', '', 20, '') };
   return (
     '<script>\n' +
     criarAnalisador.toString() + '\n' +
@@ -3049,6 +3127,16 @@ function marcarAberto(store, cfg, chave, ms) {
   store.gravar(ARQ_ABERTOS, { v: 1, itens: r });
 }
 
+// v7.9 (AN-6): "Desmarcar" tira a marca "já abri" (toque por engano ou trade
+// que ele desistiu de mandar). Mesmo arquivo; só apaga a chave.
+function desmarcarAberto(store, cfg, chave) {
+  const r = lerAbertos(store, cfg);
+  const k = String(chave).slice(0, 600);
+  if (!(k in r)) return;
+  delete r[k];
+  store.gravar(ARQ_ABERTOS, { v: 1, itens: r });
+}
+
 // { assetId: 1 } dos desmarcados de uma conta (formato do montarMeus).
 function ocultosDe(store, userId) {
   const l = lerMeusItens(store)[String(userId)];
@@ -3060,5 +3148,5 @@ function ocultosDe(store, userId) {
 module.exports = {
   TAGS, lerAnuncio, carregar, parametros, criarAnalisador, secao, secaoPlano, folha, css, script,
   lerMeusItens, gravarMeusItens, ocultosDe,
-  lerAlvos, gravarAlvos, lerAbertos, marcarAberto,
+  lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto,
 };

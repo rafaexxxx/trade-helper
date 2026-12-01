@@ -556,6 +556,29 @@ async function executar(ctx) {
     if (mu && typeof Safari !== 'undefined') Safari.open('https://www.roblox.com/users/' + mu[1] + '/trade');
   }
 
+  // v7.9 (AN-6): "Desmarcar" dos Anúncios: PONTE + 'desmarcartrade?k=<chave>&t=<ms>'.
+  // Só apaga a marca "já abri" do arquivo (a página já tirou na hora).
+  let ultimoDesmarcar = '';
+  function atenderDesmarcarTrade(url) {
+    const mk = /[?&]k=([^&]*)/.exec(url);
+    const mt = /[?&]t=(\d+)/.exec(url);
+    const id = (mt ? mt[1] : '') + '|' + (mk ? mk[1] : '');
+    if (id === ultimoDesmarcar) return;
+    ultimoDesmarcar = id;
+    let chave = '';
+    try {
+      chave = mk ? decodeURIComponent(mk[1]) : '';
+    } catch (e) {
+      chave = '';
+    }
+    if (!chave) return;
+    try {
+      anuncios.desmarcarAberto(store, cfg, chave);
+    } catch (e) {
+      // sem gravar: a marca volta na próxima abertura (a página já tirou)
+    }
+  }
+
   // v6.19: os sustos saíram junto com a Fita Perdida; a ponte antiga só é ignorada.
   function atenderSustos() {
   }
@@ -844,6 +867,10 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'abrirtrade') === 0) {
       atenderAbrirTrade(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'desmarcartrade') === 0) {
+      atenderDesmarcarTrade(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'sustos') === 0) {

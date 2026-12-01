@@ -836,11 +836,13 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   // v7.2: embaixo do título, nos Anúncios, a hora da busca dos anúncios
   // ("busca 14:05", que anuncios.js põe em window.thHoraAnuncios); nas outras
   // abas, "Atualizado HH:MM".
+  // v7.9 (AN-1): nos Anúncios o título fica sem hora; a única hora da tela é a
+  // "Busca das HH:MM", colada no ↻ (anuncios.js).
   function metaHora(){
     var el = $('meta-hora');
     if (!el) return;
     var h = abaAtual === 'anuncios' && window.thHoraAnuncios;
-    el.textContent = h ? h : 'Atualizado ' + el.getAttribute('data-hora');
+    el.textContent = abaAtual === 'anuncios' ? (h || '') : 'Atualizado ' + el.getAttribute('data-hora');
   }
   window.thMetaHora = metaHora;
   // v7.0: barra de baixo. A tela atual fica marcada; com o "Mais" aberto, só ele.
