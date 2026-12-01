@@ -250,7 +250,7 @@ const T = ':is([data-tema=abissal],[data-tema=noir],[data-tema=obsidiana],[data-
 // (O Romantic Gothic, de v6.19, tem a moldura dele em CSS_NOVOS.)
 const R = ':is([data-tema=obsidiana])';
 const MOLDURA = '.btn,.chip,.chip-conta,.faixa,.grupo,.an-grupo,.av-proposta,.veredito,.dia-card,.dia-lucro,.seg,.seg.abas button.on,.mais,.amostra .a-h,.amostra .a-l.c';
-const CARTOES = '.grupo,.vazio,.an-grupo,.av-proposta,.veredito,.av-resumo,.dia-card,.dia-lucro,.aj-ind,.aj-prop,.aj-forma,.aj-regua,.aj-robux,.aj-armas,.aj-glos,.aj-faq,.aj-bx';
+const CARTOES = '.grupo,.vazio,.an-grupo,.av-proposta,.veredito,.av-resumo,.dia-card,.dia-lucro,.aj-ind,.aj-prop,.aj-forma,.aj-regua,.aj-robux,.aj-armas,.aj-glos,.aj-faq,.aj-bx,.aj-tl';
 const RUIDO = "url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .8 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
 const CSS_TEMATICOS = `
