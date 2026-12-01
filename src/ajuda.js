@@ -8,6 +8,8 @@
 // sem ela, ficam as iniciais do item.
 const a = require('analise');
 const temas = require('temas');
+// v7.9: ícones S1 e a régua de giro (legenda "Cores e sinais").
+const cartao = require('cartao');
 
 // Itens de exemplo (nomes reais do catálogo; valores inventados).
 const IT = {
@@ -87,6 +89,35 @@ function ir(topico, texto) {
 }
 function subir() {
   return '<button type="button" class="aj-subir" data-ajuda="indice">↑ Índice</button>';
+}
+
+// v7.9 (etapa 1.5, auditoria AJ-1): "Cores e sinais", a legenda visual do app.
+// Um sinal por linha: o desenho como aparece na tela e poucas palavras ("quadrinho,
+// não livro"). Os links das telas ("O que significam…") abrem aqui.
+function sinais(cfg) {
+  const G = cartao.parametrosGiro(cfg);
+  const gv = G.verdeAte;
+  const vv = G.verdeVendas.map(dec);
+  const lin = (vis, txt) => '<li><span class="aj-sv">' + vis + '</span><span>' + txt + '</span></li>';
+  const giro = (c, t) => '<span class="an-gv ' + c + '">' + t + '</span>';
+  return `<section class="aj-cap" id="aj-sinais">
+  <div class="aj-cab"><span class="aj-eb">Legenda</span><h2>Cores e sinais</h2></div>
+  <p>A cor diz se é <b>bom</b> ou <b>ruim para você</b>; a seta diz para onde o número vai. O laranja é só para <b>risco</b> e <b>hold</b>.</p>
+  <ul class="aj-sl">
+    ${lin(giro('pos', '3,8/d') + giro('cin', '1,2/d') + giro('neg', '0,4/d'), '<b>Vendas por dia</b>, em todas as telas: verde gira bem, cinza é o meio, vermelho trava. A régua junta as vendas com o value: até ' + num(gv[0]) + ' pede ' + vv[0] + '/dia; até ' + num(gv[1]) + ', ' + vv[1] + '/dia; acima, ' + vv[2] + '/dia.')}
+    ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre lilás e sempre antes do Value. "—" no Value = item sem value.')}
+    ${lin('<b class="aj-best">12.400 ▲</b>', '<b>Best acima do RAP</b>: o item está sendo vendido mais caro; o RAP deve subir.')}
+    ${lin('<span class="pos">Alta</span> · Normal · <span class="neg">Baixa</span>', '<b>Demanda</b>: Baixa e Terrível ficam vermelhas.')}
+    ${lin(cartao.ic('cadeado', 'warn', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada).')}
+    ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected, RAP longe do value). Toque no item para ler.')}
+    ${lin('<span class="an-ft aj-rkx"><i class="an-rk">↑</i></span><span class="an-ft aj-rkx"><i class="an-rk">↓</i></span>', '<b>Risco</b> nos Anúncios: ↑ no Dou = você daria um item que vai <b>valorizar</b>; ↓ no Recebo = o value <b>pode cair</b>.')}
+    ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (Mais › Alvos).')}
+    ${lin(cartao.ic('up', '', 20) + cartao.ic('down', '', 20), '<b>Seu upgrade</b> (você dá vários e recebe 1) e <b>seu downgrade</b> (você dá 1 e recebe vários).')}
+    ${lin('<span class="an-ja">já abri</span>', 'Você tocou em <b>Abrir trade</b> nesse anúncio (a marca some em ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias).')}
+    ${lin('<span class="aj-trac">Dou</span>', '<b>Dou tracejado</b>: a combinação foi montada pelo app com os seus itens.')}
+    ${lin('<span class="pos">Vale a pena</span> · Troca justa · <span class="neg">Não vale</span>', '<b>Veredito</b>: verde bom, cor normal justa, vermelho ruim.')}
+  </ul>
+</section>`;
 }
 
 function capitulo1(cfg) {
@@ -352,7 +383,7 @@ function capitulo3(cfg) {
 
   <h3>Demanda</h3>
   <p>O value diz quanto o item vale; a <b>demanda</b> diz se alguém vai querer. Dois itens de mesmo value podem girar de jeitos muito diferentes.</p>
-  <div class="aj-escala"><span class="neg">Terrível</span><span class="warn">Baixa</span><span>Normal</span><span class="pos">Alta</span><span class="pos">Incrível</span></div>
+  <div class="aj-escala"><span class="neg">Terrível</span><span class="neg">Baixa</span><span>Normal</span><span class="pos">Alta</span><span class="pos">Incrível</span></div>
   <ul class="aj-lista">
     <li><b>Alta ou Incrível:</b> vende rápido pelo value cheio. Às vezes vale pagar um pouco a mais para conseguir.</li>
     <li><b>Baixa ou Terrível:</b> pode ficar parado. Pegar um item assim pelo value "justo" pode ser uma perda escondida.</li>
@@ -365,7 +396,7 @@ function capitulo3(cfg) {
 
   <h3 id="aj-armadilhas">As armadilhas</h3>
   <span class="aj-exemplo">Exemplo · etiqueta de alerta no Perfil</span>
-  <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item de exemplo</span><span class="det"><span class="tags"><span class="tag neg">Projected</span></span><span><span class="warn">Baixa</span> · <span class="neg">Caindo</span></span></span></div><div class="item-num"><span class="v">3.100</span><span class="r"><small class="seta pos">▲ 22,0%</small><small>RAP</small>5.800</span></div></div></div>
+  <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item de exemplo</span><span class="det"><span class="tags"><span class="tag neg">Projected</span></span><span><span class="neg">Baixa</span> · <span class="neg">Caindo</span></span></span></div><div class="item-num"><span class="v">3.100</span><span class="r"><small class="seta pos">▲ 22,0%</small><small>RAP</small>5.800</span></div></div></div>
   <p class="aj-legenda">A pílula só aparece para o que não está em outro lugar da linha: Projected (vermelho) e RAP longe do value (cinza). Demanda e tendência ruins ficam coloridas embaixo do nome, e a seta mostra quanto o preço mudou em 24h. Toque no item para ver tudo.</p>
   <dl class="aj-armas">
     <div><dt><span class="tag neg">Projected</span></dt><dd>O RAP foi inflado de propósito (gente vendendo caro entre si). Nunca aceite pelo RAP. Anúncios que oferecem item projected nem aparecem.</dd></div>
@@ -427,7 +458,8 @@ function capitulo4(cfg) {
   <h3 id="aj-nav">Barra de baixo e "Mais"</h3>
   <ul class="aj-lista">
     <li><b>Barra de baixo:</b> Mais, Plano, Avaliar, Anúncios e Perfil. A tela em que você está fica marcada. Na conta 2 o Avaliar some. Com o teclado aberto (ao digitar Robux), a barra se esconde.</li>
-    <li><b>Mais:</b> abre blocos grandes com o Diário de trades (e quantas perguntas esperam), a Conta 2, os Temas (com o tema de agora), a Ajuda e o Diagnóstico.</li>
+    <li><b>Mais:</b> blocos com o Diário de trades (e quantas perguntas esperam), a Conta 2, os Temas (com o tema de agora), a Ajuda e os Alvos. O Diagnóstico fica numa linha pequena embaixo deles.</li>
+    <li><b>Fechar:</b> telas cheias (item, Alvos, Diário, Ajuda) fecham no <b>‹ Voltar</b> fixo embaixo; folhas fecham no <b>Fechar</b>.</li>
   </ul>
 
   <h3 id="aj-inv">Perfil</h3>
@@ -435,25 +467,25 @@ function capitulo4(cfg) {
   <ul class="aj-lista">
     <li><b>Topo:</b> a sua skin do Roblox (inteira, de pé, solta, sem caixa atrás, só com um brilho leve no chão), o seu nome, o RAP total (o número grande, em cima, com quanto mudou em 24h), o value total (embaixo, menor, sem a variação) e quantos itens você tem e quantos estão em hold. O RAP vem primeiro, como no perfil do Rolimon's, porque todo item tem RAP e nem todo tem value. A skin vem do Roblox e fica guardada por 24h. Se não vier, aparece a inicial do nome (o Diagnóstico mostra o motivo na linha "Skin").</li>
     <li><b>Trocar conta:</b> com a conta 2 salva, o botão ⇄ no topo troca entre as contas. Nas outras telas o chip com ⇄ continua no cabeçalho.</li>
-    <li><b>Itens:</b> um cartão por item, 2 por linha: a foto em cima; embaixo, o nome, a demanda (linha cinza) e 4 linhas, separadas por <b>linhas finas</b> de ponta a ponta do cartão: as <b>vendas por dia</b> (ex.: 14/dia), o <b>RAP</b> (grande, lilás), o <b>Value</b> ("—" quando o item não tem value) e o <b>Best</b>. Cada número vem logo depois do seu nome pequeno, alinhado à esquerda. Vendas e Best mostram "—" até chegarem. Item em hold fica com a foto apagada e a etiqueta "hold" sobre ela.</li>
+    <li><b>Itens:</b> um cartão por item, 2 por linha: a foto em cima; embaixo, o nome, a demanda (linha cinza) e 4 linhas finas: as <b>vendas por dia</b> (ex.: 14/dia), o <b>RAP</b> (grande, lilás), o <b>Value</b> ("—" quando o item não tem value) e o <b>Best</b>. Vendas e Best mostram "—" até chegarem.</li>
     <li><b>Setas ▲ ▼:</b> aparecem depois do número (ex.: RAP 3.978 ▲ 6,3%) quando o value ou o RAP do item mudou ${pct(cfg.LIMITE_MUDANCA_PCT)} ou mais em 24h.</li>
-    <li><b>Etiqueta colorida:</b> sobre a foto, só para o que não aparece em outro lugar do cartão (Projected, RAP longe do value). Queda de preço fica na seta vermelha; a demanda fica colorida. Os outros alertas ficam na tela do item.</li>
-    <li><b>Vendas por dia (ex.: 15/dia):</b> a 1ª linha embaixo do nome. É a média de 30 dias, colorida pela mesma escala da demanda: verde gira bem, vermelho quase não vende.</li>
+    <li><b>Sinais na foto:</b> cadeado laranja = em hold (a foto fica apagada); "!" = alerta (projected, RAP longe do value), que você lê tocando no item. ${ir('aj-sinais', 'Ver cores e sinais')}</li>
+    <li><b>Vendas por dia (ex.: 15/dia):</b> a média de 30 dias, com a mesma régua de giro dos Anúncios: verde gira bem, cinza é o meio, vermelho trava.</li>
     <li><b>Best:</b> o menor preço à venda agora, a última linha do cartão. Fica <b>roxo e com ▲</b> quando está acima do RAP: o item está sendo vendido mais caro do que a média, e vale esperar o RAP subir. Abaixo do RAP, fica cinza.</li>
     <li><b>De onde vêm:</b> os dois são buscados por trás, uns segundos depois de a tela abrir, um item por vez, do mais valioso para o menos valioso (nas duas contas). Ficam guardados no iPhone: as vendas por ${cfg.CARTAO_LINHA_PAGINA_H}h (página do item no Rolimon's) e o Best por ${cfg.CARTAO_LINHA_BEST_MIN} min (Roblox). Se a busca falhar, fica o último valor guardado; item que nunca teve dado fica sem eles. O Diagnóstico mostra como foi a busca.</li>
-    <li><b>Ordem:</b> dois botões acima dos itens, <b>Por RAP</b> e <b>Por value</b>. O que está valendo fica aceso e mostra a seta: <b>↓</b> = maior primeiro (do mais caro para o mais barato) e <b>↑</b> = menor primeiro (do mais barato para o mais caro). Tocar no botão aceso inverte a seta; tocar no outro troca para ele, começando em ↓. A ordem sempre começa em <b>Por RAP ↓</b> ao abrir o app (a escolha não fica salva), nas duas contas. Na ordem por value, os itens sem value vão sempre para o fim (com ↓ ou ↑), ordenados pelo RAP. A linha que está ordenando (RAP ou Value) fica <b>realçada</b> em todos os cartões: com um fundo leve, para você ver na hora por onde a lista está ordenada. Ao lado, o "!" mostra avisos gerais (dados guardados, fonte que não respondeu).</li>
+    <li><b>Ordem:</b> dois botões acima dos itens, <b>Por RAP</b> e <b>Por value</b>. O que está valendo fica aceso e mostra a seta: <b>↓</b> = maior primeiro (do mais caro para o mais barato) e <b>↑</b> = menor primeiro (do mais barato para o mais caro). Tocar no botão aceso inverte a seta; tocar no outro troca para ele, começando em ↓. A ordem sempre começa em <b>Por RAP ↓</b> ao abrir o app (a escolha não fica salva), nas duas contas. Na ordem por value, os itens sem value vão sempre para o fim (com ↓ ou ↑), ordenados pelo RAP. A linha que está ordenando (RAP ou Value) fica <b>realçada</b> em todos os cartões. Ao lado, quando houver, o botão <b>"1 aviso"</b> mostra avisos gerais (dados guardados, fonte que não respondeu).</li>
     <li><b>Toque no item:</b> abre a tela do item, com os alertas (como o item é), as mudanças em 24h (o que mudou, com antes → depois) e os links para o Rolimon's e o Roblox. ${ir('aj-cartao', 'Ver a tela do item')}</li>
   </ul>
 
   <h3 id="aj-cartao">Tela do item</h3>
-  <p>Abre ao tocar num item no Perfil, no Avaliar e nos Anúncios. O botão "‹ Voltar", fixo embaixo, fecha. Em cima ficam a foto, o nome e o RAP e o value; logo embaixo, o botão <b>Marcar como alvo</b> (ou <b>Tirar dos alvos</b>, quando o item já é alvo; veja Anúncios) e o gráfico; depois, os números numa lista, um por linha. Os dados vêm da página do item no Rolimon's, buscada nesse toque e guardada por ${cfg.CARTAO_CACHE_MIN} min. Se a busca por trás do Perfil acabou de trazer a página, a tela abre na hora.</p>
+  <p>Abre ao tocar num item no Perfil, no Avaliar e nos Anúncios. O botão "‹ Voltar", fixo embaixo, fecha. Em cima ficam a foto, o nome e o botão <b>Marcar alvo</b> (aceso, <b>É alvo</b>; toque de novo para tirar). Logo abaixo, uma faixa com os números da decisão: <b>vendas por dia</b> (cor da régua de giro), <b>RAP</b>, <b>Value</b> e <b>Best</b> (roxo e com ▲ quando está acima do RAP). Depois vêm o gráfico e a lista. Os dados vêm da página do item no Rolimon's, buscada nesse toque e guardada por ${cfg.CARTAO_CACHE_MIN} min. Se a busca falhar, aparece <b>Tentar de novo</b>.</p>
   <ul class="aj-lista">
-    <li><b>Cores:</b> laranja é o que você paga; verde é o que você ganha ou o que sobe; vermelho é o que desce ou não gira.</li>
-    <li><b>Gráfico:</b> o RAP dos últimos ${cfg.CARTAO_DIAS} dias, com 1 ponto por dia. Embaixo: o maior (verde) e o menor (vermelho) RAP do período, o de hoje e quanto ele mudou.</li>
+    <li><b>Cores:</b> verde é o que você ganha ou o que sobe; vermelho é o que desce ou trava; o resto fica na cor normal.</li>
+    <li><b>Gráfico:</b> o RAP dos últimos ${cfg.CARTAO_DIAS} dias, com 1 ponto por dia. Embaixo: o maior e o menor RAP do período, o de hoje e quanto ele mudou.</li>
     <li><b>OP para dar:</b> quanto pagar a mais para <b>pegar</b> este item (o seu upgrade). Vai de 0 até o "Vale muito" da régua do upgrade (${pct(-cfg.VEREDITO_UPGRADE_PCT[3])}).</li>
     <li><b>OP para pedir:</b> quanto pedir a mais quando você <b>dá</b> este item (o seu downgrade). É o "Vale a pena" da régua do downgrade (${pct(cfg.VEREDITO_DOWNGRADE_PCT[2])} a ${pct(cfg.VEREDITO_DOWNGRADE_PCT[3])}).</li>
     <li><b>Ajuste pela demanda:</b> item disputado pede OP maior; item parado, menor. Terrível ×0,6, Baixa ×0,8, Normal ×1, Alta ×1,2 e Incrível ×1,4. A conta usa o value (sem value, o RAP).</li>
-    <li><b>Best Price:</b> o menor preço à venda agora. <b>Depois da venda:</b> o RAP se alguém comprar por esse preço. O Roblox move o RAP 1/10 do caminho até o preço da venda; a seta mostra quanto ele sobe ou desce.</li>
+    <li><b>Best:</b> o menor preço à venda agora. <b>RAP se vender no Best:</b> o RAP se alguém comprar por esse preço. O Roblox move o RAP 1/10 do caminho até o preço da venda; a seta mostra quanto ele sobe ou desce.</li>
     <li><b>Vendas por dia:</b> média de 30 dias. É o melhor sinal de que o item gira.</li>
     <li><b>Demanda:</b> a do Rolimon's. Item sem value não tem demanda lá; nesse caso, ela é <b>estimada pelas vendas</b>: ${String(cfg.CARTAO_DEMANDA_VENDAS[3]).replace('.', ',')} ou mais por dia = Incrível, ${String(cfg.CARTAO_DEMANDA_VENDAS[2]).replace('.', ',')} ou mais = Alta, ${String(cfg.CARTAO_DEMANDA_VENDAS[1]).replace('.', ',')} ou mais = Normal, ${String(cfg.CARTAO_DEMANDA_VENDAS[0]).replace('.', ',')} ou mais = Baixa, menos = Terrível.</li>
     <li>Se o Rolimon's não responder, o bloco mostra "sem dado". Os OP aparecem mesmo assim, porque saem das réguas do app.</li>
@@ -472,7 +504,7 @@ function capitulo4(cfg) {
     <li><b>Motivos ▴:</b> toque na barra do veredito para abrir, logo acima dela, os motivos curtos (forma da trade, RAP, demanda, Robux, simulação) e, depois de uma linha fina, os alertas em vermelho e laranja, com "!". Outro toque fecha. O ganho em value não se repete ali: ele já está na barra. O painel sempre começa fechado.</li>
     <li><b>Régua da forma:</b> no upgrade (você dá mais itens e recebe menos, porém maiores), pagar até ${pct(-cfg.VEREDITO_UPGRADE_PCT[3])} a mais é ótimo e acima de ${pct(-cfg.VEREDITO_UPGRADE_PCT[1])} não vale. No downgrade (você recebe mais itens, porém menores), o normal é receber a mais: abaixo de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[1])} não compensa e a partir de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[2])} vale a pena.</li>
     <li><b>Limpar proposta:</b> pede dois toques.</li>
-    <li><b>OP:</b> fica na tela do item (toque no item): o OP para <b>dar</b> (laranja), quanto pagar a mais para pegar o item, e o OP para <b>pedir</b> (verde), quanto pedir a mais por ele, com o valor em Robux. Isso <b>não muda o veredito</b>.</li>
+    <li><b>OP:</b> fica na tela do item (toque no item): o OP para <b>dar</b>, quanto pagar a mais para pegar o item, e o OP para <b>pedir</b> (verde), quanto pedir a mais por ele, com o valor em Robux. Isso <b>não muda o veredito</b>.</li>
     <li><b>De onde vêm as vendas:</b> do que já está guardado no iPhone (a busca do Perfil guarda por ${cfg.CARTAO_LINHA_PAGINA_H}h). Ao abrir esta aba e ao adicionar um item, os que faltam são buscados por trás, um por vez e na frente da fila do Perfil; enquanto isso aparece "…/dia".</li>
     <li><b>Toque num item da proposta:</b> abre a tela do item; "Remover da proposta" fica no fim dela. ${ir('aj-cartao', 'Ver a tela do item')}</li>
   </ul>
@@ -501,7 +533,7 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-conta2">Conta 2</h3>
-  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco troca ou remove a conta. O chip com ⇄ embaixo do título (no Perfil, o botão "Trocar conta" no topo) troca entre as contas. Na conta 2 o painel muda de cor, mostra "Vendo a conta de …" e um botão Voltar. Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
+  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco troca ou remove a conta. O chip com ⇄ ao lado do título (no Perfil, o botão "Trocar conta" no topo) troca entre as contas, nos dois sentidos. Na conta 2 o painel muda de cor e mostra "Vendo a conta de …". Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
 
   <h3 id="aj-diario">Diário de trades</h3>
   <p>Abre por Mais &gt; <b>Diário de trades</b>, numa tela própria (só na sua conta principal). A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Perfil: <b>"Você fez esta trade?"</b>.</p>
@@ -528,7 +560,7 @@ function capitulo4(cfg) {
   <p>A notificação mostra o que você dá → o que recebe e, embaixo, a % e o giro (ex.: "+13% · gira (4,5/dia)"). Na sugestão do app (💡), aparecem a % que você pede e o mínimo a aceitar (ex.: "peça +14% · mínimo +8% · gira (4,5/dia)").</p>
 
   <h3 id="aj-temas">Temas</h3>
-  <p>Mais &gt; Temas. A folha fica baixa, com as miniaturas passando para o lado, separadas por grupo; o app em cima já mostra o tema tocado. O toque aplica na hora e fica salvo neste iPhone; "Pronto" fecha. Sem tema escolhido, o painel segue o claro ou escuro do iPhone.</p>
+  <p>Mais &gt; Temas. A folha fica baixa, com as miniaturas passando para o lado, separadas por grupo; o app em cima já mostra o tema tocado. O toque aplica na hora e fica salvo neste iPhone; "Fechar" fecha. Sem tema escolhido, o painel segue o claro ou escuro do iPhone.</p>
   <p>São 21 temas em quatro grupos:</p>
   <ul>
     <li><b>Clássicos:</b> Azul, Dark e OLED.</li>
@@ -537,7 +569,6 @@ function capitulo4(cfg) {
     <li><b>Novos:</b> Angel Core, Archangel (o Angel Core em preto), Romantic Gothic, Moonlight, Barbiecore, Dreamcore, Elixir e Zen.</li>
   </ul>
   <p>Cada tema tem cores próprias, a forma e o material dos botões (com um pequeno desenho no botão principal), cartões, um fundo animado e um jeito de reagir ao toque (no Azul sai uma ondinha, nos Gatinhos aparece uma patinha). Sem tema escolhido, o painel usa o Azul ou o Dark simples, seguindo o iPhone.</p>
-  <p>Na versão 6.19 saíram Rosinha, Vermelho, Chromecore, MetalHeart, Veludo e Fita Perdida (com os sustos). Quem estava num deles passa para o mais parecido: Veludo vira Romantic Gothic, Rosinha vira Barbiecore, Chromecore vira Archangel, MetalHeart vira Obsidiana, Fita Perdida vira Noir e Vermelho vira Dark. A Floresta Escura, que entrou na 6.19.0, saiu na 6.19.1 e vira Noir.</p>
   <p>Se o iPhone estiver com <b>Reduzir movimento</b> ligado (Ajustes &gt; Acessibilidade &gt; Movimento), as animações dos temas ficam paradas.</p>
 
   <h3 id="aj-widget">Widget</h3>
@@ -595,7 +626,7 @@ function glossario() {
   ];
   // Gírias e siglas que aparecem nos chats, anúncios e grupos de trade.
   const girias = [
-    ['W / F / L', 'Win, Fair, Loss: ganhou, justa ou perdeu. "W or L?" quer dizer "essa trade é boa?". O app mostra a letra ao lado do veredito.'],
+    ['W / F / L', 'Win, Fair, Loss: ganhou, justa ou perdeu. "W or L?" quer dizer "essa trade é boa?". O Avaliar mostra a letra ao lado do veredito.'],
     ['OP', 'Overpay: o extra pago acima do value, geralmente em % ("10% OP").'],
     ['Lowball', 'Oferta bem abaixo do value, esperando que você não perceba.'],
     ['Adds', 'Robux ou itens pequenos colocados para fechar a conta ("minha Valk pela sua + 5k adds").'],
@@ -637,7 +668,7 @@ function perguntas(cfg) {
     ['Por que o app ignora o RAP no veredito?', 'Porque o RAP chega atrasado e pode ser manipulado. Ele aparece como informação; quem decide é o value.', 'aj-cap1', 'Ver no capítulo 1'],
     ['Recebi 1.000 Robux, mas a conta mostra ' + num(Math.floor(1000 * (1 - cfg.TAXA_ROBUX))) + '. Por quê?', 'O Roblox fica com ' + taxa + '% dos Robux de quem recebe. O app já mostra o que sobra.', 'aj-robux', 'Ver no capítulo 1'],
     ['Por que não consigo colocar um item meu na trade?', 'Ele deve estar em hold (2 dias depois de uma trade, 7 dias depois de comprar no catálogo) ou é um UGC, que só pode ser revendido, não trocado.', 'aj-regras', 'Ver as regras'],
-    ['O que quer dizer "W or L?"', 'É "essa trade é boa?". W = ganhou, F = justa, L = perdeu. O app mostra a letra ao lado do veredito.', 'aj-girias', 'Ver as gírias'],
+    ['O que quer dizer "W or L?"', 'É "essa trade é boa?". W = ganhou, F = justa, L = perdeu. O Avaliar mostra a letra ao lado do veredito.', 'aj-girias', 'Ver as gírias'],
     ['Pediram para eu mandar primeiro ou entrar num site para "verificar". E agora?', 'Não faça. Isso é golpe. Trade só pela janela oficial do Roblox, e login só no roblox.com.', 'aj-cap5', 'Ver os golpes comuns'],
     ['Item raro sempre vale a pena?', 'Não. Raridade sem procura também trava. Olhe a demanda e se as pessoas trocam esse item.', 'aj-liquidez', 'Ver o que gira e o que trava'],
     ['O app garante lucro?', 'Não. Ele dá uma segunda opinião com regras práticas da comunidade. A decisão é sempre sua.', null, null],
@@ -652,6 +683,8 @@ function perguntas(cfg) {
 // A tela inteira (fica escondida até abrir).
 function secao(cfg) {
   const ind = [
+    // v7.9: a legenda visual vem primeiro (é a consulta mais rápida).
+    ['aj-sinais', '•', 'Cores e sinais', 'O que cada cor e cada sinal quer dizer'],
     ['aj-cap1', '1', 'O básico', 'Limited, value, RAP e Robux'],
     ['aj-cap2', '2', 'Upgrade, downgrade e quanto pagar a mais', 'A escadinha e o veredito'],
     ['aj-cap3', '3', 'Demanda e armadilhas', 'O que conferir antes de aceitar'],
@@ -662,13 +695,14 @@ function secao(cfg) {
   ];
   return `<div id="aj-tela" class="aj-tela oculto" role="dialog" aria-modal="true" aria-label="Ajuda">
 ${temas.ceu()}
-<div class="aj-barra"><h1>Ajuda</h1><button type="button" class="aj-fechar" id="aj-fechar">Fechar</button></div>
+<div class="aj-barra"><h1>Ajuda</h1></div>
 <div class="aj-corpo">
   <p class="aj-lead" id="aj-indice">Um guia para quem nunca fez trade. Leia na ordem da primeira vez; depois use as perguntas rápidas no fim.</p>
   <div class="aj-aviso"><b>Importante:</b> os números deste guia são regras práticas da comunidade, não regras oficiais do Roblox. O app dá uma segunda opinião; ele não garante lucro e a decisão é sempre sua. Os valores dos exemplos são inventados.</div>
   <div class="aj-ind">${ind.map((x) =>
     '<button type="button" data-ajuda="' + x[0] + '"><span class="aj-n' + (x[1].length > 1 ? ' x' : '') + '">' + x[1] + '</span>' +
     '<span class="aj-t"><b>' + esc(x[2]) + '</b><small>' + esc(x[3]) + '</small></span><span class="aj-c">›</span></button>').join('')}</div>
+  ${sinais(cfg)}
   ${capitulo1(cfg)}
   ${capitulo2(cfg)}
   ${capitulo3(cfg)}
@@ -677,6 +711,7 @@ ${temas.ceu()}
   ${glossario()}
   ${perguntas(cfg)}
 </div>
+<div class="ti-pe"><button type="button" class="ti-voltar" id="aj-fechar">‹ Voltar</button></div>
 </div>`;
 }
 
@@ -693,10 +728,22 @@ function css() {
 .aj-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--borda)}
 .aj-barra h1{font-size:28px}
 .aj-fechar{border:0;background:none;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
-.aj-corpo{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:24px;padding:18px max(16px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+/* v7.9 (auditoria GL-6): tela cheia fecha com "‹ Voltar" fixo embaixo, como a
+   tela do item, os Alvos e o Diário (antes era "Fechar" no topo). */
+.aj-corpo{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:24px;padding:18px max(16px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+/* v7.9: legenda "Cores e sinais". */
+.aj-sl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
+.aj-sl li{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:12px;align-items:center;padding:11px 14px;font-size:14.5px;line-height:1.4}
+.aj-sl li+li{border-top:1px solid var(--borda)}
+.aj-sv{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13px;font-weight:700}
+.aj-rap{color:var(--rap);font-size:16px}
+.aj-best{color:var(--best);font-size:16px}
+.aj-rkx{position:relative;display:inline-block;width:15px;height:15px}
+.aj-rkx .an-rk{top:0;right:0}
+.aj-trac{padding:3px 10px;border-radius:8px;outline:1.5px dashed var(--borda);outline-offset:-1.5px;background:var(--dou-bg);font-size:12px}
 .aj-lead{margin:0;font-size:15px;color:var(--sub);scroll-margin-top:80px}
-.aj-aviso{padding:12px 14px;border-radius:14px;background:var(--warn-bg);font-size:14px;line-height:1.45}
-.aj-aviso b{color:var(--warn)}
+.aj-aviso{padding:12px 14px;border-radius:14px;background:var(--card2);font-size:14px;line-height:1.45}
+.aj-aviso b{color:var(--fg)}
 .aj-ind{display:flex;flex-direction:column;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .aj-ind button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;background:none;text-align:left;-webkit-tap-highlight-color:transparent}
 .aj-ind button+button{border-top:1px solid var(--borda)}

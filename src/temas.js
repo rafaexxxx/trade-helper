@@ -1352,10 +1352,11 @@ ${X}[data-tema=azul] .btn:not(.sec){padding-left:38px;background:url("data:image
 ${X}[data-tema=dark] .btn:not(.sec){padding-left:30px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);border-radius:6px;
   background:radial-gradient(circle 3.5px at 15px 50%,#d6f4ff,#8fe0ff 50%,rgba(143,224,255,0) 100%),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#2a4f9c,#173b82 60%,#11306b)}
 ${X}[data-tema=dark] .chip.on{clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%)}
-/* OLED: retângulo de tela com um pixel aceso em cada canto. */
-${X}[data-tema=oled] .btn:not(.sec){border-radius:6px;
-  background:linear-gradient(#f5f5f7,#f5f5f7) 4px 4px/3px 3px no-repeat,linear-gradient(#f5f5f7,#f5f5f7) calc(100% - 4px) 4px/3px 3px no-repeat,linear-gradient(#f5f5f7,#f5f5f7) 4px calc(100% - 4px)/3px 3px no-repeat,linear-gradient(#f5f5f7,#f5f5f7) calc(100% - 4px) calc(100% - 4px)/3px 3px no-repeat,transparent}
-${X}[data-tema=oled] .chip.on{border-radius:5px}
+/* OLED: v7.9 (etapa 1.5, auditoria GL-7): botão e chip são pílula em TODOS os
+   estados (antes o botão principal era um retângulo com pixels nos cantos e o
+   chip aceso perdia o arredondado ao ser tocado). O aceso muda só a borda. */
+${X}[data-tema=oled] .btn:not(.sec){border-radius:999px;background:transparent}
+${X}[data-tema=oled] .chip.on{border-radius:999px}
 
 /* ---------- Estéticos ---------- */
 /* Galáxia: vidro de nebulosa com pontinhos de estrela e uma estrela de quatro pontas. */
@@ -1465,7 +1466,8 @@ function folhaTemas() {
     '<div id="t-folha" class="folha t-folha oculto">' +
     '<p>Temas · fica salvo neste iPhone</p>' +
     '<div class="t-car" id="t-car">' + grupo('c', 'Clássicos') + grupo('e', 'Estéticos') + grupo('t', 'Temáticos') + grupo('n', 'Novos') + '</div>' +
-    '<button type="button" class="op cancelar" id="t-pronto">Pronto</button>' +
+    // v7.9 (auditoria GL-6): folha fecha sempre com "Fechar".
+    '<button type="button" class="op cancelar" id="t-pronto">Fechar</button>' +
     '</div>'
   );
 }

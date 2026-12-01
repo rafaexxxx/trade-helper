@@ -49,7 +49,7 @@ async function pedirUsername(atual) {
 async function pedirConta2(atual) {
   const al = new Alert();
   al.title = 'Conta 2 (opcional)';
-  al.message = 'Quer acompanhar outra conta também? Digite o username dela.\n(fica salvo só neste iPhone; dá para mudar depois no botão ⋯)';
+  al.message = 'Quer acompanhar outra conta também? Digite o username dela.\n(fica salvo só neste iPhone; dá para mudar depois em Mais › Conta 2)';
   al.addTextField('username da conta 2', atual || '');
   al.addAction('Salvar');
   al.addCancelAction('Agora não');
@@ -117,7 +117,7 @@ async function executar(ctx) {
       ajustes.conta2 = conta2Antes;
     }
     if (u2 && !(ajustes.conta2 && ajustes.conta2.username === u2)) {
-      avisosIniciais.push('A conta 2 "' + u2 + '" não foi salva (username inválido ou igual ao principal). Use o botão ⋯ para tentar de novo.');
+      avisosIniciais.push('A conta 2 "' + u2 + '" não foi salva (username inválido ou igual ao principal). Use Mais › Conta 2 para tentar de novo.');
     }
     store.gravar('ajustes', ajustes);
   }

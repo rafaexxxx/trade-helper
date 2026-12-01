@@ -380,6 +380,84 @@ function linhas(g, itens) {
   return r;
 }
 
+// ---------- v7.9: régua de giro em TODAS as telas ----------
+// A régua que o Rafael decidiu em 30/11 (config ANUNCIO_GIRO_*): vendas/dia ×
+// value base do item. 'pos' = verde (gira), 'neg' = vermelho (trava), 'cin' =
+// cinza (o meio); null = sem vendas. Antes (até a v7.8) o Perfil, o Avaliar e a
+// tela do item pintavam as vendas pela escala da demanda, e o Plano por outra
+// conta: o mesmo item ficava com três cores.
+// ATENÇÃO: é injetada na página (toString): não usa nada de fora dela.
+function giroCor(v, base, G) {
+  if (v == null || !G || !G.verdeAte) return null;
+  base = base > 0 ? base : 0;
+  var verde = base <= G.verdeAte[0] ? G.verdeVendas[0] : base <= G.verdeAte[1] ? G.verdeVendas[1] : G.verdeVendas[2];
+  if (v >= verde) return 'pos';
+  if (v < (base < G.vermelhoValue ? G.vermelhoVendas[0] : G.vermelhoVendas[1])) return 'neg';
+  return 'cin';
+}
+
+// Parâmetros da régua (padrões se o config.js for antigo). Usados pelos Anúncios
+// (PA.giro), pelo Avaliar (P.giro), pelo Perfil e pela tela do item.
+function parametrosGiro(c) {
+  c = c || cfg;
+  return {
+    verdeAte: c.ANUNCIO_GIRO_VERDE_ATE || [5000, 15000],
+    verdeVendas: c.ANUNCIO_GIRO_VERDE_VENDAS || [3, 2, 1],
+    vermelhoValue: c.ANUNCIO_GIRO_VERMELHO_VALUE != null ? c.ANUNCIO_GIRO_VERMELHO_VALUE : 20000,
+    vermelhoVendas: c.ANUNCIO_GIRO_VERMELHO_VENDAS || [1, 0.3],
+    demVermelha: c.ANUNCIO_GIRO_DEMANDA_VERMELHA != null ? c.ANUNCIO_GIRO_DEMANDA_VERMELHA : 1,
+    riscoPct: c.ANUNCIO_RISCO_VALUE_PCT != null ? c.ANUNCIO_RISCO_VALUE_PCT : 15,
+  };
+}
+
+// Classe de cor do texto das vendas: verde, vermelho ou nenhuma (cinza = a cor
+// normal do texto pequeno). Mesma conta da giroCor.
+function classeGiro(v, base, G) {
+  var c = giroCor(v, base, G);
+  return c === 'pos' || c === 'neg' ? c : '';
+}
+
+// ---------- v7.9: ícones S1 (bolinha cheia com o desenho por cima) ----------
+// Regra da etapa 1.5: ícone sozinho só nas ações universais e nos selos que a
+// mesma tela explica com palavra; ícone + palavra curta em títulos, chips,
+// botões, blocos e estados; nunca ícone no lugar de número.
+// Desenhos 24×24 em traço (stroke = currentColor).
+const ICONES = {
+  up: 'M5 17 12 11.5 19 17M12 17V3.5M8 7.5l4-4 4 4',
+  down: 'M5 17 12 11.5 19 17M12 17V3.5M8 7.5l4 4 4-4',
+  cubo: 'M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2zM4 7.2l8 4.4 8-4.4M12 11.6v9.6',
+  mochila: 'M6 10a6 6 0 0 1 12 0v9.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5zM9.5 4.6V4a2.5 2.5 0 0 1 5 0v.6M9 14.5h6v3.5H9z',
+  ordem: 'M4 6h10M4 12h7M4 18h4M18 4.5v15M14.5 16l3.5 3.5 3.5-3.5',
+  todos: 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z',
+  gauge: 'M3.5 17.5a8.5 8.5 0 0 1 17 0M12 17.5l5.6-6.7',
+  parado: 'M3.5 17.5a8.5 8.5 0 0 1 17 0M12 17.5 6.4 10.8',
+  ampulheta: 'M6 3h12M6 21h12M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9',
+  trade: 'M14 3.5h6.5V10M20.5 3.5 11 13M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10',
+  check: 'M2.5 12.5 7 17 16.5 7M11.5 16l1 1L21.5 7',
+  cadeado: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11',
+  alerta: 'M12 4v10M12 18.5v.5',
+  info: 'M12 11v7M12 6.5v.5',
+  lapis: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+  troca: 'M4 8h15M15 4.5 19 8l-4 3.5M20 16H5M9 12.5 5 16l4 3.5',
+  tema: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18',
+  ajuda: 'M9.4 9.4a2.6 2.6 0 1 1 3.7 2.4c-.7.3-1.1.9-1.1 1.7v.6M12 17.2v.3',
+  varinha: 'M4 20 15 9M14 4v3M19.5 9.5h-3M18 6l-2 2M10 5.5h2',
+  sobe: 'M12 19.5V5M6.5 10.5 12 5l5.5 5.5',
+  desce: 'M12 4.5V19M6.5 13.5 12 19l5.5-5.5',
+  lixo: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13',
+};
+
+// <span class="s1"> com o desenho. cor = classe de cor (pos, neg, warn, cin) ou
+// '' (cor do texto); px = tamanho (16, 20 ou 24); rotulo = aria-label (ícone
+// sozinho) ou '' quando a palavra está ao lado.
+function ic(nome, cor, px, rotulo) {
+  const d = ICONES[nome];
+  if (!d) return '';
+  return '<span class="s1' + (cor ? ' ' + cor : '') + (px ? ' s' + px : '') + '"' +
+    (rotulo ? ' role="img" aria-label="' + String(rotulo).replace(/"/g, '&quot;') + '"' : ' aria-hidden="true"') +
+    '><svg viewBox="0 0 24 24"><path d="' + d + '"/></svg></span>';
+}
+
 // ---------- Página ----------
 // v7.8: ícone de alvo (mira), usado na tela do item, nos Anúncios e no Mais.
 // currentColor: quem usa escolhe a cor.
@@ -396,10 +474,15 @@ function tela() {
     // pequena + nome no título do tema; o gráfico logo em cima; os números numa
     // lista grande, um por linha.
     '<div class="ti-corpo">' +
-    '<div class="ti-topo"><img class="thumb oculto" id="ti-thumb" alt=""><span class="t"><b id="ti-nome"></b><span id="ti-sub"></span></span></div>' +
+    // v7.9 (auditoria IT-1 e IT-3): o botão de alvo ficou compacto, embaixo do
+    // nome (antes era largo, entre o nome e o gráfico); logo depois vem a faixa
+    // com os números da decisão, na ordem do Rafael: vendas/dia, RAP, Value, Best.
+    '<div class="ti-topo"><img class="thumb oculto" id="ti-thumb" alt=""><span class="t"><b id="ti-nome"></b>' +
     // v7.8 (protótipo M3): marcar/tirar o item dos alvos (só aparece quando a aba
     // Anúncios está montada: window.thAlvos).
-    '<button type="button" class="ti-alvo oculto" id="ti-alvo" aria-pressed="false">' + MIRA + '<span id="ti-alvo-t">Marcar como alvo</span></button>' +
+    '<button type="button" class="ti-alvo oculto" id="ti-alvo" aria-pressed="false">' + MIRA + '<span id="ti-alvo-t">Marcar alvo</span></button>' +
+    '</span></div>' +
+    '<div class="ti-nums" id="ti-nums"></div>' +
     '<div id="ti-card"></div>' +
     '<div id="ti-alertas" class="ti-bloco oculto"></div>' +
     '<div id="ti-mud" class="ti-bloco oculto"></div>' +
@@ -426,10 +509,16 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 /* v7.0: topo (foto 64px + nome no título do tema) e a lista grande de números. */
 .ti-topo{display:flex;align-items:center;gap:12px}
 .ti-topo .thumb{flex:none;width:64px;height:64px;padding:5px;border-radius:var(--r-thumb,12px);background:var(--card2);object-fit:contain}
-.ti-topo .t{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ti-topo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:23px;line-height:1.1;overflow-wrap:anywhere}
-.ti-topo .t>span{font-size:13px;color:var(--sub)}
-.ti-topo .t>span:empty{display:none}
+.ti-topo .t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.ti-topo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+/* v7.9 (IT-1): faixa com os números da decisão, logo abaixo do nome. */
+.ti-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
+.ti-nums>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 8px 11px}
+.ti-nums>span+span{border-left:1px solid var(--borda)}
+.ti-nums small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
+.ti-nums b{font-size:17px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti-nums .rap{color:var(--rap)}.ti-nums .pos{color:var(--pos)}.ti-nums .neg{color:var(--neg)}.ti-nums .best{color:var(--best)}
+.ti-nums .sem{color:var(--sub);font-weight:600}
 .ti-lst{display:flex;flex-direction:column;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .ti-lst>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px;border-top:1px solid var(--borda);font-size:15px}
 .ti-lst>div:first-child{border-top:0}
@@ -458,7 +547,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ct-nota b{font-weight:700}
 .ti-leg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:8px;border-top:1px solid var(--borda)}
 .ti-leg span{display:flex;flex-direction:column;gap:1px;min-width:0}
-.ti-leg small{font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
+.ti-leg small{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
 .ti-leg b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ct-esq{height:150px;border-radius:16px;background:var(--card);opacity:.6}
 .ti-bloco{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda)}
@@ -467,10 +556,13 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-acao{display:block;width:100%;padding:13px 8px;border-radius:14px;border:1px solid var(--card-borda);background:var(--card);font:inherit;font-size:15px;font-weight:600;text-align:center;text-decoration:none;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
 .ti-acao:active{background:var(--card2)}
 .ti-perigo{color:var(--neg)}
-/* v7.8: botão de alvo embaixo do nome (cheio quando o item é alvo). */
-.ti-alvo{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px 12px;border-radius:14px;border:1px solid var(--card-borda);background:var(--card);font:inherit;font-size:15px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
-.ti-alvo .mira{flex:none;width:20px;height:20px}
+/* v7.8: botão de alvo (cheio quando o item é alvo). v7.9 (IT-3): compacto,
+   embaixo do nome, mira + palavra curta. */
+.ti-alvo{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font:inherit;font-size:13.5px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
+.ti-alvo .mira{flex:none;width:17px;height:17px}
 .ti-alvo.on{background:var(--acc-fundo);border-color:var(--acc);color:var(--on-acc)}
+.ti-erro{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);font-size:14px;color:var(--sub)}
+.ti-erro b{color:var(--fg);font-size:15px}
 .ti-alvo:active{opacity:.75}
 #diag-cartao{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
@@ -479,7 +571,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 // Roda na página (injetada por toString: não pode usar nada de fora dela).
 // window.thItem.abrir({ id, nome, thumb, alertas, mudancas, tituloMud, remover })
 // alertas/mudancas = [[texto, classe]]; remover = função (só no Avaliar).
-function paginaItem(PONTE) {
+function paginaItem(PONTE, G) {
   var atual = null;
   var timer = null;
   function $(id) { return document.getElementById(id); }
@@ -523,8 +615,9 @@ function paginaItem(PONTE) {
     // Cores por style (var() em atributo de SVG não é garantido no WebKit).
     var txt = 'font-size="10" style="fill:var(--sub)"';
     return '<svg viewBox="0 0 ' + W + ' ' + BAIXO + '" role="img" aria-label="Gráfico do RAP">' +
-      '<line x1="0" x2="' + W + '" y1="' + y(max).toFixed(1) + '" y2="' + y(max).toFixed(1) + '" style="stroke:var(--pos);opacity:.55" stroke-dasharray="3 3"/>' +
-      '<line x1="0" x2="' + W + '" y1="' + y(min).toFixed(1) + '" y2="' + y(min).toFixed(1) + '" style="stroke:var(--neg);opacity:.55" stroke-dasharray="3 3"/>' +
+      // v7.9 (IT-2): maior e menor em cinza; o menor RAP não é "ruim".
+      '<line x1="0" x2="' + W + '" y1="' + y(max).toFixed(1) + '" y2="' + y(max).toFixed(1) + '" style="stroke:var(--sub);opacity:.6" stroke-dasharray="3 3"/>' +
+      '<line x1="0" x2="' + W + '" y1="' + y(min).toFixed(1) + '" y2="' + y(min).toFixed(1) + '" style="stroke:var(--sub);opacity:.6" stroke-dasharray="3 3"/>' +
       '<path d="' + area + '" style="fill:var(--acc-t);opacity:.12"/>' +
       '<path d="' + linha + '" style="fill:none;stroke:var(--acc-t)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
       '<circle cx="' + x(ult[0]).toFixed(1) + '" cy="' + y(ult[1]).toFixed(1) + '" r="4" style="fill:var(--acc-t);stroke:var(--card)" stroke-width="2"/>' +
@@ -544,50 +637,79 @@ function paginaItem(PONTE) {
     var cv = v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '';
     var sv = v > 0.05 ? '▲ +' : v < -0.05 ? '▼ −' : '';
     return '<div class="ti-leg">' +
-      '<span><small>Maior</small><b class="pos">' + num(max) + '</b></span>' +
-      '<span><small>Menor</small><b class="neg">' + num(min) + '</b></span>' +
+      '<span><small>Maior</small><b>' + num(max) + '</b></span>' +
+      '<span><small>Menor</small><b>' + num(min) + '</b></span>' +
       '<span><small>Hoje</small><b>' + num(hoje) + '</b></span>' +
       '<span><small>Em ' + dias + ' dias</small><b class="' + cv + '">' + sv + pct(Math.abs(v)) + '%</b></span>' +
       '</div>';
   }
 
-  // 0 terrível .. 4 incrível (a mesma escala serve para as vendas por dia).
-  function corDemanda(d) { return d === 0 ? 'neg' : d === 1 ? 'warn' : d >= 3 ? 'pos' : ''; }
+  // 0 terrível .. 4 incrível. v7.9: Baixa e Terrível ficam vermelhas (a mesma
+  // leitura da régua de giro, em que demanda Baixa/Terrível já conta como vermelho).
+  function corDemanda(d) { return d >= 0 && d <= 1 ? 'neg' : d >= 3 ? 'pos' : ''; }
+  // "2,6/dia" (mesmo formato do resto do app).
+  function vendasTxt(v) {
+    var casas = v >= 10 ? 0 : v >= 1 ? 1 : 2;
+    return String(Number(v.toFixed(casas))).replace('.', ',') + '/dia';
+  }
+
+  // v7.9 (IT-1): faixa de números logo abaixo do nome, na ordem do Rafael:
+  // vendas/dia (cor da régua de giro), RAP (lilás), Value ("—" sem value) e
+  // Best (roxo e com ▲ quando está acima do RAP, como no Perfil).
+  function faixaNums(res) {
+    function cel(rot, valor) { return '<span><small>' + rot + '</small>' + valor + '</span>'; }
+    if (!res) {
+      var e = '<b class="sem">…</b>';
+      return cel('Vendas', e) + cel('RAP', e) + cel('Value', e) + cel('Best', e);
+    }
+    var semDado = '<b class="sem">—</b>';
+    var base = res.value != null ? res.value : res.rap;
+    var cg = res.vendasDia != null && typeof giroCor === 'function' ? giroCor(res.vendasDia, base, G) : null;
+    var acima = res.best && res.rap != null && res.best > res.rap;
+    return cel('Vendas', res.vendasDia != null ? '<b class="' + (cg === 'pos' || cg === 'neg' ? cg : '') + '">' + vendasTxt(res.vendasDia) + '</b>' : semDado) +
+      cel('RAP', res.rap != null ? '<b class="rap">' + num(res.rap) + '</b>' : semDado) +
+      cel('Value', res.value != null ? '<b>' + num(res.value) + '</b>' : semDado) +
+      cel('Best', res.best ? '<b' + (acima ? ' class="best"' : '') + '>' + num(res.best) + (acima ? ' ▲' : '') + '</b>' : semDado);
+  }
+
+  // v7.9 (ES-3): erro em português simples, com "Tentar de novo"; o detalhe
+  // técnico fica no Diagnóstico (linha "Tela do item").
+  function erroHtml(txt) {
+    return '<div class="ti-erro"><b>' + txt + '</b><span>Pode ser a internet ou o Rolimon\'s fora do ar.</span>' +
+      '<button type="button" class="btn sec" id="ti-tentar">Tentar de novo</button></div>';
+  }
 
   function desenhar(res) {
-    if (res.erro) return '<div class="ct-nota">Não consegui buscar os dados do item (' + esc(res.erro) + ').</div>';
+    if (res.erro) return erroHtml('Não deu para buscar os dados deste item agora.');
     var h = '';
     if (res.serie && res.serie.length >= 2) {
       h += '<div class="ti-graf"><small>RAP em ' + res.dias + ' dias</small>' + grafico(res.serie) + legenda(res.serie, res.dias) + '</div>';
     } else {
-      h += '<div class="ct-nota">' + (res.paginaOk ? 'Sem histórico do RAP para o gráfico.' :
-        'A página do item no Rolimon\'s não respondeu (' + esc(res.erroPagina || '') + ').') + '</div>';
+      h += '<div class="ct-nota">' + (res.paginaOk ? 'Este item ainda não tem histórico de RAP para o gráfico.' :
+        'O Rolimon\'s não respondeu: sem gráfico desta vez.') + '</div>';
     }
     var op = res.op;
     // v7.0: lista grande, um número por linha (com a linha pequena embaixo).
-    // v6.10.1: cada cor tem um sentido. Laranja = o que você paga; verde = o
-    // que você ganha (ou o que sobe); vermelho = o que desce ou não gira.
+    // v7.9: Best e vendas/dia foram para a faixa de cima (cada informação num
+    // lugar só). Cores: verde = o que você ganha ou o que sobe; vermelho = o que
+    // desce ou trava; o resto na cor normal (o laranja ficou só para risco e hold).
     function li(rot, valor, sub) {
       return '<div><span>' + rot + '</span><b>' + valor + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>';
     }
     var S = '<span class="sem">sem dado</span>';
     h += '<div class="ti-lst">';
-    h += li('Best Price', res.best ? '<span class="rap">' + num(res.best) + '</span>' : S,
-      res.best ? 'menor preço à venda' + (res.bestFonte === 'Roblox' ? ' (Roblox)' : '') : '');
     if (res.depois != null && res.rap != null) {
       var dif = res.depois - res.rap;
       var cd = dif > 0 ? 'pos' : dif < 0 ? 'neg' : '';
-      h += li('Depois da venda', '<span class="' + cd + '">' + num(res.depois) + '</span>',
+      h += li('RAP se vender no Best', '<span class="' + cd + '">' + num(res.depois) + '</span>',
         (dif > 0 ? '▲ +' + num(dif) : dif < 0 ? '▼ −' + num(-dif) : '=') + ' no RAP');
     } else {
-      h += li('Depois da venda', S);
+      h += li('RAP se vender no Best', S);
     }
-    h += li('Vendas por dia', res.vendasDia != null ? '<span class="' + corDemanda(res.vendasN) + '">' + res.vendasDia.toLocaleString('pt-BR') + '</span>' : S,
-      res.vendasDia != null ? 'média de 30 dias' : '');
     h += li('Demanda', res.demanda ? '<span class="' + corDemanda(res.demandaN) + '">' + esc(res.demanda) + '</span>' : S,
       res.demanda ? (res.demandaEstimada ? 'estimada pelas vendas' : "do Rolimon's") : '');
     if (op) {
-      h += li('OP para dar', '<span class="warn">' + faixa(op.dar.pct, pct) + '%</span>', faixa(op.dar.robux, num) + ' · você paga a mais');
+      h += li('OP para dar', faixa(op.dar.pct, pct) + '%', faixa(op.dar.robux, num) + ' · você paga a mais');
       h += li('OP para pedir', '<span class="pos">' + faixa(op.pedir.pct, pct) + '%</span>', faixa(op.pedir.robux, num) + ' · você pede a mais');
     } else {
       h += li('OP para dar', S) + li('OP para pedir', S);
@@ -623,9 +745,9 @@ function paginaItem(PONTE) {
     if (!t || !o || !o.id) return;
     var id = String(o.id);
     clearTimeout(timer);
-    atual = { id: id, remover: typeof o.remover === 'function' ? o.remover : null };
+    atual = { id: id, remover: typeof o.remover === 'function' ? o.remover : null, o: o };
     $('ti-nome').textContent = o.nome || 'Item ' + id;
-    $('ti-sub').textContent = '';
+    $('ti-nums').innerHTML = faixaNums(null);
     var th = $('ti-thumb');
     if (o.thumb) { th.src = o.thumb; th.classList.remove('oculto'); }
     else { th.removeAttribute('src'); th.classList.add('oculto'); }
@@ -635,7 +757,7 @@ function paginaItem(PONTE) {
     $('ti-rbx').href = 'https://www.roblox.com/catalog/' + id;
     $('ti-remover').classList.toggle('oculto', !atual.remover);
     marcarAlvo();
-    $('ti-card').innerHTML = '<div class="ct-esq"></div><div class="ct-nota">Buscando os dados do item no Rolimon\'s...</div>';
+    $('ti-card').innerHTML = '<div class="ct-esq"></div><div class="ct-nota">Buscando os dados do item…</div>';
     t.classList.remove('oculto');
     t.scrollTop = 0;
     document.documentElement.classList.add('ti-aberta');
@@ -646,7 +768,7 @@ function paginaItem(PONTE) {
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     timer = setTimeout(function () {
-      if (atual && atual.id === id) $('ti-card').innerHTML = '<div class="ct-nota">Sem resposta do Scriptable. Volte e toque no item de novo.</div>';
+      if (atual && atual.id === id) $('ti-card').innerHTML = erroHtml('Os dados deste item não chegaram.');
     }, 60000);
   }
 
@@ -658,7 +780,7 @@ function paginaItem(PONTE) {
     var on = window.thAlvos.tem(atual.id);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    $('ti-alvo-t').textContent = on ? 'Tirar dos alvos' : 'Marcar como alvo';
+    $('ti-alvo-t').textContent = on ? 'É alvo' : 'Marcar alvo';
     b.classList.remove('oculto');
   }
   $('ti-alvo').addEventListener('click', function () {
@@ -668,6 +790,11 @@ function paginaItem(PONTE) {
   });
 
   $('ti-voltar').addEventListener('click', fechar);
+  // v7.9 (ES-3): "Tentar de novo" pede os dados do mesmo item outra vez.
+  $('ti-card').addEventListener('click', function (ev) {
+    if (!ev.target.closest || !ev.target.closest('#ti-tentar') || !atual || !atual.o) return;
+    abrir(atual.o);
+  });
   $('ti-remover').addEventListener('click', function () {
     var r = atual && atual.remover;
     fechar();
@@ -679,26 +806,22 @@ function paginaItem(PONTE) {
     if (d && res) d.textContent = 'Tela do item ' + res.id + ': ' + (res.erro || (res.diag || []).join(' · '));
     if (!res || !atual || String(res.id) !== atual.id) return;
     clearTimeout(timer);
-    // v7.0: embaixo do nome, o RAP e o value. v7.8: RAP primeiro ("RAP N · Value N"
-    // ou "RAP N · sem value"), como no resto do app.
-    var sub = [];
-    if (!res.erro) {
-      if (res.rap != null) sub.push('RAP ' + num(res.rap));
-      if (res.value != null) sub.push('Value ' + num(res.value));
-      if (res.semValue && res.rap != null) sub.push('sem value');
-    }
-    $('ti-sub').textContent = sub.join(' · ');
+    // v7.8: RAP primeiro. v7.9 (IT-1): os números saíram da linha cinza embaixo
+    // do nome e foram para a faixa grande (vendas/dia, RAP, Value, Best).
+    $('ti-nums').innerHTML = faixaNums(res.erro ? { rap: null, value: null, best: null, vendasDia: null } : res);
     $('ti-card').innerHTML = desenhar(res);
   };
   window.thItem = { abrir: abrir, fechar: fechar };
 }
 
-function script(ponteJson) {
-  return '<script>\n(' + paginaItem.toString() + ')(' + ponteJson + ');\n</script>';
+// v7.9: giroJson = parametrosGiro (a régua de giro pinta as vendas/dia).
+function script(ponteJson, giroJson) {
+  return '<script>\n' + giroCor.toString() + '\n(' + paginaItem.toString() + ')(' + ponteJson + ', ' + (giroJson || 'null') + ');\n</script>';
 }
 
 module.exports = {
   carregar, lerPagina, tela, css, script, extrairVar, serieDoHistorico, porDia, demandaPorVendas,
   lerGuardados, gravarGuardados, entrada, guardarPagina, guardarBest, paginaGuardada, linha, linhas, MIRA,
   opFaixas, reguaOp,
+  giroCor, classeGiro, parametrosGiro, ICONES, ic,
 };

@@ -259,6 +259,8 @@ function parametros(cfg) {
     opRegua: cartao.reguaOp(),
     demVendas: cfg.CARTAO_DEMANDA_VENDAS,
     esperaLinhas: cfg.CARTAO_LINHA_ESPERA_MS,
+    // v7.9: a régua de giro do Rafael (30/11) pinta as vendas/dia aqui também.
+    giro: cartao.parametrosGiro(cfg),
   };
 }
 
@@ -395,7 +397,7 @@ function css() {
 .av-tile .t small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
 .av-tile .n{flex:none;display:flex;gap:10px}
 .av-tile .n>span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:52px}
-.av-tile .n i{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.av-tile .n i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
 .av-tile .n b{font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap}
 .av-tile .n b.r{color:var(--rap)}
 .av-tile .n b.sem{color:var(--sub)}
@@ -405,7 +407,7 @@ function css() {
 .av-rbx{width:100%;min-width:0;font:inherit;font-size:15px;font-weight:700;padding:9px 10px;border-radius:calc(var(--r-card,16px) * .6);border:1px solid var(--borda);background:var(--card2);color:var(--fg);-webkit-appearance:none}
 /* v7.6 (F2): linha fina com o RAP total de cada lado, logo embaixo do Recebo. */
 .av-rapt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 2px 0;border-top:1px solid var(--borda);font-size:14px;font-weight:700}
-.av-rapt .rot{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.av-rapt .rot{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
 .av-rapt .ld{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .av-rapt small{font-size:11.5px;font-weight:600;color:var(--sub)}
 .av-rapt b{font-weight:800;color:var(--rap)}
@@ -555,8 +557,14 @@ function paginaAvaliador(D, P) {
   }
 
   // ---------- Desenho ----------
+  // v7.9: Baixa e Terrível em vermelho (o laranja ficou só para risco e hold).
   function corDem(d) {
-    return d === 0 ? 'neg' : d === 1 ? 'warn' : d >= 3 ? 'pos' : '';
+    return d === 0 || d === 1 ? 'neg' : d >= 3 ? 'pos' : '';
+  }
+  // v7.9: cor das vendas/dia pela régua de giro (a mesma dos Anúncios).
+  function corVendas(i, ln) {
+    var c = ln && ln.v != null ? giroCor(ln.v, valorEfetivo(i), P.giro) : null;
+    return c === 'pos' || c === 'neg' ? c : '';
   }
   function miniatura(id) {
     return THUMBS[id] ? '<img class="thumb" src="' + esc(THUMBS[id]) + '" alt="">' : '<span class="thumb"></span>';
@@ -628,7 +636,7 @@ function paginaAvaliador(D, P) {
   function blocoItem(i, lado, k) {
     var s = [];
     var ln = LINHAS[i.id];
-    if (ln && ln.tv) s.push('<span class="' + esc(ln.c || '') + '">' + esc(ln.tv) + '</span>');
+    if (ln && ln.tv) s.push('<span class="' + corVendas(i, ln) + '">' + esc(ln.tv) + '</span>');
     else if (vendas.pendentes[i.id]) s.push('…/dia');
     if (i.dem >= 0) s.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
     if (i.hold) s.push('hold');
@@ -1060,6 +1068,7 @@ function script(json, cfg) {
     corVeredito.toString() + '\n' +
     tituloWFL.toString() + '\n' +
     cartao.opFaixas.toString() + '\n' +
+    cartao.giroCor.toString() + '\n' +
     'var TH_D = ' + json + ';\n' +
     'var TH_P = ' + serializar(parametros(cfg)) + ';\n' +
     '(' + paginaAvaliador.toString() + ')(TH_D, TH_P);\n' +

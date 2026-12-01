@@ -183,14 +183,8 @@ function parametros(cfg, meuId) {
     maxLista: cfg.ANUNCIOS_MAX_NA_LISTA,
     // v7.7: régua de giro (3 cores), demanda que adianta o vermelho e o sinal de
     // risco ↓. Padrões se o config.js for antigo.
-    giro: {
-      verdeAte: cfg.ANUNCIO_GIRO_VERDE_ATE || [5000, 15000],
-      verdeVendas: cfg.ANUNCIO_GIRO_VERDE_VENDAS || [3, 2, 1],
-      vermelhoValue: cfg.ANUNCIO_GIRO_VERMELHO_VALUE != null ? cfg.ANUNCIO_GIRO_VERMELHO_VALUE : 20000,
-      vermelhoVendas: cfg.ANUNCIO_GIRO_VERMELHO_VENDAS || [1, 0.3],
-      demVermelha: cfg.ANUNCIO_GIRO_DEMANDA_VERMELHA != null ? cfg.ANUNCIO_GIRO_DEMANDA_VERMELHA : 1,
-      riscoPct: cfg.ANUNCIO_RISCO_VALUE_PCT != null ? cfg.ANUNCIO_RISCO_VALUE_PCT : 15,
-    },
+    // v7.9: a régua mora no cartao.js (vale para todas as telas); mesmos campos.
+    giro: cartao.parametrosGiro(cfg),
     // v7.8: dias da marca "já abri".
     jaAbriDias: cfg.ANUNCIO_JA_ABRI_DIAS > 0 ? cfg.ANUNCIO_JA_ABRI_DIAS : 4,
   };
@@ -371,6 +365,7 @@ function css() {
 .an-sl .vd.pos{background:var(--pos-bg);color:var(--pos)}
 .an-sl .vd.neg{background:var(--neg-bg);color:var(--neg)}
 .an-sl .vd.esp{background:var(--card2);color:var(--sub)}
+.an-sl .vd.cin{background:var(--card2);color:var(--fg)}
 .an-fts .so-rbx{align-self:center;font-size:20px;font-weight:800}
 .an-cena .rbx{margin-top:2px;font-size:12.5px;font-weight:700;text-align:center;opacity:.9}
 .an-vs{position:absolute;left:50%;bottom:-28px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:16px;background:var(--folha);border:2px solid var(--c);color:var(--c);font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.05;white-space:nowrap}
@@ -419,7 +414,7 @@ function css() {
 .an-l3-c.dou{background:var(--dou-bg);border-left:1px solid var(--borda)}
 .an-l3-c.sug{outline:1.5px dashed var(--borda);outline-offset:-1.5px}
 .an-l3-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.an-l3-h small{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.an-l3-h small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
 .an-l3-h b{font-size:16px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .an-l3-f{display:flex;flex-wrap:wrap;gap:3px}
 .an-l3-it{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
@@ -429,7 +424,7 @@ function css() {
 /* Sinal de risco: ↑ (Dou: Best acima do RAP) e ↓ (Recebo: value bem acima). */
 .an-rk{position:absolute;top:-4px;right:-4px;z-index:1;width:15px;height:15px;border-radius:50%;background:var(--warn);color:var(--on-status);font-style:normal;font-size:10px;font-weight:800;line-height:15px;text-align:center;box-shadow:0 0 0 2px var(--card)}
 /* Giro embaixo da foto: verde, cinza ou vermelho pela régua; "…" buscando. */
-.an-gv{display:inline-block;padding:1px 2px;border-radius:5px;font-size:9.5px;font-weight:700;line-height:1.35;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--card2);color:var(--sub)}
+.an-gv{display:inline-block;padding:1px 2px;border-radius:5px;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--card2);color:var(--sub)}
 .an-gv.pos{background:var(--pos-bg);color:var(--pos)}
 .an-gv.neg{background:var(--neg-bg);color:var(--neg)}
 .an-gv.cin{color:var(--fg)}
@@ -447,7 +442,7 @@ button.an-ci:active{background:var(--card2)}
 .an-ci .t small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
 .an-ci .n{flex:none;display:flex;gap:8px}
 .an-ci .n>span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:40px}
-.an-ci .n i{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.an-ci .n i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
 .an-ci .n b{font-size:13px;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .an-ci .n b.r{color:var(--rap)}
 .an-ci .n b.sem{color:var(--sub)}
@@ -629,7 +624,7 @@ button.pl-linha:active,.pl-tr.aberto>.pl-linha{background:var(--card2)}
 .an-lx-n{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
 .an-lx-n b{min-width:0}
 /* "já abri": selo ao lado do nome; a linha fica apagada e desce para o fim da parte. */
-.an-ja{flex:none;display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid var(--borda);font-size:10.5px;font-weight:700;line-height:1.4;color:var(--sub);white-space:nowrap}
+.an-ja{flex:none;display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid var(--borda);font-size:11px;font-weight:700;line-height:1.4;color:var(--sub);white-space:nowrap}
 .an-it.ja>.an-lx{opacity:.45}
 /* G1: sublista do grupo (uma linha por pessoa, com o próprio "Abrir trade"). */
 .an-sp{display:flex;align-items:center;gap:10px;padding:10px 12px}
@@ -1611,8 +1606,9 @@ function paginaAnuncios(D, P, PA) {
   }
 
   // ---------- Desenho ----------
+  // v7.9: Baixa e Terrível em vermelho (o laranja ficou só para risco e hold).
   function corDem(d) {
-    return d === 0 ? 'neg' : d === 1 ? 'warn' : d >= 3 ? 'pos' : '';
+    return d === 0 || d === 1 ? 'neg' : d >= 3 ? 'pos' : '';
   }
   function miniatura(id) {
     return THUMBS[id] ? '<img class="thumb" src="' + esc(THUMBS[id]) + '" alt="">' : '<span class="thumb"></span>';
@@ -1655,15 +1651,17 @@ function paginaAnuncios(D, P, PA) {
   }
   // Cor do giro pela régua do Rafael (vendas/dia × value base): 'pos' verde,
   // 'neg' vermelho, 'cin' cinza; 'esp' = buscando; '' = sem vendas.
+  // v7.9: a conta é a giroCor (cartao.js, injetada pelo avaliador), a mesma do
+  // Perfil, do Avaliar e da tela do item.
   function corGiro(i) {
     var v = vendasDe(i);
     if (v == null) return vendasAn.pendentes[i.id] ? 'esp' : '';
-    var G = PA.giro;
-    var b = valorEfetivo(i);
-    var verde = b <= G.verdeAte[0] ? G.verdeVendas[0] : b <= G.verdeAte[1] ? G.verdeVendas[1] : G.verdeVendas[2];
-    if (v >= verde) return 'pos';
-    if (v < (b < G.vermelhoValue ? G.vermelhoVendas[0] : G.vermelhoVendas[1])) return 'neg';
-    return 'cin';
+    return giroCor(v, valorEfetivo(i), PA.giro) || '';
+  }
+  // Classe de texto: verde, vermelho ou nada (cinza = cor normal).
+  function classeVendas(i) {
+    var c = corGiro(i);
+    return c === 'pos' || c === 'neg' ? c : '';
   }
   // Texto curto do giro embaixo da foto: "2,6/d", "…" buscando, "—" sem vendas.
   function giroCurto(i) {
@@ -2088,7 +2086,7 @@ function paginaAnuncios(D, P, PA) {
     var d = [];
     if (i.dem >= 0) d.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
     var ln = LN[i.id];
-    if (ln && ln.tv) d.push('<span class="' + esc(ln.c) + '">' + esc(ln.tv) + '</span>');
+    if (ln && ln.tv) d.push('<span class="' + classeVendas(i) + '">' + esc(ln.tv) + '</span>');
     return (
       '<button type="button" class="pz-al" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + miniatura(i.id) +
       '<span class="nm">' + esc(i.nome) + '</span><b>' + fmtNum(valorEfetivo(i)) + '</b>' +
@@ -2235,7 +2233,9 @@ function paginaAnuncios(D, P, PA) {
     var h = '<span class="vv">' + fmtNum(valorEfetivo(i)) + '</span>';
     var ln = LN[i.id];
     if (ln && ln.v != null && ln.tv) {
-      h += '<span class="vd ' + (nivelVendas(ln.v) >= 2 ? 'pos' : 'neg') + '">' + esc(String(ln.tv).replace('/dia', '/d')) + '</span>';
+      // v7.9 (auditoria GL-1): a régua de giro (verde/cinza/vermelho), não mais
+      // "verde a partir de 1/dia".
+      h += '<span class="vd ' + (corGiro(i) || 'cin') + '">' + esc(String(ln.tv).replace('/dia', '/d')) + '</span>';
     } else if (vendasAn.pendentes[i.id]) {
       h += '<span class="vd esp">…/d</span>';
     }
@@ -2264,7 +2264,7 @@ function paginaAnuncios(D, P, PA) {
   function celVendas(i) {
     if (!i) return '<span class="sub">—</span>';
     var ln = LN[i.id];
-    if (ln && ln.tv) return '<span class="' + esc(ln.c) + '">' + esc(ln.tv) + '</span>';
+    if (ln && ln.tv) return '<span class="' + classeVendas(i) + '">' + esc(ln.tv) + '</span>';
     return vendasAn.pendentes[i.id] ? '<span class="sub">…</span>' : '<span class="sub">—</span>';
   }
   function celDemanda(i) {

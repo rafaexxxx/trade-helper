@@ -31,9 +31,10 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => mapa[c]);
 }
 
+// v7.9: demanda Baixa e Terrível em vermelho (antes a Baixa era laranja, a cor
+// de risco); é a mesma leitura da régua de giro dos Anúncios.
 function corDemanda(d) {
-  if (d === 0) return 'neg';
-  if (d === 1) return 'warn';
+  if (d === 0 || d === 1) return 'neg';
   if (d >= 3) return 'pos';
   return '';
 }
@@ -78,15 +79,17 @@ function alertasPorUaid(riscos, per) {
   return m;
 }
 
-// v6.3: pílula só para o alerta que não aparece em outro lugar da linha
+// v6.3: sinal só para o alerta que não aparece em outro lugar da linha
 // (Projected e RAP longe do value). Queda fica na seta; demanda e tendência,
-// na linha de baixo. Todos continuam no menu do item e no filtro "Com alerta".
+// na linha de baixo. Todos continuam na tela do item ("Alertas").
+// v7.9 (auditoria PF-3): as pílulas de texto cobriam a foto; viraram um selo
+// "!" no canto (vermelho no alerta grave, laranja no médio). A palavra fica na
+// tela do item, e o selo diz o texto para o leitor de tela.
 function etiqueta(motivos) {
   const p = (motivos || []).filter((x) => x.pilula);
   if (!p.length) return '';
-  return '<span class="tags">' + p
-    .map((x) => '<span class="tag ' + COR_GRAVIDADE[x.grav] + '">' + esc(maiuscula(x.texto)) + '</span>')
-    .join('') + '</span>';
+  const grave = p.some((x) => x.grav === 'alta');
+  return cartao.ic('alerta', grave ? 'neg' : 'warn', 20, p.map((x) => maiuscula(x.texto)).join(', '));
 }
 
 // Variação % do value e do RAP do item contra o retrato base (24h).
@@ -149,11 +152,13 @@ function bestHtml(b, tb, rap) {
 // A classe .grupo faz cada tema pintar o cartão (moldura, borda, cantos).
 // "motivos" são os alertas do item; "vari" a variação em 24h; "ln" (v6.11) as
 // vendas/dia e o Best Price guardados (cartao.linha) ou null.
-function linhaItem(i, miniatura, motivos, vari, lim, ln) {
+// v7.9: G = régua de giro (cartao.parametrosGiro): as vendas/dia ganham a
+// mesma cor dos Anúncios (verde gira, vermelho trava, cinza o meio).
+function linhaItem(i, miniatura, motivos, vari, lim, ln, G) {
   const demT = i.demanda >= 0 ? a.demandaCurta(i.demanda) : '';
   const demC = i.demanda >= 0 ? corDemanda(i.demanda) : '';
   const vt = ln && ln.tv ? ln.tv : '';
-  const vc = ln && ln.tv ? ln.c || '' : '';
+  const vc = ln && ln.tv ? cartao.classeGiro(ln.v, i.valorEfetivo, G) : '';
   const ex = extrasItem(i);
   const dt = textoDt(demT, demC, ex);
   const tag = etiqueta(motivos);
@@ -162,7 +167,8 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln) {
     : '<span class="thumb"></span>';
   const setaV = i.value != null ? seta(vari && vari.v, lim) : '';
   const setaR = seta(vari && vari.r, lim);
-  const tags = (i.hold ? '<span class="tag warn">hold</span>' : '') + tag;
+  // v7.9 (PF-3): hold = cadeado laranja no canto (a foto já fica apagada).
+  const tags = (i.hold ? cartao.ic('cadeado', 'warn', 20, 'Em hold') : '') + tag;
   return (
     '<div class="item grupo vit' + (i.hold ? ' h' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
@@ -244,12 +250,23 @@ button{font:inherit;color:inherit}
 .aba{display:flex;flex-direction:column;gap:22px}
 .oculto{display:none!important}
 .pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:var(--warn)}.sub{color:var(--sub)}.acc{color:var(--acc-t)}
+/* v7.9 (etapa 1.5, estilo S1): bolinha de cor cheia com o desenho por cima, na
+   cor de contraste do tema. Cor = sentido para VOCÊ: pos verde (bom), neg
+   vermelho (ruim), warn laranja (só risco e hold), cin cinza (neutro); sem cor
+   = a cor do texto. Tamanhos: 16 (dentro de linha), 20 (chip, botão, selo) e
+   24 (título de parte). Ícone sozinho só em ação universal ou selo explicado. */
+.s1{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);vertical-align:middle}
+.s1.s16{width:16px;height:16px}.s1.s24{width:24px;height:24px}
+.s1 svg{display:block;width:64%;height:64%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.s1.pos{background:var(--pos)}.s1.neg{background:var(--neg)}.s1.warn{background:var(--warn)}.s1.cin{background:var(--sub)}
+.s1.pos,.s1.neg,.s1.warn,.s1.cin{color:var(--on-status)}
 
 .topo{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-size:var(--t-tam);font-weight:var(--t-peso);line-height:1.1;letter-spacing:-.02em;text-shadow:var(--t-sombra)}
 .user{color:var(--sub);font-size:15px}
 .meta{margin:4px 0 0;color:var(--sub);font-size:13px}
-.aviso{margin:0;color:var(--warn);font-size:14px}
+/* v7.9: aviso de erro na cor do texto (o laranja ficou só para risco e hold). */
+.aviso{margin:0;color:var(--fg);font-size:14px;font-weight:600;line-height:1.4}
 
 .seg{display:flex;padding:3px;border-radius:12px;background:var(--card2)}
 .seg button{flex:1;padding:9px 4px;border:0;border-radius:9px;background:none;color:var(--sub);font-size:15px;font-weight:600}
@@ -372,8 +389,10 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .chip.inv-o{display:inline-flex;align-items:center;gap:5px;padding:9px 14px;font-weight:600;white-space:nowrap}
 .chip.inv-o.on{font-weight:800}
 .chip.inv-o .o-seta{font-weight:800}
-.inv-barra .f-alerta{flex:none;margin-left:auto;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:800;line-height:26px;text-align:center}
-.inv-avisos{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--fg);font-size:13px;line-height:1.35}
+/* v7.9 (auditoria PF-1): o "!" laranja virou ícone + palavra, em cinza (aviso
+   informativo: dados guardados, fonte que não respondeu; não é risco). */
+.inv-barra .f-alerta{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:34px;padding:5px 12px 5px 7px;border:1px solid var(--borda);border-radius:999px;background:none;color:var(--sub);font-size:13px;font-weight:600;line-height:1.2;text-align:left}
+.inv-avisos{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--card2);color:var(--fg);font-size:13px;line-height:1.35}
 .inv-avisos p{margin:0}
 
 /* v7.5.2 (I1): a Vitrine de 2 colunas da v7.2 de volta. Foto em cima (com as
@@ -389,6 +408,8 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .vit-tags{position:absolute;left:8px;top:8px;right:8px;z-index:1;display:flex;flex-wrap:wrap;gap:4px}
 .vit-tags .tags{display:contents}
 .vit-tags .tag{white-space:normal;border-radius:10px}
+/* v7.9 (PF-3): selos S1 no canto da foto (cadeado do hold, "!" do alerta). */
+.vit-tags .s1{box-shadow:0 0 0 2px var(--card)}
 /* v7.5.8 (protótipo V2, linhas finas): cada informação numa linha da largura
    toda do cartão, com uma linha fina em cima; tudo alinhado à esquerda. */
 /* v7.5.9: o nome e a linha cinza ficam no meio do espaço deles (6px em cima e
@@ -400,9 +421,10 @@ body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{displa
 .vit-in>.li-vd{margin-top:6px}
 .vit-in>.tf{display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:calc(100% + 20px);margin-left:-10px;margin-right:-10px;padding:6px 10px;border-top:1px solid var(--borda);font-size:13px;font-weight:700;line-height:1.2}
 .tf .num{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.tf .rp{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
+/* v7.9 (auditoria GL-8): nada abaixo de 11px. */
+.tf .rp{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
 .tf.sem,.tf .sem{color:var(--sub)}
-.tf small.seta{font-size:10.5px;font-weight:700;white-space:nowrap}
+.tf small.seta{font-size:11px;font-weight:700;white-space:nowrap}
 .tf.li-vd{font-size:11.5px;font-weight:600;color:var(--sub)}
 .tf.li-r{font-size:19px;font-weight:800;line-height:1;color:var(--rap)}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
@@ -450,7 +472,10 @@ ${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .blocos{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
 .folha .blocos button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:auto;min-height:104px;padding:14px 13px;border:0;border-radius:var(--r-card,16px);background:var(--card2);color:var(--fg);text-align:left;font-size:15px;-webkit-tap-highlight-color:transparent}
 .folha .blocos button:active{background:var(--borda)}
-.blocos .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--acc-fundo);color:var(--on-acc);font-size:18px;font-weight:700;box-shadow:var(--btn-sombra,none)}
+.blocos .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc-fundo);color:var(--on-acc);font-size:18px;font-weight:700;box-shadow:var(--btn-sombra,none)}
+.blocos .ic .ic-s{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* v7.9 (MA-1): o Diagnóstico é uma linha pequena no fim (ferramenta de suporte). */
+.folha .op.dg-op{padding:12px 16px;font-size:14px;font-weight:600;color:var(--sub)}
 .blocos b{font-size:16px;font-weight:800;line-height:1.2}
 .blocos small{font-size:12.5px;font-weight:500;color:var(--sub);line-height:1.25}
 .folha .blocos button.lg{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;min-height:0}
@@ -539,8 +564,9 @@ function inventario(r, cfg) {
   const lim = cfg.LIMITE_MUDANCA_PCT;
   const alertas = alertasPorUaid(r.riscos, per);
   const lns = r.linhas || {};
+  const G = cartao.parametrosGiro(cfg);
   const linhas = r.itens
-    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], variacaoItem(i, d.base), lim, lns[String(i.assetId)] || null))
+    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], variacaoItem(i, d.base), lim, lns[String(i.assetId)] || null, G))
     .join('');
 
   // v7.5 (Perfil, protótipo A1): a skin de corpo inteiro à esquerda; à direita,
@@ -569,13 +595,13 @@ function inventario(r, cfg) {
     <button type="button" class="chip inv-o on" data-campo="rap" aria-pressed="true">Por RAP<span class="o-seta">↓</span></button>
     <button type="button" class="chip inv-o" data-campo="value" aria-pressed="false">Por value<span class="o-seta"></span></button>
   </div>
-  ${temAvisos ? '<button type="button" class="f-alerta" aria-expanded="false" aria-label="Ver avisos">!</button>' : ''}
+  ${temAvisos ? '<button type="button" class="f-alerta" aria-expanded="false">' + cartao.ic('info', 'cin', 16) + (r.avisos.length === 1 ? '1 aviso' : r.avisos.length + ' avisos') + '</button>' : ''}
 </div>
 ${temAvisos ? '<div class="inv-avisos f-aviso oculto">' + avisos + '</div>' : ''}
 
 <div class="inv-lista${r.itens.length ? '' : ' oculto'}" data-campo="rap" data-dir="desc">${linhas}</div>
 ${r.itens.length ? '' : '<p class="vazio">Nenhum item.</p>'}
-${ajuda.link('aj-armadilhas', 'O que significam as etiquetas?')}`;
+${ajuda.link('aj-sinais', 'O que significam as cores e os sinais?')}`;
   return { html, menu: dadosDoMenu(alertas, d), titulo: per ? per.longo : 'Mudanças' };
 }
 
@@ -602,6 +628,13 @@ const ICONES = {
   plano: 'M3 20V14h5v6zM10 20V9h5v11zM17 20V4h4v16z',
   mais: 'M5 10a2 2 0 110 4 2 2 0 010-4zM12 10a2 2 0 110 4 2 2 0 010-4zM19 10a2 2 0 110 4 2 2 0 010-4z'
 };
+
+// v7.9 (auditoria MA-1): os blocos do Mais usavam letras (✎ ⇄ ◐ ? i), cada uma
+// com um peso; agora são desenhos da mesma família S1 (traço na cor do bloco).
+function icBloco(nome) {
+  const d = cartao.ICONES[nome];
+  return d ? '<svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' : '';
+}
 
 function botaoBarra(id, nome, aba) {
   return '<button type="button"' + (aba ? ' data-aba="' + id + '"' : ' id="mais"') + (id === 'inv' ? ' class="on"' : '') + '>' +
@@ -684,7 +717,7 @@ ${temas.ceu()}
   <h1 id="titulo">Perfil</h1>${linhaMeta(r.usuario.nome, r.conta2, hora)}
 </div>
 
-<div class="faixa-conta oculto" id="faixa-conta"><span class="av c2" id="fc-ini"></span><span id="fc-txt"></span><button type="button" class="voltar" id="fc-voltar">Voltar</button></div>
+<div class="faixa-conta oculto" id="faixa-conta"><span class="av c2" id="fc-ini"></span><span id="fc-txt"></span></div>
 <div class="c2-estado oculto" id="c2-estado"></div>
 
 <div id="aba-inv" class="aba">
@@ -708,13 +741,13 @@ ${cartao.tela()}
 <div id="m-folha" class="folha oculto">
   <p>Mais</p>
   <div class="blocos">
-    ${dia ? '<button type="button" id="m-diario"><span class="ic">✎</span><b>Diário de trades</b><small id="m-dia-n">Lucro e trades</small></button>' : ''}
-    <button type="button" id="m-conta2"><span class="ic">⇄</span><b>Conta 2</b><small id="m-c2-sub">Adicionar outra conta</small></button>
-    <button type="button" id="m-temas"><span class="ic">◐</span><b>Temas</b><small id="m-tema-sub">Agora: seguindo o iPhone</small></button>
-    <button type="button" id="m-ajuda"><span class="ic">?</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
+    ${dia ? '<button type="button" id="m-diario"><span class="ic">' + icBloco('lapis') + '</span><b>Diário de trades</b><small id="m-dia-n">Lucro e trades</small></button>' : ''}
+    <button type="button" id="m-conta2"><span class="ic">${icBloco('troca')}</span><b>Conta 2</b><small id="m-c2-sub">Adicionar outra conta</small></button>
+    <button type="button" id="m-temas"><span class="ic">${icBloco('tema')}</span><b>Temas</b><small id="m-tema-sub">Agora: seguindo o iPhone</small></button>
+    <button type="button" id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
     ${av.erro ? '' : '<button type="button" class="lg al" id="m-alvos"><span class="ic">' + cartao.MIRA + '</span><span><b>Alvos</b><small id="m-alvos-sub">Itens que você quer</small></span></button>'}
-    <button type="button" class="lg" id="m-diag"><span class="ic">i</span><span><b>Diagnóstico</b><small>v${esc(r.versao)} · somente leitura</small></span></button>
   </div>
+  <button type="button" class="op dg-op" id="m-diag">Diagnóstico · v${esc(r.versao)}</button>
   <button type="button" class="op cancelar" id="m-cancelar">Fechar</button>
 </div>
 <div id="c-fundo" class="fundo oculto"></div>
@@ -722,7 +755,7 @@ ${cartao.tela()}
   <p>Conta 2</p>
   <button type="button" class="op" id="m-trocar">Trocar conta 2</button>
   <button type="button" class="op perigo" id="m-remover">Remover conta 2</button>
-  <button type="button" class="op cancelar" id="c-cancelar">Cancelar</button>
+  <button type="button" class="op cancelar" id="c-cancelar">Fechar</button>
 </div>
 <div id="d-fundo" class="fundo oculto"></div>
 <div id="d-folha" class="folha dg oculto">
@@ -752,6 +785,9 @@ ${av.erro ? '' : avaliador.folhas() + anuncios.folha()}
 ${ajuda.secao(cfg)}
 
 <script>
+// v7.9: régua de giro (a mesma dos Anúncios) para pintar as vendas/dia do Perfil.
+${cartao.giroCor.toString()}
+var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
 (function(){
   var PONTE = ${avaliador.serializar(avaliador.PONTE)};
   // v7.5.4–v7.5.6: campos da Ordem e o atributo de cada um no .item. O Value
@@ -957,7 +993,9 @@ ${ajuda.secao(cfg)}
     var ev = it.querySelector('.li-vd .num');
     if (ev && ln.tv) {
       ev.textContent = ln.tv;
-      ev.className = 'num' + (ln.c ? ' ' + ln.c : '');
+      // v7.9: cor pela régua de giro (vendas × value base do item), como nos Anúncios.
+      var cg = typeof giroCor === 'function' && ln.v != null ? giroCor(ln.v, Number(it.getAttribute('data-value')) || 0, TH_GIRO) : null;
+      ev.className = 'num' + (cg === 'pos' || cg === 'neg' ? ' ' + cg : '');
     }
     var eb = it.querySelector('.li-b');
     var nb = eb && eb.querySelector('.num');
@@ -1016,7 +1054,8 @@ ${ajuda.secao(cfg)}
     if (c2.carregando) {
       el.innerHTML = '<p class="meta">Buscando os itens de ' + textoSeguro(c2.nome) + '...</p><div class="esq alto"></div><div class="esq"></div><div class="esq"></div>';
     } else if (c2.erro) {
-      el.innerHTML = '<p class="aviso">Não consegui buscar os itens de ' + textoSeguro(c2.nome) + ' (' + textoSeguro(c2.erro) + ').</p>' +
+      // v7.9 (ES-3): frase simples; o motivo técnico fica no Diagnóstico ("Conta 2").
+      el.innerHTML = '<p class="aviso">Não deu para buscar os itens de ' + textoSeguro(c2.nome) + ' agora.</p>' +
         '<div class="acoes"><button type="button" class="btn" id="c2-tentar">Tentar de novo</button><button type="button" class="btn sec" id="c2-trocar2">Trocar conta 2</button></div>';
       $('c2-tentar').addEventListener('click', function(){ pedirConta2('conta2/carregar'); });
       $('c2-trocar2').addEventListener('click', function(){ abrirForm(); });
@@ -1102,13 +1141,11 @@ ${ajuda.secao(cfg)}
     else mostrarBotoesConta();
   };
 
-  // Toque no chip: troca para a outra conta. "Voltar" na faixa vinho: volta para a sua.
+  // Toque no chip: troca para a outra conta.
+  // v7.9 (auditoria C2-1): o "Voltar" da faixa saiu (fazia o mesmo que o chip
+  // e o "Trocar conta" do Perfil); a faixa só informa de quem é a conta.
   $('conta-chip').addEventListener('click', function(){
     mostrarConta(conta === 1 ? 2 : 1);
-    window.scrollTo(0, 0);
-  });
-  $('fc-voltar').addEventListener('click', function(){
-    mostrarConta(1);
     window.scrollTo(0, 0);
   });
   // v7.5: "Trocar conta" no cartão do Perfil faz o mesmo que o chip do cabeçalho.
@@ -1297,7 +1334,7 @@ ${ajuda.secao(cfg)}
 })();
 </script>
 ${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos)}
-${cartao.script(avaliador.serializar(avaliador.PONTE))}
+${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
 ${temas.script(avaliador.PONTE)}
 ${dia ? diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {})) : ''}
