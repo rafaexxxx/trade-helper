@@ -183,7 +183,8 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln, G) {
     '<span class="vit-in"><span class="nome">' + esc(i.nome) + '</span>' +
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
     // Vendas/dia sem rótulo, na cor de hoje (escala da demanda); "—" até chegar pela fila.
-    (vt ? faixa('li-vd', '', esc(vt), esc(vc)) : faixa('li-vd', '', '—', 'sem')) +
+    // v8.0 (G1): com o rótulo "Vendas", como as outras linhas.
+    (vt ? faixa('li-vd', 'Vendas', esc(vt), esc(vc)) : faixa('li-vd', 'Vendas', '—', 'sem')) +
     // v7.5.3: a seta com a % de 24h vem no fim do número.
     faixa('li-r', 'RAP', a.fmtNum(i.rap) + setaR) +
     // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
@@ -574,7 +575,7 @@ const CSS_G1 = `
 .aj-eb,.aj-exemplo,.aj-pas{text-transform:none!important;letter-spacing:0!important;font-weight:500}
 .f-rot,.tf .rp,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,.av-tile .n i,.av-rapt .rot{font-size:12.5px}
 /* Números grandes na letra larga. */
-.f-num,.pl-heroi .v b,.av-lado h3 b,.av-barra>b,.an-l3-h b,.an-of b{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em}
+.f-num,.av-lado h3 b,.av-barra>b,.an-l3-h b,.an-of b{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em}
 /* Barra de baixo (G1): linha fina em cima, sem sombra; o nome da tela na letra
    do Grifo. Cada tema continua pintando a tela atual; no OLED (o tema do G1) o
    nome da tela atual fica grifado em lilás. */
@@ -585,6 +586,40 @@ const CSS_G1 = `
 [data-tema=oled] .barra .seg.abas{background:none}
 [data-tema=oled] .barra .seg.abas button.on{box-shadow:none;background:none;color:var(--fg)}
 [data-tema=oled] .barra .seg.abas button.on .lb{background:var(--rap);color:#000}
+/* ===== Perfil (G1) ===== */
+.inv.aba{gap:12px}
+/* RAP total grifado: lilás no OLED (o G1); nos outros temas, um marca-texto
+   na cor do próprio texto do topo (funciona sobre qualquer herói). */
+.pf .f-num.pf-rap{font-size:30px}
+.pf-mk{padding:0 5px;border-radius:3px;box-shadow:inset 0 -.34em 0 rgba(127,127,127,.28);box-shadow:inset 0 -.34em 0 color-mix(in srgb,currentColor 24%,transparent)}
+[data-tema=oled] .pf-mk{background:var(--rap);color:#000;box-shadow:none}
+[data-tema=oled] .pf .pf-rap{color:#000}
+.pf-pe{border-top-width:1px}
+/* Ordem (Por RAP / Por value): abas sublinhadas, sem caixa (vale em todos os temas). */
+#aba-inv .inv-ord{gap:18px;padding:0 4px}
+#aba-inv .chip.inv-o{padding:0 0 3px;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub);font-size:14px;font-weight:600;text-shadow:none}
+#aba-inv .chip.inv-o::before,#aba-inv .chip.inv-o::after{content:none!important}
+#aba-inv .chip.inv-o.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg)!important}
+/* Cada item é uma peça (.grupo + degrau), com vão de 12px. */
+.inv-lista{gap:12px}
+.vit-ft{background:none}
+.vit .nome{font-size:14.5px;font-weight:600}
+.vit-in>.tf{justify-content:space-between;font-size:13px;font-weight:700}
+.tf .rp{font-size:12.5px;font-weight:500;color:var(--sub)}
+.tf.li-vd{font-size:13px;font-weight:700;color:var(--fg)}
+.tf.li-r{font-size:13.5px;font-weight:800}
+.tf.li-b,.tf.li-b.on{font-size:13px}
+/* v8.0: linha do conselho (o que era do Plano): o conselho grifado na cor dele,
+   a variação de 24h e o risco. Travado = hold (laranja, como o cadeado). */
+.vit-cs{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;width:calc(100% + 20px);margin:0 -10px;padding:7px 10px 5px;border-top:1px solid var(--borda);font-size:12px;font-weight:700;line-height:1.25}
+.mk.cs{padding:1px 6px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.mk.cs.trav{--mk:var(--warn);--mk-fg:var(--on-status)}
+.mk.cs.pass{--mk:var(--neg);--mk-fg:var(--on-status)}
+.mk.cs.desc{--mk:var(--c2-t);--mk-fg:var(--on-status)}
+.mk.cs.junt{--mk:var(--pos);--mk-fg:var(--on-status)}
+.cs-24{color:var(--sub);white-space:nowrap}
+.cs-24.pos{color:var(--pos)}.cs-24.neg{color:var(--neg)}
+.cs-rk{color:var(--warn)}
 `;
 
 // Bloco do Inventário de uma conta (faixa de totais, busca, chips e lista).
@@ -626,7 +661,7 @@ function inventario(r, cfg) {
   <div class="pf-palco">${skin}</div>
   <div class="pf-info">
     <div class="pf-quem"><span class="pf-nome">${esc(nome)}</span><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}"><span class="av">⇄</span>Trocar conta</button></div>
-    <div class="pf-num"><span class="f-rot">RAP</span><span class="f-num pf-rap">${a.fmtNum(t.rap)}</span>${varTotal(d.var && d.var.rap, per)}</div>
+    <div class="pf-num"><span class="f-rot">RAP</span><span class="f-num pf-rap"><span class="pf-mk">${a.fmtNum(t.rap)}</span></span>${varTotal(d.var && d.var.rap, per)}</div>
     <div class="pf-num"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span></div>
     <div class="pf-pe">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}${holdTxt}</div>
   </div>
@@ -667,7 +702,6 @@ const ICONES = {
   inv: 'M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zM3.5 21c.6-4.6 4.2-7.5 8.5-7.5s7.9 2.9 8.5 7.5z',
   avaliar: 'M11 3h2v2l7 1.5v2L23 14h-8l3-5.5-5-1V19h4v2H7v-2h4V7.5l-5 1L9 14H1l3-5.5v-2L11 5z',
   anuncios: 'M4 9v6h4l9 5V4L8 9zM19 8.5a5 5 0 010 7z',
-  plano: 'M3 20V14h5v6zM10 20V9h5v11zM17 20V4h4v16z',
   mais: 'M5 10a2 2 0 110 4 2 2 0 010-4zM12 10a2 2 0 110 4 2 2 0 010-4zM19 10a2 2 0 110 4 2 2 0 010-4z'
 };
 
@@ -685,8 +719,10 @@ function botaoBarra(id, nome, aba) {
 
 function barra() {
   // v7.1: ordem escolhida pelo Rafael (da direita para a esquerda, com o Inventário na ponta).
+  // v8.0: o Plano saiu (4 abas). O lugar dele fica para a futura aba Catálogo
+  // (a grade da barra se ajusta sozinha a 4 ou 5 botões).
   return '<div class="barra" id="barra"><nav class="seg abas" id="abas">' +
-    botaoBarra('mais', 'Mais', false) + botaoBarra('plano', 'Plano', true) + botaoBarra('avaliar', 'Avaliar', true) +
+    botaoBarra('mais', 'Mais', false) + botaoBarra('avaliar', 'Avaliar', true) +
     botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('inv', 'Perfil', true) +
     '</nav></div>';
 }
@@ -773,7 +809,6 @@ ${inv.html}
 
 ${avaliador.secao(cfg, av.base, av.erro)}
 ${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
-${anuncios.secaoPlano(av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
 
 </div>
 
@@ -852,10 +887,10 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   var c2 = { nome: ${avaliador.serializar(r.conta2 ? r.conta2.nome : null)}, carregada: false, carregando: false, erro: null, anuncios: null, timer: null };
   var abaAtual = 'inv';
 
-  // Abas (Inventário / Avaliar trade / Anúncios / Plano). Na conta 2 o Avaliar some.
-  // v6.18: aba Plano (o botão do Avaliar ficou só "Avaliar" para as 4 caberem).
+  // Abas (Perfil / Avaliar trade / Anúncios). Na conta 2 o Avaliar some.
   // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
-  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', plano: 'Plano' };
+  // v8.0: a aba Plano saiu (uma aba "plano" lembrada volta para o Perfil).
+  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios' };
   function aba(x){
     if (!TITULOS[x] || (conta === 2 && x === 'avaliar')) x = 'inv';
     abaAtual = x;
@@ -874,8 +909,6 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     try { localStorage.setItem('aba', x); } catch (e) {}
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && !esperando && window.thAbrirAnuncios) window.thAbrirAnuncios();
-    // v6.18: a aba Plano usa os mesmos anúncios (busca se ainda não buscou).
-    if (x === 'plano' && !esperando && window.thAbrirPlano) { try { window.thAbrirPlano(); } catch (e) {} }
     // v6.12: o Avaliar pede as vendas/dia dos itens da proposta quando é aberto.
     if (x === 'avaliar' && window.thAbrirAvaliar) { try { window.thAbrirAvaliar(); } catch (e) {} }
   }
@@ -1009,12 +1042,16 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
       if (!it) return;
       var info = INV[it.getAttribute('data-uaid')] || { a: [], m: [] };
       var img = it.querySelector('img.thumb');
+      // v8.0: o conselho do item (anuncios.js, desenharConselhos) com o motivo
+      // vai em primeiro nos alertas da tela do item.
+      var cs = it.getAttribute('data-cs');
+      var alertas = cs ? [[cs, 'sub']].concat(info.a || []) : info.a;
       // Os dados do item são buscados só agora, neste toque.
       if (window.thItem) window.thItem.abrir({
         id: it.getAttribute('data-asset'),
         nome: it.getAttribute('data-titulo'),
         thumb: img ? img.getAttribute('src') : null,
-        alertas: info.a,
+        alertas: alertas,
         mudancas: info.m,
         tituloMud: TITULO_MUD
       });
@@ -1187,6 +1224,8 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     raiz.innerHTML = res.html;
     ligarInventario(raiz, res.menu || {}, res.titulo || 'Mudanças');
     pedirLinhas(2);
+    // v8.0: o conselho de cada item na linha (anuncios.js).
+    if (window.thPerfilConselhos) { try { window.thPerfilConselhos(); } catch (e) {} }
     if (conta === 2) mostrarConta(2);
     else mostrarBotoesConta();
   };

@@ -231,20 +231,6 @@ function secao(cfg, erro) {
   );
 }
 
-// v6.18: aba "Plano" (protótipo aprovado). O conteúdo é desenhado pela página
-// (paginaAnuncios), porque usa as mesmas regras, cartões e anúncios desta aba.
-function secaoPlano(erro) {
-  if (erro) {
-    return '<div id="aba-plano" class="aba oculto"><p class="aviso">A aba Plano não pôde ser montada: ' + esc(erro) + '</p></div>';
-  }
-  return (
-    '<div id="aba-plano" class="aba oculto">' +
-    '<div id="pz-corpo" class="pz-corpo"><p class="vazio">Montando o plano...</p></div>' +
-    ajuda.link('aj-plano', 'Como o plano funciona?') +
-    '</div>'
-  );
-}
-
 // Folhas "Um item seu" (escolhe o item do filtro) e, v6.13, a da ordem.
 // (v7.4: de volta ao desenho da v6.21.)
 function folha() {
@@ -261,7 +247,7 @@ function folha() {
     '<div id="am-fundo" class="fundo oculto"></div>' +
     '<div id="am-folha" class="an-fl oculto">' +
     '<div class="an-fl-topo"><b>Itens para dar</b><button type="button" id="am-fechar">Fechar</button></div>' +
-    '<p class="an-fl-info">Só os itens marcados podem ir no seu Dou das sugestões (inclusive como add): aqui, no Plano e nos avisos. Fica salvo. Toque para marcar ou desmarcar.</p>' +
+    '<p class="an-fl-info">Só os itens marcados podem ir no seu Dou das sugestões (inclusive como add): aqui e nos avisos. Fica salvo. Toque para marcar ou desmarcar.</p>' +
     '<div class="an-fl-lista" id="am-lista"></div>' +
     '</div>' +
     '<div id="ao-fundo" class="fundo oculto"></div>' +
@@ -518,98 +504,6 @@ button.an-ci:active{background:var(--card2)}
 /* v6.16: degraus (abertura + teto/mínimo). v7.7: só o Plano mostra o 2º degrau. */
 .an-pct b{white-space:nowrap}
 .dg-dica{margin:0;font-size:12px;color:var(--sub)}
-/* v7.10: aba Plano (protótipo H2 + I2 + O1). Só variáveis do tema; os cartões
-   são .an-grupo (os temas já pintam essa classe). Conselho: Travado laranja
-   (--warn, como o hold), Segurar na cor do texto, Passar adiante vermelho
-   (--neg), Descer na 2ª cor do tema (--c2-t) e Juntar verde (--pos). */
-.pz-corpo{display:flex;flex-direction:column;gap:12px}
-.pz-corpo .an-parte{margin-top:6px}
-.pl-ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sub)}
-.pl-ic svg{width:15px;height:15px;stroke:var(--card);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.pl-ic.pos{background:var(--pos)}
-.pl-ic.warn{background:var(--warn)}
-.pl-ic.rap{background:var(--rap)}
-.pl-ic.fg{background:var(--fg)}
-.pl-heroi{flex-direction:row;align-items:center;gap:12px;padding:13px 14px}
-.pl-heroi .v{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.pl-heroi .v b{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
-.pl-heroi small{font-size:12px;color:var(--sub)}
-.pl-heroi .lado{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.pl-heroi .lado b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
-.pz-corpo .pos{color:var(--pos)}
-.pz-corpo .neg{color:var(--neg)}
-.pz-corpo .warn{color:var(--warn)}
-/* H2: quadros 2×2 (o contador grande; o aberto ganha a borda na cor do texto). */
-.pl-qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.pl-q{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;margin:0;padding:12px;border-radius:var(--r-card,16px);background:var(--card);border:1.5px solid var(--card-borda);box-shadow:var(--sombra);color:var(--fg);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
-.pl-q:active{background:var(--card2)}
-.pl-q.on{border-color:var(--fg)}
-.pl-ql{display:flex;align-items:center;gap:8px;width:100%}
-.pl-ql .n{margin-left:auto;font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.pl-q b{font-size:15px;font-weight:800}
-.pl-q small{max-width:100%;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-gh{display:flex;align-items:center;gap:9px;padding:11px 14px 10px}
-.pl-gh b{flex:1;min-width:0;font-size:15px;font-weight:800}
-.pl-gh small{flex:none;font-size:12px;color:var(--sub)}
-.pl-msg{margin:0;padding:12px 14px;border-top:1px solid var(--borda);font-size:13px;line-height:1.4;color:var(--sub)}
-/* Trade do Plano: topo (jogador; forma e tempo; % e veredito), Recebo | Dou
-   como nos Anúncios e, embaixo, Robux, "já abri" e "Abrir trade". */
-.pl-tr{border-top:1px solid var(--borda)}
-.pl-trb{display:flex;flex-direction:column;gap:9px;width:100%;margin:0;padding:12px 14px 8px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.pl-trb:active,.pl-tr.aberto>.pl-trb,.pl-tr.aberto>.pl-trp{background:var(--card2)}
-.pl-trt{display:flex;align-items:center;gap:10px}
-.pl-trt .q{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.pl-trt .q b{display:flex;align-items:center;gap:6px;min-width:0;font-size:14.5px;font-weight:700}
-.pl-trt .q .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-trt .q small{font-size:12px;color:var(--sub)}
-.pl-tr.aberto .an-chev,.pl-it.aberto>.pl-itb .an-chev{transform:rotate(90deg)}
-.pl-tr .an-cd{padding-top:2px}
-.pl-trp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 14px 12px;font-size:12.5px;color:var(--sub)}
-.pl-trp>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-/* Linhas de item (Movimento e Risco). */
-.pl-li{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px 14px;border:0;border-top:1px solid var(--borda);background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.pl-li:active{background:var(--card2)}
-.pl-li .thumb{flex:none;width:36px;height:36px;border-radius:9px}
-.pl-li .q,.pl-itb .q{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.pl-li .q b,.pl-itb .q b{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.pl-li .q small,.pl-itb .q small{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
-.pz-corpo .r{color:var(--rap)}
-.pl-pc{flex:none;font-size:15px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pl-rm{flex:none;max-width:42%;font-size:12px;font-weight:700;line-height:1.3;text-align:right;color:var(--warn)}
-/* F3: hold numa faixa laranja. */
-.pl-hold{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--warn-bg);color:var(--warn)}
-.pl-hold .q{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.pl-hold b{font-size:13px;font-weight:800}
-.pl-hold small{font-size:12px;color:var(--fg);opacity:.8}
-/* I2: Meus itens (linhas que abrem). */
-.pl-it+.pl-it{border-top:1px solid var(--borda)}
-.pl-itb{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:11px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.pl-itb:active,.pl-it.aberto>.pl-itb{background:var(--card2)}
-.pl-itb .thumb{flex:none;width:44px;height:44px;border-radius:11px}
-.pl-it.hold .pl-itb .thumb{opacity:.55}
-.pl-cons{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap;background:var(--card2);color:var(--fg)}
-.pl-cons .pl-ic{width:18px;height:18px;background:currentColor}
-.pl-cons .pl-ic svg{width:11px;height:11px;stroke-width:2.8}
-.pl-cons.trav{background:var(--warn-bg);color:var(--warn)}
-.pl-cons.pass{background:var(--neg-bg);color:var(--neg)}
-.pl-cons.desc{background:var(--c2-bg);color:var(--c2-t)}
-.pl-cons.junt{background:var(--pos-bg);color:var(--pos)}
-.pl-ita{display:flex;flex-direction:column;gap:10px;padding:2px 14px 14px;background:var(--card2)}
-.pl-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:10px;background:var(--card);overflow:hidden}
-.pl-g4>div{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 9px}
-.pl-g4>div+div{border-left:1px solid var(--borda)}
-.pl-g4 small{font-size:11px;color:var(--sub)}
-.pl-g4 b{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pl-why{margin:0;font-size:13px;font-weight:600;line-height:1.4}
-.pl-why.trav{color:var(--warn)}
-.pl-why.pass{color:var(--neg)}
-.pl-why.desc{color:var(--c2-t)}
-.pl-why.junt{color:var(--pos)}
-.pl-lbl{font-size:12px;font-weight:700;color:var(--sub)}
-.pl-nada{margin:0;font-size:13px;color:var(--sub)}
-.pl-sub{border-radius:14px;background:var(--card);overflow:hidden}
-.pl-sub .pl-tr{border-top:0}
-.pl-ver{align-self:flex-start;margin:0;padding:6px 0;border:0;background:none;color:var(--acc-t);font:inherit;font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent}
 
 .an-fl{position:fixed;left:0;right:0;bottom:0;max-height:75vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:var(--bg);box-shadow:0 -6px 24px rgba(0,0,0,.25);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .an-fl-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
@@ -1421,130 +1315,19 @@ function paginaAnuncios(D, P, PA) {
     desenhar();
   }
 
-  // ---------- v7.10: aba Plano (protótipo H2 + I2 + O1, escolhido em 02/12) ----------
-  // Prática, no lugar da teórica (escadinha, plano combinado e alvos do catálogo
-  // saíram). Em cima, o resumo da carteira e o "Hoje" em 4 quadros que abrem uma
-  // lista por vez (Mandar agora, Alvo apareceu, Movimento 24h, Risco); o hold
-  // fica numa faixa. Embaixo, "Meus itens": uma linha por item com o conselho;
-  // aberta, mostra giro, 24h, Best, hold e a melhor trade agora para o item.
-  // As trades vêm da MESMA análise dos Anúncios (estado.formas.todos). Com o
-  // filtro "Um item" ligado nos Anúncios, o Plano refaz a análise sem o filtro,
-  // em partes (setTimeout), para não travar a página.
-  // quadro = o quadro aberto ('' = nenhum); item = uaid da linha aberta em Meus
-  // itens; aberto = chave da trade aberta; segura = trades abertas agora pelo
-  // "Abrir trade" (ficam na lista, com "já abri", até o painel fechar).
-  var plano = {
-    ativo: false, quadro: 'mandar', item: '', aberto: '', segura: {}, ids: [], querVendas: [],
-    res: [], chave: undefined, meus: null, filtro: '', timer: null, pronto: false,
-  };
-  // Movimento mínimo (em %) para um item entrar no quadro "Movimento".
-  var MOV_MIN = 2;
-  // v7.10.1: itens com value (ou RAP) abaixo disto não entram em Movimento nem
-  // em Risco (sobem e descem o tempo todo).
+  // ---------- v8.0: conselho de cada item na linha do Perfil ----------
+  // A aba Plano saiu (v8.0, decidido em 02/12): as melhores trades e o alvo já
+  // estão nos Anúncios. O que era do Plano por item (o conselho, a variação de
+  // 24h, o risco e o hold) vai para o cartão de cada item no Perfil, com a mesma
+  // lógica da v7.10/v7.10.1 (não depende dos anúncios: só do inventário, do
+  // catálogo e das vendas/Best).
+  // v7.10.1: itens com value (ou RAP) abaixo disto ficam sem aviso de risco
+  // (sobem e descem o tempo todo).
   var AVISO_MIN_VB = 500;
   // v7.10.1: "Segurar" só com o Best pelo menos isto (%) acima do RAP.
   var SEGURAR_PCT = 15;
-  function nivelDe(r) {
-    return r && r.v && r.v.nivel != null ? r.v.nivel : -2;
-  }
   function degrausDe(r) {
     return r.degraus && r.degraus.length ? r.degraus : [r];
-  }
-  // Veredito e ganho da Abertura (o que os Anúncios mostram na linha).
-  function nivelAb(r) {
-    return nivelDe(primeiro(r));
-  }
-  function pctAb(r) {
-    var p = primeiro(r).pct;
-    return p == null ? -1e9 : p;
-  }
-  // Ordem das trades no Plano: melhor veredito, depois maior ganho.
-  function ordemPlano(a, b) {
-    return nivelAb(b) - nivelAb(a) || pctAb(b) - pctAb(a);
-  }
-  // As análises que o Plano usa (null = ainda não há).
-  function resultadosPlano() {
-    if (!estado.carregou) return null;
-    if (!estado.item) return estado.formas.todos;
-    return plano.pronto ? plano.res : null;
-  }
-  // Só com o filtro "Um item" ligado: analisa de novo, sem o filtro.
-  function iniciarPlanos() {
-    if (!plano.ativo || !estado.carregou || !estado.item) return;
-    if (plano.chave === estado.res && plano.meus === AN.meus && plano.filtro === estado.item) return;
-    clearTimeout(plano.timer);
-    var chave = estado.res;
-    var inv = AN.meus;
-    var filtro = estado.item;
-    plano.chave = chave;
-    plano.meus = inv;
-    plano.filtro = filtro;
-    plano.res = [];
-    plano.pronto = false;
-    var lista = estado.unicosAds || [];
-    var saida = [];
-    var k = 0;
-    function passo() {
-      // Chegaram anúncios novos, trocou a conta ou o filtro: outro cálculo assume.
-      if (plano.chave !== chave || plano.meus !== inv || plano.filtro !== filtro) return;
-      for (var n = 0; n < 40 && k < lista.length; n++, k++) {
-        var r;
-        try {
-          r = AN.analisar(lista[k], '', '');
-        } catch (e) {
-          r = { descarte: 'erro' };
-        }
-        if (!r.descarte) saida.push(r);
-      }
-      if (k < lista.length) {
-        plano.timer = setTimeout(passo, 0);
-        return;
-      }
-      plano.res = saida;
-      plano.pronto = true;
-      desenharPlano();
-      pedirMiniaturas(idsPlano());
-      pedirVendasAn();
-    }
-    plano.timer = setTimeout(passo, 30);
-  }
-  // F1: até 3 trades para mandar agora: veredito Vale a pena ou melhor, sem item
-  // vermelho no Recebo, sem as que você já abriu (menos as abertas agora) e sem
-  // trades iguais repetidas.
-  function mandarAgora(res) {
-    var saida = [];
-    var vistos = {};
-    res.filter(function (r) {
-      return nivelAb(r) >= 3 && parteDe(r) !== 'outros' && (!jaAbri(r) || plano.segura[chaveDe(r)]);
-    }).sort(ordemPlano).forEach(function (r) {
-      var k = chaveTrade(r);
-      if (saida.length >= 3 || vistos[k]) return;
-      vistos[k] = 1;
-      saida.push(r);
-    });
-    return saida;
-  }
-  // G1: trades com um alvo seu no Recebo (veredito Justa ou melhor).
-  function alvosAgora(res) {
-    var saida = [];
-    var vistos = {};
-    res.filter(function (r) { return temAlvo(r) && nivelAb(r) >= 2; }).sort(ordemPlano).forEach(function (r) {
-      var k = chaveTrade(r);
-      if (vistos[k]) return;
-      vistos[k] = 1;
-      saida.push(r);
-    });
-    return saida;
-  }
-  // A melhor trade agora em que o item (assetId) vai no seu Dou.
-  function melhorDoItem(res, id) {
-    var m = null;
-    res.forEach(function (r) {
-      if (nivelAb(r) < 2 || parteDe(r) === 'outros') return;
-      if (!primeiro(r).dou.some(function (i) { return i.id === id; })) return;
-      if (!m || ordemPlano(r, m) < 0) m = r;
-    });
-    return m;
   }
   // Variação de 24h do item: a do value (item com value) ou a do RAP.
   function mov24(i) {
@@ -1594,17 +1377,47 @@ function paginaAnuncios(D, P, PA) {
     l.forEach(function (i) { i.cons = conselho(i, livres.length, i === livres[0]); });
     return l;
   }
-  // Itens da aba Plano (miniaturas), guardados no último desenho.
-  function idsPlano() {
-    return plano.ativo ? plano.ids.slice() : [];
+  // v8.0: no fim do cartão de cada item do Perfil (o da conta atual; a conta 2
+  // fica no #inv-2), uma linha com o conselho GRIFADO na cor dele, a variação de
+  // 24h e, a partir de AVISO_MIN_VB, o risco (projected, giro vermelho, value
+  // acima do RAP e do Best). O hold é o "Travado" (e o cadeado na foto). O
+  // motivo do conselho fica no data-cs (a tela do item mostra, html.js).
+  function desenharConselhos() {
+    var raiz = document.getElementById(chaveConta ? 'inv-2' : 'inv-1');
+    if (!raiz) return;
+    var l;
+    try { l = carteira(); } catch (e) { return; }
+    var por = {};
+    l.forEach(function (i) { por[i.uaid] = i; });
+    var its = raiz.querySelectorAll('.item.vit[data-uaid]');
+    for (var k = 0; k < its.length; k++) {
+      var it = its[k];
+      var i = por[it.getAttribute('data-uaid')];
+      var cs = it.querySelector('.vit-cs');
+      if (!i) {
+        if (cs) cs.parentNode.removeChild(cs);
+        it.removeAttribute('data-cs');
+        continue;
+      }
+      var p = mov24(i);
+      var rk = [];
+      if (i.vb >= AVISO_MIN_VB) {
+        if (i.projected) rk.push('projected');
+        if (corGiro(i) === 'neg') rk.push('giro vermelho');
+        if (risco(i, 'rec')) rk.push('pode cair');
+      }
+      if (!cs) {
+        cs = document.createElement('span');
+        cs.className = 'vit-cs';
+        (it.querySelector('.vit-in') || it).appendChild(cs);
+      }
+      cs.innerHTML = '<span class="mk cs ' + i.cons.k + '">' + esc(CONS[i.cons.k]) + '</span>' +
+        (p != null ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
+        (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
+      it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
+    }
   }
-  // A trade aberta na aba Plano (para pedir as vendas dos itens dela).
-  function pernaAberta() {
-    if (!plano.ativo || !plano.aberto) return null;
-    var res = resultadosPlano() || [];
-    for (var k = 0; k < res.length; k++) if (chaveDe(res[k]) === plano.aberto) return res[k];
-    return null;
-  }
+  window.thPerfilConselhos = desenharConselhos;
 
   // ---------- Desenho ----------
   // v7.9: Baixa e Terrível em vermelho (o laranja ficou só para risco e hold).
@@ -1733,15 +1546,11 @@ function paginaAnuncios(D, P, PA) {
       ids.push(i.id);
     }
     var aberto = null;
-    // v7.10: com a aba Plano aberta, os itens dela (os seus e os das trades) vão primeiro.
-    if (plano.ativo) plano.querVendas.forEach(quer);
     estado.mostrados.forEach(function (r) {
       if (estado.aberto === r.ad[0]) aberto = r;
       degrausDe(r).forEach(function (g) { g.rec.forEach(quer); });
       primeiro(r).dou.forEach(quer);
     });
-    // v6.17: a trade aberta no Plano também conta como cartão aberto.
-    if (!aberto) aberto = pernaAberta();
     // Os do cartão aberto vão primeiro.
     if (aberto) {
       var antes = ids;
@@ -1773,7 +1582,7 @@ function paginaAnuncios(D, P, PA) {
       vendasAn.pendentes = {};
       vendasAn.ate = 0;
       if (estado.carregou) desenharLista();
-      desenharPlano();
+      desenharConselhos();
     }, vendasAn.ate - Date.now());
   }
   window.thAoReceberLinhasAn = function (mapa) {
@@ -1786,15 +1595,15 @@ function paginaAnuncios(D, P, PA) {
     // v7.8: a tela Alvos usa as vendas mesmo sem os anúncios buscados.
     if (!estado.carregou) {
       if (alvosAberta()) desenharAlvos();
-      // v7.10: o Plano também (Meus itens e Risco não dependem dos anúncios).
-      desenharPlano();
+      // v8.0: o conselho de cada item do Perfil também (não depende dos anúncios).
+      desenharConselhos();
       return;
     }
     // Várias respostas seguidas = um redesenho só.
     clearTimeout(vendasAn.redesenho);
     vendasAn.redesenho = setTimeout(function () {
       desenharLista();
-      desenharPlano();
+      desenharConselhos();
       if (alvosAberta()) desenharAlvos();
     }, 300);
   };
@@ -2067,219 +1876,12 @@ function paginaAnuncios(D, P, PA) {
       fs[k].querySelector('small').textContent = estado.carregou ? estado.grupos[f].length : '';
     }
   }
-  // ---------- v7.10: desenho da aba Plano (protótipo H2 + I2 + O1) ----------
-  // Ícones (traço) dos quadros, da faixa de hold e do conselho.
-  var ICO_PL = {
-    mandar: '<path d="M4 12l16-8-6 16-3-7-7-1z"/>',
-    alvo: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>',
-    mov: '<path d="M4 16l6-6 4 4 6-7"/>',
-    risco: '<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/>',
-    trav: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-    seg: '<path d="M9 6v12M15 6v12"/>',
-    pass: '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>',
-    desc: '<path d="M12 4v7"/><path d="M12 11l-6 8M12 11l6 8"/>',
-    junt: '<path d="M6 4l6 8 6-8"/><path d="M12 12v8"/>',
-  };
-  function icoPl(k, cls) {
-    return '<span class="pl-ic ' + cls + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO_PL[k] + '</svg></span>';
-  }
-  function jogador(r) {
-    return r.ad[3] || 'Jogador ' + r.ad[2];
-  }
-  // Variação com a seta (↗ sobe, ↘ cai) e a classe da cor.
+  // Variação de 24h com a seta (↗ sobe, ↘ cai) e a classe da cor (Perfil, v8.0).
   function movTxt(p) {
     return (p > 0 ? '↗ ' : p < 0 ? '↘ ' : '') + fmtPctSinal(p);
   }
   function movCls(p) {
     return p > 0 ? 'pos' : p < 0 ? 'neg' : '';
-  }
-  // Enquanto os anúncios não chegam (ou o Plano os cruza de novo), um aviso curto.
-  function statusPlano() {
-    if (!estado.carregou) return estado.carregando ? 'Buscando os anúncios...' : 'Os anúncios ainda não foram buscados.';
-    if (estado.res && estado.res.erro && !(estado.res.lista || []).length) return 'Os anúncios não vieram (' + estado.res.erro + '). Toque no ↻ da aba Anúncios.';
-    if (estado.item && !plano.pronto) return 'Cruzando os anúncios com os seus itens...';
-    return '';
-  }
-  // F4: resumo da carteira (value somado, quantos itens e a variação de 24h).
-  function heroiPlano(l) {
-    var tot = 0;
-    var ant = 0;
-    var tem = false;
-    l.forEach(function (i) {
-      tot += i.vb;
-      var p = mov24(i);
-      if (p != null && p > -100) {
-        ant += i.vb / (1 + p / 100);
-        tem = true;
-      } else ant += i.vb;
-    });
-    var v = tem && ant > 0 ? ((tot - ant) / ant) * 100 : null;
-    return (
-      '<div class="an-grupo pl-heroi"><span class="v"><b>' + fmtNum(tot) + '</b><small>value · ' + l.length + (l.length === 1 ? ' item' : ' itens') + '</small></span>' +
-      '<span class="lado">' + (v == null ? '<b>—</b>' : '<b class="' + movCls(v) + '">' + movTxt(v) + '</b>') + '<small>em 24h</small></span></div>'
-    );
-  }
-  // Uma trade (Mandar agora, Alvo apareceu ou a melhor de um item): o jogador, a
-  // forma e o tempo, a % e o veredito, e Recebo | Dou como na lista dos Anúncios.
-  // O toque abre os itens um por linha; o "Abrir trade" marca "já abri" igual aos
-  // Anúncios (abrirTrade). Robux recebidos viram texto ("+N Robux").
-  function trocaPlano(r) {
-    var g = primeiro(r);
-    var robux = g === r ? r.robux || 0 : 0;
-    var k = chaveDe(r);
-    var ab = plano.aberto === k;
-    var ja = jaAbri(r);
-    var cor = corVeredito(g.v);
-    var h = '<div class="pl-tr' + (ab ? ' aberto' : '') + '"><button type="button" class="pl-trb" data-pt="' + esc(k) + '" aria-expanded="' + ab + '">' +
-      '<span class="pl-trt"><span class="q"><b>' + (temAlvo(r) ? miraHtml('') : '') + '<span class="nm">' + esc(jogador(r)) + '</span></b>' +
-      '<small>' + esc(etiqueta(r)) + ' · ' + haQuanto(r.ad[1]) + '</small></span>' +
-      '<span class="an-pct" data-cor="' + cor + '"><b>' + pctTxt(g.pct) + '</b><small>' + esc(g.v ? g.v.titulo : '') + '</small></span>' +
-      '<span class="an-chev">›</span></span>' +
-      '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, 0, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, r.modo === 'tag') + '</span></button>';
-    if (ab) {
-      h += '<div class="an-cd">' + ladoCartao('rec', 'Recebo', g.rec, 0) + ladoCartao('dou', 'Dou', g.dou, 0, r.modo === 'tag') + '</div>';
-    }
-    h += '<div class="pl-trp"><span>' + (robux ? '<b class="pos">+' + fmtNum(robux) + ' Robux</b>' : '') +
-      (ja ? '<span class="an-ja">já abri</span>' + desmarcarHtml(r) : '') + '</span>' + botaoTrade(r, 'an-mini') + '</div>';
-    return h + '</div>';
-  }
-  // Linha de item dos quadros Movimento e Risco (o toque abre a tela do item).
-  function linhaItemPl(i, dir) {
-    return (
-      '<button type="button" class="pl-li" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + miniatura(i.id) +
-      '<span class="q"><b>' + esc(i.nome) + '</b><small>RAP <span class="r">' + fmtNum(i.rap) + '</span> · Value ' +
-      (i.value != null ? fmtNum(i.value) : '—') + '</small></span>' + dir + '</button>'
-    );
-  }
-  function quadroPl(k, ico, cls, n, titulo, sub) {
-    var on = plano.quadro === k;
-    return (
-      '<button type="button" class="pl-q' + (on ? ' on' : '') + '" data-q="' + k + '" aria-expanded="' + on + '">' +
-      '<span class="pl-ql">' + icoPl(ico, cls) + '<span class="n">' + n + '</span></span><b>' + titulo + '</b><small>' + sub + '</small></button>'
-    );
-  }
-  function painelPl(ico, cls, titulo, dica, corpo) {
-    return '<div class="an-grupo pl-painel"><div class="pl-gh">' + icoPl(ico, cls) + '<b>' + titulo + '</b><small>' + dica + '</small></div>' + corpo + '</div>';
-  }
-  function msgPl(t) {
-    return '<p class="pl-msg">' + t + '</p>';
-  }
-  // I2: linha de "Meus itens". Fechada: foto, nome, RAP, Value e o conselho.
-  // Aberta: giro, 24h, Best e hold, o motivo do conselho e a melhor trade agora.
-  function linhaCarteira(i, res, st) {
-    var ab = plano.item === i.uaid;
-    var c = i.cons;
-    var h = '<div class="pl-it' + (ab ? ' aberto' : '') + (i.hold ? ' hold' : '') + '">' +
-      '<button type="button" class="pl-itb" data-pi="' + esc(i.uaid) + '" aria-expanded="' + ab + '">' + miniatura(i.id) +
-      '<span class="q"><b>' + esc(i.nome) + '</b><small>RAP <span class="r">' + fmtNum(i.rap) + '</span> · Value ' +
-      (i.value != null ? fmtNum(i.value) : '—') + '</small></span>' +
-      '<span class="pl-cons ' + c.k + '">' + icoPl(c.k, c.k) + esc(CONS[c.k]) + '</span><span class="an-chev">›</span></button>';
-    if (!ab) return h + '</div>';
-    var p = mov24(i);
-    var b = bestDe(i);
-    h += '<div class="pl-ita"><div class="pl-g4">' +
-      '<div><small>Giro</small><b><span class="an-gv ' + (corGiro(i) || 'sem') + '">' + esc(giroCurto(i)) + '</span></b></div>' +
-      '<div><small>24h</small><b class="' + (p == null ? '' : movCls(p)) + '">' + (p == null ? '—' : movTxt(p)) + '</b></div>' +
-      '<div><small>Best</small><b>' + (b != null ? fmtNum(b) : '—') + '</b></div>' +
-      '<div><small>Hold</small><b' + (i.hold ? ' class="warn">Sim' : '>Não') + '</b></div></div>' +
-      '<p class="pl-why ' + c.k + '">' + esc(c.t) + '</p>';
-    if (!i.hold) {
-      var m = res ? melhorDoItem(res, i.id) : null;
-      h += '<div class="pl-lbl">Melhor trade agora</div>';
-      if (st) h += '<p class="pl-nada">' + esc(st) + '</p>';
-      else if (!m) h += '<p class="pl-nada">Nenhum anúncio bom para este item agora.</p>';
-      else h += '<div class="pl-sub">' + trocaPlano(m) + '</div>';
-    }
-    h += '<button type="button" class="pl-ver" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">Ver o item</button></div>';
-    return h + '</div>';
-  }
-  function desenharPlano() {
-    var el = $('pz-corpo');
-    if (!el || !plano.ativo) return;
-    var l = carteira();
-    var ids = [];
-    var quer = [];
-    function add(r) {
-      itensDe(r).forEach(function (i) { ids.push(i.id); quer.push(i); });
-    }
-    l.forEach(function (i) { ids.push(i.id); quer.push(i); });
-    if (!l.length) {
-      plano.ids = ids;
-      plano.querVendas = quer;
-      el.innerHTML = '<p class="vazio">Nenhum item seu com dados no Rolimon\'s agora. Toque no ↻ do Perfil para buscar o inventário de novo.</p>';
-      return;
-    }
-    var res = resultadosPlano();
-    var st = statusPlano();
-    var mandar = res ? mandarAgora(res) : null;
-    var alvos = res ? alvosAgora(res) : null;
-    var movs = l.filter(function (i) { var p = mov24(i); return i.vb >= AVISO_MIN_VB && p != null && Math.abs(p) >= MOV_MIN; })
-      .sort(function (a, b) { return Math.abs(mov24(b)) - Math.abs(mov24(a)); });
-    var riscos = [];
-    l.forEach(function (i) {
-      if (!(i.vb >= AVISO_MIN_VB)) return;
-      var m = [];
-      if (i.projected) m.push('projected');
-      if (corGiro(i) === 'neg') m.push('giro vermelho');
-      if (risco(i, 'rec')) m.push('value acima do RAP e do Best');
-      if (m.length) riscos.push({ i: i, m: m });
-    });
-    var nSobe = movs.filter(function (i) { return mov24(i) > 0; }).length;
-    var nCai = movs.length - nSobe;
-    var h = heroiPlano(l);
-    // H2: os 4 quadros (o contador abre a lista; um aberto por vez).
-    h += '<div class="an-parte"><h2>Hoje</h2><span>toque num quadro</span></div><div class="pl-qs">' +
-      quadroPl('mandar', 'mandar', 'pos', mandar ? mandar.length : '…', 'Mandar agora',
-        mandar ? (mandar.length ? 'melhor: ' + pctTxt(primeiro(mandar[0]).pct) : 'nenhuma boa agora') : 'buscando...') +
-      quadroPl('alvo', 'alvo', 'fg', alvos ? alvos.length : '…', 'Alvo apareceu',
-        alvos ? (alvos.length ? esc(primeiro(alvos[0]).rec.filter(function (i) { return ehAlvo(i.id); }).map(function (i) { return i.nome; })[0] || '') : 'nenhum agora') : 'buscando...') +
-      quadroPl('mov', 'mov', 'rap', movs.length, 'Movimento',
-        movs.length ? '<span class="pos">↗ ' + nSobe + '</span> · <span class="neg">↘ ' + nCai + '</span> em 24h' : 'nada mexeu em 24h') +
-      quadroPl('risco', 'risco', 'warn', riscos.length, 'Risco',
-        riscos.length ? esc(riscos[0].i.nome) : 'nenhum sinal') + '</div>';
-    // O quadro aberto.
-    if (plano.quadro === 'mandar') {
-      h += painelPl('mandar', 'pos', 'Mandar agora', 'as melhores para os seus itens',
-        st ? msgPl(esc(st)) : mandar.length ? mandar.map(trocaPlano).join('') :
-          msgPl('Nenhuma trade Vale a pena agora para os seus itens. Veja a lista inteira na aba Anúncios.'));
-    } else if (plano.quadro === 'alvo') {
-      h += painelPl('alvo', 'fg', 'Alvo apareceu', 'um alvo seu no Recebo',
-        st ? msgPl(esc(st)) : alvos.length ? alvos.slice(0, 5).map(trocaPlano).join('') +
-          (alvos.length > 5 ? msgPl('Mais ' + (alvos.length - 5) + ' na aba Anúncios, na parte Alvos.') : '') :
-          msgPl('Nenhum anúncio com um alvo seu agora. Seus alvos ficam na tela Alvos, na aba Anúncios.'));
-    } else if (plano.quadro === 'mov') {
-      h += painelPl('mov', 'rap', 'Movimento', 'value (ou RAP) em 24h',
-        movs.length ? movs.map(function (i) {
-          var p = mov24(i);
-          return linhaItemPl(i, '<b class="pl-pc ' + movCls(p) + '">' + movTxt(p) + '</b>');
-        }).join('') : msgPl('Nenhum item seu subiu ou caiu ' + MOV_MIN + '% ou mais em 24h.'));
-    } else if (plano.quadro === 'risco') {
-      h += painelPl('risco', 'warn', 'Risco', 'projected, giro, value alto',
-        riscos.length ? riscos.map(function (x) {
-          return linhaItemPl(x.i, '<small class="pl-rm">' + esc(x.m.join(' · ')) + '</small>');
-        }).join('') : msgPl('Nenhum sinal de risco nos seus itens' + (Object.keys(vendasAn.pendentes).length ? ' (ainda chegando as vendas).' : '.')));
-    }
-    if (mandar) mandar.forEach(add);
-    if (alvos && plano.quadro === 'alvo') alvos.slice(0, 5).forEach(add);
-    // F3: hold numa faixa (por enquanto sem a data de quando libera).
-    var hold = l.filter(function (i) { return i.hold; });
-    if (hold.length) {
-      h += '<div class="pl-hold">' + icoPl('trav', 'warn') + '<span class="q"><b>' +
-        (hold.length === 1 ? esc(hold[0].nome) + ' em hold' : hold.length + ' itens em hold') + '</b><small>' +
-        (hold.length === 1 ? 'Ainda não dá para trocar.' : esc(hold.map(function (i) { return i.nome; }).join(', '))) + '</small></span></div>';
-    }
-    // I2: Meus itens.
-    h += '<div class="an-parte"><h2>Meus itens</h2><span>toque para abrir</span></div>' +
-      '<div class="an-grupo pl-lista">' + l.map(function (i) { return linhaCarteira(i, res, st); }).join('') + '</div>';
-    l.forEach(function (i) {
-      if (plano.item === i.uaid && res && !i.hold) {
-        var m = melhorDoItem(res, i.id);
-        if (m) add(m);
-      }
-    });
-    plano.ids = ids;
-    plano.querVendas = quer;
-    el.innerHTML = h;
   }
   function desenharLista() {
     // v7.8: a lista vem em linhas (sem repetidos e com as trades iguais juntas).
@@ -2425,11 +2027,10 @@ function paginaAnuncios(D, P, PA) {
     desenharStatus();
     desenharFiltro();
     desenharLista();
-    // v6.18: refaz o plano se mudaram os anúncios ou o inventário (já aberto).
-    iniciarPlanos();
-    desenharPlano();
+    // v8.0: o conselho de cada item do Perfil (refeito se mudou a conta ou o inventário).
+    desenharConselhos();
     desenharDiag();
-    var ids = idsPlano();
+    var ids = [];
     estado.mostrados.forEach(function (r) {
       itensDe(r).forEach(function (i) { ids.push(i.id); });
     });
@@ -2466,16 +2067,6 @@ function paginaAnuncios(D, P, PA) {
   };
   window.thAbrirAnuncios = function () {
     if (!estado.carregou && !estado.carregando) pedir(false);
-  };
-  // v7.10: aba Plano. Monta na hora com os seus itens (resumo, Movimento, Risco
-  // e Meus itens) e busca os anúncios, se ainda não buscou, para as trades.
-  window.thAbrirPlano = function () {
-    plano.ativo = true;
-    if (!estado.carregou && !estado.carregando) pedir(false);
-    iniciarPlanos();
-    desenharPlano();
-    pedirMiniaturas(idsPlano());
-    pedirVendasAn();
   };
   // v5.2: troca o inventário cruzado com os anúncios.
   // dados = { inventario, meuId, chave, nome } da conta 2, ou null para voltar à sua.
@@ -2876,70 +2467,11 @@ function paginaAnuncios(D, P, PA) {
     return (estado.linhasMostradas || []).filter(function (L) { return L.id === id; })[0] || null;
   }
   $('an-atualizar').addEventListener('click', function () { pedir(true); });
-  // v7.10: toques da aba Plano: "Abrir trade" (marca "já abri", igual aos
-  // Anúncios), "Desmarcar", item (tela do item), quadros (um aberto por vez),
-  // trades (abrem os itens um por linha) e as linhas de Meus itens.
-  if ($('aba-plano')) {
-    $('aba-plano').addEventListener('click', function (ev) {
-      var at = ev.target.closest('a[data-abrir]');
-      if (at) {
-        ev.preventDefault();
-        var ka = at.getAttribute('data-abrir');
-        abrirTrade(ka, at.getAttribute('data-u'));
-        // Continua no lugar (com "já abri") até o painel fechar.
-        plano.segura[ka] = 1;
-        desenharPlano();
-        desenharLista();
-        return;
-      }
-      var dm = ev.target.closest('[data-desm]');
-      if (dm) {
-        desmarcarTrade(dm.getAttribute('data-desm'));
-        desenharPlano();
-        desenharLista();
-        return;
-      }
-      var bi = ev.target.closest('[data-item]');
-      if (bi) {
-        abrirItem(bi);
-        return;
-      }
-      if (ev.target.closest('a')) return;
-      var q = ev.target.closest('[data-q]');
-      if (q) {
-        var kq = q.getAttribute('data-q');
-        plano.quadro = plano.quadro === kq ? '' : kq;
-        plano.aberto = '';
-        desenharPlano();
-        pedirMiniaturas(idsPlano());
-        pedirVendasAn();
-        return;
-      }
-      var t = ev.target.closest('[data-pt]');
-      if (t) {
-        var kt = t.getAttribute('data-pt');
-        plano.aberto = plano.aberto === kt ? '' : kt;
-        desenharPlano();
-        if (plano.aberto) pedirVendasAn();
-        return;
-      }
-      var it = ev.target.closest('[data-pi]');
-      if (it) {
-        var ku = it.getAttribute('data-pi');
-        plano.item = plano.item === ku ? '' : ku;
-        plano.aberto = '';
-        desenharPlano();
-        pedirMiniaturas(idsPlano());
-        pedirVendasAn();
-      }
-    });
-  }
 
   // ---------- Início ----------
   desenhar();
   // Se o painel abriu direto nesta aba (aba lembrada), já busca.
   if (!$('aba-anuncios').classList.contains('oculto')) pedir(false);
-  if ($('aba-plano') && !$('aba-plano').classList.contains('oculto')) window.thAbrirPlano();
 }
 
 // <script> da aba. Vem depois do script do avaliador (usa TH_D, TH_P e as funções dele).
@@ -3045,7 +2577,7 @@ function ocultosDe(store, userId) {
 }
 
 module.exports = {
-  TAGS, lerAnuncio, carregar, parametros, criarAnalisador, secao, secaoPlano, folha, css, script,
+  TAGS, lerAnuncio, carregar, parametros, criarAnalisador, secao, folha, css, script,
   lerMeusItens, gravarMeusItens, ocultosDe,
   lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto,
 };
