@@ -89,7 +89,8 @@ const CSS_TEMAS = `
   --acc-fundo:var(--acc);--c2-fundo:var(--c2);--folha:var(--card);--estrelas-op:1;
   --giro-l:-45%;--giro-t:2%;--giro-t-mini:2%;--giro-h:44%;--giro-r:-24deg;--giro-pos:0 0;--giro-tam:auto;--giro-tam-mini:auto;
   --f-ui:"Montserrat",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
-  --f-titulo:var(--f-ui);--t-estilo:normal;--t-peso:700;--t-tam:30px;--t-sombra:none;
+  --f-titulo:var(--f-grifo);--t-estilo:normal;--t-peso:800;--t-tam:32px;--t-sombra:none;
+  --f-grifo:"Archivo",var(--f-ui);--t-largura:125%;
   --cab:var(--card2);--linha:var(--borda);--link:var(--acc-t);--rotulo:var(--sub);
 }
 :root,[data-tema=azul]{color-scheme:light;

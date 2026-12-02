@@ -262,7 +262,7 @@ button{font:inherit;color:inherit}
 .s1.pos,.s1.neg,.s1.warn,.s1.cin{color:var(--on-status)}
 
 .topo{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-size:var(--t-tam);font-weight:var(--t-peso);line-height:1.1;letter-spacing:-.02em;text-shadow:var(--t-sombra)}
+h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:var(--t-largura,100%);font-size:var(--t-tam);font-weight:var(--t-peso);line-height:1.1;letter-spacing:-.02em;text-shadow:var(--t-sombra)}
 .user{color:var(--sub);font-size:15px}
 .meta{margin:4px 0 0;color:var(--sub);font-size:13px}
 /* v7.9: aviso de erro na cor do texto (o laranja ficou só para risco e hold). */
@@ -545,6 +545,48 @@ body.c2ativa{--acc:var(--c2);--acc-fundo:var(--c2-fundo);--acc-press:var(--c2-pr
 #diag-conta2,#diag-hold{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 
+// v8.0 (redesign G1, escolhido em 02/12): a letra larga do Grifo (Archivo a 125%),
+// linhas finas, o número decisivo grifado e, sem rótulos cinza em CAIXA ALTA,
+// cada anúncio, item e seção numa peça com vão e um degrau neutro embaixo.
+// Vem DEPOIS de todo o CSS dos módulos. Só usa as variáveis dos temas: cada um
+// dos 21 continua pintando as peças do seu jeito (cor, cantos, moldura); o G1
+// acrescenta o degrau, a tipografia e o grifo.
+const PECAS = '.grupo,.an-grupo,.faixa,.av-proposta,.veredito,.dia-card,.dia-lucro,p.vazio,.folha .blocos button';
+const CSS_G1 = `
+/* Degrau: a cor da borda do tema (neutra em todos); no OLED, o cinza do G1. */
+:root,[data-tema]{--degrau:var(--borda)}
+[data-tema=oled]{--degrau:#2e2e34}
+:is(${PECAS}){border-bottom-width:4px!important;border-bottom-style:solid!important;border-bottom-color:var(--degrau)!important}
+/* Grifo: .gx = letra larga; .mk = o marca-texto (fundo na cor do sinal, letra no
+   contraste do tema). Sem classe de cor, o grifo é neutro (texto sobre fundo). */
+.gx{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+.mk{display:inline-block;padding:0 6px;border-radius:3px;background:var(--mk,var(--fg));color:var(--mk-fg,var(--bg));-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mk.pos{--mk:var(--pos);--mk-fg:var(--on-status)}
+.mk.neg{--mk:var(--neg);--mk-fg:var(--on-status)}
+.mk.warn{--mk:var(--warn);--mk-fg:var(--on-status)}
+.mk.rap{--mk:var(--rap);--mk-fg:var(--on-status)}
+.mk.c{--mk:var(--c);--mk-fg:var(--on-status)}
+/* Títulos de parte na letra do título do tema (Archivo larga nos temas sem fonte própria). */
+.secao>h2,details.bloco>summary,.an-parte h2,.al-cab b{font-stretch:var(--t-largura,100%);font-weight:var(--t-peso)}
+/* Rótulos: sem CAIXA ALTA nem espaçamento; cinza pequeno, em letra comum. */
+.f-rot,.tf .rp,.folha-bloco h3,.an-tb>div>span,.an-dg small,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,
+.av-tile .n i,.av-rapt .rot,.ti-nums small,.ti-graf small,.ct-c small,.ti-leg small,.ti-bloco h3,.dia-rot,.dia-heroi .rot small,
+.aj-eb,.aj-exemplo,.aj-pas{text-transform:none!important;letter-spacing:0!important;font-weight:500}
+.f-rot,.tf .rp,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,.av-tile .n i,.av-rapt .rot{font-size:12.5px}
+/* Números grandes na letra larga. */
+.f-num,.pl-heroi .v b,.av-lado h3 b,.av-barra>b,.an-l3-h b,.an-of b{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em}
+/* Barra de baixo (G1): linha fina em cima, sem sombra; o nome da tela na letra
+   do Grifo. Cada tema continua pintando a tela atual; no OLED (o tema do G1) o
+   nome da tela atual fica grifado em lilás. */
+.barra{box-shadow:none}
+.barra .seg.abas button{font-family:var(--f-grifo);font-weight:600;letter-spacing:0}
+.barra .seg.abas button .lb{padding:1px 5px;border-radius:3px}
+[data-tema=oled] .barra{background:#000;border-top-color:#232323}
+[data-tema=oled] .barra .seg.abas{background:none}
+[data-tema=oled] .barra .seg.abas button.on{box-shadow:none;background:none;color:var(--fg)}
+[data-tema=oled] .barra .seg.abas button.on .lb{background:var(--rap);color:#000}
+`;
+
 // Bloco do Inventário de uma conta (faixa de totais, busca, chips e lista).
 // v5.2: o mesmo bloco serve para a conta 2, montado no Scriptable e enviado
 // pela ponte. Sem ids: o script da página liga cada bloco pelas classes.
@@ -638,7 +680,7 @@ function icBloco(nome) {
 
 function botaoBarra(id, nome, aba) {
   return '<button type="button"' + (aba ? ' data-aba="' + id + '"' : ' id="mais"') + (id === 'inv' ? ' class="on"' : '') + '>' +
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + ICONES[id] + '"/></svg>' + nome + '</button>';
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + ICONES[id] + '"/></svg><span class="lb">' + nome + '</span></button>';
 }
 
 function barra() {
@@ -664,7 +706,7 @@ function gerar(r, cfg) {
 <meta name="color-scheme" content="light dark">
 <title>Perfil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700&display=swap">
 <script>
 // v5.3: aplica o tema salvo antes do primeiro desenho (sem piscar o tema errado).
 // v5.3.1: o tema vem do arquivo de ajustes (TH_TEMA_ARQ); ao escolher, a página
@@ -709,6 +751,7 @@ ${anuncios.css()}
 ${ajuda.css()}
 ${diario.css()}
 ${cartao.css()}
+${CSS_G1}
 </style></head><body>
 ${temas.ceu()}
 <div class="app">
