@@ -518,114 +518,98 @@ button.an-ci:active{background:var(--card2)}
 /* v6.16: degraus (abertura + teto/mínimo). v7.7: só o Plano mostra o 2º degrau. */
 .an-pct b{white-space:nowrap}
 .dg-dica{margin:0;font-size:12px;color:var(--sub)}
-/* v6.17/v6.18: aba Plano (protótipos aprovados). As trades do plano combinado
-   usam .pl-*; os passos, .pz-*; a escadinha, .ez. */
-.pz-corpo{display:flex;flex-direction:column;gap:22px}
-.pz-sec{display:flex;flex-direction:column;gap:12px}
-.pz-sec .sec-t{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.pz-sec .sec-t h2{margin:0;font-size:19px;font-weight:700}
-.pz-sec .sec-t span{font-size:12px;color:var(--sub)}
-.pz-res{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:var(--heroi);color:var(--on-heroi);border:1px solid var(--heroi-borda);box-shadow:var(--sombra)}
-.pz-res .num{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.pz-res small{font-size:12px;opacity:.85}
-.pz-res b{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.pz-res .an-grp{flex-wrap:wrap;justify-content:flex-end;max-width:45%;background:rgba(255,255,255,.14)}
-.pz{display:flex;flex-direction:column;border-radius:18px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
-.pz{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
-.pz-cab{display:flex;flex-direction:column;gap:4px;padding:13px 14px 10px}
-.pz-cab .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.pz-cab b{font-size:16px;font-weight:700;overflow-wrap:anywhere}
-.pz-cab .sub{font-size:12px}
-.pz-tag{flex:none;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:var(--card2);color:var(--sub)}
-.pz-tag.acc{background:var(--acc-fundo);color:var(--on-acc)}
-.pz-troca{display:flex;align-items:center;gap:10px;padding:4px 14px 12px}
-.pz-lado{display:flex;flex-direction:column;gap:4px;min-width:0}
-.pz-lado small{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
-.pz-lado b{font-size:15px;font-variant-numeric:tabular-nums}
-.pz-faixa{flex:1;min-width:0;text-align:right}
-.pz-faixa b{display:block;font-size:17px;font-weight:700;color:var(--acc-t);font-variant-numeric:tabular-nums}
-.pz-faixa span{font-size:12px;color:var(--sub)}
-.pz-ad{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:11px 14px;border:0;border-top:1px solid var(--borda);background:var(--rec-bg);color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.pz-ad .t{flex:1;min-width:0;font-size:13px;color:var(--sub)}
-.pz-ad .t b{display:block;font-size:14px;color:var(--fg);overflow-wrap:anywhere}
-.pz-ad .p{flex:none;text-align:right;font-size:15px;font-weight:700;color:var(--c);white-space:nowrap}
-.pz-ad .p small{display:block;font-size:11px;font-weight:600}
-.pz-ad[aria-expanded="true"] .an-chev{transform:rotate(90deg)}
-.pz-ad.nada{background:none;font-size:13px;color:var(--sub)}
-.pz-alvos{border-top:1px solid var(--borda);padding-bottom:4px}
-.pz-alvos>p{margin:0;padding:10px 14px 4px;font-size:12px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
-.pz-sem{display:block;padding:4px 14px 8px;font-size:13px;color:var(--sub)}
-.pz-alvo{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.pz-alvo:active{background:var(--card2)}
-.pz-alvo .thumb{width:34px;height:34px;border-radius:9px}
-.pz-alvo .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.pz-alvo .nome{font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.pz-alvo .det{font-size:12px;color:var(--sub)}
-.pz-alvo .v{flex:none;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.pz-alvo .v small{margin-left:3px;font-size:11px;font-weight:500;color:var(--sub)}
-.pz-seta{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--acc-t);font-size:12px}
-.ez{border-radius:18px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
-.ez table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.ez th,.ez td{padding:9px 10px;text-align:right;font-size:14px}
-.ez th{font-size:12px;font-weight:600;color:var(--sub)}
-.ez th:first-child,.ez td:first-child{text-align:left;color:var(--sub);font-weight:600}
-.ez tr+tr td{border-top:1px solid var(--borda)}
-.ez td.o{color:var(--pos);font-weight:700}
-.ez td.p{color:var(--acc-t);font-weight:700}
-.ez td.s{color:var(--neg);font-weight:700}
-.ez-pe{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px;border-top:1px solid var(--borda);background:var(--card2)}
-.ez-pe div{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--sub)}
-.ez-pe b{font-size:13px}
-.pz-corpo .nota{margin:0;font-size:12px;line-height:1.45;color:var(--sub)}
-/* v7.0 (protótipo B · Um passo por vez): resumo herói, barra dos passos, cenas
-   com "?" no Recebo, faixa de value, alvos em carrossel e escadinha em 3 colunas. */
-.pz-corpo{gap:14px}
-.pz-res b{font-size:30px;font-weight:800}
-.pz-mi{flex:none;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
-.pz-mi .thumb{width:44px;height:44px}
-.seg.pz-passos button{flex:1;padding:10px 2px;font-size:14px;font-weight:700;white-space:nowrap}
-.pz-cab b{font-size:17px;font-weight:800}
-.pz-duelo .an-cena{padding-bottom:14px}
-.pz-duelo .an-fts.n1:has(.pz-qq),.pz-duelo .an-fts.n2:has(.pz-qq){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
-.pz-qq{width:56%;max-width:104px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2.5px dashed currentColor;opacity:.75;font-size:34px;font-weight:800}
-.an-fts.n1 .pz-qq{width:74%;max-width:140px}
-.pz-fx{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 13px;border-top:1px solid var(--borda);text-align:center}
-.pz-fx small{font-size:12.5px;color:var(--sub)}
-.pz-fx b{font-size:22px;font-weight:800;color:var(--acc-t)}
-.pz-ad{background:var(--pos-bg)}
-.pz-ad .p{font-size:20px;font-weight:800}
-.pz-car{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 8px;scrollbar-width:none}
-.pz-car::-webkit-scrollbar{display:none}
-.pz-al{flex:none;width:118px;display:flex;flex-direction:column;gap:4px;margin:0;padding:8px;border:0;border-radius:calc(var(--r-card,16px) * .7);background:var(--card2);color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.pz-al .thumb{width:100%;height:78px;border-radius:0;background:none;object-fit:contain}
-.pz-al .nm{font-size:12.5px;font-weight:700;line-height:1.2;min-height:2.4em;overflow-wrap:anywhere}
-.pz-al b{font-size:17px;font-weight:800}
-.pz-al small{font-size:11.5px;color:var(--sub)}
-.ez3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.ez3 .c{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 8px;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra)}
-.ez3 .c.m{background:var(--heroi);color:var(--on-heroi);border-color:var(--heroi-borda)}
-.ez3 .c>small{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.8;text-align:center}
-.ez3 .v{display:flex;justify-content:space-between;gap:4px;font-size:12px;opacity:.85}
-.ez3 .v b{font-size:14.5px;font-weight:800;opacity:1;font-variant-numeric:tabular-nums}
-.ez3 .pv{text-align:center;font-size:16px;font-weight:800;padding-top:6px;border-top:1px solid var(--borda)}
-.ez3 .c.m .pv{border-color:var(--heroi-linha)}
-.ez3 .pv small{display:block;font-size:11px;font-weight:600;opacity:.8}
-.pz .pl-tr,.pl-tr{border-top:1px solid var(--borda)}
-.pl-linha{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:0;background:none;text-align:left;-webkit-tap-highlight-color:transparent}
-button.pl-linha:active,.pl-tr.aberto>.pl-linha{background:var(--card2)}
-.pl-tr.aberto>.pl-linha .an-chev{transform:rotate(90deg)}
-.pl-num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--acc-fundo);color:var(--on-acc);font-size:13px;font-weight:700}
-.pl-meta .pl-num{background:var(--card2);color:var(--sub)}
-.pl-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.pl-l1{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:14px;font-weight:700}
-.pl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-l1 .an-tempo{font-weight:500}
-.pl-q{display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--sub)}
-.pl-alvo{margin:0;font-size:13px;line-height:1.4;color:var(--sub)}
-.pl-alvo b{color:var(--fg)}
-.pl-pe{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--borda)}
-.pl-pe .meta{margin:0;font-size:12px}
-.pl-outro{flex:none;border:0;background:none;padding:4px 0;font-size:14px;font-weight:600;color:var(--acc-t)}
+/* v7.10: aba Plano (protótipo H2 + I2 + O1). Só variáveis do tema; os cartões
+   são .an-grupo (os temas já pintam essa classe). Conselho: Travado laranja
+   (--warn, como o hold), Segurar na cor do texto, Passar adiante vermelho
+   (--neg), Descer na 2ª cor do tema (--c2-t) e Juntar verde (--pos). */
+.pz-corpo{display:flex;flex-direction:column;gap:12px}
+.pz-corpo .an-parte{margin-top:6px}
+.pl-ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sub)}
+.pl-ic svg{width:15px;height:15px;stroke:var(--card);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pl-ic.pos{background:var(--pos)}
+.pl-ic.warn{background:var(--warn)}
+.pl-ic.rap{background:var(--rap)}
+.pl-ic.fg{background:var(--fg)}
+.pl-heroi{flex-direction:row;align-items:center;gap:12px;padding:13px 14px}
+.pl-heroi .v{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pl-heroi .v b{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.pl-heroi small{font-size:12px;color:var(--sub)}
+.pl-heroi .lado{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pl-heroi .lado b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.pz-corpo .pos{color:var(--pos)}
+.pz-corpo .neg{color:var(--neg)}
+.pz-corpo .warn{color:var(--warn)}
+/* H2: quadros 2×2 (o contador grande; o aberto ganha a borda na cor do texto). */
+.pl-qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pl-q{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;margin:0;padding:12px;border-radius:var(--r-card,16px);background:var(--card);border:1.5px solid var(--card-borda);box-shadow:var(--sombra);color:var(--fg);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.pl-q:active{background:var(--card2)}
+.pl-q.on{border-color:var(--fg)}
+.pl-ql{display:flex;align-items:center;gap:8px;width:100%}
+.pl-ql .n{margin-left:auto;font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.pl-q b{font-size:15px;font-weight:800}
+.pl-q small{max-width:100%;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-gh{display:flex;align-items:center;gap:9px;padding:11px 14px 10px}
+.pl-gh b{flex:1;min-width:0;font-size:15px;font-weight:800}
+.pl-gh small{flex:none;font-size:12px;color:var(--sub)}
+.pl-msg{margin:0;padding:12px 14px;border-top:1px solid var(--borda);font-size:13px;line-height:1.4;color:var(--sub)}
+/* Trade do Plano: topo (jogador; forma e tempo; % e veredito), Recebo | Dou
+   como nos Anúncios e, embaixo, Robux, "já abri" e "Abrir trade". */
+.pl-tr{border-top:1px solid var(--borda)}
+.pl-trb{display:flex;flex-direction:column;gap:9px;width:100%;margin:0;padding:12px 14px 8px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.pl-trb:active,.pl-tr.aberto>.pl-trb,.pl-tr.aberto>.pl-trp{background:var(--card2)}
+.pl-trt{display:flex;align-items:center;gap:10px}
+.pl-trt .q{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pl-trt .q b{display:flex;align-items:center;gap:6px;min-width:0;font-size:14.5px;font-weight:700}
+.pl-trt .q .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-trt .q small{font-size:12px;color:var(--sub)}
+.pl-tr.aberto .an-chev,.pl-it.aberto>.pl-itb .an-chev{transform:rotate(90deg)}
+.pl-tr .an-cd{padding-top:2px}
+.pl-trp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 14px 12px;font-size:12.5px;color:var(--sub)}
+.pl-trp>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+/* Linhas de item (Movimento e Risco). */
+.pl-li{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px 14px;border:0;border-top:1px solid var(--borda);background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.pl-li:active{background:var(--card2)}
+.pl-li .thumb{flex:none;width:36px;height:36px;border-radius:9px}
+.pl-li .q,.pl-itb .q{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pl-li .q b,.pl-itb .q b{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.pl-li .q small,.pl-itb .q small{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.pz-corpo .r{color:var(--rap)}
+.pl-pc{flex:none;font-size:15px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-rm{flex:none;max-width:42%;font-size:12px;font-weight:700;line-height:1.3;text-align:right;color:var(--warn)}
+/* F3: hold numa faixa laranja. */
+.pl-hold{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--warn-bg);color:var(--warn)}
+.pl-hold .q{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pl-hold b{font-size:13px;font-weight:800}
+.pl-hold small{font-size:12px;color:var(--fg);opacity:.8}
+/* I2: Meus itens (linhas que abrem). */
+.pl-it+.pl-it{border-top:1px solid var(--borda)}
+.pl-itb{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:11px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.pl-itb:active,.pl-it.aberto>.pl-itb{background:var(--card2)}
+.pl-itb .thumb{flex:none;width:44px;height:44px;border-radius:11px}
+.pl-it.hold .pl-itb .thumb{opacity:.55}
+.pl-cons{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap;background:var(--card2);color:var(--fg)}
+.pl-cons .pl-ic{width:18px;height:18px;background:currentColor}
+.pl-cons .pl-ic svg{width:11px;height:11px;stroke-width:2.8}
+.pl-cons.trav{background:var(--warn-bg);color:var(--warn)}
+.pl-cons.pass{background:var(--neg-bg);color:var(--neg)}
+.pl-cons.desc{background:var(--c2-bg);color:var(--c2-t)}
+.pl-cons.junt{background:var(--pos-bg);color:var(--pos)}
+.pl-ita{display:flex;flex-direction:column;gap:10px;padding:2px 14px 14px;background:var(--card2)}
+.pl-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:10px;background:var(--card);overflow:hidden}
+.pl-g4>div{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 9px}
+.pl-g4>div+div{border-left:1px solid var(--borda)}
+.pl-g4 small{font-size:11px;color:var(--sub)}
+.pl-g4 b{font-size:13.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-why{margin:0;font-size:13px;font-weight:600;line-height:1.4}
+.pl-why.trav{color:var(--warn)}
+.pl-why.pass{color:var(--neg)}
+.pl-why.desc{color:var(--c2-t)}
+.pl-why.junt{color:var(--pos)}
+.pl-lbl{font-size:12px;font-weight:700;color:var(--sub)}
+.pl-nada{margin:0;font-size:13px;color:var(--sub)}
+.pl-sub{border-radius:14px;background:var(--card);overflow:hidden}
+.pl-sub .pl-tr{border-top:0}
+.pl-ver{align-self:flex-start;margin:0;padding:6px 0;border:0;background:none;color:var(--acc-t);font:inherit;font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent}
 
 .an-fl{position:fixed;left:0;right:0;bottom:0;max-height:75vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:var(--bg);box-shadow:0 -6px 24px rgba(0,0,0,.25);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .an-fl-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
@@ -1326,6 +1310,8 @@ function paginaAnuncios(D, P, PA) {
       return u.ad;
     });
     estado.unicos = lista.length;
+    // v7.10: o Plano refaz a análise sem o filtro "Um item" a partir desta lista.
+    estado.unicosAds = lista;
     var saida = [];
     var descartes = {};
     var contTags = {};
@@ -1389,272 +1375,182 @@ function paginaAnuncios(D, P, PA) {
     desenhar();
   }
 
-  // ---------- v6.17/v6.18: aba Plano ----------
-  // A estratégia do Rafael com vários itens: DOWNGRADE em um item seu (dar 1 e
-  // receber 2–3 médios) e UPGRADE no resto (2 a 4 dos outros por 1), sem item
-  // repetido nas duas trades. v6.18: virou a aba "Plano" (protótipo aprovado):
-  // resumo, próximo degrau (o plano combinado, Subir e Descer, com metas em
-  // números, o anúncio que serve agora e alvos do catálogo) e a escadinha.
-  // Só calcula depois que a aba é aberta (plano.ativo), em partes (setTimeout).
+  // ---------- v7.10: aba Plano (protótipo H2 + I2 + O1, escolhido em 02/12) ----------
+  // Prática, no lugar da teórica (escadinha, plano combinado e alvos do catálogo
+  // saíram). Em cima, o resumo da carteira e o "Hoje" em 4 quadros que abrem uma
+  // lista por vez (Mandar agora, Alvo apareceu, Movimento 24h, Risco); o hold
+  // fica numa faixa. Embaixo, "Meus itens": uma linha por item com o conselho;
+  // aberta, mostra giro, 24h, Best, hold e a melhor trade agora para o item.
+  // As trades vêm da MESMA análise dos Anúncios (estado.formas.todos). Com o
+  // filtro "Um item" ligado nos Anúncios, o Plano refaz a análise sem o filtro,
+  // em partes (setTimeout), para não travar a página.
+  // quadro = o quadro aberto ('' = nenhum); item = uaid da linha aberta em Meus
+  // itens; aberto = chave da trade aberta; segura = trades abertas agora pelo
+  // "Abrir trade" (ficam na lista, com "já abri", até o painel fechar).
   var plano = {
-    // v7.0: passo = o passo mostrado ('comb', 'subir', 'descer' ou 'esc').
-    ativo: false, lista: [], idx: 0, aberto: null, timer: null, chave: undefined, meus: null, passo: '',
-    pronto: false, subir: null, descer: null, alvosSubir: [], alvosDescer: [],
+    ativo: false, quadro: 'mandar', item: '', aberto: '', segura: {}, ids: [], querVendas: [],
+    res: [], chave: undefined, meus: null, filtro: '', timer: null, pronto: false,
   };
+  // Movimento mínimo (em %) para um item entrar no quadro "Movimento".
+  var MOV_MIN = 2;
   function nivelDe(r) {
     return r && r.v && r.v.nivel != null ? r.v.nivel : -2;
   }
   function degrausDe(r) {
     return r.degraus && r.degraus.length ? r.degraus : [r];
   }
-  // a é melhor que b? Veredito do 2º degrau; no upgrade do resto, depois o que
-  // usa mais itens seus; por fim o maior ganho.
-  function melhorPerna(a, b, contarItens) {
-    if (!b) return true;
-    if (nivelDe(a) !== nivelDe(b)) return nivelDe(a) > nivelDe(b);
-    var na = primeiro(a).dou.length;
-    var nb = primeiro(b).dou.length;
-    if (contarItens && na !== nb) return na > nb;
-    return (a.pct == null ? -1e9 : a.pct) > (b.pct == null ? -1e9 : b.pct);
+  // Veredito e ganho da Abertura (o que os Anúncios mostram na linha).
+  function nivelAb(r) {
+    return nivelDe(primeiro(r));
   }
-  function analisarPlano(ad, fixo, forma, op) {
-    try {
-      return AN.analisar(ad, fixo, forma, op);
-    } catch (e) {
-      return { descarte: 'erro' };
-    }
+  function pctAb(r) {
+    var p = primeiro(r).pct;
+    return p == null ? -1e9 : p;
   }
-  // Seus itens que podem entrar (fora de hold, com value ou RAP), do maior.
-  function livres() {
-    return AN.meusOrdenados.filter(function (i) { return i.vb > 0; });
+  // Ordem das trades no Plano: melhor veredito, depois maior ganho.
+  function ordemPlano(a, b) {
+    return nivelAb(b) - nivelAb(a) || pctAb(b) - pctAb(a);
   }
-  function somaVb(l) {
-    var s = 0;
-    l.forEach(function (i) { s += i.vb; });
-    return s;
+  // As análises que o Plano usa (null = ainda não há).
+  function resultadosPlano() {
+    if (!estado.carregou) return null;
+    if (!estado.item) return estado.formas.todos;
+    return plano.pronto ? plano.res : null;
   }
-  // Anúncios que podem servir (o analisar decide o resto). Downgrade: pede 1
-  // item seu, ou só tags com "upgrade". Upgrade: pede 2+ itens seus, ou só
-  // tags com "downgrade". Sem anúncios buscados, nenhum.
-  function anunciosDoPlano() {
-    var r = { down: [], up: [] };
-    if (!estado.carregou) return r;
-    ((estado.res && estado.res.lista) || []).forEach(function (ad) {
-      if (AN.meuId && ad[2] === AN.meuId) return;
-      var tags = ad[7] || [];
-      var ped = ad[6] || [];
-      var meusPed = ped.length > 0 && ped.every(function (id) { return AN.porAsset[id]; });
-      if (ped.length ? meusPed && ped.length === 1 : tags.indexOf('upgrade') >= 0) r.down.push(ad);
-      if (ped.length ? meusPed && ped.length >= 2 : tags.indexOf('downgrade') >= 0) r.up.push(ad);
-    });
-    return r;
-  }
-  // Melhor downgrade de X: o seu lado tem só 1 item em todos os degraus.
-  function melhorDown(X, ads) {
-    var down = null;
-    ads.down.forEach(function (ad) {
-      var r = analisarPlano(ad, X.id, 'downgrade');
-      if (r.descarte || r.tipo !== 'downgrade') return;
-      if (degrausDe(r).some(function (g) { return g.dou.length !== 1; })) return;
-      if (melhorPerna(r, down, false)) down = r;
-    });
-    return down;
-  }
-  // Melhor upgrade sem as cópias de excl (prefere usar mais itens), fora do
-  // anúncio "evitar" (o do downgrade do mesmo plano).
-  function melhorUp(excl, ads, evitar) {
-    var up = null;
-    var op = { excluir: excl, mais: true };
-    ads.up.forEach(function (ad) {
-      if (evitar && ad[0] === evitar) return;
-      var r = analisarPlano(ad, '', 'upgrade', op);
-      if (r.descarte || r.tipo !== 'upgrade') return;
-      if (degrausDe(r).some(function (g) { return g.dou.some(function (i) { return excl[i.uaid]; }); })) return;
-      if (melhorPerna(r, up, true)) up = r;
-    });
-    return up;
-  }
-  // Metas em números (as faixas dos degraus) para as trades sem anúncio.
-  function metaDescer(X) {
-    return { de: X.vb * (1 + PA.downMin / 100), ate: X.vb * (1 + PA.downAbertura / 100) };
-  }
-  function metaSubir(dou) {
-    var s = somaVb(dou);
-    return { dou: dou, soma: s, de: s * (1 - PA.upTeto / 100), ate: s * (1 - PA.upAbertura / 100) };
-  }
-  function montarPlano(X, meus, ads, downs) {
-    // 1. Downgrade de X.
-    var down = melhorDown(X, ads);
-    downs[X.uaid] = down;
-    var excl = {};
-    if (down) degrausDe(down).forEach(function (g) { g.dou.forEach(function (i) { excl[i.uaid] = 1; }); });
-    else excl[X.uaid] = 1;
-    var resto = meus.filter(function (i) { return !excl[i.uaid]; });
-    if (resto.length < 2) return null;
-    // 2. Upgrade do resto, noutro anúncio.
-    var up = melhorUp(excl, ads, down && down.ad[0]);
-    if (!down && !up) return null;
-    var p = { x: down ? down.dou[0] : X, down: down, up: up, reais: (down ? 1 : 0) + (up ? 1 : 0) };
-    if (!down) p.metaDown = metaDescer(X);
-    if (!up) p.metaUp = metaSubir(resto.slice(0, P.maxItens));
-    return p;
-  }
-  // Sem anúncio para nenhuma das trades: o plano só com metas (o maior desce).
-  function planoSoMetas(meus) {
-    var X = meus[0];
-    return { x: X, down: null, up: null, reais: 0, metaDown: metaDescer(X), metaUp: metaSubir(meus.slice(1, 1 + P.maxItens)) };
-  }
-  // Itens do catálogo para mirar: value entre lo e hi, demanda Normal ou melhor,
-  // sem projected nem hyped, tendência que não cai e RAP sem subir demais em
-  // 24h. Ordem: maior demanda, depois o mais perto do meio da faixa.
-  function alvosCatalogo(lo, hi, evitar) {
-    var C = D.catalogo;
-    var meio = (lo + hi) / 2;
-    var l = [];
-    for (var id in C) {
-      var c = C[id];
-      var v = c[3];
-      if (!(v > 0) || v < lo || v > hi || evitar[id]) continue;
-      if (!(c[4] >= 2) || c[5] === 0 || (c[6] & 3)) continue;
-      if (c[7] != null && c[7] >= P.alertaRap24) continue;
-      l.push({ id: id, dem: c[4], d: Math.abs(v - meio) });
-    }
-    l.sort(function (a, b) { return b.dem - a.dem || a.d - b.d; });
-    return l.slice(0, PA.planoAlvos).map(function (x) { return itemDoCatalogo(C, x.id); });
-  }
-  // Primeiro os planos com as duas trades reais; depois o veredito das duas e o
-  // ganho. Plano com uma trade real só: no máximo um por anúncio.
-  function escolherPlanos(l) {
-    function soma(p) { return (p.down ? p.down.pct || 0 : 0) + (p.up ? p.up.pct || 0 : 0); }
-    l.sort(function (a, b) {
-      if (a.reais !== b.reais) return b.reais - a.reais;
-      var na = nivelDe(a.down) + nivelDe(a.up);
-      var nb = nivelDe(b.down) + nivelDe(b.up);
-      if (na !== nb) return nb - na;
-      return soma(b) - soma(a);
-    });
-    var saida = [];
-    var usados = {};
-    l.forEach(function (p) {
-      if (saida.length >= PA.planoMax) return;
-      if (p.reais < 2) {
-        var id = (p.down || p.up).ad[0];
-        if (usados[id]) return;
-        usados[id] = 1;
-      }
-      saida.push(p);
-    });
-    return saida;
-  }
+  // Só com o filtro "Um item" ligado: analisa de novo, sem o filtro.
   function iniciarPlanos() {
-    // Só depois que a aba Plano foi aberta (o cálculo pesa um pouco).
-    if (!plano.ativo) return;
-    // Mesmos anúncios e mesmo inventário: já está calculado (ou calculando).
-    if (plano.chave === estado.res && plano.meus === AN.meus) return;
+    if (!plano.ativo || !estado.carregou || !estado.item) return;
+    if (plano.chave === estado.res && plano.meus === AN.meus && plano.filtro === estado.item) return;
     clearTimeout(plano.timer);
     var chave = estado.res;
     var inv = AN.meus;
+    var filtro = estado.item;
     plano.chave = chave;
     plano.meus = inv;
-    plano.lista = [];
-    plano.idx = 0;
-    plano.aberto = null;
-    plano.subir = null;
-    plano.descer = null;
+    plano.filtro = filtro;
+    plano.res = [];
     plano.pronto = false;
-    var meus = livres();
-    // Alvos do catálogo (não dependem dos anúncios). Subir: 1 item na faixa do
-    // upgrade dos seus até 4 maiores. Descer: médios (acima de um add) que,
-    // em 2 ou 3, somam a faixa do downgrade do seu maior item.
-    var dou = meus.slice(0, P.maxItens);
-    plano.alvosSubir = [];
-    plano.alvosDescer = [];
-    if (dou.length >= 2) {
-      var ms = metaSubir(dou);
-      var ev = {};
-      dou.forEach(function (i) { ev[i.id] = 1; });
-      plano.alvosSubir = alvosCatalogo(ms.de, ms.ate, ev);
-    }
-    if (meus.length) {
-      var md = metaDescer(meus[0]);
-      var evd = {};
-      evd[meus[0].id] = 1;
-      plano.alvosDescer = alvosCatalogo(Math.max(PA.addMax, md.de / 3), md.ate / 2, evd);
-    }
-    // Anúncios: um passo por vez (cada item seu do plano combinado, depois o
-    // Descer do maior e o Subir dos 4 maiores).
-    var ads = anunciosDoPlano();
-    var tarefas = [];
-    var achados = [];
-    var downs = {};
-    if (estado.carregou) {
-      if (meus.length >= 3) {
-        var porId = {};
-        var nCand = 0;
-        meus.forEach(function (X) {
-          if (porId[X.id] || nCand >= PA.planoItens) return;
-          porId[X.id] = 1;
-          nCand++;
-          tarefas.push(function () {
-            var p = montarPlano(X, meus, ads, downs);
-            if (p) achados.push(p);
-          });
-        });
-      }
-      if (meus.length >= 1) {
-        tarefas.push(function () {
-          plano.descer = meus[0].uaid in downs ? downs[meus[0].uaid] : melhorDown(meus[0], ads);
-        });
-      }
-      if (meus.length >= 2) {
-        tarefas.push(function () {
-          var excl = {};
-          meus.forEach(function (i) { if (dou.indexOf(i) < 0) excl[i.uaid] = 1; });
-          plano.subir = melhorUp(excl, ads, null);
-        });
-      }
-    }
+    var lista = estado.unicosAds || [];
+    var saida = [];
     var k = 0;
     function passo() {
-      // Chegaram anúncios novos ou trocou a conta: outro cálculo assume.
-      if (plano.chave !== chave || plano.meus !== inv) return;
-      if (k < tarefas.length) {
-        tarefas[k++]();
+      // Chegaram anúncios novos, trocou a conta ou o filtro: outro cálculo assume.
+      if (plano.chave !== chave || plano.meus !== inv || plano.filtro !== filtro) return;
+      for (var n = 0; n < 40 && k < lista.length; n++, k++) {
+        var r;
+        try {
+          r = AN.analisar(lista[k], '', '');
+        } catch (e) {
+          r = { descarte: 'erro' };
+        }
+        if (!r.descarte) saida.push(r);
+      }
+      if (k < lista.length) {
         plano.timer = setTimeout(passo, 0);
         return;
       }
-      plano.lista = escolherPlanos(achados);
-      plano.pronto = estado.carregou;
+      plano.res = saida;
+      plano.pronto = true;
       desenharPlano();
       pedirMiniaturas(idsPlano());
+      pedirVendasAn();
     }
-    desenharPlano();
-    pedirMiniaturas(idsPlano());
     plano.timer = setTimeout(passo, 30);
   }
-  // Itens da aba Plano (miniaturas).
+  // F1: até 3 trades para mandar agora: veredito Vale a pena ou melhor, sem item
+  // vermelho no Recebo, sem as que você já abriu (menos as abertas agora) e sem
+  // trades iguais repetidas.
+  function mandarAgora(res) {
+    var saida = [];
+    var vistos = {};
+    res.filter(function (r) {
+      return nivelAb(r) >= 3 && parteDe(r) !== 'outros' && (!jaAbri(r) || plano.segura[chaveDe(r)]);
+    }).sort(ordemPlano).forEach(function (r) {
+      var k = chaveTrade(r);
+      if (saida.length >= 3 || vistos[k]) return;
+      vistos[k] = 1;
+      saida.push(r);
+    });
+    return saida;
+  }
+  // G1: trades com um alvo seu no Recebo (veredito Justa ou melhor).
+  function alvosAgora(res) {
+    var saida = [];
+    var vistos = {};
+    res.filter(function (r) { return temAlvo(r) && nivelAb(r) >= 2; }).sort(ordemPlano).forEach(function (r) {
+      var k = chaveTrade(r);
+      if (vistos[k]) return;
+      vistos[k] = 1;
+      saida.push(r);
+    });
+    return saida;
+  }
+  // A melhor trade agora em que o item (assetId) vai no seu Dou.
+  function melhorDoItem(res, id) {
+    var m = null;
+    res.forEach(function (r) {
+      if (nivelAb(r) < 2 || parteDe(r) === 'outros') return;
+      if (!primeiro(r).dou.some(function (i) { return i.id === id; })) return;
+      if (!m || ordemPlano(r, m) < 0) m = r;
+    });
+    return m;
+  }
+  // Variação de 24h do item: a do value (item com value) ou a do RAP.
+  function mov24(i) {
+    var p = i.value != null && i.val24 != null ? i.val24 : i.rap24;
+    return typeof p === 'number' && isFinite(p) ? p : null;
+  }
+  function bestDe(i) {
+    var ln = LN[i.id];
+    return ln && ln.b > 0 ? ln.b : null;
+  }
+  // Conselho, nesta ordem (decidido em 02/12): 1 hold → Travado; 2 Best acima do
+  // RAP → Segurar; 3 giro vermelho, ou value bem acima do RAP e do Best → Passar
+  // adiante; 4 regra do inventário (1 item livre desce; 2 juntam; 3+ o mais caro
+  // desce e o resto junta).
+  var CONS = { trav: 'Travado', seg: 'Segurar', pass: 'Passar adiante', desc: 'Descer', junt: 'Juntar' };
+  function conselho(i, nLivres, maior) {
+    if (i.hold) return { k: 'trav', t: 'Em hold: ainda não dá para trocar.' };
+    var b = bestDe(i);
+    if (b != null && i.rap > 0 && b > i.rap) return { k: 'seg', t: 'O Best está acima do RAP: o RAP deve subir. Vale segurar.' };
+    if (corGiro(i) === 'neg') return { k: 'pass', t: 'Giro vermelho: o item está parado. Passe adiante.' };
+    if (risco(i, 'rec')) return { k: 'pass', t: 'Value bem acima do RAP e do Best: pode cair. Passe adiante.' };
+    if (nLivres <= 1) return { k: 'desc', t: 'Seu único item livre: troque por 2 ou 3 médios que giram.' };
+    if (nLivres === 2) return { k: 'junt', t: 'Dois itens livres: junte os dois num item maior.' };
+    if (maior) return { k: 'desc', t: 'Seu item livre mais caro: troque por 2 ou 3 médios que giram.' };
+    return { k: 'junt', t: 'Junte com os outros itens livres num item maior.' };
+  }
+  // Todos os itens do inventário (em hold também, e os desmarcados em "Itens
+  // para dar"), do maior value para o menor, cada um com o conselho.
+  function carteira() {
+    var C = D.catalogo;
+    var l = [];
+    invAtual().forEach(function (x) {
+      var i = itemDoCatalogo(C, x[1]);
+      if (!i) return;
+      if (!(C[x[1]][2] >= 0)) i.rap = x[5] || 0;
+      i.uaid = String(x[0]);
+      i.serial = x[2];
+      i.hold = !!x[3];
+      i.doInventario = true;
+      i.vb = valorEfetivo(i);
+      l.push(i);
+    });
+    l.sort(function (a, b) { return b.vb - a.vb; });
+    var livres = l.filter(function (i) { return !i.hold; });
+    l.forEach(function (i) { i.cons = conselho(i, livres.length, i === livres[0]); });
+    return l;
+  }
+  // Itens da aba Plano (miniaturas), guardados no último desenho.
   function idsPlano() {
-    var ids = [];
-    if (!plano.ativo) return ids;
-    function add(r) {
-      if (r) itensDe(r).forEach(function (i) { ids.push(i.id); });
-    }
-    livres().forEach(function (i) { ids.push(i.id); });
-    plano.lista.forEach(function (p) { add(p.down); add(p.up); });
-    add(plano.subir);
-    add(plano.descer);
-    plano.alvosSubir.concat(plano.alvosDescer).forEach(function (i) { ids.push(i.id); });
-    return ids;
+    return plano.ativo ? plano.ids.slice() : [];
   }
   // A trade aberta na aba Plano (para pedir as vendas dos itens dela).
   function pernaAberta() {
-    var a = plano.aberto;
-    if (!a) return null;
-    if (a === 's') return plano.subir;
-    if (a === 'd') return plano.descer;
-    var p = plano.lista[plano.idx];
-    if (!p) return null;
-    return a === 'c1' ? p.down : a === 'c2' ? p.up : null;
+    if (!plano.ativo || !plano.aberto) return null;
+    var res = resultadosPlano() || [];
+    for (var k = 0; k < res.length; k++) if (chaveDe(res[k]) === plano.aberto) return res[k];
+    return null;
   }
 
   // ---------- Desenho ----------
@@ -1784,6 +1680,8 @@ function paginaAnuncios(D, P, PA) {
       ids.push(i.id);
     }
     var aberto = null;
+    // v7.10: com a aba Plano aberta, os itens dela (os seus e os das trades) vão primeiro.
+    if (plano.ativo) plano.querVendas.forEach(quer);
     estado.mostrados.forEach(function (r) {
       if (estado.aberto === r.ad[0]) aberto = r;
       degrausDe(r).forEach(function (g) { g.rec.forEach(quer); });
@@ -1822,6 +1720,7 @@ function paginaAnuncios(D, P, PA) {
       vendasAn.pendentes = {};
       vendasAn.ate = 0;
       if (estado.carregou) desenharLista();
+      desenharPlano();
     }, vendasAn.ate - Date.now());
   }
   window.thAoReceberLinhasAn = function (mapa) {
@@ -1834,6 +1733,8 @@ function paginaAnuncios(D, P, PA) {
     // v7.8: a tela Alvos usa as vendas mesmo sem os anúncios buscados.
     if (!estado.carregou) {
       if (alvosAberta()) desenharAlvos();
+      // v7.10: o Plano também (Meus itens e Risco não dependem dos anúncios).
+      desenharPlano();
       return;
     }
     // Várias respostas seguidas = um redesenho só.
@@ -1932,8 +1833,8 @@ function paginaAnuncios(D, P, PA) {
   // Abertura (o 1º degrau ou a oferta): aviso curto do mesmo item, Recebo e Dou
   // com um item por linha, a caixa da Abertura (%, R$ e veredito) e o botão
   // largo "Abrir trade". Saíram: a nota, o OP de cada item, "Ver jogador", a
-  // dica em texto, as linhas de Total e o Teto/Mínimo (que continua calculado:
-  // a aba Plano usa no anuncioAberto/caixasDegraus).
+  // dica em texto, as linhas de Total e o Teto/Mínimo (continua calculado, mas
+  // desde a v7.10 nenhuma tela mostra).
   function detalhe(r) {
     var ad = r.ad;
     var g = primeiro(r);
@@ -2109,340 +2010,218 @@ function paginaAnuncios(D, P, PA) {
       fs[k].querySelector('small').textContent = estado.carregou ? estado.grupos[f].length : '';
     }
   }
-  // ---------- v6.18: desenho da aba Plano (protótipo aprovado) ----------
-  function n0(v) {
-    return fmtNum(Math.round(v));
+  // ---------- v7.10: desenho da aba Plano (protótipo H2 + I2 + O1) ----------
+  // Ícones (traço) dos quadros, da faixa de hold e do conselho.
+  var ICO_PL = {
+    mandar: '<path d="M4 12l16-8-6 16-3-7-7-1z"/>',
+    alvo: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>',
+    mov: '<path d="M4 16l6-6 4 4 6-7"/>',
+    risco: '<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/>',
+    trav: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    seg: '<path d="M9 6v12M15 6v12"/>',
+    pass: '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>',
+    desc: '<path d="M12 4v7"/><path d="M12 11l-6 8M12 11l6 8"/>',
+    junt: '<path d="M6 4l6 8 6-8"/><path d="M12 12v8"/>',
+  };
+  function icoPl(k, cls) {
+    return '<span class="pl-ic ' + cls + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO_PL[k] + '</svg></span>';
   }
   function jogador(r) {
-    return r.ad[3] || 'jogador ' + r.ad[2];
+    return r.ad[3] || 'Jogador ' + r.ad[2];
   }
-  // Uma trade real do plano combinado: linha que abre o cartão da lista.
-  function pernaReal(key, n, titulo, r) {
-    var ab = plano.aberto === key;
-    var g0 = primeiro(r);
-    return (
-      '<div class="pl-tr' + (ab ? ' aberto' : '') + '"><button type="button" class="pl-linha" data-pz="' + key + '" aria-expanded="' + ab + '">' +
-      '<span class="pl-num">' + n + '</span><span class="pl-main"><span class="pl-l1"><span class="pl-t">' + esc(titulo) + '</span>' +
-      '<span class="an-tempo">com ' + esc(jogador(r)) + '</span></span>' +
-      '<span class="an-l2">' + grupo(g0.dou, 0, 'dou' + (r.modo === 'tag' ? ' sug' : '')) + '<span class="an-tr">⇄</span>' + grupo(g0.rec, r.robux, 'rec') + '</span></span>' +
-      '<span class="an-pct" data-cor="' + corVeredito(r.v) + '"><b>' + pctLinha(r) + '</b><small>' + esc(r.v ? r.v.titulo : '') + '</small></span>' +
-      '<span class="an-chev">›</span></button>' + (ab ? anuncioAberto(r) : '') + '</div>'
-    );
+  // Variação com a seta (↗ sobe, ↘ cai) e a classe da cor.
+  function movTxt(p) {
+    return (p > 0 ? '↗ ' : p < 0 ? '↘ ' : '') + fmtPctSinal(p);
   }
-  // Uma trade sem anúncio: a meta em números.
-  function pernaMeta(n, titulo, dou, nQ, texto) {
-    var q = '';
-    for (var k = 0; k < nQ; k++) q += '<span class="thumb pl-q">?</span>';
-    return (
-      '<div class="pl-tr pl-meta"><div class="pl-linha"><span class="pl-num">' + n + '</span><span class="pl-main">' +
-      '<span class="pl-l1"><span class="pl-t">' + esc(titulo) + '</span><span class="an-tempo">meta</span></span>' +
-      '<span class="an-l2">' + grupo(dou, 0, 'dou sug') + '<span class="an-tr">⇄</span><span class="an-grp rec sug">' + q + '</span></span>' +
-      '<p class="pl-alvo">' + texto + '</p></span></div></div>'
-    );
+  function movCls(p) {
+    return p > 0 ? 'pos' : p < 0 ? 'neg' : '';
   }
-  function txtMetaDescer(m) {
-    return 'Peça 2 ou 3 itens médios (e até ' + PA.addsMax + ' adds) somando <b>' + n0(m.de) + ' a ' + n0(m.ate) +
-      ' de value</b> (+' + PA.downMin + ' a +' + PA.downAbertura + '%).';
-  }
-  function txtMetaSubir(m) {
-    return 'Procure <b>1 item de ' + n0(m.de) + ' a ' + n0(m.ate) + ' de value</b> por estes ' + m.dou.length +
-      ' itens (-' + PA.upAbertura + ' a -' + PA.upTeto + '%).';
-  }
-  // Enquanto os anúncios não chegam (ou estão sendo cruzados), um aviso curto.
+  // Enquanto os anúncios não chegam (ou o Plano os cruza de novo), um aviso curto.
   function statusPlano() {
     if (!estado.carregou) return estado.carregando ? 'Buscando os anúncios...' : 'Os anúncios ainda não foram buscados.';
-    if (!plano.pronto) return 'Procurando nos anúncios...';
+    if (estado.res && estado.res.erro && !(estado.res.lista || []).length) return 'Os anúncios não vieram (' + estado.res.erro + '). Toque no ↻ da aba Anúncios.';
+    if (estado.item && !plano.pronto) return 'Cruzando os anúncios com os seus itens...';
     return '';
   }
-  // "Serve agora": o melhor anúncio do momento para o passo (o toque abre o cartão).
-  function serveAgora(key, r) {
-    var st = statusPlano();
-    if (st) return '<div class="pz-ad nada">' + st + '</div>';
-    if (!r) return '<div class="pz-ad nada">Nenhum anúncio serve agora. Use os alvos abaixo para procurar ou anunciar.</div>';
-    var ab = plano.aberto === key;
-    var nomes = primeiro(r).rec.map(function (i) { return i.nome; }).join(' + ');
+  // F4: resumo da carteira (value somado, quantos itens e a variação de 24h).
+  function heroiPlano(l) {
+    var tot = 0;
+    var ant = 0;
+    var tem = false;
+    l.forEach(function (i) {
+      tot += i.vb;
+      var p = mov24(i);
+      if (p != null && p > -100) {
+        ant += i.vb / (1 + p / 100);
+        tem = true;
+      } else ant += i.vb;
+    });
+    var v = tem && ant > 0 ? ((tot - ant) / ant) * 100 : null;
     return (
-      '<button type="button" class="pz-ad" data-pz="' + key + '" aria-expanded="' + ab + '"><span class="t"><b>Serve agora: ' + esc(nomes) + '</b>' +
-      'com ' + esc(jogador(r)) + ' · ' + haQuanto(r.ad[1]) + '</span>' +
-      '<span class="p" data-cor="' + corVeredito(r.v) + '">' + pctLinha(r) + '<small>' + esc(r.v ? r.v.titulo : '') + '</small></span>' +
-      '<span class="an-chev">›</span></button>' + (ab ? anuncioAberto(r) : '')
+      '<div class="an-grupo pl-heroi"><span class="v"><b>' + fmtNum(tot) + '</b><small>value · ' + l.length + (l.length === 1 ? ' item' : ' itens') + '</small></span>' +
+      '<span class="lado">' + (v == null ? '<b>—</b>' : '<b class="' + movCls(v) + '">' + movTxt(v) + '</b>') + '<small>em 24h</small></span></div>'
     );
   }
-  // v7.0: alvo do catálogo = cartão do carrossel (foto, nome, value, demanda · N/dia).
-  function linhaAlvo(i) {
-    var d = [];
-    if (i.dem >= 0) d.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
-    var ln = LN[i.id];
-    if (ln && ln.tv) d.push('<span class="' + classeVendas(i) + '">' + esc(ln.tv) + '</span>');
-    return (
-      '<button type="button" class="pz-al" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + miniatura(i.id) +
-      '<span class="nm">' + esc(i.nome) + '</span><b>' + fmtNum(valorEfetivo(i)) + '</b>' +
-      (d.length ? '<small>' + d.join(' · ') + '</small>' : '') + '</button>'
-    );
-  }
-  function blocoAlvos(titulo, l) {
-    return (
-      '<div class="pz-alvos"><p>' + titulo + '</p>' +
-      (l.length ? '<div class="pz-car">' + l.map(linhaAlvo).join('') + '</div>' : '<span class="pz-sem">Nenhum item do catálogo nessa faixa com demanda Normal ou melhor.</span>') +
-      '</div>'
-    );
-  }
-  function etiquetas(rec, forma) {
-    return '<span class="l1">' + (rec ? '<span class="pz-tag acc">Recomendado</span>' : '') + '<span class="pz-tag">' + forma + '</span></span>';
-  }
-  function cartaoCombinado(meus, rec) {
-    var p = plano.lista[plano.idx] || planoSoMetas(meus);
-    var n = plano.lista.length;
-    var h = '<div class="pz"><div class="pz-cab">' + etiquetas(rec, '2 trades') + '<b>Downgrade em um, upgrade no resto</b>' +
-      '<span class="sub">Nenhum item seu entra nas duas trades.</span></div>';
-    var tD = 'Descer: ' + p.x.nome;
-    h += p.down ? pernaReal('c1', 1, tD, p.down) : pernaMeta(1, tD, [p.x], 2, txtMetaDescer(p.metaDown));
-    h += p.up ? pernaReal('c2', 2, 'Subir o resto', p.up) : pernaMeta(2, 'Subir o resto', p.metaUp.dou, 1, txtMetaSubir(p.metaUp));
-    var st = statusPlano();
-    if (st) h += '<div class="pz-ad nada">' + st + '</div>';
-    if (n > 1) h += '<div class="pl-pe"><span class="meta">Plano ' + (plano.idx + 1) + ' de ' + n + '</span><button type="button" class="pl-outro" id="pl-outro">Outro plano ›</button></div>';
+  // Uma trade (Mandar agora, Alvo apareceu ou a melhor de um item): o jogador, a
+  // forma e o tempo, a % e o veredito, e Recebo | Dou como na lista dos Anúncios.
+  // O toque abre os itens um por linha; o "Abrir trade" marca "já abri" igual aos
+  // Anúncios (abrirTrade). Robux recebidos viram texto ("+N Robux").
+  function trocaPlano(r) {
+    var g = primeiro(r);
+    var robux = g === r ? r.robux || 0 : 0;
+    var k = chaveDe(r);
+    var ab = plano.aberto === k;
+    var ja = jaAbri(r);
+    var cor = corVeredito(g.v);
+    var h = '<div class="pl-tr' + (ab ? ' aberto' : '') + '"><button type="button" class="pl-trb" data-pt="' + esc(k) + '" aria-expanded="' + ab + '">' +
+      '<span class="pl-trt"><span class="q"><b>' + (temAlvo(r) ? miraHtml('') : '') + '<span class="nm">' + esc(jogador(r)) + '</span></b>' +
+      '<small>' + esc(etiqueta(r)) + ' · ' + haQuanto(r.ad[1]) + '</small></span>' +
+      '<span class="an-pct" data-cor="' + cor + '"><b>' + pctTxt(g.pct) + '</b><small>' + esc(g.v ? g.v.titulo : '') + '</small></span>' +
+      '<span class="an-chev">›</span></span>' +
+      '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, 0, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, r.modo === 'tag') + '</span></button>';
+    if (ab) {
+      h += '<div class="an-cd">' + ladoCartao('rec', 'Recebo', g.rec, 0) + ladoCartao('dou', 'Dou', g.dou, 0, r.modo === 'tag') + '</div>';
+    }
+    h += '<div class="pl-trp"><span>' + (robux ? '<b class="pos">+' + fmtNum(robux) + ' Robux</b>' : '') +
+      (ja ? '<span class="an-ja">já abri</span>' + desmarcarHtml(r) : '') + '</span>' + botaoTrade(r, 'an-mini') + '</div>';
     return h + '</div>';
   }
-  // v7.0 (protótipo B · Um passo por vez): cada passo em tela cheia, com as
-  // cenas Dou | Recebo ("?" no Recebo), a faixa de value, o "Serve agora" e os
-  // alvos do catálogo num carrossel.
-  function cenaPasso(dou, nQ) {
-    var q = '';
-    for (var k = 0; k < nQ; k++) q += '<span class="pz-qq">?</span>';
-    return '<div class="an-duelo pz-duelo' + classeDuelo(dou.length, nQ) + '">' +
-      '<div class="an-cena"><div class="q">Dou<b>' + n0(somaVb(dou)) + '</b></div>' + fotosLado(dou) + '</div>' +
-      '<div class="an-cena r"><div class="q">Recebo<b>?</b></div><div class="an-fts n' + nQ + '">' + q + '</div></div></div>';
-  }
-  function faixaPasso(rot, de, ate) {
-    return '<div class="pz-fx"><small>' + rot + '</small><b>' + n0(de) + ' a ' + n0(ate) + '</b><small>de value</small></div>';
-  }
-  function cartaoSubir(dou, rec) {
-    var m = metaSubir(dou);
+  // Linha de item dos quadros Movimento e Risco (o toque abre a tela do item).
+  function linhaItemPl(i, dir) {
     return (
-      '<div class="pz"><div class="pz-cab">' + etiquetas(rec, 'upgrade') +
-      '<b>Subir: junte ' + (dou.length === 2 ? 'os 2 itens' : dou.length + ' itens') + ' em 1</b>' +
-      '<span class="sub">Você paga de ' + PA.upAbertura + '% a ' + PA.upTeto + '% a mais (abertura → teto).</span></div>' +
-      cenaPasso(dou, 1) + faixaPasso('1 item de', m.de, m.ate) +
-      serveAgora('s', plano.subir) + blocoAlvos('Alvos no catálogo · demanda Normal+', plano.alvosSubir) + '</div>'
+      '<button type="button" class="pl-li" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + miniatura(i.id) +
+      '<span class="q"><b>' + esc(i.nome) + '</b><small>RAP <span class="r">' + fmtNum(i.rap) + '</span> · Value ' +
+      (i.value != null ? fmtNum(i.value) : '—') + '</small></span>' + dir + '</button>'
     );
   }
-  function cartaoDescer(X, rec) {
-    var m = metaDescer(X);
+  function quadroPl(k, ico, cls, n, titulo, sub) {
+    var on = plano.quadro === k;
     return (
-      '<div class="pz"><div class="pz-cab">' + etiquetas(rec, 'downgrade') +
-      '<b>Descer: ' + esc(X.nome) + ' em 2 ou 3 médios</b>' +
-      '<span class="sub">Você pede de +' + PA.downMin + '% a +' + PA.downAbertura + '% a mais (mínimo → abertura).</span></div>' +
-      cenaPasso([X], 2) + faixaPasso('2–3 médios somando', m.de, m.ate) +
-      serveAgora('d', plano.descer) +
-      blocoAlvos('Médios bons para pedir · ~' + n0(Math.max(PA.addMax, m.de / 3)) + ' a ' + n0(m.ate / 2) + ' cada', plano.alvosDescer) + '</div>'
+      '<button type="button" class="pl-q' + (on ? ' on' : '') + '" data-q="' + k + '" aria-expanded="' + on + '">' +
+      '<span class="pl-ql">' + icoPl(ico, cls) + '<span class="n">' + n + '</span></span><b>' + titulo + '</b><small>' + sub + '</small></button>'
     );
   }
-  // Escadinha: cada volta = 1 upgrade + 1 downgrade, nos três cenários dos degraus.
-  // v7.0: 3 colunas lado a lado (o Provável em destaque), Hoje até a 4ª volta.
-  function escadinhaPlano(inicio) {
-    var C = [
-      ['o', 'Otimista', PA.upAbertura, PA.downAbertura],
-      ['p', 'Provável', (PA.upAbertura + PA.upTeto) / 2, (PA.downAbertura + PA.downMin) / 2],
-      ['s', 'Pessimista', PA.upTeto, PA.downMin],
-    ];
-    function f(c) { return (1 - c[2] / 100) * (1 + c[3] / 100); }
-    function pc(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
-    var h = '<div class="ez3">' + C.map(function (c) {
-      var s = '<div class="c' + (c[0] === 'p' ? ' m' : '') + '"><small>' + c[1] + '</small>';
-      for (var v = 0; v <= 4; v++) s += '<span class="v">' + (v ? v + 'ª' : 'Hoje') + '<b>' + n0(inicio * Math.pow(f(c), v)) + '</b></span>';
-      var pv = (f(c) - 1) * 100;
-      return s + '<span class="pv ' + (pv >= 0 ? 'pos' : 'neg') + '">' + (pv >= 0 ? '+' : '') + pc(pv) + '%<small>por volta</small></span></div>';
-    }).join('') + '</div>';
-    return h + '<p class="nota">Cada volta é 1 upgrade + 1 downgrade. ' + C.map(function (c) {
-      return c[1] + ': paga ' + pc(c[2]) + '% e pede ' + pc(c[3]) + '%.';
-    }).join(' ') + ' A conta supõe que os values não mudam. No pessimista você cede até o limite nos dois lados: por isso vale abrir pela oferta de abertura.</p>';
+  function painelPl(ico, cls, titulo, dica, corpo) {
+    return '<div class="an-grupo pl-painel"><div class="pl-gh">' + icoPl(ico, cls) + '<b>' + titulo + '</b><small>' + dica + '</small></div>' + corpo + '</div>';
   }
-  // Os passos que existem para esta quantidade de itens livres, o recomendado
-  // primeiro na escolha inicial: 1 item = Descer; 2 = Subir; 3 ou mais = Combinado.
-  function passosPlano(n) {
-    var l = [];
-    if (n >= 3) l.push(['comb', 'Combinado']);
-    if (n >= 2) l.push(['subir', 'Subir']);
-    l.push(['descer', 'Descer'], ['esc', 'Escadinha']);
-    return l;
+  function msgPl(t) {
+    return '<p class="pl-msg">' + t + '</p>';
+  }
+  // I2: linha de "Meus itens". Fechada: foto, nome, RAP, Value e o conselho.
+  // Aberta: giro, 24h, Best e hold, o motivo do conselho e a melhor trade agora.
+  function linhaCarteira(i, res, st) {
+    var ab = plano.item === i.uaid;
+    var c = i.cons;
+    var h = '<div class="pl-it' + (ab ? ' aberto' : '') + (i.hold ? ' hold' : '') + '">' +
+      '<button type="button" class="pl-itb" data-pi="' + esc(i.uaid) + '" aria-expanded="' + ab + '">' + miniatura(i.id) +
+      '<span class="q"><b>' + esc(i.nome) + '</b><small>RAP <span class="r">' + fmtNum(i.rap) + '</span> · Value ' +
+      (i.value != null ? fmtNum(i.value) : '—') + '</small></span>' +
+      '<span class="pl-cons ' + c.k + '">' + icoPl(c.k, c.k) + esc(CONS[c.k]) + '</span><span class="an-chev">›</span></button>';
+    if (!ab) return h + '</div>';
+    var p = mov24(i);
+    var b = bestDe(i);
+    h += '<div class="pl-ita"><div class="pl-g4">' +
+      '<div><small>Giro</small><b><span class="an-gv ' + (corGiro(i) || 'sem') + '">' + esc(giroCurto(i)) + '</span></b></div>' +
+      '<div><small>24h</small><b class="' + (p == null ? '' : movCls(p)) + '">' + (p == null ? '—' : movTxt(p)) + '</b></div>' +
+      '<div><small>Best</small><b>' + (b != null ? fmtNum(b) : '—') + '</b></div>' +
+      '<div><small>Hold</small><b' + (i.hold ? ' class="warn">Sim' : '>Não') + '</b></div></div>' +
+      '<p class="pl-why ' + c.k + '">' + esc(c.t) + '</p>';
+    if (!i.hold) {
+      var m = res ? melhorDoItem(res, i.id) : null;
+      h += '<div class="pl-lbl">Melhor trade agora</div>';
+      if (st) h += '<p class="pl-nada">' + esc(st) + '</p>';
+      else if (!m) h += '<p class="pl-nada">Nenhum anúncio bom para este item agora.</p>';
+      else h += '<div class="pl-sub">' + trocaPlano(m) + '</div>';
+    }
+    h += '<button type="button" class="pl-ver" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">Ver o item</button></div>';
+    return h + '</div>';
   }
   function desenharPlano() {
     var el = $('pz-corpo');
     if (!el || !plano.ativo) return;
-    var meus = livres();
-    var nHold = 0;
-    for (var a in AN.emHold) nHold += AN.emHold[a];
-    if (!meus.length) {
-      el.innerHTML = '<p class="vazio">Nenhum item seu fora de hold agora' + (nHold ? ' (' + nHold + ' em hold)' : '') +
-        '. O plano aparece quando eles saírem do hold.</p>';
+    var l = carteira();
+    var ids = [];
+    var quer = [];
+    function add(r) {
+      itensDe(r).forEach(function (i) { ids.push(i.id); quer.push(i); });
+    }
+    l.forEach(function (i) { ids.push(i.id); quer.push(i); });
+    if (!l.length) {
+      plano.ids = ids;
+      plano.querVendas = quer;
+      el.innerHTML = '<p class="vazio">Nenhum item seu com dados no Rolimon\'s agora. Toque no ↻ do Perfil para buscar o inventário de novo.</p>';
       return;
     }
-    var total = somaVb(meus);
-    var ps = passosPlano(meus.length);
-    var ids = ps.map(function (p) { return p[0]; });
-    if (ids.indexOf(plano.passo) < 0) plano.passo = ids[0];
-    var h = '<div class="pz-res"><span class="num"><small>' + meus.length + (meus.length === 1 ? ' item' : ' itens') + ' fora de hold' +
-      (nHold ? ' · ' + nHold + ' em hold' : '') + '</small><b>' + n0(total) + '</b><small>value somado (RAP nos itens sem value)</small></span>' +
-      '<span class="pz-mi">' + meus.slice(0, 4).map(function (i) { return miniatura(i.id); }).join('') + '</span></div>';
-    h += '<div class="seg pz-passos">' + ps.map(function (p) {
-      return '<button type="button" data-passo="' + p[0] + '"' + (plano.passo === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>';
-    }).join('') + '</div>';
-    if (plano.passo === 'comb') h += cartaoCombinado(meus, true);
-    else if (plano.passo === 'subir') h += cartaoSubir(meus.slice(0, P.maxItens), meus.length === 2);
-    else if (plano.passo === 'descer') h += cartaoDescer(meus[0], meus.length === 1);
-    else h += '<div class="pz-sec"><div class="sec-t"><h2>Escadinha</h2><span>começando em ' + n0(total) + '</span></div>' + escadinhaPlano(total) + '</div>';
+    var res = resultadosPlano();
+    var st = statusPlano();
+    var mandar = res ? mandarAgora(res) : null;
+    var alvos = res ? alvosAgora(res) : null;
+    var movs = l.filter(function (i) { var p = mov24(i); return p != null && Math.abs(p) >= MOV_MIN; })
+      .sort(function (a, b) { return Math.abs(mov24(b)) - Math.abs(mov24(a)); });
+    var riscos = [];
+    l.forEach(function (i) {
+      var m = [];
+      if (i.projected) m.push('projected');
+      if (corGiro(i) === 'neg') m.push('giro vermelho');
+      if (risco(i, 'rec')) m.push('value acima do RAP e do Best');
+      if (m.length) riscos.push({ i: i, m: m });
+    });
+    var nSobe = movs.filter(function (i) { return mov24(i) > 0; }).length;
+    var nCai = movs.length - nSobe;
+    var h = heroiPlano(l);
+    // H2: os 4 quadros (o contador abre a lista; um aberto por vez).
+    h += '<div class="an-parte"><h2>Hoje</h2><span>toque num quadro</span></div><div class="pl-qs">' +
+      quadroPl('mandar', 'mandar', 'pos', mandar ? mandar.length : '…', 'Mandar agora',
+        mandar ? (mandar.length ? 'melhor: ' + pctTxt(primeiro(mandar[0]).pct) : 'nenhuma boa agora') : 'buscando...') +
+      quadroPl('alvo', 'alvo', 'fg', alvos ? alvos.length : '…', 'Alvo apareceu',
+        alvos ? (alvos.length ? esc(primeiro(alvos[0]).rec.filter(function (i) { return ehAlvo(i.id); }).map(function (i) { return i.nome; })[0] || '') : 'nenhum agora') : 'buscando...') +
+      quadroPl('mov', 'mov', 'rap', movs.length, 'Movimento',
+        movs.length ? '<span class="pos">↗ ' + nSobe + '</span> · <span class="neg">↘ ' + nCai + '</span> em 24h' : 'nada mexeu em 24h') +
+      quadroPl('risco', 'risco', 'warn', riscos.length, 'Risco',
+        riscos.length ? esc(riscos[0].i.nome) : 'nenhum sinal') + '</div>';
+    // O quadro aberto.
+    if (plano.quadro === 'mandar') {
+      h += painelPl('mandar', 'pos', 'Mandar agora', 'as melhores para os seus itens',
+        st ? msgPl(esc(st)) : mandar.length ? mandar.map(trocaPlano).join('') :
+          msgPl('Nenhuma trade Vale a pena agora para os seus itens. Veja a lista inteira na aba Anúncios.'));
+    } else if (plano.quadro === 'alvo') {
+      h += painelPl('alvo', 'fg', 'Alvo apareceu', 'um alvo seu no Recebo',
+        st ? msgPl(esc(st)) : alvos.length ? alvos.slice(0, 5).map(trocaPlano).join('') +
+          (alvos.length > 5 ? msgPl('Mais ' + (alvos.length - 5) + ' na aba Anúncios, na parte Alvos.') : '') :
+          msgPl('Nenhum anúncio com um alvo seu agora. Seus alvos ficam na tela Alvos, na aba Anúncios.'));
+    } else if (plano.quadro === 'mov') {
+      h += painelPl('mov', 'rap', 'Movimento', 'value (ou RAP) em 24h',
+        movs.length ? movs.map(function (i) {
+          var p = mov24(i);
+          return linhaItemPl(i, '<b class="pl-pc ' + movCls(p) + '">' + movTxt(p) + '</b>');
+        }).join('') : msgPl('Nenhum item seu subiu ou caiu ' + MOV_MIN + '% ou mais em 24h.'));
+    } else if (plano.quadro === 'risco') {
+      h += painelPl('risco', 'warn', 'Risco', 'projected, giro, value alto',
+        riscos.length ? riscos.map(function (x) {
+          return linhaItemPl(x.i, '<small class="pl-rm">' + esc(x.m.join(' · ')) + '</small>');
+        }).join('') : msgPl('Nenhum sinal de risco nos seus itens' + (Object.keys(vendasAn.pendentes).length ? ' (ainda chegando as vendas).' : '.')));
+    }
+    if (mandar) mandar.forEach(add);
+    if (alvos && plano.quadro === 'alvo') alvos.slice(0, 5).forEach(add);
+    // F3: hold numa faixa (por enquanto sem a data de quando libera).
+    var hold = l.filter(function (i) { return i.hold; });
+    if (hold.length) {
+      h += '<div class="pl-hold">' + icoPl('trav', 'warn') + '<span class="q"><b>' +
+        (hold.length === 1 ? esc(hold[0].nome) + ' em hold' : hold.length + ' itens em hold') + '</b><small>' +
+        (hold.length === 1 ? 'Ainda não dá para trocar.' : esc(hold.map(function (i) { return i.nome; }).join(', '))) + '</small></span></div>';
+    }
+    // I2: Meus itens.
+    h += '<div class="an-parte"><h2>Meus itens</h2><span>toque para abrir</span></div>' +
+      '<div class="an-grupo pl-lista">' + l.map(function (i) { return linhaCarteira(i, res, st); }).join('') + '</div>';
+    l.forEach(function (i) {
+      if (plano.item === i.uaid && res && !i.hold) {
+        var m = melhorDoItem(res, i.id);
+        if (m) add(m);
+      }
+    });
+    plano.ids = ids;
+    plano.querVendas = quer;
     el.innerHTML = h;
-  }
-  // ---------- v7.0 (protótipo B · Um por vez) ----------
-  // Fila de anúncios em cima (passa para o lado) e UM anúncio aberto embaixo:
-  // Dou | Recebo lado a lado com fotos grandes e a % no meio, a comparação
-  // linha a linha, os degraus (tocar troca a cena) e os botões.
-  function maiuscula(s) {
-    s = String(s || '');
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  }
-  // O degrau mostrado (o 1º por padrão). Sem degraus, a própria oferta.
-  function degrauAtual(r) {
-    var d = degrausDe(r);
-    return d[Math.max(0, Math.min(estado.degrau || 0, d.length - 1))];
-  }
-  // v7.1: nome curto embaixo da foto. Nome grande vira a sigla do Rolimon's ou a
-  // primeira palavra com "…" (o nome inteiro fica na tela do item).
-  function nomeCurto(i) {
-    var n = String(i.nome || '');
-    if (n.length <= 14) return n;
-    if (i.sigla) return String(i.sigla);
-    return n.split(' ')[0] + '…';
-  }
-  // v7.1: selinhos em cima da foto: o value e as vendas por dia ("23/d"; verde a
-  // partir de 1 por dia, vermelho abaixo disso; "…/d" enquanto não chegam).
-  function selos(i) {
-    var h = '<span class="vv">' + fmtNum(valorEfetivo(i)) + '</span>';
-    var ln = LN[i.id];
-    if (ln && ln.v != null && ln.tv) {
-      // v7.9 (auditoria GL-1): a régua de giro (verde/cinza/vermelho), não mais
-      // "verde a partir de 1/dia".
-      h += '<span class="vd ' + (corGiro(i) || 'cin') + '">' + esc(String(ln.tv).replace('/dia', '/d')) + '</span>';
-    } else if (vendasAn.pendentes[i.id]) {
-      h += '<span class="vd esp">…/d</span>';
-    }
-    return '<span class="an-sl">' + h + '</span>';
-  }
-  function fotosLado(itens) {
-    if (!itens.length) return '<div class="an-fts"><span class="so-rbx">R$</span></div>';
-    return '<div class="an-fts n' + Math.min(4, itens.length) + '">' + itens.map(function (i) {
-      return '<button type="button" class="an-it" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '" aria-label="' + esc(i.nome) + '">' +
-        selos(i) + '<span class="an-foto">' + miniatura(i.id) + '</span><small>' + esc(nomeCurto(i)) + '</small></button>';
-    }).join('') + '</div>';
-  }
-  // v7.1 (opção C): o lado com mais itens ganha mais largura.
-  function classeDuelo(nd, nr) {
-    return nd > nr ? ' mais-d' : nr > nd ? ' mais-r' : '';
-  }
-  function duelo(g, robux, cor) {
-    var liquido = robux ? Math.floor(robux * (1 - P.taxaRobux)) : 0;
-    var dif = g.tr.value - g.td.value;
-    return '<div class="an-duelo' + classeDuelo(g.dou.length, g.rec.length) + '">' +
-      '<div class="an-cena"><div class="q">Dou<b>' + fmtNum(g.td.value) + '</b></div>' + fotosLado(g.dou) + '</div>' +
-      '<div class="an-cena r"><div class="q">Recebo<b>' + fmtNum(g.tr.value) + '</b></div>' + fotosLado(g.rec) +
-      (liquido && g.rec.length ? '<span class="rbx">+ ' + fmtNum(liquido) + ' Robux (líq.)</span>' : '') + '</div>' +
-      '<div class="an-vs" data-cor="' + cor + '">' + pctTxt(g.pct) + '<small>' + (dif > 0 ? '+' : '') + fmtNum(dif) + '</small></div></div>';
-  }
-  function celVendas(i) {
-    if (!i) return '<span class="sub">—</span>';
-    var ln = LN[i.id];
-    if (ln && ln.tv) return '<span class="' + classeVendas(i) + '">' + esc(ln.tv) + '</span>';
-    return vendasAn.pendentes[i.id] ? '<span class="sub">…</span>' : '<span class="sub">—</span>';
-  }
-  function celDemanda(i) {
-    return i && i.dem >= 0 ? '<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>' : '<span class="sub">—</span>';
-  }
-  // Mesmo OP do cartão de antes (v6.13): Recebo = OP para dar; Dou = OP para pedir.
-  function celOp(i, lado) {
-    if (!i) return '<span class="sub">—</span>';
-    var ln = LN[i.id];
-    var dem = i.dem;
-    if (!(dem >= 0) && ln && ln.v != null) dem = nivelVendas(ln.v);
-    var base = valorEfetivo(i);
-    if (!(base > 0) || !P.opRegua || (!(dem >= 0) && vendasAn.pendentes[i.id])) return '<span class="sub">—</span>';
-    var op = opFaixas(base, dem, P.opRegua);
-    return lado === 'rec'
-      ? '<span class="warn">dar ' + faixaPctAn(op.dar.pct) + '</span>'
-      : '<span class="pos">pedir ' + faixaPctAn(op.pedir.pct) + '</span>';
-  }
-  function linhaTb(t, a, b) {
-    return '<div><b>' + a + '</b><span>' + t + '</span><b>' + b + '</b></div>';
-  }
-  // Comparação linha a linha. v7.1: só o RAP e o OP do item principal de cada
-  // lado (os nomes, o value e as vendas/dia já estão em cada foto; a demanda saiu).
-  function tabela(g) {
-    var pd = principal(g.dou);
-    var pr = principal(g.rec);
-    return '<div class="an-tb">' +
-      linhaTb('RAP', fmtNum(g.td.rap), fmtNum(g.tr.rap)) +
-      linhaTb('OP', celOp(pd, 'dou'), celOp(pr, 'rec')) +
-      '</div>';
-  }
-  // Caixas dos degraus (v6.16 / v6.16.1): com dois degraus, cada caixa troca a
-  // cena; com uma combinação só, a oferta + o limite em número.
-  function caixasDegraus(r, n) {
-    var d = r.degraus || [];
-    var h;
-    if (d.length >= 2) {
-      var nomes = r.tipo === 'downgrade' ? ['Abertura', 'Mínimo'] : ['Abertura', 'Teto'];
-      h = '<div class="an-dg">' + d.map(function (g, k) {
-        var dl = g.tr.value - g.td.value;
-        return '<button type="button" data-dg="' + k + '" data-cor="' + corVeredito(g.v) + '"' + (k === n ? ' class="on"' : '') + '>' +
-          '<small>' + (k + 1) + ' · ' + nomes[k] + '</small><b>' + pctTxt(g.pct) + '</b><i>' + (dl > 0 ? '+' : '') + fmtNum(dl) + ' R$</i></button>';
-      }).join('') + '</div>';
-      return h + '<p class="dg-dica">' + (r.tipo === 'downgrade'
-        ? 'Mande a 1. Se ele recusar ou fizer contraproposta, desça até a 2 e não aceite menos.'
-        : 'Mande a 1. Se ele recusar ou fizer contraproposta, suba até a 2 e não passe dela.') + '</p>';
-    }
-    var lim = limite(r);
-    var dl0 = r.tr.value - r.td.value;
-    h = '<div class="an-dg' + (lim ? '' : ' um') + '"><div data-cor="' + corVeredito(r.v) + '"><small>' + (lim ? '1 · ' : '') + 'Oferta</small>' +
-      '<b>' + pctTxt(r.pct) + '</b><i>' + (dl0 > 0 ? '+' : '') + fmtNum(dl0) + ' R$</i></div>';
-    if (lim) h += '<div data-cor="justa"><small>2 · ' + lim.nome + '</small><b>' + pctTxt(lim.pct) + '</b><i>' + esc(lim.txt) + '</i></div>';
-    h += '</div>';
-    if (lim) h += '<p class="dg-dica">' + (r.tipo === 'downgrade'
-      ? 'Mande a 1. Se ele fizer contraproposta, aceite só a partir do mínimo da 2.'
-      : 'Mande a 1. Se ele fizer contraproposta, ceda só até o teto da 2.') + '</p>';
-    return h;
-  }
-  function anuncioAberto(r) {
-    var ad = r.ad;
-    var d = degrausDe(r);
-    var n = Math.max(0, Math.min(estado.degrau || 0, d.length - 1));
-    var g = d[n];
-    var robux = g === r ? r.robux : 0;
-    var cor = corVeredito(g.v);
-    var h = '<article class="an-grupo an-aberto">' +
-      '<div class="an-cab"><span class="j"><b>' + esc(jogador(r)) + '</b><span>' + etiquetaHtml(r) +
-      (r.modo === 'itens' ? ' · pede seu item' : '') + ' · ' + haQuanto(ad[1]) + '</span></span>' +
-      '<span class="selo" data-cor="' + cor + '">' + esc(g.v ? tituloWFL(g.v) : '') + '</span></div>' +
-      duelo(g, robux, cor) +
-      '<div class="an-corpo">' + tabela(g);
-    if (r.nota) h += '<p class="an-nota">' + esc(r.nota) + '</p>';
-    if (r.mesmo && r.mesmo.length) {
-      h += '<p class="an-aviso">Tem <b>' + esc(r.mesmo.join(', ')) + '</b> dos dois lados. Continua na lista porque o ganho não é negativo.</p>';
-    }
-    h += caixasDegraus(r, n);
-    h += '<div class="an-acoes">' +
-      '<a class="btn sec" href="https://www.rolimons.com/player/' + ad[2] + '">Ver jogador</a>' +
-      '<a class="btn" href="https://www.roblox.com/users/' + ad[2] + '/trade">Abrir trade</a></div>';
-    return h + '</div></article>';
-  }
-  // v7.1: o quadradinho da fila mostra o que você dá → o que você recebe.
-  function botaoFila(r, k, on) {
-    var g0 = primeiro(r);
-    var mini = function (l) {
-      return '<span class="g">' + (l.map(function (i) { return miniatura(i.id); }).join('') || '<span class="so-rbx">R$</span>') + '</span>';
-    };
-    // v7.2: fila baixa, tudo numa linha (fotos, a % e "forma · tempo").
-    return '<button type="button" data-sel="' + k + '" data-cor="' + corVeredito(g0.v || r.v) + '"' + (on ? ' class="on"' : '') + '>' +
-      '<span class="m">' + mini(g0.dou) + '<i>→</i>' + mini(g0.rec) + '</span>' +
-      '<span class="tx"><b>' + pctTxt(g0.pct) + '</b><small>' + etiquetaHtml(r) + ' · ' + haQuanto(r.ad[1]).replace('há ', '') + '</small></span></button>';
   }
   function desenharLista() {
     // v7.8: a lista vem em linhas (sem repetidos e com as trades iguais juntas).
@@ -2630,13 +2409,15 @@ function paginaAnuncios(D, P, PA) {
   window.thAbrirAnuncios = function () {
     if (!estado.carregou && !estado.carregando) pedir(false);
   };
-  // v6.18: aba Plano. Monta na hora com os seus itens (metas, alvos e escadinha)
-  // e busca os anúncios, se ainda não buscou, para o "Serve agora".
+  // v7.10: aba Plano. Monta na hora com os seus itens (resumo, Movimento, Risco
+  // e Meus itens) e busca os anúncios, se ainda não buscou, para as trades.
   window.thAbrirPlano = function () {
     plano.ativo = true;
     if (!estado.carregou && !estado.carregando) pedir(false);
     iniciarPlanos();
     desenharPlano();
+    pedirMiniaturas(idsPlano());
+    pedirVendasAn();
   };
   // v5.2: troca o inventário cruzado com os anúncios.
   // dados = { inventario, meuId, chave, nome } da conta 2, ou null para voltar à sua.
@@ -3037,45 +2818,61 @@ function paginaAnuncios(D, P, PA) {
     return (estado.linhasMostradas || []).filter(function (L) { return L.id === id; })[0] || null;
   }
   $('an-atualizar').addEventListener('click', function () { pedir(true); });
-  // v6.18: toques da aba Plano: item (tela do item), "Outro plano" e as trades
-  // (abrem e fecham o cartão completo, como na lista).
+  // v7.10: toques da aba Plano: "Abrir trade" (marca "já abri", igual aos
+  // Anúncios), "Desmarcar", item (tela do item), quadros (um aberto por vez),
+  // trades (abrem os itens um por linha) e as linhas de Meus itens.
   if ($('aba-plano')) {
     $('aba-plano').addEventListener('click', function (ev) {
+      var at = ev.target.closest('a[data-abrir]');
+      if (at) {
+        ev.preventDefault();
+        var ka = at.getAttribute('data-abrir');
+        abrirTrade(ka, at.getAttribute('data-u'));
+        // Continua no lugar (com "já abri") até o painel fechar.
+        plano.segura[ka] = 1;
+        desenharPlano();
+        desenharLista();
+        return;
+      }
+      var dm = ev.target.closest('[data-desm]');
+      if (dm) {
+        desmarcarTrade(dm.getAttribute('data-desm'));
+        desenharPlano();
+        desenharLista();
+        return;
+      }
       var bi = ev.target.closest('[data-item]');
       if (bi) {
         abrirItem(bi);
         return;
       }
       if (ev.target.closest('a')) return;
-      if (ev.target.closest('#pl-outro')) {
-        plano.idx = (plano.idx + 1) % Math.max(1, plano.lista.length);
-        plano.aberto = null;
+      var q = ev.target.closest('[data-q]');
+      if (q) {
+        var kq = q.getAttribute('data-q');
+        plano.quadro = plano.quadro === kq ? '' : kq;
+        plano.aberto = '';
         desenharPlano();
+        pedirMiniaturas(idsPlano());
+        pedirVendasAn();
         return;
       }
-      // v7.0: barra dos passos (Combinado, Subir, Descer, Escadinha).
-      var bp = ev.target.closest('[data-passo]');
-      if (bp) {
-        plano.passo = bp.getAttribute('data-passo');
-        plano.aberto = null;
-        desenharPlano();
-        window.scrollTo(0, 0);
-        return;
-      }
-      // Degrau do anúncio aberto dentro do passo (mesmo desenho dos Anúncios).
-      var dg = ev.target.closest('[data-dg]');
-      if (dg) {
-        estado.degrau = Number(dg.getAttribute('data-dg')) || 0;
-        desenharPlano();
-        return;
-      }
-      var b = ev.target.closest('[data-pz]');
-      if (b) {
-        var key = b.getAttribute('data-pz');
-        plano.aberto = plano.aberto === key ? null : key;
-        estado.degrau = 0;
+      var t = ev.target.closest('[data-pt]');
+      if (t) {
+        var kt = t.getAttribute('data-pt');
+        plano.aberto = plano.aberto === kt ? '' : kt;
         desenharPlano();
         if (plano.aberto) pedirVendasAn();
+        return;
+      }
+      var it = ev.target.closest('[data-pi]');
+      if (it) {
+        var ku = it.getAttribute('data-pi');
+        plano.item = plano.item === ku ? '' : ku;
+        plano.aberto = '';
+        desenharPlano();
+        pedirMiniaturas(idsPlano());
+        pedirVendasAn();
       }
     });
   }

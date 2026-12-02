@@ -402,7 +402,7 @@ function capitulo2(cfg) {
     <li><b>Seu downgrade</b> (tag upgrade): você dá <b>1 item só</b> e pede pelo menos ${minMedios} itens médios dele.</li>
     <li><b>Seu upgrade</b> (tag downgrade): você dá vários itens (de 2 a ${max}) por <b>1 item só</b> dele.</li>
     <li><b>Em degraus</b>, como fazem os traders experientes: comece pela pior oferta que ainda não faz o outro te ignorar e vá cedendo. A <b>abertura</b> é a primeira oferta que você manda: no seu upgrade, paga perto de ${pct(upAb)} a mais; no seu downgrade, pede perto de ${pct(downAb)} a mais. Se ele recusar, o 2º degrau é o seu limite: o <b>teto</b> do upgrade (até ${pct(upTeto)} a mais) ou o <b>mínimo</b> do downgrade (pelo menos ${pct(downMin)}). Cada degrau traz a própria combinação de itens.</li>
-    <li>Na aba <b>Anúncios</b> aparece só a <b>abertura</b> (a oferta que você manda): a %, o veredito e os itens dela. "Maior ganho" também ordena por ela. O 2º degrau (teto ou mínimo) continua sendo calculado e aparece no anúncio aberto da aba <b>Plano</b>.</li>
+    <li>Na aba <b>Anúncios</b> aparece só a <b>abertura</b> (a oferta que você manda): a %, o veredito e os itens dela. "Maior ganho" também ordena por ela. O 2º degrau (teto ou mínimo) continua sendo calculado, mas não aparece em nenhuma tela.</li>
     <li><b>Adds</b>: itens de até ${num(addMax)} de value (ovos e itens pequenos). No seu downgrade entram no máximo ${addsMax}, e só como complemento: os itens médios sozinhos já têm que fechar a conta.</li>
     <li><b>Tag any</b> (sidegrade): o app não sugere, porque quase ninguém aceita. Um anúncio que só tem essa tag fica de fora.</li>
     <li>A sugestão nunca põe o mesmo item dos dois lados.</li>
@@ -429,13 +429,21 @@ function capitulo2(cfg) {
   </div>
   <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item do cartão para abrir a tela dele. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Itens bons". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
 
-  <h3 id="aj-plano">Aba Plano: o seu próximo degrau</h3>
-  <p>A aba <b>Plano</b> olha para os seus itens fora de hold e diz o que fazer para subir na escadinha. Ela funciona mesmo sem anúncio: cada passo vem com a faixa em números e com itens do catálogo para mirar.</p>
+  <h3 id="aj-plano">Aba Plano: o que fazer hoje</h3>
+  <p>A aba <b>Plano</b> junta num lugar só o que fazer agora com os seus itens. As trades vêm da mesma análise da aba <b>Anúncios</b>; o resumo, o movimento, o risco e os seus itens funcionam mesmo sem anúncio.</p>
   <ul class="aj-lista">
-    <li><b>Próximo degrau:</b> o passo recomendado vem primeiro. Com 1 item, <b>Descer</b> (1 item por 2 ou 3 médios). Com 2, <b>Subir</b> (juntar os dois em 1). Com 3 ou mais, <b>downgrade em um e upgrade no resto</b>: trocar um item por 2 médios e juntar os outros (de 2 a ${max}) num item só, sem repetir item nas duas trades.</li>
-    <li><b>Serve agora:</b> o melhor anúncio do momento para aquele passo, com os mesmos degraus das sugestões. Toque para abrir o cartão completo. Sem anúncio, o passo fica como <b>meta</b>: quanto pedir ou que faixa de value procurar.</li>
-    <li><b>Alvos no catálogo:</b> até 4 itens do Rolimon's na faixa do passo, com value, demanda Normal ou melhor, sem projected, sem tendência caindo e sem o RAP disparando. Toque para abrir a tela do item. Confira se dá para trocar antes de mirar.</li>
-    <li><b>Escadinha:</b> quanto o seu inventário pode virar em 4 voltas (1 upgrade + 1 downgrade cada) em três cenários: otimista (abrindo pela abertura), provável (o meio) e pessimista (cedendo até o limite). No pessimista você perde um pouco a cada volta: por isso vale negociar.</li>
+    <li><b>Resumo:</b> o value somado dos seus itens (RAP nos itens sem value), quantos são e quanto o total mudou em 24h.</li>
+    <li><b>Hoje, em 4 quadros:</b> cada quadro mostra um número; toque para abrir a lista dele embaixo (um por vez).
+      <ul>
+        <li><b>Mandar agora:</b> até 3 trades com veredito Vale a pena ou melhor, sem item de giro vermelho no Recebo e sem as que você já abriu.</li>
+        <li><b>Alvo apareceu:</b> anúncios com um item da sua lista de alvos no Recebo.</li>
+        <li><b>Movimento:</b> seus itens que subiram ou caíram 2% ou mais em 24h (o value; sem value, o RAP).</li>
+        <li><b>Risco:</b> seus itens projected, de giro vermelho ou com o value bem acima do RAP e do Best.</li>
+      </ul></li>
+    <li><b>Hold:</b> uma faixa laranja diz quais itens estão em hold (por enquanto, sem a data de quando liberam).</li>
+    <li><b>Abrir trade</b> funciona igual aos Anúncios: marca "já abri" e a trade continua na lista até você fechar o painel. "Desmarcar" tira a marca.</li>
+    <li><b>Meus itens:</b> uma linha por item, com RAP, Value e um conselho. Toque para ver o giro, a variação de 24h, o Best, o hold, o motivo do conselho e a melhor trade agora para aquele item.</li>
+    <li><b>O conselho</b> segue esta ordem: em hold, <b>Travado</b>. Best acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
   </ul>
   ${subir()}
 </section>`;
@@ -591,7 +599,7 @@ function capitulo4(cfg) {
   <ul class="aj-lista">
     <li><b>O que aparece:</b> anúncios recentes do Rolimon's com vantagem para você. Os que pedem itens seus entram a partir de "Vale a pena". Os que só pedem uma tag ganham uma sugestão montada com os seus itens.</li>
     <li><b>O que fica de fora:</b> ofertas com item projected, com demanda terrível ou com o RAP subindo mais de ${pct(cfg.ALERTA_RAP_24H_PCT)} em 24h. Seus itens em hold não entram. Trade com o mesmo item dos dois lados só aparece se você não perder value.</li>
-    <li><b>Topo:</b> na primeira linha, a forma da trade (com quantos anúncios cada uma tem). Na segunda, os chips <b>Filtrar por item ▾</b> (só os anúncios com aquele item seu), <b>Ordem ▾</b> (mostra a ordem escolhida, como "Maior ganho") e <b>Itens para dar ▾</b>, que abrem uma folha. Em <b>Itens para dar</b> você desmarca o que não quer dar nas sugestões (um ovo de 200 Robux, por exemplo): o item some de todas, inclusive como add, e também da aba Plano. A escolha fica salva no iPhone e vale também para as notificações da conta principal. O chip mostra <b>"2 de 3 para dar"</b> enquanto houver algum desmarcado. Na terceira, quantos anúncios entraram (das últimas horas) e, colada no <b>↻</b>, a hora da busca ("Busca das 14:30"). O ↻ busca de novo. Nesta tela o título fica sem hora, para não haver duas.</li>
+    <li><b>Topo:</b> na primeira linha, a forma da trade (com quantos anúncios cada uma tem). Na segunda, os chips <b>Filtrar por item ▾</b> (só os anúncios com aquele item seu), <b>Ordem ▾</b> (mostra a ordem escolhida, como "Maior ganho") e <b>Itens para dar ▾</b>, que abrem uma folha. Em <b>Itens para dar</b> você desmarca o que não quer dar nas sugestões (um ovo de 200 Robux, por exemplo): o item some de todas, inclusive como add, e também das trades da aba Plano (em "Meus itens" ele continua). A escolha fica salva no iPhone e vale também para as notificações da conta principal. O chip mostra <b>"2 de 3 para dar"</b> enquanto houver algum desmarcado. Na terceira, quantos anúncios entraram (das últimas horas) e, colada no <b>↻</b>, a hora da busca ("Busca das 14:30"). O ↻ busca de novo. Nesta tela o título fica sem hora, para não haver duas.</li>
     <li><b>Filtrar por item:</b> mostra só os anúncios em que esse item seu vai no Dou. Com um item escolhido, o chip mostra o item; o ✕ tira o filtro.</li>
     <li><b>Filtros ao abrir:</b> sempre começam em Todos, Maior ganho e sem item (o que você escolheu antes não fica guardado). Itens para dar continua salvo.</li>
     <li><b>Alvos:</b> itens que você quer (ex.: Frosty Fedora). Marque no botão <b>Marcar como alvo</b> da tela do item ou em Mais &gt; <b>Alvos</b>, que mostra a lista (vendas por dia, RAP e value; o ✕ tira; o toque abre a tela do item) e tem o <b>+ Adicionar</b>, que busca no catálogo pelo nome ou pela sigla. Trade com um alvo no <b>Recebo</b> vai para a parte <b>Alvos</b>, no topo da lista, e mostra a mira na foto do item e antes do nome. O alvo ganha da régua de giro: mesmo vermelho ou ainda sem vendas, a trade fica em Alvos. Os alvos ficam salvos no iPhone.</li>
