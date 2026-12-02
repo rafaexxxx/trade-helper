@@ -760,6 +760,7 @@ ${cartao.tela()}
 <div id="d-fundo" class="fundo oculto"></div>
 <div id="d-folha" class="folha dg oculto">
   <p>Diagnóstico · v${esc(r.versao)} · ${esc(String(r.sha || '').slice(0, 7))} · dados: Rolimon's e Roblox · somente leitura</p>
+  <button type="button" class="op" id="diag-copiar">Copiar diagnóstico</button>
   <div class="dg-in">
   <p id="diag-ponte"></p>
   <p id="diag-anuncios"></p>
@@ -1227,6 +1228,37 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     var el = $('diag-hold');
     if (el) el.textContent = String(txt || '');
   };
+  // v7.9.10: "Copiar diagnóstico". O Scriptable lê o texto daqui (evaluateJavaScript,
+  // sem limite de URL) e copia com Pasteboard.copy; depois chama receberCopiado.
+  window.thTextoDiag = function(){
+    var partes = [];
+    var tit = document.querySelector('#d-folha > p');
+    if (tit) partes.push(tit.textContent);
+    var ps = document.querySelectorAll('#d-folha .dg-in > p');
+    for (var i = 0; i < ps.length; i++) if (ps[i].textContent) partes.push(ps[i].textContent);
+    var ta = document.querySelector('#d-folha .dg-in textarea');
+    if (ta && ta.value) partes.push(ta.value);
+    return partes.join('\\n\\n');
+  };
+  var copiarTimer = null;
+  window.receberCopiado = function(ok){
+    var b = $('diag-copiar');
+    if (!b) return;
+    b.textContent = ok ? 'Copiado ✓' : 'Não consegui copiar';
+    clearTimeout(copiarTimer);
+    copiarTimer = setTimeout(function(){ b.textContent = 'Copiar diagnóstico'; }, 2000);
+  };
+  $('diag-copiar').addEventListener('click', function(){
+    try {
+      var f = document.createElement('iframe');
+      f.style.display = 'none';
+      f.src = PONTE + 'copiardiag?t=' + Date.now();
+      document.body.appendChild(f);
+      setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+    } catch (e) {
+      window.receberCopiado(false);
+    }
+  });
   $('diag-hold-btn').addEventListener('click', function(){
     var el = $('diag-hold');
     if (el) el.textContent = 'Teste de hold: rodando… (pode levar até 1 minuto)';

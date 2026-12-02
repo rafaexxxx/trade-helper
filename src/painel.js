@@ -604,6 +604,28 @@ async function executar(ctx) {
     })();
   }
 
+  // v7.9.10: PONTE + 'copiardiag': lê o texto do Diagnóstico direto da página
+  // (sem passar pela URL) e copia para a área de transferência.
+  function atenderCopiarDiag() {
+    (async () => {
+      let ok = false;
+      try {
+        const texto = await wv.evaluateJavaScript('window.thTextoDiag ? window.thTextoDiag() : ""', true);
+        if (texto && typeof Pasteboard !== 'undefined') {
+          Pasteboard.copy(String(texto));
+          ok = true;
+        }
+      } catch (e) {
+        ok = false;
+      }
+      try {
+        await wv.evaluateJavaScript('window.receberCopiado && window.receberCopiado(' + (ok ? 'true' : 'false') + ')', false);
+      } catch (e) {
+        // página fechada: ignora
+      }
+    })();
+  }
+
   // v6.19: os sustos saíram junto com a Fita Perdida; a ponte antiga só é ignorada.
   function atenderSustos() {
   }
@@ -896,6 +918,10 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'desmarcartrade') === 0) {
       atenderDesmarcarTrade(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'copiardiag') === 0) {
+      atenderCopiarDiag();
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'holdteste') === 0) {
