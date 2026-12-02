@@ -768,7 +768,7 @@ ${cartao.tela()}
   <p id="diag-skin">Skin: ${esc((r.diag && r.diag.skin) || 'não buscada')}</p>
   <p id="diag-conta2">Conta 2: ${r.conta2 ? 'salva, ainda não aberta nesta abertura' : 'nenhuma'}</p>
   <p id="diag-diario">Diário: ${esc(r.diario && r.diario.erro ? 'erro ao montar (' + r.diario.erro + ')' : (r.diag && r.diag.diario) || '')}</p>
-  <p id="diag-hold">Teste de hold: toque no botão abaixo para rodar (lê Rolimon's e Roblox, só leitura)</p>
+  <p id="diag-hold">Teste de hold: toque no botão abaixo para rodar (lê só o Roblox, somente leitura)</p>
   <button type="button" class="op" id="diag-hold-btn">Testar data do hold</button>
   <textarea readonly>${esc(JSON.stringify(r.diag, null, 2))}</textarea>
   </div>

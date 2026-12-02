@@ -421,93 +421,92 @@ function escolherUaids(jogador, robloxItens, max) {
   return { uaids: out, origem };
 }
 
-// Trechos crus (no total ≤600 caracteres) em volta de palavras/datas úteis.
-function trechosUaid(html) {
-  const re = /owner|owned|since|updated|history|\b20\d\d-\d\d-\d\d|\b1[5-9]\d{8}\b/ig;
-  const pedacos = [];
-  let ultimo = -1000;
-  let m;
-  while ((m = re.exec(html)) && pedacos.length < 3) {
-    if (m.index - ultimo < 300) continue;
-    ultimo = m.index;
-    pedacos.push(html.slice(Math.max(0, m.index - 80), m.index + 120).replace(/\s+/g, ' '));
-  }
-  const vars = [];
-  const rv = /(?:var|let|const)\s+(\w*(?:histor|owner|uaid|since)\w*)\s*=\s*([^;\n]{0,80})/ig;
-  while ((m = rv.exec(html)) && vars.length < 3) vars.push(m[1] + ' = ' + m[2]);
-  return { trecho: pedacos.join(' ‖ ').slice(0, 600), vars };
+// Nome do tipo (para o endpoint sem o tipo no caminho).
+const NOMES_TIPO = { 8: 'Hat', 41: 'HairAccessory', 42: 'FaceAccessory', 43: 'NeckAccessory', 44: 'ShoulderAccessory', 45: 'FrontAccessory', 46: 'BackAccessory', 47: 'WaistAccessory', 17: 'Head', 18: 'Face', 19: 'Gear', 2: 'TShirt', 11: 'Shirt', 12: 'Pants' };
+
+function trechoErro(e) {
+  return 'status ' + (e.status != null ? e.status : '?') + ' · ' + (e.message || e) + (e.trecho ? ' · ' + String(e.trecho).slice(0, 150) : '');
 }
 
-async function testarHoldPagina(uaid) {
-  try {
-    const r = await buscarTexto('https://www.rolimons.com/uaid/' + encodeURIComponent(uaid), 'text/html', 20);
-    const t = trechosUaid(r.texto);
-    return 'ok HTTP ' + r.status + ' · ' + r.texto.length + ' caracteres · ' + r.ms + ' ms\n  vars JS: ' + (t.vars.length ? t.vars.join(' | ') : 'nenhuma achada') +
-      '\n  trecho: ' + (t.trecho || '(nenhuma palavra-chave achada)');
-  } catch (e) {
-    return 'erro: ' + (e.message || e) + (e.trecho ? ' · ' + String(e.trecho).slice(0, 150) : '');
-  }
-}
-
-// Varre o inventário v2 (até 4 páginas de 100) procurando as cópias pelos UAIDs.
-async function testarHoldInventario(userId, uaids) {
-  const tipos = 'Hat,HairAccessory,FaceAccessory,NeckAccessory,ShoulderAccessory,FrontAccessory,BackAccessory,WaistAccessory,Gear,Face';
-  const achados = {};
-  let paginas = 0;
-  let erro = null;
+// Pagina uma lista do inventário (até 10 páginas de 100) procurando o UAID.
+async function acharCopia(urlBase, uaid) {
   let cursor = '';
-  try {
-    do {
-      let url = 'https://inventory.roblox.com/v2/users/' + userId + '/inventory?assetTypes=' + tipos + '&limit=100&sortOrder=Asc';
-      if (cursor) url += '&cursor=' + encodeURIComponent(cursor);
-      const r = await buscarTexto(url, 'application/json', 20);
-      const j = JSON.parse(r.texto);
-      paginas++;
-      for (const x of j.data || []) {
-        const u = String(x.userAssetId);
-        if (uaids.indexOf(u) >= 0) achados[u] = x;
-      }
-      cursor = j.nextPageCursor || '';
-      if (Object.keys(achados).length >= uaids.length) break;
-      if (cursor) await esperar(600);
-    } while (cursor && paginas < 4);
-  } catch (e) {
-    erro = (e.message || String(e)) + (e.trecho ? ' · ' + String(e.trecho).slice(0, 150) : '');
+  let paginas = 0;
+  do {
+    const r = await buscarTexto(urlBase + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), 'application/json', 20);
+    const j = JSON.parse(r.texto);
+    paginas++;
+    for (const x of j.data || []) if (String(x.userAssetId) === uaid) return { x, paginas };
+    cursor = j.nextPageCursor || '';
+    if (cursor) await esperar(600);
+  } while (cursor && paginas < 10);
+  return { x: null, paginas };
+}
+
+function descreverCopia(c) {
+  if (!c.x) return 'não achei a cópia em ' + c.paginas + ' pág.';
+  return 'ok (' + c.paginas + ' pág.) · created=' + (c.x.created || '—') + ' · updated=' + (c.x.updated || '—') + '\n  cru: ' + JSON.stringify(c.x).slice(0, 300);
+}
+
+// Um UAID: descobre o assetId e o tipo, depois busca pelo tipo exato (e sem o tipo, se falhar).
+async function testarHoldUaid(uaid, userId, jogador, robloxItens) {
+  const v1 = (robloxItens || []).filter((i) => String(i.userAssetId) === uaid)[0];
+  let assetId = v1 && v1.assetId ? String(v1.assetId) : '';
+  if (!assetId) {
+    for (const k of Object.keys((jogador && jogador.assets) || {})) {
+      const l = jogador.assets[k];
+      if ((Array.isArray(l) ? l : [l]).map(String).indexOf(uaid) >= 0) { assetId = k; break; }
+    }
   }
-  return { achados, paginas, erro };
+  if (!assetId) return 'erro: não achei o assetId desse UAID';
+  let tipoId = v1 && v1.assetType != null && /^\d+$/.test(String(v1.assetType)) ? Number(v1.assetType) : 0;
+  let origemTipo = tipoId ? 'v1 assetType' : '';
+  if (!tipoId) {
+    try {
+      const r = await buscarTexto('https://economy.roblox.com/v2/assets/' + encodeURIComponent(assetId) + '/details', 'application/json', 12);
+      tipoId = Number(JSON.parse(r.texto).AssetTypeId) || 0;
+      origemTipo = 'economy details';
+    } catch (e) {
+      return 'assetId ' + assetId + ' · erro ao descobrir o tipo: ' + trechoErro(e);
+    }
+  }
+  if (!tipoId) return 'assetId ' + assetId + ' · tipo desconhecido';
+  let txt = 'assetId ' + assetId + ' · tipo ' + tipoId + ' (' + origemTipo + ')';
+  try {
+    const c = await acharCopia('https://inventory.roblox.com/v2/users/' + userId + '/inventory/' + tipoId + '?limit=100&sortOrder=Desc', uaid);
+    txt += '\n  [por tipo] ' + descreverCopia(c);
+    if (c.x) return txt;
+  } catch (e) {
+    txt += '\n  [por tipo] erro: ' + trechoErro(e);
+  }
+  const nome = NOMES_TIPO[tipoId];
+  if (!nome) return txt + '\n  [sem tipo no caminho] pulado: sem nome para o tipo ' + tipoId;
+  try {
+    const c = await acharCopia('https://inventory.roblox.com/v2/users/' + userId + '/inventory?assetTypes=' + nome + '&limit=100&sortOrder=Desc', uaid);
+    txt += '\n  [sem tipo no caminho, ' + nome + '] ' + descreverCopia(c);
+  } catch (e) {
+    txt += '\n  [sem tipo no caminho, ' + nome + '] erro: ' + trechoErro(e);
+  }
+  return txt;
 }
 
 // Retorna texto simples. aoProgresso(texto) é chamado a cada etapa (a tela mostra na hora).
 async function testarHold(jogador, robloxItens, userId, aoProgresso) {
   const esc = escolherUaids(jogador, robloxItens, 3);
-  let txt = 'Teste de hold (v7.9.8) · UAIDs de: ' + esc.origem + ' · ' + (esc.uaids.join(', ') || 'nenhum');
+  let txt = 'Teste de hold (v7.9.9) · UAIDs de: ' + esc.origem + ' · ' + (esc.uaids.join(', ') || 'nenhum');
   const avisar = () => { try { aoProgresso(txt); } catch (e) { /* sem tela */ } };
   avisar();
   if (!esc.uaids.length) return txt + '\nSem UAID para testar.';
-  const paginas = {};
   for (const u of esc.uaids) {
+    let r;
     try {
-      paginas[u] = await testarHoldPagina(u);
+      r = await testarHoldUaid(u, userId, jogador, robloxItens);
     } catch (e) {
-      paginas[u] = 'erro inesperado: ' + (e.message || e);
+      r = 'erro inesperado: ' + (e.message || e);
     }
-    txt += '\n[' + u + '] Caminho 1 (Rolimon\'s uaid): ' + paginas[u];
+    txt += '\n[' + u + '] ' + r;
     avisar();
     await esperar(500);
-  }
-  let inv;
-  try {
-    inv = await testarHoldInventario(userId, esc.uaids);
-  } catch (e) {
-    inv = { achados: {}, paginas: 0, erro: e.message || String(e) };
-  }
-  for (const u of esc.uaids) {
-    const x = inv.achados[u];
-    const v1 = (robloxItens || []).filter((i) => String(i.userAssetId) === u)[0];
-    txt += '\n[' + u + '] Caminho 2 (Roblox inventário v2, ' + inv.paginas + ' pág.): ' +
-      (x ? 'ok · created=' + (x.created || '—') + ' · updated=' + (x.updated || '—') + ' · campos: ' + Object.keys(x).join(',')
-        : (inv.erro ? 'erro: ' + inv.erro : 'não achei essa cópia nas páginas lidas')) +
-      (v1 ? '\n  (v1 collectibles tem: ' + Object.keys(v1).join(',') + ')' : '');
   }
   return txt;
 }
