@@ -215,8 +215,8 @@ function secao(cfg, erro) {
     // v6.8: forma da trade do SEU ponto de vista (o número é desenhado na página).
     '<div class="seg peq" id="an-forma">' +
     '<button type="button" data-f="todos">Todos<small></small></button>' +
-    '<button type="button" data-f="upgrade">Seu upgrade<small></small></button>' +
-    '<button type="button" data-f="downgrade">Seu downgrade<small></small></button>' +
+    '<button type="button" data-f="upgrade">Upgrade<small></small></button>' +
+    '<button type="button" data-f="downgrade">Downgrade<small></small></button>' +
     '</div>' +
     // v8.0.2 (H3): a Ordem fica à vista; "Filtrar por item" e "Itens para dar"
     // ficam juntos no botão Filtrar (folha #af-folha), que mostra o que está ativo.
@@ -1038,7 +1038,8 @@ function paginaAnuncios(D, P, PA) {
   var ORDENS = { ganho: 1, recentes: 1, value: 1 };
   var NOMES_ORDEM = { ganho: 'Maior ganho', recentes: 'Recentes', value: 'Maior value' };
   // v6.8: filtro de forma, do SEU ponto de vista (mesmo texto da etiqueta da linha).
-  var FORMAS = { todos: 'Todos', upgrade: 'Seu upgrade', downgrade: 'Seu downgrade' };
+  // v8.0.3: no topo, só "Upgrade" / "Downgrade" (a etiqueta da linha continua "seu ...").
+  var FORMAS = { todos: 'Todos', upgrade: 'Upgrade', downgrade: 'Downgrade' };
 
   var estado = {
     carregando: false, carregou: false, manual: false, res: null, timer: null,
@@ -1437,8 +1438,9 @@ function paginaAnuncios(D, P, PA) {
         (it.querySelector('.vit-in') || it).appendChild(cs);
       }
       // A classe do Segurar é "sg" ("seg" é a classe das abas, pintada pelos temas).
-      cs.innerHTML = '<span class="mk cs cs-' + (i.cons.k === 'seg' ? 'sg' : i.cons.k) + '">' + esc(CONS[i.cons.k]) + '</span>' +
-        (p != null ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
+      // v8.0.3: o conselho grifado (Descer, Juntar...) saiu da linha por enquanto
+      // ("ficou solto"); o motivo continua no data-cs, para a tela do item.
+      cs.innerHTML = (p != null ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
         (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
       it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
     }
