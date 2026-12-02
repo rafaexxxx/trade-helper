@@ -620,6 +620,17 @@ const CSS_G1 = `
 .cs-24{color:var(--sub);white-space:nowrap}
 .cs-24.pos{color:var(--pos)}.cs-24.neg{color:var(--neg)}
 .cs-rk{color:var(--warn)}
+/* ===== Avaliar (G1) ===== */
+/* A diferença na barra presa embaixo fica grifada na cor do veredito. */
+.av-barra>b{padding:0 6px;border-radius:3px;background:var(--c);color:var(--on-status);font-size:26px;line-height:1.1}
+.av-lado h3{font-size:13.5px;font-weight:600}
+.av-lado h3 b{font-size:22px}
+/* ===== Mais, Ajuda e Diagnóstico (G1) ===== */
+#m-folha>p,#c-folha>p{padding:16px 16px 10px;text-align:left;border-bottom:0;color:var(--fg);font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:20px}
+.folha .blocos{gap:12px}
+.folha .blocos b{font-family:var(--f-grifo);font-stretch:112%;font-weight:800}
+#d-folha>p{text-align:left;font-size:12.5px}
+.aj-cab h2,.aj-tl-h b{font-stretch:var(--t-largura,100%)}
 `;
 
 // Bloco do Inventário de uma conta (faixa de totais, busca, chips e lista).

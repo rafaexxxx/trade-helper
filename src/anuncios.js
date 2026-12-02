@@ -587,8 +587,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-l3{gap:12px;border-radius:0;overflow:visible}
 .an-l3-c,.an-l3-c.rec,.an-l3-c.dou{padding:0;background:none}
 .an-l3-c.dou{padding-left:12px;border-left:1px solid var(--borda)}
-.an-l3-c.sug{outline:0}
-.an-l3-c.sug .an-l3-h small::after{content:" · sugerido";color:var(--sub)}
+.an-l3-c.sug{outline-offset:3px}
 .an-l3-h{justify-content:flex-start;gap:6px}
 .an-l3-h b{font-size:14px;font-family:var(--f-ui);font-stretch:100%;font-weight:700}
 .an-l3-f{gap:8px}
