@@ -613,10 +613,12 @@ const CSS_G1 = `
    a variação de 24h e o risco. Travado = hold (laranja, como o cadeado). */
 .vit-cs{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;width:calc(100% + 20px);margin:0 -10px;padding:7px 10px 5px;border-top:1px solid var(--borda);font-size:12px;font-weight:700;line-height:1.25}
 .mk.cs{padding:1px 6px;font-size:12.5px;font-weight:800;white-space:nowrap}
-.mk.cs.trav{--mk:var(--warn);--mk-fg:var(--on-status)}
-.mk.cs.pass{--mk:var(--neg);--mk-fg:var(--on-status)}
-.mk.cs.desc{--mk:var(--c2-t);--mk-fg:var(--on-status)}
-.mk.cs.junt{--mk:var(--pos);--mk-fg:var(--on-status)}
+.mk.cs.cs-trav{--mk:var(--warn);--mk-fg:var(--on-status)}
+.mk.cs.cs-pass{--mk:var(--neg);--mk-fg:var(--on-status)}
+.mk.cs.cs-desc{--mk:var(--c2-t);--mk-fg:var(--on-status)}
+.mk.cs.cs-junt{--mk:var(--pos);--mk-fg:var(--on-status)}
+/* Segurar: na cor do texto (grifo neutro). */
+.mk.cs.cs-sg{--mk:var(--fg);--mk-fg:var(--bg)}
 .cs-24{color:var(--sub);white-space:nowrap}
 .cs-24.pos{color:var(--pos)}.cs-24.neg{color:var(--neg)}
 .cs-rk{color:var(--warn)}

@@ -1410,7 +1410,8 @@ function paginaAnuncios(D, P, PA) {
         cs.className = 'vit-cs';
         (it.querySelector('.vit-in') || it).appendChild(cs);
       }
-      cs.innerHTML = '<span class="mk cs ' + i.cons.k + '">' + esc(CONS[i.cons.k]) + '</span>' +
+      // A classe do Segurar é "sg" ("seg" é a classe das abas, pintada pelos temas).
+      cs.innerHTML = '<span class="mk cs cs-' + (i.cons.k === 'seg' ? 'sg' : i.cons.k) + '">' + esc(CONS[i.cons.k]) + '</span>' +
         (p != null ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
         (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
       it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
