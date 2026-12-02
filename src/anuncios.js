@@ -573,12 +573,16 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-parte span{text-align:left}
 .an-lx{gap:0;padding:12px 14px}
 .an-lx:active,.an-it.aberto>.an-lx{background:none}
-.an-lx-q{flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 8px}
+/* v8.0.1 (T1): o topo numa linha só: nome (encolhe, com "…"), etiqueta, tempo e a seta. */
+.an-lx-top{gap:8px;min-width:0}
+.an-lx-q{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:8px;min-width:0}
+.an-lx-n{flex:1 1 auto;min-width:0;overflow:hidden}
+.an-lx-n>b,.an-lx-n .an-pn>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-lx-n .an-pn{min-width:0;overflow:hidden}
 .an-lx-q b{font-size:15px;font-weight:600}
-.an-lx-s{flex:1;min-width:0}
-.an-lx-s .an-tempo{margin-left:auto}
-.an-etq,.an-etq.seus{padding:0;border-radius:0;background:none;color:var(--sub);font-size:12.5px;font-weight:500;letter-spacing:0}
-/* A % grifada na cor do veredito, e o veredito escrito ao lado. */
+.an-lx-s{flex:none;flex-wrap:nowrap;gap:8px}
+.an-lx-s .an-tempo{flex:none;white-space:nowrap}
+.an-etq,.an-etq.seus{flex:none;padding:1px 6px;border:1px solid var(--borda);border-radius:4px;background:none;color:var(--sub);font-size:12px;font-weight:600;letter-spacing:0;white-space:nowrap}/* A % grifada na cor do veredito, e o veredito escrito ao lado. */
 .an-g1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:7px 0 10px}
 .an-g1 .an-pct{display:inline;font-size:26px}
 .an-g1 .an-pct b{font-size:inherit;font-weight:800;color:var(--mk-fg)}
@@ -1703,12 +1707,13 @@ function paginaAnuncios(D, P, PA) {
     var robux = g === r ? r.robux : 0;
     var h = '<div class="an-cd">';
     // v8.0 (G1): a Oferta vem primeiro, com a % grande grifada na cor do
-    // veredito e uma frase: o veredito e quanto de value você ganha ou perde.
+    // veredito. v8.0.1 (A1): embaixo, o veredito (uma vez) e só a diferença
+    // ("+183 value"), sem frase.
     // v7.9 (AN-5): a diferença é de value (R$ fica só para Robux de verdade).
     var dl = g.tr.value - g.td.value;
-    var frase = dl > 0 ? 'Você ganha +' + fmtNum(dl) + ' de value.' : dl < 0 ? 'Você perde ' + fmtNum(-dl) + ' de value.' : 'O mesmo value dos dois lados.';
+    var dif = (dl > 0 ? '+' + fmtNum(dl) : dl < 0 ? '−' + fmtNum(-dl) : '0') + ' value';
     h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
-      '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '.</b> ' : '') + frase + '</p></div>';
+      '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '</b> · ' : '') + dif + '</p></div>';
     // O mesmo item dos dois lados, na Abertura.
     var noRec = {};
     g.rec.forEach(function (i) { noRec[i.id] = 1; });
@@ -1741,9 +1746,8 @@ function paginaAnuncios(D, P, PA) {
     var itens = '<div class="an-gi">' + ladoCartao('rec', 'Recebo', g.rec, robux) + ladoCartao('dou', 'Dou', g.dou, 0, r0.modo === 'tag') + '</div>';
     return '<div class="an-cd">' + itens + '<div class="an-cl">' + L.rs.map(function (r) {
       var ad = r.ad;
-      var n = estado.vezes[ad[0]] || 1;
       return '<div class="an-sp"><span class="t"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
-        '<small>' + (n > 1 ? 'postou ' + n + '× · ' : '') + haQuanto(ad[1]) + (jaAbri(r) ? '<span class="an-ja">já abri</span>' + desmarcarHtml(r) : '') + '</small></span>' +
+        '<small>' + haQuanto(ad[1]) + (jaAbri(r) ? '<span class="an-ja">já abri</span>' + desmarcarHtml(r) : '') + '</small></span>' +
         botaoTrade(r, 'an-mini') + '</div>';
     }).join('') + '</div></div>';
   }
@@ -1792,7 +1796,7 @@ function paginaAnuncios(D, P, PA) {
   // Grupo: "N pessoas" no lugar do nome e a sublista no lugar do cartão.
   // Alvo no Recebo: a mira antes do nome. "já abri" ao lado do nome (A2: a linha
   // fica apagada; no grupo, só quando todas as pessoas foram abertas).
-  // "postou N×" antes do tempo quando a pessoa repostou o mesmo anúncio.
+  // v8.0.1: o "postou N×" saiu (a repostagem continua juntada numa linha só).
   // v7.9.4: faixa do veredito (ícone de selo) e bonequinhos do grupo (até 4,
   // cores diferentes, sobrepostos, sem contador).
   var CORES_AV = [['#3ff2e0', '#0b3b40'], ['#9cc8ff', '#14315c'], ['#ff9cc6', '#5a1734'], ['#ffd27a', '#4a3410']];
@@ -1817,24 +1821,29 @@ function paginaAnuncios(D, P, PA) {
     var g = primeiro(r);
     var robux = g === r ? r.robux : 0;
     var ja = jaAbriLinha(L);
-    var n = estado.vezes[ad[0]] || 1;
     var nome = L.grupo ? L.rs.length + ' pessoas' : ad[3] || 'Jogador ' + ad[2];
     var nomeHtml = '<b>' + esc(nome) + '</b>';
     if (L.grupo) nomeHtml = '<span class="an-pn">' + bonequinhos(L.rs.length) + nomeHtml + '</span>';
     // v8.0 (G1): em cima, o jogador, a forma e o tempo; logo embaixo, a % GRIFADA
     // na cor do veredito e o veredito escrito ao lado (a faixa colorida saiu).
     var cor = corVeredito(g.v);
+    // v8.0.1 (T1): o topo numa linha só (nome com "…", etiqueta, tempo e a seta).
+    // (A1): aberto (uma pessoa), o topo fica só com essa linha; a %, o veredito e
+    // os itens aparecem uma vez, no detalhe embaixo. No grupo aberto, a % fica
+    // na linha (a sublista não tem %) e só as fotos saem.
+    // v8.0.1: o "postou N×" saiu do tempo.
+    var soTopo = aberto && !L.grupo;
     return (
       '<div class="an-it' + (aberto ? ' aberto' : '') + (ja ? ' ja' : '') + '">' +
       '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
       '<span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n">' + (temAlvo(r) ? miraHtml('') : '') +
       nomeHtml + (ja ? '<span class="an-ja">já abri</span>' : '') + '</span>' +
       '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
-      '<span class="an-tempo">' + (!L.grupo && n > 1 ? 'postou ' + n + '× · ' : '') + haQuanto(L.quando) + '</span></span></span>' +
+      '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
       '<span class="an-chev">›</span></span>' +
-      '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
-      '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>' +
-      (aberto && L.grupo ? '' : '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span>') + '</button>' +
+      (soTopo ? '' : '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
+      '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>') +
+      (aberto ? '' : '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span>') + '</button>' +
       (aberto ? (L.grupo ? sublista(L) : detalhe(r)) : '') + '</div>'
     );
   }
