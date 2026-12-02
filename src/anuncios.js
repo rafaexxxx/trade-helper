@@ -666,6 +666,52 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 #alb-folha{z-index:47}
 #alb-folha .an-ft .thumb{width:40px;height:40px;border-radius:10px}
 .fb-num .r{color:var(--rap)}
+/* ===== v8.0 (G1): Anúncios ===== */
+/* Forma (Todos / Seu upgrade / Seu downgrade): abas sublinhadas, sem caixa. */
+#an-forma{display:flex;gap:18px;padding:0 2px;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important}
+#an-forma::before,#an-forma::after,#an-forma button::before,#an-forma button::after{content:none!important}
+#an-forma button{flex:none;padding:0 0 3px;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub);font-size:14px;font-weight:600}
+#an-forma button.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg)!important}
+/* Cada anúncio é uma peça (.an-grupo + degrau); o vão entre elas é de 12px. */
+#an-lista{gap:12px}
+.an-parte{margin-top:6px;justify-content:flex-start;padding:0 6px}
+.an-parte h2{font-size:19px}
+.an-parte span{text-align:left}
+.an-lx{gap:0;padding:12px 14px}
+.an-lx:active,.an-it.aberto>.an-lx{background:none}
+.an-lx-q{flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.an-lx-q b{font-size:15px;font-weight:600}
+.an-lx-s{flex:1;min-width:0}
+.an-lx-s .an-tempo{margin-left:auto}
+.an-etq,.an-etq.seus{padding:0;border-radius:0;background:none;color:var(--sub);font-size:12.5px;font-weight:500;letter-spacing:0}
+/* A % grifada na cor do veredito, e o veredito escrito ao lado. */
+.an-g1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:7px 0 10px}
+.an-g1 .an-pct{display:inline;font-size:26px}
+.an-g1 .an-pct b{font-size:inherit;font-weight:800;color:var(--mk-fg)}
+.an-vd{font-size:14px;font-weight:700;color:var(--c)}
+/* Recebo | Dou: sem fundo colorido, separados por uma linha fina. */
+.an-l3{gap:12px;border-radius:0;overflow:visible}
+.an-l3-c,.an-l3-c.rec,.an-l3-c.dou{padding:0;background:none}
+.an-l3-c.dou{padding-left:12px;border-left:1px solid var(--borda)}
+.an-l3-c.sug{outline:0}
+.an-l3-c.sug .an-l3-h small::after{content:" · sugerido";color:var(--sub)}
+.an-l3-h{justify-content:flex-start;gap:6px}
+.an-l3-h b{font-size:14px;font-family:var(--f-ui);font-stretch:100%;font-weight:700}
+.an-l3-f{gap:8px}
+.an-gv,.an-gv.pos,.an-gv.neg{padding:0;background:none}
+/* Cartão aberto: a Oferta em cima, com a % grande grifada. */
+.an-cd{gap:12px;padding:2px 14px 16px;background:none;border-top:1px solid var(--borda)}
+.an-of{gap:10px;padding:14px 0 2px;border-radius:0;background:none}
+.an-of-p{font-size:52px}
+.an-of-p{line-height:1}
+.an-of-p b{font-size:inherit;line-height:1.05;color:var(--mk-fg)}
+.an-of-f{margin:0;font-size:16px;line-height:1.4;color:var(--fg)}
+.an-of-f .vd{color:var(--c);font-weight:800}
+.an-cl{background:none;border:1px solid var(--borda);border-radius:10px}
+.an-cl-h{padding:9px 12px 4px;color:var(--sub)}
+.an-trade{padding:16px;font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
+.an-trade.an-mini{padding:8px 14px;font-size:13px}
+.an-vermais p{font-size:12.5px}
 `;
 }
 
@@ -1847,6 +1893,13 @@ function paginaAnuncios(D, P, PA) {
     var g = primeiro(r);
     var robux = g === r ? r.robux : 0;
     var h = '<div class="an-cd">';
+    // v8.0 (G1): a Oferta vem primeiro, com a % grande grifada na cor do
+    // veredito e uma frase: o veredito e quanto de value você ganha ou perde.
+    // v7.9 (AN-5): a diferença é de value (R$ fica só para Robux de verdade).
+    var dl = g.tr.value - g.td.value;
+    var frase = dl > 0 ? 'Você ganha +' + fmtNum(dl) + ' de value.' : dl < 0 ? 'Você perde ' + fmtNum(-dl) + ' de value.' : 'O mesmo value dos dois lados.';
+    h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
+      '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '.</b> ' : '') + frase + '</p></div>';
     // O mesmo item dos dois lados, na Abertura.
     var noRec = {};
     g.rec.forEach(function (i) { noRec[i.id] = 1; });
@@ -1855,11 +1908,6 @@ function paginaAnuncios(D, P, PA) {
     if (mesmo.length) h += '<p class="an-aviso">Tem <b>' + esc(mesmo.join(', ')) + '</b> dos dois lados.</p>';
     h += ladoCartao('rec', 'Recebo', g.rec, robux);
     h += ladoCartao('dou', 'Dou', g.dou, 0, r.modo === 'tag');
-    var dl = g.tr.value - g.td.value;
-    // v7.9 (AN-5): a diferença é de value (R$ fica só para Robux de verdade).
-    h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><small>Oferta</small>' +
-      '<span class="l"><b>' + pctTxt(g.pct) + '</b><em>' + (dl > 0 ? '+' : '') + fmtNum(dl) + ' de value</em></span>' +
-      '<span class="vd">' + esc(g.v ? g.v.titulo : '') + '</span></div>';
     // v7.9 (AN-6): já aberto: o selo e o "Desmarcar" logo acima do botão.
     if (jaAbri(r)) h += '<div class="an-jaw"><span><span class="an-ja">já abri</span></span>' + desmarcarHtml(r) + '</div>';
     h += botaoTrade(r, '');
@@ -1938,7 +1986,6 @@ function paginaAnuncios(D, P, PA) {
   // "postou N×" antes do tempo quando a pessoa repostou o mesmo anúncio.
   // v7.9.4: faixa do veredito (ícone de selo) e bonequinhos do grupo (até 4,
   // cores diferentes, sobrepostos, sem contador).
-  var ICO_VD = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/></svg>';
   var CORES_AV = [['#3ff2e0', '#0b3b40'], ['#9cc8ff', '#14315c'], ['#ff9cc6', '#5a1734'], ['#ffd27a', '#4a3410']];
   function bonequinhos(n) {
     var h = '';
@@ -1965,7 +2012,9 @@ function paginaAnuncios(D, P, PA) {
     var nome = L.grupo ? L.rs.length + ' pessoas' : ad[3] || 'Jogador ' + ad[2];
     var nomeHtml = '<b>' + esc(nome) + '</b>';
     if (L.grupo) nomeHtml = '<span class="an-pn">' + bonequinhos(L.rs.length) + nomeHtml + '</span>';
-    var vband = '<span class="an-vband" data-cor="' + corVeredito(g.v) + '">' + (g.v && g.v.titulo ? ICO_VD : '') + esc(g.v ? g.v.titulo : '') + '</span>';
+    // v8.0 (G1): em cima, o jogador, a forma e o tempo; logo embaixo, a % GRIFADA
+    // na cor do veredito e o veredito escrito ao lado (a faixa colorida saiu).
+    var cor = corVeredito(g.v);
     return (
       '<div class="an-it' + (aberto ? ' aberto' : '') + (ja ? ' ja' : '') + '">' +
       '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
@@ -1973,8 +2022,9 @@ function paginaAnuncios(D, P, PA) {
       nomeHtml + (ja ? '<span class="an-ja">já abri</span>' : '') + '</span>' +
       '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
       '<span class="an-tempo">' + (!L.grupo && n > 1 ? 'postou ' + n + '× · ' : '') + haQuanto(L.quando) + '</span></span></span>' +
-      '<span class="an-pct" data-cor="' + corVeredito(g.v) + '"><b>' + pctTxt(g.pct) + '</b></span>' +
-      '<span class="an-chev">›</span></span>' + vband +
+      '<span class="an-chev">›</span></span>' +
+      '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
+      '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>' +
       (aberto && L.grupo ? '' : '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span>') + '</button>' +
       (aberto ? (L.grupo ? sublista(L) : detalhe(r)) : '') + '</div>'
     );
