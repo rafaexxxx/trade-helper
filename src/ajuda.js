@@ -439,11 +439,12 @@ function capitulo2(cfg) {
         <li><b>Alvo apareceu:</b> anúncios com um item da sua lista de alvos no Recebo.</li>
         <li><b>Movimento:</b> seus itens que subiram ou caíram 2% ou mais em 24h (o value; sem value, o RAP).</li>
         <li><b>Risco:</b> seus itens projected, de giro vermelho ou com o value bem acima do RAP e do Best.</li>
+        <li>Itens abaixo de 500 de value (ou de RAP, sem value) ficam fora de Movimento e Risco: eles sobem e descem o tempo todo.</li>
       </ul></li>
     <li><b>Hold:</b> uma faixa laranja diz quais itens estão em hold (por enquanto, sem a data de quando liberam).</li>
     <li><b>Abrir trade</b> funciona igual aos Anúncios: marca "já abri" e a trade continua na lista até você fechar o painel. "Desmarcar" tira a marca.</li>
     <li><b>Meus itens:</b> uma linha por item, com RAP, Value e um conselho. Toque para ver o giro, a variação de 24h, o Best, o hold, o motivo do conselho e a melhor trade agora para aquele item.</li>
-    <li><b>O conselho</b> segue esta ordem: em hold, <b>Travado</b>. Best acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
+    <li><b>O conselho</b> segue esta ordem: em hold, <b>Travado</b>. Best 15% ou mais acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
   </ul>
   ${subir()}
 </section>`;

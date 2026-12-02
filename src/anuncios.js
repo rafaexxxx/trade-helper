@@ -1393,6 +1393,11 @@ function paginaAnuncios(D, P, PA) {
   };
   // Movimento mínimo (em %) para um item entrar no quadro "Movimento".
   var MOV_MIN = 2;
+  // v7.10.1: itens com value (ou RAP) abaixo disto não entram em Movimento nem
+  // em Risco (sobem e descem o tempo todo).
+  var AVISO_MIN_VB = 500;
+  // v7.10.1: "Segurar" só com o Best pelo menos isto (%) acima do RAP.
+  var SEGURAR_PCT = 15;
   function nivelDe(r) {
     return r && r.v && r.v.nivel != null ? r.v.nivel : -2;
   }
@@ -1512,7 +1517,9 @@ function paginaAnuncios(D, P, PA) {
   function conselho(i, nLivres, maior) {
     if (i.hold) return { k: 'trav', t: 'Em hold: ainda não dá para trocar.' };
     var b = bestDe(i);
-    if (b != null && i.rap > 0 && b > i.rap) return { k: 'seg', t: 'O Best está acima do RAP: o RAP deve subir. Vale segurar.' };
+    if (b != null && i.rap > 0 && b >= i.rap * (1 + SEGURAR_PCT / 100)) {
+      return { k: 'seg', t: 'O Best está ' + SEGURAR_PCT + '% ou mais acima do RAP: o RAP deve subir. Vale segurar.' };
+    }
     if (corGiro(i) === 'neg') return { k: 'pass', t: 'Giro vermelho: o item está parado. Passe adiante.' };
     if (risco(i, 'rec')) return { k: 'pass', t: 'Value bem acima do RAP e do Best: pode cair. Passe adiante.' };
     if (nLivres <= 1) return { k: 'desc', t: 'Seu único item livre: troque por 2 ou 3 médios que giram.' };
@@ -2156,10 +2163,11 @@ function paginaAnuncios(D, P, PA) {
     var st = statusPlano();
     var mandar = res ? mandarAgora(res) : null;
     var alvos = res ? alvosAgora(res) : null;
-    var movs = l.filter(function (i) { var p = mov24(i); return p != null && Math.abs(p) >= MOV_MIN; })
+    var movs = l.filter(function (i) { var p = mov24(i); return i.vb >= AVISO_MIN_VB && p != null && Math.abs(p) >= MOV_MIN; })
       .sort(function (a, b) { return Math.abs(mov24(b)) - Math.abs(mov24(a)); });
     var riscos = [];
     l.forEach(function (i) {
+      if (!(i.vb >= AVISO_MIN_VB)) return;
       var m = [];
       if (i.projected) m.push('projected');
       if (corGiro(i) === 'neg') m.push('giro vermelho');
