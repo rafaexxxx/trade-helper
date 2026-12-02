@@ -382,6 +382,9 @@ input[type=search]::placeholder{color:var(--sub)}
 [data-tema=oled] .pf-palco::before{background:radial-gradient(closest-side,rgba(255,255,255,.2),transparent)}
 /* No Perfil o "Trocar conta" fica no cartão: o chip do cabeçalho some só aqui. */
 body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{display:none}
+/* v8.0.2 (H3): nos Anúncios o cabeçalho (título grande) sai; o chip da conta
+   fica na linha da busca da própria aba. */
+body.an-h3 .cab{display:none}
 
 .inv-barra{display:flex;align-items:center;gap:10px}
 /* v7.5.6: a Ordem são 2 botões na tela, "Por RAP" e "Por value". O ativo fica
@@ -914,6 +917,17 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
       if (el) el.classList.toggle('oculto', nome !== x || esperando);
     }
     $('c2-estado').classList.toggle('oculto', !esperando);
+    // v8.0.2 (H3): nos Anúncios o título grande sai e o chip da conta vai para a
+    // linha da busca (#an-conta-slot); nas outras telas ele volta ao cabeçalho.
+    // É o mesmo botão (o toque e o mostrar/esconder pelo id continuam valendo).
+    var slot = $('an-conta-slot');
+    var h3 = x === 'anuncios' && !esperando && !!slot;
+    document.body.classList.toggle('an-h3', h3);
+    var chip = $('conta-chip');
+    if (chip && slot) {
+      if (h3 && chip.parentNode !== slot) slot.appendChild(chip);
+      else if (!h3 && chip.parentNode === slot && $('meta-hora')) $('meta-hora').parentNode.insertBefore(chip, $('meta-hora'));
+    }
     $('titulo').textContent = TITULOS[x];
     // v7.0: a página sabe a aba atual (o Avaliar prende a barra do veredito embaixo).
     document.body.setAttribute('data-aba', x);

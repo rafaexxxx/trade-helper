@@ -206,21 +206,22 @@ function secao(cfg, erro) {
   return (
     '<div id="aba-anuncios" class="aba oculto">' +
     '<div class="an-topo">' +
+    // v8.0.2 (H3): sem o título grande. Em cima, numa linha discreta, o chip da
+    // conta (html.js o põe em #an-conta-slot), a hora da busca, o total e o ↻.
+    '<div class="an-status"><span id="an-conta-slot"></span>' +
+    '<span class="an-st-txt"><span class="an-hora oculto" id="an-hora"></span>' +
+    '<span class="an-info" id="an-info">Os anúncios são buscados quando você abre esta aba.</span></span>' +
+    '<button type="button" class="mais" id="an-atualizar" aria-label="Atualizar anúncios">↻</button></div>' +
     // v6.8: forma da trade do SEU ponto de vista (o número é desenhado na página).
     '<div class="seg peq" id="an-forma">' +
     '<button type="button" data-f="todos">Todos<small></small></button>' +
     '<button type="button" data-f="upgrade">Seu upgrade<small></small></button>' +
     '<button type="button" data-f="downgrade">Seu downgrade<small></small></button>' +
     '</div>' +
-    '<div class="an-sel"><button type="button" class="chip" id="an-filtro"></button>' +
-    '<button type="button" class="chip" id="an-ordem"></button>' +
-    // v6.20: quais itens seus entram nas sugestões (aqui e no Plano).
-    '<button type="button" class="chip" id="an-meus"></button></div>' +
-    // v7.9 (AN-1): uma hora só nesta tela, colada no ↻ ("Busca das 14:30"); o
-    // título fica sem hora.
-    '<div class="an-status"><p class="meta" id="an-info">Os anúncios são buscados quando você abre esta aba.</p>' +
-    '<span class="an-hora oculto" id="an-hora"></span>' +
-    '<button type="button" class="mais" id="an-atualizar" aria-label="Atualizar anúncios">↻</button></div>' +
+    // v8.0.2 (H3): a Ordem fica à vista; "Filtrar por item" e "Itens para dar"
+    // ficam juntos no botão Filtrar (folha #af-folha), que mostra o que está ativo.
+    '<div class="an-sel"><button type="button" class="an-ord" id="an-ordem"></button>' +
+    '<button type="button" class="an-filtrar" id="an-filtrar"></button></div>' +
     '</div>' +
     '<p class="aviso oculto" id="an-erro"></p>' +
     '<p class="meta oculto" id="an-conta"></p>' +
@@ -235,6 +236,14 @@ function secao(cfg, erro) {
 // (v7.4: de volta ao desenho da v6.21.)
 function folha() {
   return (
+    // v8.0.2 (H3): folha "Filtrar" com os dois filtros de antes (mesmos botões).
+    '<div id="af-fundo" class="fundo oculto"></div>' +
+    '<div id="af-folha" class="an-fl oculto">' +
+    '<div class="an-fl-topo"><b>Filtrar</b><button type="button" id="af-fechar">Fechar</button></div>' +
+    '<div class="af-ops"><button type="button" class="chip" id="an-filtro"></button>' +
+    // v6.20: quais itens seus entram nas sugestões (aqui e nos avisos).
+    '<button type="button" class="chip" id="an-meus"></button></div>' +
+    '</div>' +
     '<div id="an-fundo" class="fundo oculto"></div>' +
     '<div id="an-folha" class="an-fl oculto">' +
     // v7.9 (AN-3): os nomes dizem o que os chips fazem ("Filtrar por item" e
@@ -287,22 +296,12 @@ function css() {
 #an-forma small{margin-left:4px;font-size:11px;font-weight:700;opacity:.7;font-variant-numeric:tabular-nums}
 #an-forma small:empty{display:none}
 .an-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
-#an-meus{flex:none}
-.an-sel .chip{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:6px 12px;font-size:13px}
-#an-filtro{max-width:64%}
-#an-filtro.com-item{padding-left:6px}
-#an-ordem{flex:none}
-.an-sel .chip .thumb{flex:none;width:20px;height:20px;border-radius:6px}
-.an-sel .chip .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.an-sel .chip .v{flex:none;font-size:11px;opacity:.75}
-.an-sel .chip .x{flex:none;margin-left:2px;padding:0 2px;font-weight:700}
 .an-status{display:flex;align-items:center;gap:10px}
-.an-status .meta{flex:1;min-width:0;margin:0;font-size:12px}
-.an-status .mais{width:34px;height:34px;font-size:17px}
+.an-status .mais{flex:none;width:34px;height:34px;font-size:17px}
 /* v7.9 (AN-1): a hora da busca, colada no ↻. */
 .an-hora{flex:none;margin-right:-4px;font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap}
-/* v7.9 (AN-3): ícone S1 nos chips. */
-.an-sel .chip .s1{margin-left:-5px}
+/* v7.9 (AN-3): ícone S1 nos chips (v8.0.2: os chips moram na folha Filtrar). */
+.af-ops .chip .s1{margin-left:-5px}
 /* v7.9 (AN-2 / AN-4 / AN-6 / AN-8): palavras no cartão aberto, "Desmarcar" e "Ver mais". */
 .an-rkw{color:var(--warn);font-weight:700;white-space:nowrap}
 .an-sugw{display:inline-block;margin-left:8px;padding:0 7px;border:1.5px dashed var(--borda);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--sub);vertical-align:1px}
@@ -561,11 +560,34 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 #alb-folha .an-ft .thumb{width:40px;height:40px;border-radius:10px}
 .fb-num .r{color:var(--rap)}
 /* ===== v8.0 (G1): Anúncios ===== */
-/* Forma (Todos / Seu upgrade / Seu downgrade): abas sublinhadas, sem caixa. */
-#an-forma{display:flex;gap:18px;padding:0 2px;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important}
+/* Forma (Todos / Seu upgrade / Seu downgrade). v8.0.2 (H3): segmentos iguais
+   numa caixa; o ativo fica cheio (texto sobre --fg). A moldura dos temas sai. */
+#an-forma{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;background:var(--card)!important;border:1px solid var(--borda)!important;border-radius:10px!important;box-shadow:none!important;clip-path:none!important}
 #an-forma::before,#an-forma::after,#an-forma button::before,#an-forma button::after{content:none!important}
-#an-forma button{flex:none;padding:0 0 3px;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub);font-size:14px;font-weight:600}
-#an-forma button.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg)!important}
+#an-forma button{min-width:0;padding:7px 2px;border:0!important;border-radius:7px!important;background:none!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub)!important;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#an-forma button.on{background:var(--fg)!important;color:var(--bg)!important}
+/* v8.0.2 (H3): linha de cima (conta, hora, total, ↻) e linha Ordem + Filtrar. */
+#an-conta-slot{flex:1 1 auto;min-width:0;display:flex}
+#an-conta-slot .chip-conta{min-width:0}
+.an-st-txt{flex:0 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right;line-height:1.25}
+.an-st-txt .an-hora{margin:0;font-size:12px}
+.an-info{font-size:11px;color:var(--sub)}
+.an-sel{flex-wrap:nowrap;justify-content:space-between;gap:10px}
+.an-ord,.an-filtrar{display:inline-flex;align-items:center;gap:5px;min-width:0;padding:4px 0;border:0;background:none;color:var(--fg);font:inherit;font-size:13px;-webkit-tap-highlight-color:transparent}
+.an-ord{flex:none}
+.an-ord .r,.an-filtrar .r{color:var(--sub)}
+.an-ord .v,.an-filtrar .v{font-size:11px;color:var(--sub)}
+.an-filtrar{flex:0 1 auto;padding:5px 10px;border:1px solid var(--borda);border-radius:999px;background:var(--card)}
+.an-filtrar b{flex:none;font-weight:700}
+.an-filtrar .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}
+.an-filtrar.on{border-color:var(--fg)}
+.an-filtrar.on .t{color:var(--fg);font-weight:600}
+.af-ops{display:flex;flex-direction:column;gap:8px;padding:2px 16px 6px}
+.af-ops .chip{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:10px 14px;font-size:15px;text-align:left}
+.af-ops .chip .thumb{flex:none;width:24px;height:24px;border-radius:6px}
+.af-ops .chip .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.af-ops .chip .v{flex:none;font-size:12px;opacity:.75}
+.af-ops .chip .x{flex:none;padding:0 4px;font-weight:700}
 /* Cada anúncio é uma peça (.an-grupo + degrau); o vão entre elas é de 12px. */
 #an-lista{gap:12px}
 .an-parte{margin-top:6px;justify-content:flex-start;padding:0 6px}
@@ -1875,7 +1897,18 @@ function paginaAnuncios(D, P, PA) {
     bm.setAttribute('aria-label', 'Escolher quais itens seus podem ir nas sugestões');
     bm.innerHTML = (PA.ic ? PA.ic.mochila : '') + '<span class="t">' + (nUsa < nTodos ? nUsa + ' de ' + nTodos + ' para dar' : 'Itens para dar') +
       '</span><span class="v" aria-hidden="true">▾</span>';
-    $('an-ordem').innerHTML = (PA.ic ? PA.ic.ordem : '') + '<span class="t">' + esc(NOMES_ORDEM[estado.ordem]) + '</span><span class="v" aria-hidden="true">▾</span>';
+    // v8.0.2 (H3): a Ordem fica à vista, em texto ("Ordem: Maior ganho ▾").
+    $('an-ordem').setAttribute('aria-label', 'Ordem: ' + NOMES_ORDEM[estado.ordem] + '. Trocar a ordem');
+    $('an-ordem').innerHTML = '<span class="r">Ordem:</span><b>' + esc(NOMES_ORDEM[estado.ordem]) + '</b><span class="v" aria-hidden="true">▾</span>';
+    // v8.0.2 (H3): o botão Filtrar diz o que está ativo (item e/ou "2 de 3 para dar").
+    var ativos = [];
+    if (estado.item && AN.porAsset[estado.item]) ativos.push(AN.porAsset[estado.item][0].nome);
+    if (nUsa < nTodos) ativos.push('dou ' + nUsa + ' de ' + nTodos);
+    var bf = $('an-filtrar');
+    bf.className = 'an-filtrar' + (ativos.length ? ' on' : '');
+    bf.setAttribute('aria-label', 'Filtrar' + (ativos.length ? ': ' + ativos.join(', ') : ''));
+    bf.innerHTML = (PA.ic ? PA.ic.cubo : '') + '<b>Filtrar</b>' + (ativos.length ? '<span class="t">' + esc(ativos.join(' · ')) + '</span>' : '') +
+      '<span class="v" aria-hidden="true">▾</span>';
     // v6.8: forma, com quantos anúncios cada uma tem (já com o filtro do item).
     var fs = document.querySelectorAll('#an-forma button');
     for (var k = 0; k < fs.length; k++) {
@@ -1971,7 +2004,8 @@ function paginaAnuncios(D, P, PA) {
     else {
       // v7.8: sem contar as repostagens da mesma pessoa (B · sem repetidos).
       // v7.9 (AN-1): a hora vai para o lado do ↻ ("Busca das 14:30").
-      info = fmtNum(estado.carregou ? estado.unicos : (res.lista || []).length) + ' anúncios das últimas ' + PA.horas + 'h';
+      // v8.0.2 (H3): o total fica pequeno, embaixo da hora ("713 anúncios · 2h").
+      info = fmtNum(estado.carregou ? estado.unicos : (res.lista || []).length) + ' anúncios · ' + PA.horas + 'h';
       if (res.buscadoEm) hh = 'Busca das ' + hora(res.buscadoEm);
       if (estado.manual && res.origem === 'guardados' && res.liberaEm) info += ' · nova busca às ' + hora(res.liberaEm);
     }
@@ -2098,6 +2132,7 @@ function paginaAnuncios(D, P, PA) {
       el.textContent = dados ? 'Cruzados com os itens de ' + (dados.nome || 'conta 2') + '. O lado Dou mostra os itens dessa conta.' : '';
       el.classList.toggle('oculto', !dados);
     }
+    fecharFiltrar();
     fecharFolha();
     fecharMeus();
     if (estado.carregou) processar();
@@ -2364,11 +2399,25 @@ function paginaAnuncios(D, P, PA) {
   }
 
   // ---------- Toques ----------
+  // v8.0.2 (H3): o botão Filtrar abre a folha com "Filtrar por item" e "Itens
+  // para dar"; cada um fecha esta folha e abre a sua (as de antes).
+  function abrirFiltrar() {
+    $('af-fundo').classList.remove('oculto');
+    $('af-folha').classList.remove('oculto');
+  }
+  function fecharFiltrar() {
+    $('af-fundo').classList.add('oculto');
+    $('af-folha').classList.add('oculto');
+  }
+  $('an-filtrar').addEventListener('click', abrirFiltrar);
+  $('af-fundo').addEventListener('click', fecharFiltrar);
+  $('af-fechar').addEventListener('click', fecharFiltrar);
   $('an-filtro').addEventListener('click', function (ev) {
     if (ev.target.closest('[data-limpar]')) {
       escolherItem('');
       return;
     }
+    fecharFiltrar();
     abrirFolha();
   });
   $('an-fl-lista').addEventListener('click', function (ev) {
@@ -2380,7 +2429,10 @@ function paginaAnuncios(D, P, PA) {
   $('an-fundo').addEventListener('click', fecharFolha);
   $('an-fechar').addEventListener('click', fecharFolha);
   // v6.20: chip e folha "Meus itens".
-  $('an-meus').addEventListener('click', abrirMeus);
+  $('an-meus').addEventListener('click', function () {
+    fecharFiltrar();
+    abrirMeus();
+  });
   $('am-lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('.an-fl-op');
     if (b) alternarMeu(b.getAttribute('data-id'));
