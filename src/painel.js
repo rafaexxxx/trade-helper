@@ -579,6 +579,31 @@ async function executar(ctx) {
     }
   }
 
+  // v7.9.8: TESTE do Diagnóstico: PONTE + 'holdteste?t=<ms>'. Só leitura; mostra o
+  // texto por etapa em window.receberHoldTeste. Um teste por vez.
+  let holdTesteRodando = false;
+  function atenderHoldTeste() {
+    if (holdTesteRodando) return;
+    holdTesteRodando = true;
+    const mandar = async (txt) => {
+      try {
+        await wv.evaluateJavaScript('window.receberHoldTeste && window.receberHoldTeste(' + avaliador.serializar(txt) + ')', false);
+      } catch (e) {
+        // página fechada: ignora
+      }
+    };
+    (async () => {
+      try {
+        const rob = dados.roblox ? dados.roblox.itens : [];
+        const txt = await api.testarHold(dados.jogador, rob, dados.usuario.id, mandar);
+        await mandar(txt + '\nFim do teste.');
+      } catch (e) {
+        await mandar('Teste de hold: erro inesperado: ' + (e.message || String(e)));
+      }
+      holdTesteRodando = false;
+    })();
+  }
+
   // v6.19: os sustos saíram junto com a Fita Perdida; a ponte antiga só é ignorada.
   function atenderSustos() {
   }
@@ -871,6 +896,10 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'desmarcartrade') === 0) {
       atenderDesmarcarTrade(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'holdteste') === 0) {
+      atenderHoldTeste();
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'sustos') === 0) {

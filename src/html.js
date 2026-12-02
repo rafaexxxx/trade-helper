@@ -542,7 +542,7 @@ body.c2ativa{--acc:var(--c2);--acc-fundo:var(--c2-fundo);--acc-press:var(--c2-pr
 .c2-form .acoes .btn{display:block;width:100%;padding:12px 8px;border:0;border-radius:12px;background:var(--acc-fundo);color:var(--on-acc);font-size:16px;font-weight:600;text-align:center}
 .c2-form .acoes .btn.sec{background:var(--card2);color:var(--acc-t)}
 .c2-form .acoes .btn:disabled{opacity:.45}
-#diag-conta2{white-space:pre-wrap;overflow-wrap:anywhere}
+#diag-conta2,#diag-hold{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 
 // Bloco do Inventário de uma conta (faixa de totais, busca, chips e lista).
@@ -768,6 +768,8 @@ ${cartao.tela()}
   <p id="diag-skin">Skin: ${esc((r.diag && r.diag.skin) || 'não buscada')}</p>
   <p id="diag-conta2">Conta 2: ${r.conta2 ? 'salva, ainda não aberta nesta abertura' : 'nenhuma'}</p>
   <p id="diag-diario">Diário: ${esc(r.diario && r.diario.erro ? 'erro ao montar (' + r.diario.erro + ')' : (r.diag && r.diag.diario) || '')}</p>
+  <p id="diag-hold">Teste de hold: toque no botão abaixo para rodar (lê Rolimon's e Roblox, só leitura)</p>
+  <button type="button" class="op" id="diag-hold-btn">Testar data do hold</button>
   <textarea readonly>${esc(JSON.stringify(r.diag, null, 2))}</textarea>
   </div>
   <button type="button" class="op cancelar" id="d-fechar">Fechar</button>
@@ -1219,6 +1221,24 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   if ($('m-alvos')) $('m-alvos').addEventListener('click', function(){
     fecharMenu();
     if (window.thAbrirAlvos) window.thAbrirAlvos();
+  });
+  // v7.9.8: teste do hold (descobrir há quanto tempo o item está na conta).
+  window.receberHoldTeste = function(txt){
+    var el = $('diag-hold');
+    if (el) el.textContent = String(txt || '');
+  };
+  $('diag-hold-btn').addEventListener('click', function(){
+    var el = $('diag-hold');
+    if (el) el.textContent = 'Teste de hold: rodando… (pode levar até 1 minuto)';
+    try {
+      var f = document.createElement('iframe');
+      f.style.display = 'none';
+      f.src = PONTE + 'holdteste?t=' + Date.now();
+      document.body.appendChild(f);
+      setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+    } catch (e) {
+      if (el) el.textContent = 'Teste de hold: não consegui pedir ao Scriptable (' + e + ')';
+    }
   });
   $('d-fundo').addEventListener('click', fecharDiag);
   $('d-fechar').addEventListener('click', fecharDiag);

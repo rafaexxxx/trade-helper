@@ -398,4 +398,118 @@ async function buscarMenorPreco(assetId) {
   return { preco, ms: r.ms };
 }
 
-module.exports = { carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };
+// ---------- v7.9.8: TESTE (Diagnóstico) — dá para saber há quanto tempo um item está em hold? ----------
+// Só leitura. Nada aqui muda o app: devolve texto simples para o Diagnóstico.
+function escolherUaids(jogador, robloxItens, max) {
+  const out = [];
+  const poe = (u) => {
+    if (u && typeof u === 'object') u = u.uaid || u.userAssetId || u.id || JSON.stringify(u).slice(0, 40);
+    u = String(u == null ? '' : u);
+    if (u && out.indexOf(u) < 0 && out.length < max) out.push(u);
+  };
+  let origem = 'holds do Rolimon\'s';
+  for (const h of (jogador && jogador.holds) || []) poe(h);
+  if (!out.length) {
+    origem = 'primeiros do inventário (holds vazio)';
+    for (const k of Object.keys((jogador && jogador.assets) || {})) {
+      const lista = jogador.assets[k];
+      for (const u of Array.isArray(lista) ? lista : [lista]) poe(u);
+      if (out.length >= max) break;
+    }
+    if (!out.length) for (const x of robloxItens || []) poe(x.userAssetId);
+  }
+  return { uaids: out, origem };
+}
+
+// Trechos crus (no total ≤600 caracteres) em volta de palavras/datas úteis.
+function trechosUaid(html) {
+  const re = /owner|owned|since|updated|history|\b20\d\d-\d\d-\d\d|\b1[5-9]\d{8}\b/ig;
+  const pedacos = [];
+  let ultimo = -1000;
+  let m;
+  while ((m = re.exec(html)) && pedacos.length < 3) {
+    if (m.index - ultimo < 300) continue;
+    ultimo = m.index;
+    pedacos.push(html.slice(Math.max(0, m.index - 80), m.index + 120).replace(/\s+/g, ' '));
+  }
+  const vars = [];
+  const rv = /(?:var|let|const)\s+(\w*(?:histor|owner|uaid|since)\w*)\s*=\s*([^;\n]{0,80})/ig;
+  while ((m = rv.exec(html)) && vars.length < 3) vars.push(m[1] + ' = ' + m[2]);
+  return { trecho: pedacos.join(' ‖ ').slice(0, 600), vars };
+}
+
+async function testarHoldPagina(uaid) {
+  try {
+    const r = await buscarTexto('https://www.rolimons.com/uaid/' + encodeURIComponent(uaid), 'text/html', 20);
+    const t = trechosUaid(r.texto);
+    return 'ok HTTP ' + r.status + ' · ' + r.texto.length + ' caracteres · ' + r.ms + ' ms\n  vars JS: ' + (t.vars.length ? t.vars.join(' | ') : 'nenhuma achada') +
+      '\n  trecho: ' + (t.trecho || '(nenhuma palavra-chave achada)');
+  } catch (e) {
+    return 'erro: ' + (e.message || e) + (e.trecho ? ' · ' + String(e.trecho).slice(0, 150) : '');
+  }
+}
+
+// Varre o inventário v2 (até 4 páginas de 100) procurando as cópias pelos UAIDs.
+async function testarHoldInventario(userId, uaids) {
+  const tipos = 'Hat,HairAccessory,FaceAccessory,NeckAccessory,ShoulderAccessory,FrontAccessory,BackAccessory,WaistAccessory,Gear,Face';
+  const achados = {};
+  let paginas = 0;
+  let erro = null;
+  let cursor = '';
+  try {
+    do {
+      let url = 'https://inventory.roblox.com/v2/users/' + userId + '/inventory?assetTypes=' + tipos + '&limit=100&sortOrder=Asc';
+      if (cursor) url += '&cursor=' + encodeURIComponent(cursor);
+      const r = await buscarTexto(url, 'application/json', 20);
+      const j = JSON.parse(r.texto);
+      paginas++;
+      for (const x of j.data || []) {
+        const u = String(x.userAssetId);
+        if (uaids.indexOf(u) >= 0) achados[u] = x;
+      }
+      cursor = j.nextPageCursor || '';
+      if (Object.keys(achados).length >= uaids.length) break;
+      if (cursor) await esperar(600);
+    } while (cursor && paginas < 4);
+  } catch (e) {
+    erro = (e.message || String(e)) + (e.trecho ? ' · ' + String(e.trecho).slice(0, 150) : '');
+  }
+  return { achados, paginas, erro };
+}
+
+// Retorna texto simples. aoProgresso(texto) é chamado a cada etapa (a tela mostra na hora).
+async function testarHold(jogador, robloxItens, userId, aoProgresso) {
+  const esc = escolherUaids(jogador, robloxItens, 3);
+  let txt = 'Teste de hold (v7.9.8) · UAIDs de: ' + esc.origem + ' · ' + (esc.uaids.join(', ') || 'nenhum');
+  const avisar = () => { try { aoProgresso(txt); } catch (e) { /* sem tela */ } };
+  avisar();
+  if (!esc.uaids.length) return txt + '\nSem UAID para testar.';
+  const paginas = {};
+  for (const u of esc.uaids) {
+    try {
+      paginas[u] = await testarHoldPagina(u);
+    } catch (e) {
+      paginas[u] = 'erro inesperado: ' + (e.message || e);
+    }
+    txt += '\n[' + u + '] Caminho 1 (Rolimon\'s uaid): ' + paginas[u];
+    avisar();
+    await esperar(500);
+  }
+  let inv;
+  try {
+    inv = await testarHoldInventario(userId, esc.uaids);
+  } catch (e) {
+    inv = { achados: {}, paginas: 0, erro: e.message || String(e) };
+  }
+  for (const u of esc.uaids) {
+    const x = inv.achados[u];
+    const v1 = (robloxItens || []).filter((i) => String(i.userAssetId) === u)[0];
+    txt += '\n[' + u + '] Caminho 2 (Roblox inventário v2, ' + inv.paginas + ' pág.): ' +
+      (x ? 'ok · created=' + (x.created || '—') + ' · updated=' + (x.updated || '—') + ' · campos: ' + Object.keys(x).join(',')
+        : (inv.erro ? 'erro: ' + inv.erro : 'não achei essa cópia nas páginas lidas')) +
+      (v1 ? '\n  (v1 collectibles tem: ' + Object.keys(v1).join(',') + ')' : '');
+  }
+  return txt;
+}
+
+module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };
