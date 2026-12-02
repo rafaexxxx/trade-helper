@@ -209,7 +209,9 @@ function miniaturasEmCache(store) {
 // Retorna { url, origem } (origem vai para o Diagnóstico).
 // Depois de uma falha, só tenta de novo em AVATAR_ESPERA_FALHA_H (para a abertura
 // não ficar lenta com as novas tentativas toda vez).
-const AVATAR_CACHE_H = 24;
+// v7.10.2: 0 = busca a skin a cada abertura do painel (antes 24h: a skin nova
+// demorava até um dia para aparecer). A guardada fica só como reserva.
+const AVATAR_CACHE_H = 0;
 const AVATAR_ESPERA_FALHA_H = 1;
 async function buscarAvatar(store, userId) {
   if (!userId) return { url: null, origem: 'sem id da conta' };
