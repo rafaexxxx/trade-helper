@@ -1,7 +1,8 @@
 // Conversa com a API do Discord (REST v10) e constantes dos componentes.
 //
-// Segredos do Worker (nunca em arquivo; ver DISCORD.md):
+// Segredo do Worker (nunca em arquivo; ver DISCORD.md):
 //   DISCORD_TOKEN       token do bot (Developer Portal > Bot > Reset Token)
+// Públicos, no [vars] do wrangler.toml:
 //   DISCORD_PUBLIC_KEY  chave pública (General Information > Public Key)
 //   DISCORD_APP_ID      id do aplicativo (General Information > Application ID)
 

@@ -32,6 +32,13 @@ enabled = true
 [triggers]
 crons = ["*/5 * * * *", "2,7,12,17,22,27,32,37,42,47,52,57 * * * *", "4,14,24,34,44,54 * * * *"]
 
+# Bot do Discord: dados PÚBLICOS do app (Developer Portal > General Information).
+# Não são segredo. O token do bot (DISCORD_TOKEN) NUNCA entra aqui: é
+# `wrangler secret put DISCORD_TOKEN` (ver DISCORD.md).
+[vars]
+DISCORD_APP_ID = "1578025903869403186"
+DISCORD_PUBLIC_KEY = "884d8a496c07c0db66db43024590dabaa591d80e272e934a3d209dded3d5e4f3"
+
 # Armazenamento KV. O ID não é segredo (sem a chave da conta ele não serve
 # para nada). Criado à mão no painel: Storage & Databases > KV > "TH".
 [[kv_namespaces]]

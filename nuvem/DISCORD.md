@@ -5,7 +5,7 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
 `/dc` do Worker, e o cron do Worker atualiza as mensagens a cada 10 minutos.
 
 > **Nunca** cole o token do bot em arquivo, print ou chat. Ele vai só para os
-> segredos do Worker (passo 3).
+> segredos do Worker (passo 2).
 
 ## O que a v1 faz
 
@@ -23,37 +23,27 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
   trades por dia e nada entre 0h e 8h (Brasília).
 - 🎒 inventário, ⚖️ avaliar, 🎯 alvos, 📒 diário, ⏳ hold e 📈 mercado: "em breve".
 
-## 1. Criar o app no Discord
+## 1. App no Discord ✅ (já feito)
 
-1. Abra <https://discord.com/developers/applications> → **New Application** → nome
-   `Trade Helper` → aceite os termos → **Create**.
-2. Em **General Information**, copie para um bloco de notas (só por agora):
-   - **Application ID**
-   - **Public Key**
-3. Em **Bot**:
-   - **Reset Token** → copie o **token** (aparece uma vez só).
-   - Deixe **Public Bot** desligado (só você convida).
-   - Não precisa ligar nenhum *Privileged Gateway Intent*.
+O app **Trade Helper** já existe no Developer Portal. O **Application ID** e a
+**Public Key** são públicos e já estão no `wrangler.toml` (`[vars]`
+`DISCORD_APP_ID` e `DISCORD_PUBLIC_KEY`). Falta só o token:
 
-## 2. Colar os segredos no Worker
+- Developer Portal → **Bot** → **Reset Token** → copie o **token** (aparece uma vez só).
+- Deixe **Public Bot** desligado (só você convida).
+- Não precisa ligar nenhum *Privileged Gateway Intent*.
 
-No PowerShell, dentro da pasta `nuvem` (cada comando pede o valor; cole e Enter):
+## 2. Colar o token no Worker (só ele é segredo)
+
+No PowerShell, dentro da pasta `nuvem` (o comando pede o valor; cole e Enter):
 
 ```powershell
 npx wrangler secret put DISCORD_TOKEN
 ```
 
-```powershell
-npx wrangler secret put DISCORD_PUBLIC_KEY
-```
-
-```powershell
-npx wrangler secret put DISCORD_APP_ID
-```
-
 Se o `wrangler` pedir login, ele abre o navegador da Cloudflare. Outra opção, sem
 terminal: Cloudflare → **Workers & Pages** → `trade-helper` → **Settings** →
-**Variables and Secrets** → **Add** → tipo **Secret**, com os mesmos três nomes.
+**Variables and Secrets** → **Add** → tipo **Secret**, nome `DISCORD_TOKEN`.
 
 ## 3. Publicar (deploy)
 
@@ -61,7 +51,7 @@ O deploy é automático: quando a Central der **push** em `nuvem/**`, o GitHub
 Actions (**Publicar nuvem**) publica o Worker. Para conferir: GitHub → **Actions**
 → a última execução de **Publicar nuvem** tem que estar verde.
 
-> Antes dos segredos do passo 2, o bot fica desligado sozinho: o `/dc` responde
+> Antes do token do passo 2, o bot fica desligado sozinho: o `/dc` responde
 > 503 e o cron do Discord não faz nada. O Telegram continua igual.
 
 ## 4. Ligar o endpoint de interações
@@ -73,7 +63,7 @@ https://trade-helper.rafaelpmsiii.workers.dev/dc
 ```
 
 → **Save Changes**. O Discord testa na hora: se salvar, a assinatura está certa.
-Se der erro, confira a **Public Key** do passo 2.
+Se der erro, confira se a **Public Key** do portal é a mesma do `wrangler.toml` e se o deploy já rodou.
 
 ## 5. Registrar o comando /th
 

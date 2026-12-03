@@ -22,7 +22,7 @@ export const COMANDOS = [
 
 export async function registrarComandos(url, env) {
   if (!env.SENHA_SETUP || url.searchParams.get('k') !== env.SENHA_SETUP) return texto('senha errada', 403);
-  if (!discordLigado(env)) return texto('Faltam segredos: DISCORD_TOKEN, DISCORD_PUBLIC_KEY e DISCORD_APP_ID.', 503);
+  if (!discordLigado(env)) return texto('Falta o segredo DISCORD_TOKEN (ou DISCORD_APP_ID/DISCORD_PUBLIC_KEY no wrangler.toml).', 503);
   const r = await discord(env, 'PUT', '/applications/' + env.DISCORD_APP_ID + '/commands', COMANDOS);
   if (r.erro) return texto('O Discord recusou: ' + r.erro, 502);
   return texto('Pronto: ' + (r.json || []).map((c) => '/' + c.name).join(', ') + ' registrado. Pode levar alguns minutos para aparecer.');

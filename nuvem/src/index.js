@@ -16,7 +16,8 @@
 //   BOT_TOKEN    chave do @BotFather
 //   SENHA_SETUP  palavra inventada, só letras, números, - e _
 //   MEU_ID       seu id do Telegram (o /start mostra)
-//   DISCORD_TOKEN, DISCORD_PUBLIC_KEY, DISCORD_APP_ID  bot do Discord (DISCORD.md)
+//   DISCORD_TOKEN  token do bot do Discord (DISCORD.md). O app id e a public
+//                  key são públicos: ficam no [vars] do wrangler.toml.
 
 import { configurar, receberTelegram } from './telegram.js';
 import { paginaApp } from './app.js';
