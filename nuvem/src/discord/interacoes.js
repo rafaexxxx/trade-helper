@@ -6,7 +6,7 @@
 import { assinaturaValida } from './assinatura.js';
 import { discord, discordLigado, EFEMERA, V2, COR, texto, container, linhaBotoes, botao } from './api.js';
 import { montarArea, respostaSetup, USERNAME_OK } from './setup.js';
-import { atualizarConta } from './atualizar.js';
+import { atualizarConta, pegarTrava } from './atualizar.js';
 import { lerConta, chaveConta, lerAlvos, gravarAlvos, MAX_ALVOS } from './contas.js';
 import { atualizarCanal } from './canais.js';
 import { respostaAvaliar } from './avaliar.js';
@@ -97,14 +97,25 @@ export async function receberDiscord(req, env, ctx) {
         },
       });
     }
-    if (id === 'th:atualizar') {
+    // 🔄 do painel (tudo) e do topo do 🔥 agora / ⬆️ upgrade / ⬇️ downgrade (só o canal).
+    const so = /^th:atu:(agora|up|down)$/.test(id || '') ? id.slice(7) : null;
+    if (id === 'th:atualizar' || so) {
       const chave = chaveConta(g, u);
       const agora = Date.now();
-      if (agora - (ultimoAtualizar[chave] || 0) < 60000) return json({ type: R.ATUALIZAR_DEPOIS });
-      ultimoAtualizar[chave] = agora;
+      const kRapido = chave + ':' + (so || 'tudo');
+      if (agora - (ultimoAtualizar[kRapido] || 0) < 60000) {
+        return json(efemera(COR.gry, 'Acabei de atualizar. Espere 1 minuto para tocar de novo.'));
+      }
       const conta = await lerConta(env, chave);
-      if (!conta) return json(efemera(COR.bad, 'Este painel não é seu. Rode **/th setup** para criar a sua área.'));
-      ctx.waitUntil(atualizarConta(env, chave).catch((e) => console.log('discord: atualizar: ' + erroTexto(e))));
+      if (!conta) return json(efemera(COR.bad, 'Este canal não é seu. Rode **/th setup** para criar a sua área.'));
+      const trava = await pegarTrava(env, chave, agora);
+      if (trava) {
+        return json(efemera(COR.gry, trava === 'cron'
+          ? 'O bot está atualizando tudo agora (a cada 10 min). Espere 1 minuto.'
+          : 'Já estou atualizando sua área. Espere 1 minuto.'));
+      }
+      ultimoAtualizar[kRapido] = agora;
+      ctx.waitUntil(atualizarConta(env, chave, null, so || undefined).catch((e) => console.log('discord: atualizar: ' + erroTexto(e))));
       return json({ type: R.ATUALIZAR_DEPOIS });
     }
     // /th help: troca a página na mesma mensagem

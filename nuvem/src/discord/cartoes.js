@@ -114,8 +114,11 @@ export function cartaoTopo(tipo, lista, agora, erro) {
     (cont.alvos ? '🎯 Alvos **' + cont.alvos + '** · ' : '') + '✅ Itens bons **' + cont.bons + '** · 🔍 Buscando **' + cont.busca + '** · ⚠️ Outros **' + cont.outros + '**\n' +
     '-# ⚠️ Outros = item parado (🔴) no Recebo: ficam fora das vagas. Atualizado ' + quando(agora) + '.';
   if (erro) t += '\n-# ❗ ' + limpo(erro);
-  return { flags: V2, components: [container(COR.acc, [texto(t)])] };
+  return { flags: V2, components: [container(COR.acc, [texto(t), botaoAtualizar(tipo === 'upgrade' ? 'up' : 'down')])] };
 }
+
+// 🔄 no topo dos canais de trade: redesenha só aquele canal na hora.
+const botaoAtualizar = (k) => linhaBotoes(botao('Atualizar', 'th:atu:' + k, 2, '🔄'));
 
 // Cabeçalho do canal 🔥 agora.
 export function cartaoTopoAgora(lista, agora, erro) {
@@ -124,7 +127,7 @@ export function cartaoTopoAgora(lista, agora, erro) {
     'Ordem por ganho e giro. Atualizado ' + quando(agora) + '.';
   if (!lista.length) t += '\nNenhuma trade boa o bastante agora. Volte daqui a pouco.';
   if (erro) t += '\n-# ❗ ' + limpo(erro);
-  return { flags: V2, components: [container(COR.acc, [texto(t)])] };
+  return { flags: V2, components: [container(COR.acc, [texto(t), botaoAtualizar('agora')])] };
 }
 
 // 📌 painel: skin, value total, nº de itens e as 3 melhores trades.

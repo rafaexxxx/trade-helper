@@ -64,6 +64,10 @@ export async function tarefaCanais(env, quandoMs, vezReserva) {
   const n = vezReserva != null ? vezReserva : Math.floor(agora / 600000);
   const chave = contas[n % contas.length];
   const k = RODIZIO[Math.floor(n / contas.length) % RODIZIO.length];
+  if (await env.TH.get('dc:trava:' + chave)) {
+    console.log('discord canais: ' + chave + ' com 🔄 rodando agora; fica para a próxima rodada');
+    return;
+  }
   console.log('discord canais: rodada ' + n + (vezReserva != null ? ' (reserva no cron do painel)' : '') + ' · conta ' + chave + ' · canal ' + k);
   try {
     await atualizarCanal(env, chave, k);

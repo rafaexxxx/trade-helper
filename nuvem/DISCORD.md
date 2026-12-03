@@ -22,6 +22,9 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
 - **🔥 agora**: as até 5 melhores trades para fazer já, upgrade e downgrade juntos:
   anúncios de até 30 min, sem item 🔴 no Recebo, "Vale a pena" ou melhor, em ordem
   de ganho (acima da régua) e giro. Atualizado no mesmo cron do painel, editando.
+- **🔄 Atualizar** no topo do 🔥 agora, do ⬆️ upgrade e do ⬇️ downgrade: redesenha
+  só aquele canal na hora (~9 pedidos). Reaproveita os anúncios de até 2 min, vale 1
+  vez por minuto e não roda nos minutos dos crons do bot (4, 5 e 8 de cada dezena) nem junto com outro 🔄.
 - **⬆️ upgrade** e **⬇️ downgrade**: um cabeçalho e até 5 trades dos Trade Ads do
   Rolimon's, cada uma num cartão (Recebo e Dou com foto, giro 🟢⚪🔴, RAP, Value e
   Best, sinal de risco 🟠, veredito e o botão **Abrir trade**). As mensagens são

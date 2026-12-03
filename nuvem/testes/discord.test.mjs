@@ -328,6 +328,20 @@ test('/th help: páginas dentro dos limites do Discord e navegação', async () 
   assert.ok(COMANDOS[0].options.some((o) => o.name === 'help'));
 });
 
+test('🔄 dos canais: botão no topo e trava', async () => {
+  const { pegarTrava } = await import('../src/discord/atualizar.js');
+  const { cartaoTopoAgora } = await import('../src/discord/cartoes.js');
+  assert.ok(JSON.stringify(cartaoTopo('upgrade', [], AGORA)).includes('th:atu:up'));
+  assert.ok(JSON.stringify(cartaoTopo('downgrade', [], AGORA)).includes('th:atu:down'));
+  assert.ok(JSON.stringify(cartaoTopoAgora([], AGORA)).includes('th:atu:agora'));
+  const m = new Map();
+  const env = { TH: { get: async (k) => m.get(k) || null, put: async (k, v) => void m.set(k, v) } };
+  const t0 = Date.UTC(2026, 11, 3, 12, 7, 0); // minuto 7: fora do cron
+  assert.equal(await pegarTrava(env, 'g:u', t0), null);
+  assert.equal(await pegarTrava(env, 'g:u', t0 + 1000), 'ocupado');
+  assert.equal(await pegarTrava(env, 'g:v', Date.UTC(2026, 11, 3, 12, 14, 10)), 'cron');
+});
+
 test('comando e convite', () => {
   assert.equal(COMANDOS[0].name, 'th');
   assert.equal(COMANDOS[0].options[0].name, 'setup');

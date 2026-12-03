@@ -42,6 +42,10 @@ export async function tarefaDiscord(env, quando) {
   const l = contas.slice(0, MAX_CONTAS);
   const vez = Math.floor((quando || Date.now()) / 600000) % l.length;
   const chave = l[vez];
+  if (await env.TH.get(kTrava(chave))) {
+    console.log('discord: ' + chave + ' com 🔄 rodando agora; fica para a próxima rodada');
+    return;
+  }
   try {
     await atualizarConta(env, chave, await dadosComuns(env));
   } catch (e) {
@@ -50,7 +54,21 @@ export async function tarefaDiscord(env, quando) {
 }
 
 // Catálogo (KV), anúncios (Rolimon's) e vendas/Best (KV "linhas").
-export async function dadosComuns(env) {
+// Trava dos botões 🔄 (KV, 60 s, o mínimo do KV): evita 2 rodadas ao mesmo
+// tempo na mesma conta (mensagem duplicada). Devolve null (pode ir), 'cron'
+// (minuto do CRON_DISCORD: o cron já está redesenhando) ou 'ocupado'.
+const kTrava = (chave) => 'dc:trava:' + chave;
+export async function pegarTrava(env, chave, agora) {
+  // Minutos 4-5 (CRON_DISCORD, com folga para atraso) e 8 (CRON_CANAIS).
+  const min = new Date(agora).getUTCMinutes() % 10;
+  if (min === 4 || min === 5 || min === 8) return 'cron';
+  if (await env.TH.get(kTrava(chave))) return 'ocupado';
+  await env.TH.put(kTrava(chave), String(agora), { expirationTtl: 60 });
+  return null;
+}
+
+// botao = true: reaproveita os anúncios de até 2 min (cache no KV).
+export async function dadosComuns(env, botao) {
   const agora = Date.now();
   const c = { agora, catalogo: null, anuncios: [], linhas: {}, erro: null };
   try {
@@ -59,7 +77,7 @@ export async function dadosComuns(env) {
     c.erro = 'catálogo: ' + e.message;
   }
   try {
-    c.anuncios = await buscarAnuncios();
+    c.anuncios = await buscarAnuncios(botao ? env : undefined);
   } catch (e) {
     c.erro = (c.erro ? c.erro + ' · ' : '') + 'anúncios: ' + e.message;
   }
@@ -67,10 +85,13 @@ export async function dadosComuns(env) {
   return c;
 }
 
-export async function atualizarConta(env, chave, comum) {
+// so = 'agora' | 'up' | 'down': botão 🔄 do topo do canal; redesenha só esse
+// canal (sem painel, alertas, diário nem fila): ~9 pedidos.
+export async function atualizarConta(env, chave, comum, so) {
   const conta = await lerConta(env, chave);
   if (!conta || !conta.roblox || !conta.ch) return;
-  comum = comum || (await dadosComuns(env));
+  // Sem comum = veio de um botão 🔄 (painel ou canal): usa o cache de anúncios.
+  comum = comum || (await dadosComuns(env, true));
   const { agora, catalogo, anuncios, linhas } = comum;
   let erro = comum.erro;
 
@@ -102,7 +123,7 @@ export async function atualizarConta(env, chave, comum) {
   }
   const vistos = new Set(est.vistos || []);
   let alertasTrade = [];
-  if (podeTrades && !silencio && anuncios.length) {
+  if (!so && podeTrades && !silencio && anuncios.length) {
     const resta = Math.max(0, REGRAS.notifMaxDia - (est.nDia || 0));
     alertasTrade = [...listas.upgrade, ...listas.downgrade]
       .filter((r) => tradeForte(r) && agora - r.ad[1] <= REGRAS.notifIdadeMaxMin * 60000 && !vistos.has(r.ad[0]))
@@ -111,9 +132,11 @@ export async function atualizarConta(env, chave, comum) {
   }
 
   const ids = [];
-  for (const r of [...vis.upgrade, ...vis.downgrade, ...jaAgora, ...alertasTrade]) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
+  const comFoto = so === 'agora' ? jaAgora : so === 'up' ? vis.upgrade : so === 'down' ? vis.downgrade
+    : [...vis.upgrade, ...vis.downgrade, ...jaAgora, ...alertasTrade];
+  for (const r of comFoto) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
   const fotos = ids.length ? await buscarFotos(ids) : {};
-  const avatar = await buscarAvatar(conta.roblox.id);
+  const avatar = so ? null : await buscarAvatar(conta.roblox.id);
 
   conta.msgs = conta.msgs || {};
   let contaMudou = false;
@@ -152,7 +175,7 @@ export async function atualizarConta(env, chave, comum) {
     .slice(0, 3);
   try {
     // 🔥 agora (logo depois do painel): cabeçalho + VAGAS cartões.
-    if (podeTrades && conta.ch.agora) {
+    if (podeTrades && conta.ch.agora && (!so || so === 'agora')) {
       await publicar('agora', 0, cartaoTopoAgora(jaAgora, agora, comum.erro));
       for (let n = 0; n < VAGAS; n++) {
         const r = jaAgora[n];
@@ -161,6 +184,7 @@ export async function atualizarConta(env, chave, comum) {
     }
     if (podeTrades) {
       for (const [k, tipo] of [['up', 'upgrade'], ['down', 'downgrade']]) {
+        if (so && so !== k) continue;
         await publicar(k, 0, cartaoTopo(tipo, listas[tipo], agora, comum.erro));
         for (let n = 0; n < VAGAS; n++) {
           const r = vis[tipo][n];
@@ -170,10 +194,16 @@ export async function atualizarConta(env, chave, comum) {
       }
     }
     // 📌 painel
-    const m3 = melhores.map((r) => ({ r, link: msgDe.get(r) }));
-    await publicar('painel', 0, cartaoPainel(conta, resumo, avatar, m3, agora, erro));
+    if (!so) {
+      const m3 = melhores.map((r) => ({ r, link: msgDe.get(r) }));
+      await publicar('painel', 0, cartaoPainel(conta, resumo, avatar, m3, agora, erro));
+    }
   } finally {
     if (contaMudou) await gravarConta(env, conta);
+  }
+  if (so) {
+    console.log('discord: 🔄 ' + so + ' · ' + chave + (podeTrades ? '' : ' · sem trades') + (erro ? ' · ERRO ' + erro : ''));
+    return;
   }
 
   // 🔔 alertas
