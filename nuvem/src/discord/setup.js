@@ -34,7 +34,7 @@ function sobreposicoes(g, role, botId) {
 function emBreve(c) {
   return {
     flags: V2,
-    components: [container(COR.gry, [texto('### ' + c.nome + '\n' + c.topico + '.\n-# 🚧 Em breve: chega numa próxima versão do Trade Helper.')])],
+    components: [container(COR.gry, [texto('### ' + c.nome + '\n' + c.topico + '.\n-# ⏳ Carregando: o bot preenche este canal em até 1 hora (um canal por vez).')])],
   };
 }
 

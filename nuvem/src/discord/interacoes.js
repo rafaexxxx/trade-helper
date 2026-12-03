@@ -7,7 +7,12 @@ import { assinaturaValida } from './assinatura.js';
 import { discord, discordLigado, EFEMERA, V2, COR, texto, container, linhaBotoes, botao } from './api.js';
 import { montarArea, respostaSetup, USERNAME_OK } from './setup.js';
 import { atualizarConta } from './atualizar.js';
-import { lerConta, chaveConta } from './contas.js';
+import { lerConta, chaveConta, lerAlvos, gravarAlvos, MAX_ALVOS } from './contas.js';
+import { atualizarCanal } from './canais.js';
+import { respostaAvaliar } from './avaliar.js';
+import { acharItem } from '../regras/busca.js';
+import { lerCatalogo } from '../armazem.js';
+import { limpo } from './cartoes.js';
 import { json, texto as resposta, erroTexto } from '../util.js';
 
 // Tipos de interação e de resposta
@@ -57,6 +62,11 @@ export async function receberDiscord(req, env, ctx) {
         )
       );
     }
+    if (sub && sub.name === 'avaliar') {
+      const op = (n) => ((sub.options || []).find((o) => o.name === n) || {}).value || '';
+      ctx.waitUntil(terminarAvaliar(env, i, op('dou'), op('recebo')));
+      return json({ type: R.PENSANDO, data: { flags: EFEMERA } });
+    }
     return json(efemera(COR.bad, 'Comando desconhecido.'));
   }
 
@@ -93,7 +103,35 @@ export async function receberDiscord(req, env, ctx) {
       ctx.waitUntil(atualizarConta(env, chave).catch((e) => console.log('discord: atualizar: ' + erroTexto(e))));
       return json({ type: R.ATUALIZAR_DEPOIS });
     }
+    // 🎯 alvos
+    if (id === 'th:alvo:add') {
+      return json(modal('th:alvo:modal', 'Adicionar alvo', [
+        { custom_id: 'q', style: 1, label: 'Nome, sigla ou id do item', placeholder: 'ex.: Frosty Fedora, GCH ou 1029025', min_length: 2, max_length: 100, required: true },
+      ]));
+    }
+    if (id === 'th:alvo:tirar') {
+      const tirar = String(((i.data && i.data.values) || [])[0] || '');
+      ctx.waitUntil(mudarAlvos(env, i, chaveConta(g, u), (l) => l.filter((x) => x !== tirar)));
+      return json({ type: R.ATUALIZAR_DEPOIS });
+    }
+    // ⚖️ avaliar
+    if (id === 'th:avaliar:abrir') {
+      return json(modal('th:avaliar:modal', 'Avaliar uma trade', [
+        { custom_id: 'dou', style: 2, label: '📤 Itens que você DÁ', placeholder: 'ex.: Clockwork\'s Shades', max_length: 400, required: true },
+        { custom_id: 'recebo', style: 2, label: '📥 Itens que você RECEBE', placeholder: 'ex.: Bluesteel Bathelm, Midnight Shades', max_length: 400, required: true },
+      ]));
+    }
     return json({ type: R.ATUALIZAR_DEPOIS });
+  }
+
+  if (i.type === T.MODAL && i.data && i.data.custom_id === 'th:alvo:modal') {
+    const q = campo(i, 'q');
+    ctx.waitUntil(adicionarAlvo(env, i, chaveConta(g, u), q));
+    return json({ type: R.ATUALIZAR_DEPOIS });
+  }
+  if (i.type === T.MODAL && i.data && i.data.custom_id === 'th:avaliar:modal') {
+    ctx.waitUntil(terminarAvaliar(env, i, campo(i, 'dou'), campo(i, 'recebo')));
+    return json({ type: R.PENSANDO, data: { flags: EFEMERA } });
   }
 
   // Formulário do username enviado.
@@ -109,6 +147,66 @@ export async function receberDiscord(req, env, ctx) {
   }
 
   return json(efemera(COR.bad, 'Não entendi esta ação.'));
+}
+
+function modal(custom_id, title, campos) {
+  return { type: R.MODAL, data: { custom_id, title, components: campos.map((c) => ({ type: 1, components: [Object.assign({ type: 4 }, c)] })) } };
+}
+
+function campo(i, id) {
+  for (const row of (i.data && i.data.components) || []) for (const c of row.components || []) if (c.custom_id === id) return String(c.value || '');
+  return '';
+}
+
+// Mensagem só para quem clicou (depois de já ter respondido à interação).
+async function avisar(env, i, conteudo, cor) {
+  await discord(env, 'POST', '/webhooks/' + env.DISCORD_APP_ID + '/' + i.token, {
+    flags: EFEMERA | V2, components: [container(cor || COR.bad, [texto(conteudo)])],
+  }, true);
+}
+
+async function mudarAlvos(env, i, chave, mudar) {
+  try {
+    if (!(await lerConta(env, chave))) return avisar(env, i, 'Estes alvos não são seus. Rode **/th setup** para criar a sua área.');
+    await gravarAlvos(env, chave, mudar(await lerAlvos(env, chave)));
+    await atualizarCanal(env, chave, 'alvos');
+  } catch (e) {
+    console.log('discord: alvos: ' + erroTexto(e));
+  }
+}
+
+async function adicionarAlvo(env, i, chave, q) {
+  let catalogo;
+  try {
+    catalogo = (await lerCatalogo(env)).itens;
+  } catch (e) {
+    return avisar(env, i, 'O catálogo do Rolimon\'s não está disponível agora. Tente em alguns minutos.');
+  }
+  const r = acharItem(catalogo, q);
+  if (r.erro) return avisar(env, i, 'Não achei **' + limpo(q) + '**. Tente o nome completo, a sigla (ex.: GCH) ou o id do item.');
+  const atuais = await lerAlvos(env, chave);
+  if (atuais.includes(r.id)) return avisar(env, i, '**' + limpo(r.nome) + '** já está nos seus alvos.', COR.gry);
+  if (atuais.length >= MAX_ALVOS) return avisar(env, i, 'Você já tem ' + MAX_ALVOS + ' alvos. Tire um antes de pôr outro.');
+  await mudarAlvos(env, i, chave, (l) => [...l, r.id]);
+  if (r.outros && r.outros.length) {
+    await avisar(env, i, 'Pus **' + limpo(r.nome) + '**. Também parecidos: ' + r.outros.map(limpo).join(', ') + '. Se era outro, tire e digite o nome completo.', COR.gry);
+  }
+}
+
+async function terminarAvaliar(env, i, dou, rec) {
+  const caminho = '/webhooks/' + env.DISCORD_APP_ID + '/' + i.token + '/messages/@original';
+  let corpo;
+  try {
+    corpo = await respostaAvaliar(env, dou, rec);
+  } catch (e) {
+    console.log('discord: avaliar: ' + erroTexto(e));
+    corpo = { flags: EFEMERA | V2, components: [container(COR.bad, [texto('Erro inesperado ao avaliar. Tente de novo.')])] };
+  }
+  const r = await discord(env, 'PATCH', caminho, corpo, true);
+  if (r.erro) {
+    console.log('discord: avaliar resposta v2: ' + r.erro);
+    await discord(env, 'PATCH', caminho, { content: '❌ Não consegui mostrar a avaliação (' + r.erro.slice(0, 80) + ').' }, true);
+  }
 }
 
 async function terminarSetup(env, i, g, u, nome) {

@@ -16,6 +16,7 @@ const DEMANDA = { '-1': '—', 0: 'terrível', 1: 'baixa', 2: 'normal', 3: 'alta
 const EMO_GIRO = { pos: '🟢', cin: '⚪', neg: '🔴' };
 const EMO_VEREDITO = (n) => (n >= 3 ? '✅' : n === 2 ? '⚖️' : '❌');
 export const PARTES = {
+  alvos: { e: '🎯', nome: 'Alvo', cor: COR.acc },
   bons: { e: '✅', nome: 'Itens bons', cor: COR.ok },
   busca: { e: '🔍', nome: 'Buscando…', cor: COR.gry },
   outros: { e: '⚠️', nome: 'Outros', cor: COR.bad },
@@ -67,18 +68,17 @@ function itens(lista, linhas, fotos, lado) {
 // Um cartão de trade. extra = linha de cima opcional (ex.: menção no alerta).
 // Compacto (pedido do Rafael em 03/12): sem título repetido no topo (o nome já
 // está no Recebo), sem a frase da tag; "####" não existe no Discord.
+// Sem r.ad (⚖️ avaliar): sem a linha do anúncio e sem o "Abrir trade".
 export function cartaoTrade(r, linhas, fotos, extra) {
   const p = PARTES[r.parte] || PARTES.bons;
   const ad = r.ad;
   const comps = [];
   const robux = r.tr.robux ? ' + R$ ' + num(r.tr.robux) : '';
-  comps.push(
-    texto(
-      (extra ? extra + '\n' : '') +
-        '-# ' + p.e + ' ' + p.nome + ' · anúncio de **' + limpo(ad[3] || ad[2]) + '** · ' + quando(ad[1]) + '\n' +
-        '**📥 Recebo · ' + num(r.tr.value) + robux + '**'
-    )
-  );
+  const origem = ad
+    ? '-# ' + p.e + ' ' + p.nome + (r.alvos && r.alvos.length ? ' (' + r.alvos.map(limpo).join(', ') + ')' : '') +
+      ' · anúncio de **' + limpo(ad[3] || ad[2]) + '** · ' + quando(ad[1]) + '\n'
+    : '';
+  comps.push(texto((extra ? extra + '\n' : '') + origem + '**📥 Recebo · ' + num(r.tr.value) + robux + '**'));
   comps.push(...itens(r.rec, linhas, fotos, 'rec'));
   comps.push(separador(true));
   comps.push(texto('**📤 Dou · ' + num(r.td.value) + '**'));
@@ -88,7 +88,7 @@ export function cartaoTrade(r, linhas, fotos, extra) {
   let fim = '### ' + pct(r.pct) + ' · ' + (nivel < 0 ? '⚠️' : EMO_VEREDITO(nivel)) + ' ' + r.v.titulo;
   if (r.mesmo && r.mesmo.length) fim += '\n-# Mesmo item dos dois lados: ' + r.mesmo.map(limpo).join(', ') + '.';
   comps.push(texto(fim));
-  comps.push(linhaBotoes(botaoLink('Abrir trade', linkTrade(ad[2]))));
+  if (ad) comps.push(linhaBotoes(botaoLink('Abrir trade', linkTrade(ad[2]))));
   return { flags: V2, components: [container(nivel >= 3 ? p.cor : nivel === 2 ? COR.gry : COR.bad, comps)] };
 }
 
@@ -99,7 +99,7 @@ export function cartaoVazio() {
 
 // Cabeçalho do canal ⬆️ upgrade / ⬇️ downgrade.
 export function cartaoTopo(tipo, lista, agora, erro) {
-  const cont = { bons: 0, busca: 0, outros: 0 };
+  const cont = { alvos: 0, bons: 0, busca: 0, outros: 0 };
   for (const r of lista) cont[r.parte]++;
   const nome = tipo === 'upgrade' ? '⬆️ Upgrade' : '⬇️ Downgrade';
   const expl = tipo === 'upgrade'
@@ -107,7 +107,7 @@ export function cartaoTopo(tipo, lista, agora, erro) {
     : 'Você dá 1 item e recebe mais itens: pede mais % do que pagaria num upgrade.';
   let t = '## ' + nome + ' · ' + lista.length + (lista.length === 1 ? ' trade' : ' trades') + '\n' +
     '-# ' + expl + '\n' +
-    '✅ Itens bons **' + cont.bons + '** · 🔍 Buscando **' + cont.busca + '** · ⚠️ Outros **' + cont.outros + '**\n' +
+    (cont.alvos ? '🎯 Alvos **' + cont.alvos + '** · ' : '') + '✅ Itens bons **' + cont.bons + '** · 🔍 Buscando **' + cont.busca + '** · ⚠️ Outros **' + cont.outros + '**\n' +
     '-# ⚠️ Outros = item parado (🔴) no Recebo: ficam fora das vagas. Atualizado ' + quando(agora) + '.';
   if (erro) t += '\n-# ❗ ' + limpo(erro);
   return { flags: V2, components: [container(COR.acc, [texto(t)])] };

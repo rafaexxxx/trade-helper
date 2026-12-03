@@ -29,8 +29,10 @@ enabled = true
 #    O texto tem que ser IGUAL ao CRON_LINHAS de src/linhas.js.
 # 3) Bot do Discord: nos minutos 4, 14, 24... edita painel/upgrade/downgrade e
 #    manda os alertas. Tem que ser IGUAL ao CRON_DISCORD de src/discord/atualizar.js.
+# 4) Bot do Discord, canais do rodízio (inventário, hold, alvos, diário, mercado):
+#    nos minutos 8, 18, 28... um canal por vez. IGUAL ao CRON_CANAIS de src/discord/canais.js.
 [triggers]
-crons = ["*/5 * * * *", "2,7,12,17,22,27,32,37,42,47,52,57 * * * *", "4,14,24,34,44,54 * * * *"]
+crons = ["*/5 * * * *", "2,7,12,17,22,27,32,37,42,47,52,57 * * * *", "4,14,24,34,44,54 * * * *", "8,18,28,38,48,58 * * * *"]
 
 # Bot do Discord: dados PÚBLICOS do app (Developer Portal > General Information).
 # Não são segredo. O token do bot (DISCORD_TOKEN) NUNCA entra aqui: é

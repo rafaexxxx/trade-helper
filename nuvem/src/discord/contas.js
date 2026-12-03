@@ -7,6 +7,10 @@
 //                    up: [id...], down: [id...] }, criadoEm, mudadoEm }
 //   dc:e:<s>:<u>     estado dos alertas: { vistos: [adId], dia, nDia,
 //                    vals: { assetId: value }, holds: [uaid] }
+//   dc:a:<s>:<u>     🎯 alvos: [assetId] (até 10)
+//   dc:d:<s>:<u>     📒 diário: { trades: [...] } (até 100)
+//   dc:m:<s>:<u>     mensagens dos canais do rodízio: { inv: [id...], hold: [id], ... }
+//   (o estado também guarda inv/sumidos/soltos/holdInfo do diário e do hold)
 //   dc:fila          [assetId] itens para o cron das linhas (vendas/dia e Best):
 //                    o seu inventário + o Recebo das trades mostradas
 //
@@ -42,6 +46,37 @@ export async function gravarConta(env, conta) {
     l.push(chave);
     await gravarJSON(env, CHAVE_CONTAS, l);
   }
+}
+
+// 🎯 alvos: chave própria (só o botão grava), para o cron não sobrescrever.
+export const MAX_ALVOS = 10;
+export async function lerAlvos(env, chave) {
+  const l = await lerJSON(env, 'dc:a:' + chave);
+  return Array.isArray(l) ? l.map(String) : [];
+}
+export async function gravarAlvos(env, chave, ids) {
+  await gravarJSON(env, 'dc:a:' + chave, [...new Set(ids.map(String))].slice(0, MAX_ALVOS));
+}
+
+// 📒 diário: { trades: [{ id, em, saiu: [it], entrou: [it] }] }, da mais nova para a mais velha.
+export const MAX_DIARIO = 100;
+export async function lerDiario(env, chave) {
+  const d = await lerJSON(env, 'dc:d:' + chave);
+  return d && Array.isArray(d.trades) ? d : { trades: [] };
+}
+export async function guardarTrades(env, chave, novas) {
+  const d = await lerDiario(env, chave);
+  d.trades = [...novas.slice().reverse(), ...d.trades].slice(0, MAX_DIARIO);
+  await gravarJSON(env, 'dc:d:' + chave, d);
+}
+
+// Mensagens dos canais do rodízio (inventário, hold, alvos, diário, mercado,
+// avaliar): chave própria, gravada só pelo cron dos canais e pelos botões.
+export async function lerMsgsCanais(env, chave) {
+  return (await lerJSON(env, 'dc:m:' + chave)) || {};
+}
+export async function gravarMsgsCanais(env, chave, msgs) {
+  await gravarJSON(env, 'dc:m:' + chave, msgs);
 }
 
 export async function lerEstado(env, chave) {

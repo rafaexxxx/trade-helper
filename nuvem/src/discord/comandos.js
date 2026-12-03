@@ -16,7 +16,18 @@ export const COMANDOS = [
     // Só quem pode Gerenciar o servidor vê o comando (o dono pode mudar em
     // Configurações do servidor > Integrações).
     default_member_permissions: String(PERM.SERVIDOR),
-    options: [{ type: 1, name: 'setup', description: 'Liga o Trade Helper e cria sua área privada neste servidor' }],
+    options: [
+      { type: 1, name: 'setup', description: 'Liga o Trade Helper e cria sua área privada neste servidor' },
+      {
+        type: 1,
+        name: 'avaliar',
+        description: 'Veredito de uma trade (o que você dá e o que recebe)',
+        options: [
+          { type: 3, name: 'dou', description: 'Itens que você dá: nome, sigla ou id, separados por vírgula', required: true, max_length: 400 },
+          { type: 3, name: 'recebo', description: 'Itens que você recebe: nome, sigla ou id, separados por vírgula', required: true, max_length: 400 },
+        ],
+      },
+    ],
   },
 ];
 

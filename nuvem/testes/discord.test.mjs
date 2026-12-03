@@ -223,8 +223,73 @@ test('/th setup responde com o botão do formulário', async () => {
   assert.ok(tarefa, 'trabalho foi para o waitUntil');
 });
 
+test('busca de item por id, sigla e nome', async () => {
+  const { acharItem, lerLista } = await import('../src/regras/busca.js');
+  assert.equal(acharItem(CAT, '5').id, '5');
+  assert.equal(acharItem(CAT, 'gch').id, '5');
+  assert.equal(acharItem(CAT, 'frosty fedora').id, '1');
+  assert.equal(acharItem(CAT, 'fedora').id, '9', 'o mais valioso entre os parecidos');
+  assert.ok(acharItem(CAT, 'fedora').outros.includes('Frosty Fedora'));
+  assert.equal(acharItem(CAT, 'xyzxyz').erro, 'nao_achei');
+  const l = lerLista(CAT, 'GCH, 2x Rainbow Shaggy; nada');
+  assert.deepEqual(l.ids, ['5', '3', '3']);
+  assert.deepEqual(l.faltam, ['nada']);
+});
+
+test('diário: trade, metades soltas e hold', async () => {
+  const { detectarTrades, liberaEm } = await import('../src/regras/diario.js');
+  const info = (a) => ({ n: CAT[a][0], v: CAT[a][3] });
+  const est = {};
+  let r = detectarTrades(est, [{ uaid: 'a', id: '2', hold: false }, { uaid: 'b', id: '3', hold: false }], info, 1000);
+  assert.equal(r.trades.length, 0);
+  // saiu a + b, entrou c (em hold): trade
+  r = detectarTrades(est, [{ uaid: 'c', id: '1', hold: true }], info, 2000);
+  assert.equal(r.trades.length, 1);
+  assert.deepEqual(r.trades[0].saiu.map((x) => x.u).sort(), ['a', 'b']);
+  assert.equal(est.holdInfo.c.fonte, 'trade');
+  assert.equal(liberaEm(est.holdInfo.c), 2000 + 2 * 86400000);
+  // entrou sozinho (compra) e depois saiu outro: vira trade pela janela
+  r = detectarTrades(est, [{ uaid: 'c', id: '1', hold: false }, { uaid: 'd', id: '4', hold: true }], info, 3000);
+  assert.equal(r.trades.length, 0);
+  assert.equal(est.holdInfo.d.fonte, 'compra');
+  r = detectarTrades(est, [{ uaid: 'd', id: '4', hold: true }], info, 4000);
+  assert.equal(r.trades.length, 1);
+  assert.equal(est.holdInfo.d.fonte, 'trade');
+});
+
+test('canais: inventário, alvos, mercado e avaliar cabem no limite', async () => {
+  const C = await import('../src/discord/canais.js');
+  const inv = Object.keys(CAT).map((id, k) => ({ uaid: 'u' + k, id, hold: k === 0 }));
+  const grupos = C.agrupar(inv, CAT);
+  const corpos = C.corposInventario(grupos, LINHAS, {}, AGORA);
+  for (const c of corpos) assert.ok(contar(c) <= 40);
+  const conta = { ch: { up: '1', down: '2', alertas: '3' } };
+  const al = C.corpoAlvos(conta, ['1', '5', '9'], CAT, LINHAS, {});
+  assert.ok(contar(al) <= 40 && JSON.stringify(al).includes('th:alvo:tirar'));
+  const faixa = C.faixaDaConta(inv, CAT);
+  assert.ok(faixa.ate > faixa.de);
+  const cand = C.candidatosMercado(CAT, LINHAS, faixa);
+  assert.ok(!cand.includes('8'), 'projected fora');
+  const antes = {};
+  for (const id of cand) antes[id] = CAT[id].slice();
+  antes['1'][2] = 10000; // RAP subiu 18%
+  const m = C.moverMercado(CAT, cand, antes);
+  assert.equal(m.subindo[0].i.id, '1');
+  assert.ok(contar(C.corpoMercado(m, LINHAS, {}, faixa, AGORA, null)) <= 40);
+  assert.ok(JSON.stringify(C.corpoAvaliar()).includes('th:avaliar:abrir'));
+});
+
+test('avaliar monta a trade e o veredito', async () => {
+  const { montarAvaliacao } = await import('../src/discord/avaliar.js');
+  const m = montarAvaliacao(CAT, LINHAS, 'Bluesteel Bathelm', 'Midnight Shades, Rainbow Shaggy, Purple Banded Top Hat');
+  assert.equal(m.r.tipo, 'downgrade');
+  assert.ok(m.r.v && m.r.v.nivel >= 0);
+  assert.ok(montarAvaliacao(CAT, LINHAS, 'nada nada', 'GCH').erro);
+});
+
 test('comando e convite', () => {
   assert.equal(COMANDOS[0].name, 'th');
   assert.equal(COMANDOS[0].options[0].name, 'setup');
+  assert.equal(COMANDOS[0].options[1].name, 'avaliar');
   assert.equal(PERM_CONVITE, String(268435456 + 16 + 1024 + 2048 + 16384 + 65536));
 });

@@ -9,6 +9,8 @@
 // 3) Bot do Discord (minutos 4, 14, 24...): CRON_DISCORD edita o painel, o
 //    upgrade e o downgrade e manda os alertas (discord/atualizar.js). Sem os
 //    segredos do Discord ou sem /th setup feito, não faz nada.
+// 4) Canais do rodízio do Discord (minutos 8, 18, 28...): CRON_CANAIS atualiza
+//    um canal por vez (inventário, hold, alvos, diário, mercado) (discord/canais.js).
 //
 // Plano grátis: 10 ms de CPU por rodada. Por isso cada rodada faz uma coisa só:
 // buscar, conferir e gravar. Nada de cálculo pesado.
@@ -17,6 +19,7 @@ import { URL_CATALOGO, buscarTexto, lerCatalogoTexto } from './rolimons.js';
 import { gravarCatalogo } from './armazem.js';
 import { CRON_LINHAS, tarefaLinhas } from './linhas.js';
 import { CRON_DISCORD, tarefaDiscord } from './discord/atualizar.js';
+import { CRON_CANAIS, tarefaCanais } from './discord/canais.js';
 
 export async function tarefaAgendada(controller, env) {
   if (!env.TH) {
@@ -25,6 +28,7 @@ export async function tarefaAgendada(controller, env) {
   }
   if (controller && controller.cron === CRON_LINHAS) return tarefaLinhas(env);
   if (controller && controller.cron === CRON_DISCORD) return tarefaDiscord(env, controller.scheduledTime);
+  if (controller && controller.cron === CRON_CANAIS) return tarefaCanais(env, controller.scheduledTime);
 
   const quando = controller && controller.scheduledTime ? controller.scheduledTime : Date.now();
   const retrato = new Date(quando).getUTCMinutes() < 5;

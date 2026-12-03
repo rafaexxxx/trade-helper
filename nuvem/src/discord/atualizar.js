@@ -10,7 +10,8 @@ import { lerCatalogo, lerJSON, gravarJSON, CHAVE_LINHAS } from '../armazem.js';
 import { itemDoRolimons, valorEfetivo } from '../regras/valor.js';
 import { criarAnalisador, separarTrades, tradeForte, REGRAS } from '../regras/trades.js';
 import { discord, discordLigado, COR } from './api.js';
-import { lerContas, lerConta, gravarConta, lerEstado, gravarEstado, CHAVE_FILA, MAX_CONTAS } from './contas.js';
+import { lerContas, lerConta, gravarConta, lerEstado, gravarEstado, lerAlvos, guardarTrades, CHAVE_FILA, MAX_CONTAS } from './contas.js';
+import { detectarTrades } from '../regras/diario.js';
 import { buscarAnuncios, buscarInventario, buscarFotos, buscarAvatar } from './dados.js';
 import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
 import { num, erroTexto } from '../util.js';
@@ -74,7 +75,8 @@ export async function atualizarConta(env, chave, comum) {
 
   let listas = { upgrade: [], downgrade: [] };
   const podeTrades = !!(inv && catalogo);
-  if (podeTrades) listas = separarTrades(anuncios, criarAnalisador(catalogo, inv, conta.roblox.id), linhas, agora);
+  const alvos = await lerAlvos(env, chave);
+  if (podeTrades) listas = separarTrades(anuncios, criarAnalisador(catalogo, inv, conta.roblox.id), linhas, agora, alvos);
   const vis = {
     upgrade: listas.upgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
     downgrade: listas.downgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
@@ -136,8 +138,8 @@ export async function atualizarConta(env, chave, comum) {
   const msgDe = new Map(); // r -> link da mensagem
   const resumo = resumoInventario(inv, catalogo);
   const melhores = [...vis.upgrade, ...vis.downgrade]
-    .filter((r) => r.parte === 'bons')
-    .sort((a, b) => b.v.nivel - a.v.nivel || b.pct - a.pct)
+    .filter((r) => r.parte === 'bons' || r.parte === 'alvos')
+    .sort((a, b) => (b.parte === 'alvos') - (a.parte === 'alvos') || b.v.nivel - a.v.nivel || b.pct - a.pct)
     .slice(0, 3);
   try {
     if (podeTrades) {
@@ -160,9 +162,9 @@ export async function atualizarConta(env, chave, comum) {
   // 🔔 alertas
   // (o dia virar sozinho não grava: o nDia zerado só vai junto com o próximo alerta)
   let estMudou = false;
-  const ping = '<@' + conta.u + '> 🔥 **Trade forte**';
   for (const r of alertasTrade) {
     if (!conta.ch.alertas) break;
+    const ping = '<@' + conta.u + '> ' + (r.parte === 'alvos' ? '🎯 **Alvo em anúncio**' : '🔥 **Trade forte**');
     const corpo = cartaoTrade(r, linhas, fotos, ping);
     corpo.allowed_mentions = { users: [String(conta.u)] };
     const res = await discord(env, 'POST', '/channels/' + conta.ch.alertas + '/messages', corpo);
@@ -178,9 +180,19 @@ export async function atualizarConta(env, chave, comum) {
   if (inv && catalogo && !silencio) {
     if (await alertasDeItens(env, conta, est, inv, catalogo)) estMudou = true;
   }
+  // 📒 diário e ⏳ hold: diferença com o inventário da rodada anterior.
+  if (inv && catalogo) {
+    const info = (a) => {
+      const i = itemDoRolimons(a, catalogo[a]);
+      return i ? { n: i.nome, v: valorEfetivo(i) } : null;
+    };
+    const d = detectarTrades(est, inv, info, agora);
+    if (d.mudou) estMudou = true;
+    if (d.trades.length) await guardarTrades(env, chave, d.trades);
+  }
   if (estMudou) await gravarEstado(env, chave, est);
 
-  if (inv && catalogo) await atualizarFila(env, inv, catalogo, [...vis.upgrade, ...vis.downgrade], agora);
+  if (inv && catalogo) await atualizarFila(env, inv, catalogo, [...vis.upgrade, ...vis.downgrade], agora, alvos);
   console.log(
     'discord: ' + chave + ' · up ' + listas.upgrade.length + ' · down ' + listas.downgrade.length +
       ' · alertas ' + alertasTrade.length + (erro ? ' · ERRO ' + erro : '')
@@ -275,7 +287,7 @@ async function alertasDeItens(env, conta, est, inv, catalogo) {
 // Fila do cron das linhas (vendas/dia e Best): seus itens (do mais valioso) e
 // o Recebo das trades mostradas. Grava no máximo 1 vez por hora, e só se mudou.
 let filaGravadaEm = 0;
-async function atualizarFila(env, inv, catalogo, trades, agora) {
+async function atualizarFila(env, inv, catalogo, trades, agora, alvos) {
   if (agora - filaGravadaEm < FILA_INTERVALO_MS) return;
   const meus = [...new Set(inv.map((x) => x.id))]
     .map((id) => itemDoRolimons(id, catalogo[id]))
@@ -286,7 +298,7 @@ async function atualizarFila(env, inv, catalogo, trades, agora) {
   const rec = [];
   for (const r of trades) for (const i of r.rec) rec.push(i.id);
   rec.sort();
-  const fila = [...new Set([...meus, ...rec])].slice(0, FILA_MAX);
+  const fila = [...new Set([...meus, ...(alvos || []).map(String), ...rec])].slice(0, FILA_MAX);
   const antiga = await lerJSON(env, CHAVE_FILA);
   filaGravadaEm = agora;
   if (JSON.stringify(antiga) === JSON.stringify(fila)) return;
