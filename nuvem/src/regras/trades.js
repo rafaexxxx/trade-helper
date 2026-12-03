@@ -204,6 +204,8 @@ export function risco(i, lado, linhas) {
   if (!best) return '';
   if (lado === 'dou' && best > i.rap) return '↑';
   if (lado === 'rec' && i.value && i.value >= (1 + REGRAS.giro.riscoPct / 100) * Math.max(i.rap, best)) return '↓';
+  // Inventário: os dois sinais (↑ = vai valorizar, não venda barato; ↓ = value pode cair).
+  if (lado === 'inv') return best > i.rap ? '↑' : i.value && i.value >= (1 + REGRAS.giro.riscoPct / 100) * Math.max(i.rap, best) ? '↓' : '';
   return '';
 }
 
@@ -431,7 +433,10 @@ export function criarAnalisador(catalogo, inv, meuId) {
 // Analisa todos os anúncios recentes e separa as listas do bot.
 // Devolve { upgrade: [r], downgrade: [r], lidos, descartes } com r.parte e r.chave,
 // ordenadas: 'bons' antes de 'busca' antes de 'outros', depois maior ganho.
-export function separarTrades(anuncios, A, linhas, agora) {
+// alvos = [assetId]: trade com alvo no Recebo vai para a parte 'alvos', no topo,
+// e passa na frente da régua de giro (como nos Anúncios do app).
+export function separarTrades(anuncios, A, linhas, agora, alvos) {
+  const ehAlvo = new Set((alvos || []).map(String));
   const limite = agora - REGRAS.guardarHoras * 3600000;
   const vistos = new Set();
   const listas = { upgrade: [], downgrade: [] };
@@ -463,10 +468,11 @@ export function separarTrades(anuncios, A, linhas, agora) {
     if (vistos.has(chave)) continue;
     vistos.add(chave);
     r.chave = chave;
-    r.parte = parteDe(r, linhas);
+    r.alvos = r.rec.filter((i) => ehAlvo.has(i.id)).map((i) => i.nome);
+    r.parte = r.alvos.length ? 'alvos' : parteDe(r, linhas);
     listas[r.tipo].push(r);
   }
-  const ordemParte = { bons: 0, busca: 1, outros: 2 };
+  const ordemParte = { alvos: -1, bons: 0, busca: 1, outros: 2 };
   const cmp = (a, b) =>
     ordemParte[a.parte] - ordemParte[b.parte] || b.v.nivel - a.v.nivel || (b.pct ?? -1e9) - (a.pct ?? -1e9) || b.ad[1] - a.ad[1];
   listas.upgrade.sort(cmp);
@@ -482,7 +488,10 @@ export function separarTrades(anuncios, A, linhas, agora) {
 //   −2% sempre cairia em "Vale muito" e encheria o canal).
 // E só com itens bons no Recebo.
 export function tradeForte(r) {
-  if (!r || !r.v || r.parte !== 'bons' || r.v.nivel < 0) return false;
+  if (!r || !r.v || r.v.nivel < 0) return false;
+  // 🎯 Alvo no Recebo: avisa a partir de "Vale a pena".
+  if (r.parte === 'alvos') return r.v.nivel >= 3;
+  if (r.parte !== 'bons') return false;
   if (r.modo === 'tag') return r.tipo === 'downgrade' && r.pct >= REGRAS.notifDowngradeMinPct;
   if (r.tipo === 'upgrade') return r.v.nivel === 4;
   if (r.tipo === 'downgrade') return r.v.nivel >= 3 && r.pct >= REGRAS.notifDowngradeMinPct;
