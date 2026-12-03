@@ -433,6 +433,13 @@ export function corpoMercado(m, linhas, fotos, faixa, agora, aviso) {
 
 // ---------- ⚖️ avaliar (mensagem fixa) ----------
 
+// Usado pelo /th setup: põe (ou adota e edita) a mensagem fixa do ⚖️ avaliar
+// na hora, sem esperar o cron. msgs = dc:m da conta (quem chama grava).
+export async function publicarAvaliar(env, conta, msgs) {
+  if (!conta.ch || !conta.ch.avaliar || msgs.avaliar) return false;
+  return publicar(env, conta, msgs, 'avaliar', 0, corpoAvaliar());
+}
+
 export function corpoAvaliar() {
   return {
     flags: V2,
@@ -440,10 +447,10 @@ export function corpoAvaliar() {
       container(COR.acc, [
         texto(
           '## ⚖️ Avaliar uma trade\n' +
-            'Digite o que você **dá** e o que **recebe**: nome, sigla ou id, separados por vírgula (ex.: `Frosty Fedora, 2x GCH`).\n' +
-            '-# O veredito usa a régua da forma: upgrade (você dá mais itens), downgrade (recebe mais itens) ou sidegrade. Só você vê a resposta. Também dá pelo comando `/th avaliar`.'
+            'Te ofereceram uma trade? Toque em **Avaliar trade** e escreva os itens que você dá e os que recebe: nomes ou siglas, separados por vírgula (ex.: `Frosty Fedora, 2x GCH`).\n' +
+            '-# O veredito usa a régua da forma: upgrade (você dá mais itens), downgrade (recebe mais itens) ou sidegrade. Só você vê a resposta. Atalho: `/th avaliar`.'
         ),
-        linhaBotoes(botao('Avaliar uma trade', 'th:avaliar:abrir', 1, '⚖️')),
+        linhaBotoes(botao('Avaliar trade', 'th:avaliar:abrir', 1, '⚖️')),
       ]),
     ],
   };

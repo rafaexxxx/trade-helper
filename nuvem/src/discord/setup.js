@@ -5,6 +5,7 @@
 import { discord, PERM, COR, texto, container, separador, linhaBotoes, botaoLink, V2, EFEMERA } from './api.js';
 import { lerConta, gravarConta, chaveConta, lerContas, lerMsgsCanais, gravarMsgsCanais, MAX_CONTAS } from './contas.js';
 import { buscarUsuarioRoblox } from './dados.js';
+import { publicarAvaliar } from './canais.js';
 
 // Ordem e nomes dos canais (o Discord deixa o nome em minúsculas).
 // fila = false: canal "em breve" na v1.
@@ -119,7 +120,14 @@ export async function montarArea(env, g, u, username) {
       delete msgsCanais[c.k];
       msgsMudou = true;
     }
-    if (!c.v1) await discord(env, 'POST', '/channels/' + r.json.id + '/messages', emBreve(c));
+    if (!c.v1 && c.k !== 'avaliar') await discord(env, 'POST', '/channels/' + r.json.id + '/messages', emBreve(c));
+  }
+
+  // ⚖️ avaliar: a mensagem fixa com o botão sai já (ou a "em breve" antiga é editada).
+  try {
+    if (await publicarAvaliar(env, conta, msgsCanais)) msgsMudou = true;
+  } catch (e) {
+    console.log('discord: setup avaliar: ' + (e && e.message));
   }
 
   conta.roblox = rb;

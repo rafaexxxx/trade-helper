@@ -11,9 +11,17 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
 
 - `/th setup` → mensagem só para você com o botão **Informar username** → formulário
   com o username do Roblox → cria o cargo **Trade Helper · \<user\>**, dá o cargo só
-  para você e cria a categoria privada **Trade Helper** com 10 canais.
+  para você e cria a categoria privada **Trade Helper** com 11 canais. Rodar de novo
+  num servidor já configurado só cria os canais que faltam (ex.: o 🔥 agora).
+- `/th help`: tutorial para iniciante (15 páginas curtas, só você vê), com ◀ ▶ e um
+  menu de tópicos: trade de Limiteds, Value × RAP × Best, giro, upgrade/downgrade/
+  sidegrade e as réguas do app, adds, projected/hyped, hold, Roblox Plus, golpes,
+  como mandar a trade, os canais e o `/th avaliar`.
 - **📌 painel**: skin, value total, RAP, nº de itens, em hold, as 3 melhores trades
   e os botões 🔄 Atualizar, Perfil Roblox e Rolimon's.
+- **🔥 agora**: as até 5 melhores trades para fazer já, upgrade e downgrade juntos:
+  anúncios de até 30 min, sem item 🔴 no Recebo, "Vale a pena" ou melhor, em ordem
+  de ganho (acima da régua) e giro. Atualizado no mesmo cron do painel, editando.
 - **⬆️ upgrade** e **⬇️ downgrade**: um cabeçalho e até 5 trades dos Trade Ads do
   Rolimon's, cada uma num cartão (Recebo e Dou com foto, giro 🟢⚪🔴, RAP, Value e
   Best, sinal de risco 🟠, veredito e o botão **Abrir trade**). As mensagens são
@@ -33,8 +41,14 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
   entrou), com ganho no mês e total pelo value de hoje. Entra sem pedir confirmação.
 - **📈 mercado**: os 5 que mais subiram e os 5 que mais caíram de RAP em 24 h, só
   itens que giram, na faixa de value da sua conta.
-- **⚖️ avaliar**: botão **Avaliar uma trade** (formulário com Dou e Recebo) ou o
-  comando `/th avaliar dou: ... recebo: ...`. A resposta só você vê.
+- **⚖️ avaliar**: canal que se usa sem comando. Uma mensagem fixa com o botão
+  **Avaliar trade** abre um formulário ("Itens que dou" e "Itens que recebo", nomes
+  ou siglas separados por vírgula). A resposta é o cartão limpo com o veredito pela
+  régua da forma, e só você vê. O `/th setup` põe essa mensagem na hora (num servidor
+  já configurado, edita a "em breve"). Atalho: `/th avaliar dou: ... recebo: ...`.
+- Teste à mão de um canal do rodízio, sem esperar o cron:
+  `https://trade-helper.rafaelpmsiii.workers.dev/dc/canais?k=SUA_SENHA_SETUP&c=inv`
+  (c = inv, hold, alvos, diario ou mercado). Responde "ok" ou o erro de cada conta.
 - Os 5 canais do rodízio (inventário, hold, alvos, diário, mercado) são
   atualizados **um por vez a cada 10 min**: cada um a cada ~50 min. Os alvos
   atualizam na hora quando você mexe neles.
@@ -98,7 +112,7 @@ Alternativa pelo computador (pasta `nuvem`):
 $env:DISCORD_TOKEN = "cole_o_token"; $env:DISCORD_APP_ID = "cole_o_app_id"; node scripts/registrar-discord.mjs
 ```
 
-> **Depois de cada versão que muda comandos** (ex.: a que trouxe o `/th avaliar`),
+> **Depois de cada versão que muda comandos** (ex.: as que trouxeram o `/th avaliar` e o `/th help`),
 > abra esse link de novo para o Discord conhecer o comando novo.
 
 ## 6. Convidar o bot para o seu servidor
