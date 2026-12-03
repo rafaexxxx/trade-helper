@@ -25,7 +25,6 @@ export function pct(x) {
   if (x == null || !isFinite(x)) return '—';
   return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace('.', ',') + '%';
 }
-const n0 = (v) => (v == null ? '—' : num(v));
 const vendasTxt = (v) => String(Math.round(v * 100) / 100).replace('.', ',') + '/dia';
 const quando = (ms) => '<t:' + Math.floor(ms / 1000) + ':R>';
 // Tira o markdown de nomes que vêm de fora (username, nome de item).
@@ -34,25 +33,30 @@ export const limpo = (s) => String(s == null ? '' : s).replace(/([\\*_`~|>#\[\](
 export const linkTrade = (userId) => 'https://www.roblox.com/users/' + userId + '/trade';
 export const linkMensagem = (g, c, m) => 'https://discord.com/channels/' + g + '/' + c + '/' + m;
 
-// Linha do giro: "🟢 2,6/dia · demanda alta" (sem vendas: ⏳ buscando…).
+// Giro: "🟢 13,27/dia" (sem vendas: "⏳ buscando vendas…", ou 🔴 se a demanda
+// já diz que trava). A demanda só aparece quando existe.
 function linhaGiro(i, linhas, lado) {
   const l = linhas && linhas[i.id];
   const v = l && l.v != null ? l.v : null;
-  const dem = DEMANDA[i.dem] || '—';
+  const dem = i.dem >= 0 && DEMANDA[i.dem] ? ' · demanda ' + DEMANDA[i.dem] : '';
   if (v == null) {
     const verm = lado === 'rec' && giroRec(i, linhas) === 'neg';
-    return (verm ? '🔴' : '⏳') + ' buscando vendas… · demanda ' + dem;
+    return (verm ? '🔴' : '⏳') + ' buscando vendas…' + dem;
   }
-  return (EMO_GIRO[giroCor(v, valorEfetivo(i))] || '⚪') + ' ' + vendasTxt(v) + ' · demanda ' + dem;
+  return (EMO_GIRO[giroCor(v, valorEfetivo(i))] || '⚪') + ' ' + vendasTxt(v) + dem;
 }
 
-function textoItem(i, linhas, lado) {
+// Item em 2 linhas: nome + risco; giro · RAP · Value · Best (sem os vazios).
+export function textoItem(i, linhas, lado) {
   const l = linhas && linhas[i.id];
   const r = lado ? risco(i, lado, linhas) : '';
+  const nums = [];
+  if (i.rap > 0) nums.push('RAP **' + num(i.rap) + '**');
+  if (i.value != null) nums.push('Value **' + num(i.value) + '**');
+  if (l && l.b > 0) nums.push('Best **' + num(l.b) + '**');
   return (
     '**' + limpo(i.nome) + '**' + (r ? ' 🟠' + r : '') + '\n' +
-    '-# ' + linhaGiro(i, linhas, lado) + '\n' +
-    'RAP **' + n0(i.rap) + '** · Value **' + n0(i.value) + '** · Best **' + n0(l && l.b) + '**'
+    '-# ' + [linhaGiro(i, linhas, lado), ...nums].join(' · ')
   );
 }
 
@@ -60,33 +64,29 @@ function itens(lista, linhas, fotos, lado) {
   return lista.map((i) => secao(textoItem(i, linhas, lado), fotos[i.id]));
 }
 
-const titulo = (r) => r.rec.map((i) => limpo(i.nome)).join(' + ');
-
 // Um cartão de trade. extra = linha de cima opcional (ex.: menção no alerta).
+// Compacto (pedido do Rafael em 03/12): sem título repetido no topo (o nome já
+// está no Recebo), sem a frase da tag; "####" não existe no Discord.
 export function cartaoTrade(r, linhas, fotos, extra) {
   const p = PARTES[r.parte] || PARTES.bons;
   const ad = r.ad;
   const comps = [];
+  const robux = r.tr.robux ? ' + R$ ' + num(r.tr.robux) : '';
   comps.push(
     texto(
       (extra ? extra + '\n' : '') +
         '-# ' + p.e + ' ' + p.nome + ' · anúncio de **' + limpo(ad[3] || ad[2]) + '** · ' + quando(ad[1]) + '\n' +
-        '### ' + titulo(r)
+        '**📥 Recebo · ' + num(r.tr.value) + robux + '**'
     )
   );
-  comps.push(separador());
-  const robux = r.tr.robux ? ' + R$ ' + num(r.tr.robux) : '';
-  comps.push(texto('#### 📥 Recebo · ' + num(r.tr.value) + robux));
   comps.push(...itens(r.rec, linhas, fotos, 'rec'));
   comps.push(separador(true));
-  comps.push(texto('#### 📤 Dou · ' + num(r.td.value)));
+  comps.push(texto('**📤 Dou · ' + num(r.td.value) + '**'));
   comps.push(...itens(r.dou, linhas, fotos, 'dou'));
   comps.push(separador());
   const nivel = r.v.nivel;
   let fim = '### ' + pct(r.pct) + ' · ' + (nivel < 0 ? '⚠️' : EMO_VEREDITO(nivel)) + ' ' + r.v.titulo;
-  const notas = [r.nota];
-  if (r.mesmo && r.mesmo.length) notas.push('Mesmo item dos dois lados: ' + r.mesmo.map(limpo).join(', ') + '.');
-  fim += '\n-# ' + notas.filter(Boolean).join(' ');
+  if (r.mesmo && r.mesmo.length) fim += '\n-# Mesmo item dos dois lados: ' + r.mesmo.map(limpo).join(', ') + '.';
   comps.push(texto(fim));
   comps.push(linhaBotoes(botaoLink('Abrir trade', linkTrade(ad[2]))));
   return { flags: V2, components: [container(nivel >= 3 ? p.cor : nivel === 2 ? COR.gry : COR.bad, comps)] };
@@ -138,9 +138,9 @@ export function cartaoPainel(conta, resumo, avatar, melhores, agora, erro) {
         (link ? ' · [ver cartão](' + link + ')' : '')
       );
     });
-    comps.push(texto('#### 🏆 As 3 melhores trades agora\n' + linhas.join('\n')));
+    comps.push(texto('**🏆 As 3 melhores trades agora**\n' + linhas.join('\n')));
   } else {
-    comps.push(texto('#### 🏆 Melhores trades\n-# Nenhuma trade com itens bons agora.'));
+    comps.push(texto('**🏆 Melhores trades**\n-# Nenhuma trade com itens bons agora.'));
   }
   if (erro) comps.push(texto('-# ❗ ' + limpo(erro)));
   comps.push(
