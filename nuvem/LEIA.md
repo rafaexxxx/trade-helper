@@ -73,7 +73,7 @@ Também dá para rodar à mão: GitHub → **Actions** → **Publicar nuvem** �
 | Leituras no KV | 100.000/dia | poucas |
 | `list` no KV | 1.000/dia | 2 por `/diag` |
 | CPU por execução (pedido ou cron) | 10 ms | cada cron faz uma coisa só |
-| Crons por conta | 5 | 3 (o 3º é o do Discord) |
+| Crons por conta | 5 | 4 (o 3º e o 4º são do Discord) |
 
 ## Mini App e a trava
 

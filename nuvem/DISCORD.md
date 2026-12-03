@@ -21,7 +21,23 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
 - **🔔 alertas**: trade forte (upgrade "Vale muito a pena" ou downgrade de +10%),
   value que mudou e hold liberado, com menção para o celular apitar. No máximo 5
   trades por dia e nada entre 0h e 8h (Brasília).
-- 🎒 inventário, ⚖️ avaliar, 🎯 alvos, 📒 diário, ⏳ hold e 📈 mercado: "em breve".
+- **🎒 inventário**: seus itens (do mais valioso), com giro, RAP, Value, Best,
+  risco 🟠↑/↓ e 🔒 nos que estão em hold (até 30 itens, em até 3 mensagens).
+- **⏳ hold**: os itens travados e quando devem liberar (estimativa: +2 dias se
+  veio de trade, +7 se veio do catálogo, contando de quando o bot viu o item chegar;
+  item que já estava em hold antes do bot: sem data).
+- **🎯 alvos**: até 10 itens. **➕ Adicionar alvo** abre um formulário (nome, sigla
+  ou id); o menu **Tirar um alvo…** remove. Trade com alvo no Recebo vai para o topo
+  do ⬆️ upgrade e do ⬇️ downgrade (🎯 Alvo) e avisa no 🔔 alertas.
+- **📒 diário**: as trades que o bot viu pela diferença do inventário (saiu e
+  entrou), com ganho no mês e total pelo value de hoje. Entra sem pedir confirmação.
+- **📈 mercado**: os 5 que mais subiram e os 5 que mais caíram de RAP em 24 h, só
+  itens que giram, na faixa de value da sua conta.
+- **⚖️ avaliar**: botão **Avaliar uma trade** (formulário com Dou e Recebo) ou o
+  comando `/th avaliar dou: ... recebo: ...`. A resposta só você vê.
+- Os 5 canais do rodízio (inventário, hold, alvos, diário, mercado) são
+  atualizados **um por vez a cada 10 min**: cada um a cada ~50 min. Os alvos
+  atualizam na hora quando você mexe neles.
 
 ## 1. App no Discord ✅ (já feito)
 
@@ -81,6 +97,9 @@ Alternativa pelo computador (pasta `nuvem`):
 ```powershell
 $env:DISCORD_TOKEN = "cole_o_token"; $env:DISCORD_APP_ID = "cole_o_app_id"; node scripts/registrar-discord.mjs
 ```
+
+> **Depois de cada versão que muda comandos** (ex.: a que trouxe o `/th avaliar`),
+> abra esse link de novo para o Discord conhecer o comando novo.
 
 ## 6. Convidar o bot para o seu servidor
 
