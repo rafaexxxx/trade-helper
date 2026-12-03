@@ -10,6 +10,7 @@ import { atualizarConta } from './atualizar.js';
 import { lerConta, chaveConta, lerAlvos, gravarAlvos, MAX_ALVOS } from './contas.js';
 import { atualizarCanal } from './canais.js';
 import { respostaAvaliar } from './avaliar.js';
+import { paginaAjuda, paginaDoClique } from './ajuda.js';
 import { acharItem } from '../regras/busca.js';
 import { lerCatalogo } from '../armazem.js';
 import { limpo } from './cartoes.js';
@@ -17,7 +18,7 @@ import { json, texto as resposta, erroTexto } from '../util.js';
 
 // Tipos de interação e de resposta
 const T = { PING: 1, COMANDO: 2, COMPONENTE: 3, AUTOCOMPLETE: 4, MODAL: 5 };
-const R = { PONG: 1, MENSAGEM: 4, PENSANDO: 5, ATUALIZAR_DEPOIS: 6, MODAL: 9 };
+const R = { PONG: 1, MENSAGEM: 4, PENSANDO: 5, ATUALIZAR_DEPOIS: 6, EDITAR: 7, MODAL: 9 };
 
 const efemera = (cor, conteudo, botoes) => ({
   type: R.MENSAGEM,
@@ -62,6 +63,9 @@ export async function receberDiscord(req, env, ctx) {
         )
       );
     }
+    if (sub && sub.name === 'help') {
+      return json({ type: R.MENSAGEM, data: paginaAjuda(0, EFEMERA) });
+    }
     if (sub && sub.name === 'avaliar') {
       const op = (n) => ((sub.options || []).find((o) => o.name === n) || {}).value || '';
       ctx.waitUntil(terminarAvaliar(env, i, op('dou'), op('recebo')));
@@ -103,6 +107,9 @@ export async function receberDiscord(req, env, ctx) {
       ctx.waitUntil(atualizarConta(env, chave).catch((e) => console.log('discord: atualizar: ' + erroTexto(e))));
       return json({ type: R.ATUALIZAR_DEPOIS });
     }
+    // /th help: troca a página na mesma mensagem
+    const pg = paginaDoClique(id, i.data && i.data.values);
+    if (pg != null) return json({ type: R.EDITAR, data: paginaAjuda(pg) });
     // 🎯 alvos
     if (id === 'th:alvo:add') {
       return json(modal('th:alvo:modal', 'Adicionar alvo', [

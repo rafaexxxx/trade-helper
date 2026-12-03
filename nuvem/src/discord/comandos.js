@@ -18,6 +18,7 @@ export const COMANDOS = [
     default_member_permissions: String(PERM.SERVIDOR),
     options: [
       { type: 1, name: 'setup', description: 'Liga o Trade Helper e cria sua área privada neste servidor' },
+      { type: 1, name: 'help', description: 'Tutorial: trade de Limiteds do zero e como usar o bot' },
       {
         type: 1,
         name: 'avaliar',

@@ -306,6 +306,28 @@ test('🔥 agora: recentes, Vale a pena+, sem vermelho no Recebo', async () => {
   assert.deepEqual(r, ['b', 'a']);
 });
 
+test('/th help: páginas dentro dos limites do Discord e navegação', async () => {
+  const { PAGINAS, paginaAjuda, paginaDoClique } = await import('../src/discord/ajuda.js');
+  assert.ok(PAGINAS.length <= 25);
+  const conta = (cs) => cs.reduce((n, c) => n + 1 + conta(c.components || []) + (c.accessory ? 1 : 0), 0);
+  for (let k = 0; k < PAGINAS.length; k++) {
+    const b = paginaAjuda(k);
+    assert.ok(conta(b.components) <= 40);
+    const txt = JSON.stringify(b);
+    assert.ok(!txt.includes('####'));
+    assert.ok(PAGINAS[k].c.length < 3500);
+    const menu = b.components[0].components.at(-1).components[0];
+    assert.equal(menu.options.filter((o) => o.default).length, 1);
+    assert.ok(menu.options.every((o) => o.label.length <= 100));
+  }
+  assert.equal(paginaAjuda(0, 64).flags & 64, 64);
+  assert.equal(paginaAjuda(99).components[0].components[0].content.includes('página ' + PAGINAS.length + ' de'), true);
+  assert.equal(paginaDoClique('th:help:3'), 3);
+  assert.equal(paginaDoClique('th:help:menu', ['7']), 7);
+  assert.equal(paginaDoClique('th:atualizar'), null);
+  assert.ok(COMANDOS[0].options.some((o) => o.name === 'help'));
+});
+
 test('comando e convite', () => {
   assert.equal(COMANDOS[0].name, 'th');
   assert.equal(COMANDOS[0].options[0].name, 'setup');
