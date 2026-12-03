@@ -6,6 +6,9 @@
 //   /tg             webhook do Telegram (só com o cabeçalho secreto)
 //   /app            Mini App (Fase 1: Vitrine do Inventário)
 //   /api/*          dados do Mini App, sempre pela trava (trava.js)
+//   /dc             interações do bot do Discord (assinatura Ed25519)
+//   /dc/registrar?k=SENHA  registra o comando /th no Discord
+//   /dc/convite     link de convite do bot
 // Tarefa agendada: agendado.js (cron do wrangler.toml).
 //
 // Segredos (Cloudflare > Worker > Settings > Variables and Secrets).
@@ -13,6 +16,7 @@
 //   BOT_TOKEN    chave do @BotFather
 //   SENHA_SETUP  palavra inventada, só letras, números, - e _
 //   MEU_ID       seu id do Telegram (o /start mostra)
+//   DISCORD_TOKEN, DISCORD_PUBLIC_KEY, DISCORD_APP_ID  bot do Discord (DISCORD.md)
 
 import { configurar, receberTelegram } from './telegram.js';
 import { paginaApp } from './app.js';
@@ -20,6 +24,8 @@ import { protegerApi } from './trava.js';
 import { ROTAS_API } from './api.js';
 import { tarefaAgendada } from './agendado.js';
 import { texto, json, erroTexto } from './util.js';
+import { receberDiscord } from './discord/interacoes.js';
+import { registrarComandos, linkConvite } from './discord/comandos.js';
 
 export default {
   async fetch(req, env, ctx) {
@@ -29,6 +35,14 @@ export default {
     if (p === '/setup') return configurar(url, env);
     if (p === '/tg' && req.method === 'POST') return receberTelegram(req, env, ctx, url.origin);
     if (p === '/app' || p === '/app/') return paginaApp();
+
+    // Bot do Discord (ver DISCORD.md)
+    if (p === '/dc' && req.method === 'POST') return receberDiscord(req, env, ctx);
+    if (p === '/dc/registrar') return registrarComandos(url, env);
+    if (p === '/dc/convite') {
+      const link = linkConvite(env);
+      return link ? Response.redirect(link, 302) : texto('Falta o segredo DISCORD_APP_ID.', 503);
+    }
 
     if (p.startsWith('/api/')) {
       const rota = ROTAS_API[p];

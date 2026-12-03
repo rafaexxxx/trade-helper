@@ -23,8 +23,12 @@ const ERRO_ESPERA_MS = 3 * 3600000; // depois de um erro, tenta de novo em 3h
 const PODAR_MS = 7 * 24 * 3600000; // item que saiu do inventário some depois de 7 dias
 
 export async function tarefaLinhas(env) {
-  const ids = await lerJSON(env, CHAVE_INV_IDS);
-  if (!Array.isArray(ids) || !ids.length) {
+  // Fila = inventário do app (inv:ids) + a do bot do Discord (dc:fila: o
+  // inventário e o Recebo das trades mostradas). Sem repetir.
+  const inv = await lerJSON(env, CHAVE_INV_IDS);
+  const dc = await lerJSON(env, 'dc:fila');
+  const ids = [...new Set([...(Array.isArray(inv) ? inv : []), ...(Array.isArray(dc) ? dc : [])].map(String))];
+  if (!ids.length) {
     console.log('cron linhas: ainda sem a lista do inventário (abra o app uma vez)');
     return;
   }

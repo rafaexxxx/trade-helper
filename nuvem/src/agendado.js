@@ -6,6 +6,9 @@
 //    cada hora também guarda o retrato da hora (24h).
 // 2) Fase 1 (minutos 2, 7, 12...): CRON_LINHAS lê a página de UM item no
 //    Rolimon's para as vendas/dia e o Best da Vitrine (linhas.js).
+// 3) Bot do Discord (minutos 4, 14, 24...): CRON_DISCORD edita o painel, o
+//    upgrade e o downgrade e manda os alertas (discord/atualizar.js). Sem os
+//    segredos do Discord ou sem /th setup feito, não faz nada.
 //
 // Plano grátis: 10 ms de CPU por rodada. Por isso cada rodada faz uma coisa só:
 // buscar, conferir e gravar. Nada de cálculo pesado.
@@ -13,6 +16,7 @@
 import { URL_CATALOGO, buscarTexto, lerCatalogoTexto } from './rolimons.js';
 import { gravarCatalogo } from './armazem.js';
 import { CRON_LINHAS, tarefaLinhas } from './linhas.js';
+import { CRON_DISCORD, tarefaDiscord } from './discord/atualizar.js';
 
 export async function tarefaAgendada(controller, env) {
   if (!env.TH) {
@@ -20,6 +24,7 @@ export async function tarefaAgendada(controller, env) {
     return;
   }
   if (controller && controller.cron === CRON_LINHAS) return tarefaLinhas(env);
+  if (controller && controller.cron === CRON_DISCORD) return tarefaDiscord(env);
 
   const quando = controller && controller.scheduledTime ? controller.scheduledTime : Date.now();
   const retrato = new Date(quando).getUTCMinutes() < 5;

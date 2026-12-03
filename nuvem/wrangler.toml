@@ -27,8 +27,10 @@ enabled = true
 #    rodada de cada hora também tira o retrato da hora;
 # 2) Fase 1: nos minutos 2, 7, 12... lê a página de 1 item (vendas/dia e Best).
 #    O texto tem que ser IGUAL ao CRON_LINHAS de src/linhas.js.
+# 3) Bot do Discord: nos minutos 4, 14, 24... edita painel/upgrade/downgrade e
+#    manda os alertas. Tem que ser IGUAL ao CRON_DISCORD de src/discord/atualizar.js.
 [triggers]
-crons = ["*/5 * * * *", "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"]
+crons = ["*/5 * * * *", "2,7,12,17,22,27,32,37,42,47,52,57 * * * *", "4,14,24,34,44,54 * * * *"]
 
 # Armazenamento KV. O ID não é segredo (sem a chave da conta ele não serve
 # para nada). Criado à mão no painel: Storage & Databases > KV > "TH".

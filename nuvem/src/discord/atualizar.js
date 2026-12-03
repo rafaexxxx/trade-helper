@@ -1,0 +1,282 @@
+// Atualização do bot do Discord: roda no cron (CRON_DISCORD, a cada 10 min) e
+// no botão 🔄 Atualizar do painel. EDITA as mesmas mensagens em vez de mandar
+// outras (só o 🔔 alertas ganha mensagem nova, para o celular apitar).
+//
+// Por conta, em cada rodada: 1 inventário (Rolimon's) + 1 lote de fotos + 1
+// avatar (Roblox) + ~13 edições no Discord + alertas. Os anúncios e o catálogo
+// são lidos 1 vez só para todas as contas.
+
+import { lerCatalogo, lerJSON, gravarJSON, CHAVE_LINHAS } from '../armazem.js';
+import { itemDoRolimons, valorEfetivo } from '../regras/valor.js';
+import { criarAnalisador, separarTrades, tradeForte, REGRAS } from '../regras/trades.js';
+import { discord, discordLigado, COR } from './api.js';
+import { lerContas, lerConta, gravarConta, lerEstado, gravarEstado, CHAVE_FILA, MAX_CONTAS } from './contas.js';
+import { buscarAnuncios, buscarInventario, buscarFotos, buscarAvatar } from './dados.js';
+import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
+import { num, erroTexto } from '../util.js';
+
+// Tem que ser IGUAL ao terceiro cron do wrangler.toml.
+export const CRON_DISCORD = '4,14,24,34,44,54 * * * *';
+export const VAGAS = 5; // trades por canal (cada uma é uma mensagem editada)
+const FILA_MAX = 40;
+const FILA_INTERVALO_MS = 3600000;
+const VISTOS_MAX = 300;
+const ALERTAS_TRADE_POR_RODADA = 2;
+const ALERTAS_ITEM_POR_RODADA = 3;
+
+export async function tarefaDiscord(env) {
+  if (!discordLigado(env)) return;
+  const contas = await lerContas(env);
+  if (!contas.length) return;
+  const comum = await dadosComuns(env);
+  for (const chave of contas.slice(0, MAX_CONTAS)) {
+    try {
+      await atualizarConta(env, chave, comum);
+    } catch (e) {
+      console.log('discord: conta ' + chave + ': ' + erroTexto(e));
+    }
+  }
+}
+
+// Catálogo (KV), anúncios (Rolimon's) e vendas/Best (KV "linhas").
+export async function dadosComuns(env) {
+  const agora = Date.now();
+  const c = { agora, catalogo: null, anuncios: [], linhas: {}, erro: null };
+  try {
+    c.catalogo = (await lerCatalogo(env)).itens;
+  } catch (e) {
+    c.erro = 'catálogo: ' + e.message;
+  }
+  try {
+    c.anuncios = await buscarAnuncios();
+  } catch (e) {
+    c.erro = (c.erro ? c.erro + ' · ' : '') + 'anúncios: ' + e.message;
+  }
+  c.linhas = (await lerJSON(env, CHAVE_LINHAS)) || {};
+  return c;
+}
+
+export async function atualizarConta(env, chave, comum) {
+  const conta = await lerConta(env, chave);
+  if (!conta || !conta.roblox || !conta.ch) return;
+  comum = comum || (await dadosComuns(env));
+  const { agora, catalogo, anuncios, linhas } = comum;
+  let erro = comum.erro;
+
+  let inv = null;
+  try {
+    inv = await buscarInventario(conta.roblox.id);
+  } catch (e) {
+    erro = (erro ? erro + ' · ' : '') + 'inventário: ' + e.message;
+  }
+
+  let listas = { upgrade: [], downgrade: [] };
+  const podeTrades = !!(inv && catalogo);
+  if (podeTrades) listas = separarTrades(anuncios, criarAnalisador(catalogo, inv, conta.roblox.id), linhas, agora);
+  const vis = {
+    upgrade: listas.upgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
+    downgrade: listas.downgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
+  };
+
+  // Alertas de trade escolhidos antes das fotos (para buscar as fotos deles junto).
+  const est = await lerEstado(env, chave);
+  const dia = new Date(agora - 3 * 3600000).toISOString().slice(0, 10); // dia em Brasília
+  const horaBR = new Date(agora - 3 * 3600000).getUTCHours();
+  const silencio = horaBR >= REGRAS.silencio[0] && horaBR < REGRAS.silencio[1];
+  if (est.dia !== dia) {
+    est.dia = dia;
+    est.nDia = 0;
+  }
+  const vistos = new Set(est.vistos || []);
+  let alertasTrade = [];
+  if (podeTrades && !silencio && anuncios.length) {
+    const resta = Math.max(0, REGRAS.notifMaxDia - (est.nDia || 0));
+    alertasTrade = [...listas.upgrade, ...listas.downgrade]
+      .filter((r) => tradeForte(r) && agora - r.ad[1] <= REGRAS.notifIdadeMaxMin * 60000 && !vistos.has(r.ad[0]))
+      .sort((a, b) => b.v.nivel - a.v.nivel || b.pct - a.pct)
+      .slice(0, Math.min(resta, ALERTAS_TRADE_POR_RODADA));
+  }
+
+  const ids = [];
+  for (const r of [...vis.upgrade, ...vis.downgrade, ...alertasTrade]) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
+  const fotos = ids.length ? await buscarFotos(ids) : {};
+  const avatar = await buscarAvatar(conta.roblox.id);
+
+  conta.msgs = conta.msgs || {};
+  let contaMudou = false;
+  // Edita a mensagem da vaga; se ela não existe (ou foi apagada), cria.
+  async function publicar(k, idx, corpo) {
+    const canal = conta.ch[k];
+    if (!canal) return null;
+    const lista = (conta.msgs[k] = conta.msgs[k] || []);
+    if (lista[idx]) {
+      const r = await discord(env, 'PATCH', '/channels/' + canal + '/messages/' + lista[idx], corpo);
+      if (!r.erro) return lista[idx];
+      if (r.status !== 404) {
+        console.log('discord: editar ' + k + '[' + idx + ']: ' + r.erro);
+        return lista[idx];
+      }
+    }
+    const r = await discord(env, 'POST', '/channels/' + canal + '/messages', corpo);
+    if (r.erro) {
+      console.log('discord: mandar ' + k + '[' + idx + ']: ' + r.erro);
+      return null;
+    }
+    lista[idx] = r.json.id;
+    contaMudou = true;
+    return r.json.id;
+  }
+
+  // ⬆️ upgrade e ⬇️ downgrade: cabeçalho + VAGAS cartões.
+  // try/finally: se a rodada cair no meio (ex.: limite de 50 pedidos do plano
+  // grátis), os ids das mensagens que já nasceram ficam guardados mesmo assim;
+  // senão a próxima rodada mandaria tudo de novo.
+  const msgDe = new Map(); // r -> link da mensagem
+  const resumo = resumoInventario(inv, catalogo);
+  const melhores = [...vis.upgrade, ...vis.downgrade]
+    .filter((r) => r.parte === 'bons')
+    .sort((a, b) => b.v.nivel - a.v.nivel || b.pct - a.pct)
+    .slice(0, 3);
+  try {
+    if (podeTrades) {
+      for (const [k, tipo] of [['up', 'upgrade'], ['down', 'downgrade']]) {
+        await publicar(k, 0, cartaoTopo(tipo, listas[tipo], agora, comum.erro));
+        for (let n = 0; n < VAGAS; n++) {
+          const r = vis[tipo][n];
+          const id = await publicar(k, n + 1, r ? cartaoTrade(r, linhas, fotos) : cartaoVazio());
+          if (r && id) msgDe.set(r, linkMensagem(conta.g, conta.ch[k], id));
+        }
+      }
+    }
+    // 📌 painel
+    const m3 = melhores.map((r) => ({ r, link: msgDe.get(r) }));
+    await publicar('painel', 0, cartaoPainel(conta, resumo, avatar, m3, agora, erro));
+  } finally {
+    if (contaMudou) await gravarConta(env, conta);
+  }
+
+  // 🔔 alertas
+  // (o dia virar sozinho não grava: o nDia zerado só vai junto com o próximo alerta)
+  let estMudou = false;
+  const ping = '<@' + conta.u + '> 🔥 **Trade forte**';
+  for (const r of alertasTrade) {
+    if (!conta.ch.alertas) break;
+    const corpo = cartaoTrade(r, linhas, fotos, ping);
+    corpo.allowed_mentions = { users: [String(conta.u)] };
+    const res = await discord(env, 'POST', '/channels/' + conta.ch.alertas + '/messages', corpo);
+    if (res.erro) {
+      console.log('discord: alerta de trade: ' + res.erro);
+      break;
+    }
+    vistos.add(r.ad[0]);
+    est.nDia = (est.nDia || 0) + 1;
+    estMudou = true;
+  }
+  if (estMudou) est.vistos = [...vistos].slice(-VISTOS_MAX);
+  if (inv && catalogo && !silencio) {
+    if (await alertasDeItens(env, conta, est, inv, catalogo)) estMudou = true;
+  }
+  if (estMudou) await gravarEstado(env, chave, est);
+
+  if (inv && catalogo) await atualizarFila(env, inv, catalogo, [...vis.upgrade, ...vis.downgrade], agora);
+  console.log(
+    'discord: ' + chave + ' · up ' + listas.upgrade.length + ' · down ' + listas.downgrade.length +
+      ' · alertas ' + alertasTrade.length + (erro ? ' · ERRO ' + erro : '')
+  );
+}
+
+// Value total, RAP, nº de itens e quantos em hold (para o 📌 painel).
+export function resumoInventario(inv, catalogo) {
+  if (!inv || !catalogo) return null;
+  const r = { value: 0, rap: 0, itens: inv.length, hold: 0 };
+  for (const x of inv) {
+    if (x.hold) r.hold++;
+    const i = itemDoRolimons(x.id, catalogo[x.id]);
+    if (!i) continue;
+    r.value += valorEfetivo(i);
+    r.rap += i.rap;
+  }
+  return r;
+}
+
+// Value que mudou e hold liberado. Primeira rodada só guarda (não avisa).
+// Devolve true se o estado mudou.
+async function alertasDeItens(env, conta, est, inv, catalogo) {
+  let mudou = false;
+  let enviados = 0;
+  const canal = conta.ch.alertas;
+  async function mandar(corpo) {
+    if (!canal || enviados >= ALERTAS_ITEM_POR_RODADA) return;
+    enviados++;
+    const r = await discord(env, 'POST', '/channels/' + canal + '/messages', corpo);
+    if (r.erro) console.log('discord: alerta: ' + r.erro);
+  }
+  const primeira = !est.vals;
+  const vals = {};
+  const nomes = {};
+  for (const x of inv) {
+    const i = itemDoRolimons(x.id, catalogo[x.id]);
+    if (i && i.value != null) {
+      vals[x.id] = i.value;
+      nomes[x.id] = i.nome;
+    }
+  }
+  const fotosIds = [];
+  const avisos = [];
+  if (!primeira) {
+    for (const id of Object.keys(vals)) {
+      const antes = est.vals[id];
+      if (antes == null || antes === vals[id]) continue;
+      const p = ((vals[id] - antes) / antes) * 100;
+      avisos.push({
+        id,
+        cor: p < 0 ? COR.bad : COR.ok,
+        titulo: p < 0 ? '📉 Value caiu' : '📈 Value subiu',
+        txt: '**' + limpo(nomes[id]) + '** ' + (p < 0 ? 'perdeu' : 'ganhou') + ' value.\nAntes **' + num(antes) + '** · Agora **' + num(vals[id]) + '** · Mudança **' + pct(p) + '**',
+      });
+    }
+  }
+  const holdsAgora = inv.filter((x) => x.hold).map((x) => x.uaid);
+  if (Array.isArray(est.holds)) {
+    const livres = new Map(inv.filter((x) => !x.hold).map((x) => [x.uaid, x.id]));
+    for (const uaid of est.holds) {
+      if (!livres.has(uaid)) continue;
+      const id = livres.get(uaid);
+      const i = itemDoRolimons(id, catalogo[id]);
+      avisos.push({ id, cor: COR.ok, titulo: '⏳ Hold liberado', txt: '**' + limpo(i ? i.nome : id) + '** já pode ser trocado.' });
+    }
+  }
+  if (avisos.length) {
+    for (const a of avisos) fotosIds.push(a.id);
+    const fotos = await buscarFotos(fotosIds);
+    for (const a of avisos) await mandar(cartaoAlerta(conta.u, a.cor, a.titulo, a.txt, fotos[a.id]));
+  }
+  if (JSON.stringify(est.vals || null) !== JSON.stringify(vals)) {
+    est.vals = vals;
+    mudou = true;
+  }
+  if (JSON.stringify(est.holds || null) !== JSON.stringify(holdsAgora)) {
+    est.holds = holdsAgora;
+    mudou = true;
+  }
+  return mudou;
+}
+
+// Fila do cron das linhas (vendas/dia e Best): seus itens (do mais valioso) e
+// o Recebo das trades mostradas. Grava no máximo 1 vez por hora, e só se mudou.
+let filaGravadaEm = 0;
+async function atualizarFila(env, inv, catalogo, trades, agora) {
+  if (agora - filaGravadaEm < FILA_INTERVALO_MS) return;
+  const meus = [...new Set(inv.map((x) => x.id))]
+    .map((id) => itemDoRolimons(id, catalogo[id]))
+    .filter(Boolean)
+    .sort((a, b) => valorEfetivo(b) - valorEfetivo(a))
+    .map((i) => i.id);
+  const rec = [];
+  for (const r of trades) for (const i of r.rec) rec.push(i.id);
+  const fila = [...new Set([...meus, ...rec])].slice(0, FILA_MAX);
+  const antiga = await lerJSON(env, CHAVE_FILA);
+  filaGravadaEm = agora;
+  if (JSON.stringify(antiga) === JSON.stringify(fila)) return;
+  await gravarJSON(env, CHAVE_FILA, fila);
+}
