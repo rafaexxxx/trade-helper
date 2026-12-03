@@ -480,6 +480,33 @@ export function separarTrades(anuncios, A, linhas, agora, alvos) {
   return { upgrade: listas.upgrade, downgrade: listas.downgrade, lidos, descartes };
 }
 
+// 🔥 agora: as melhores trades para fazer JÁ, juntando upgrade e downgrade.
+// Só anúncios de até 30 min, "Vale a pena" ou melhor, sem item vermelho no
+// Recebo. Ordem por ganho e giro:
+//   ganho = quanto a % passa do "Vale a pena" da régua da forma (upgrade −7%,
+//           downgrade +7%), para comparar as duas formas na mesma escala;
+//   giro  = parte do Recebo que gira (🟢 = 1, ⚪ = 0,5, sem vendas = 0,25),
+//           vale até 4 pontos.
+export const AGORA_MAX_MIN = 30;
+export function melhoresAgora(lista, linhas, agora, max) {
+  const nota = (r) => {
+    const limiar = r.tipo === 'upgrade' ? REGRAS.reguaUp[2] : REGRAS.reguaDown[2];
+    let g = 0;
+    for (const i of r.rec) {
+      const l = linhas && linhas[i.id];
+      const c = giroCor(l && l.v != null ? l.v : null, valorEfetivo(i));
+      g += c === 'pos' ? 1 : c === 'cin' ? 0.5 : 0.25;
+    }
+    return (r.pct - limiar) + 4 * (r.rec.length ? g / r.rec.length : 0);
+  };
+  return lista
+    .filter((r) => r.v && r.v.nivel >= 3 && r.ad && agora - r.ad[1] <= AGORA_MAX_MIN * 60000 && r.rec.every((i) => giroRec(i, linhas) !== 'neg'))
+    .map((r) => ({ r, n: nota(r) }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, max || 5)
+    .map((x) => x.r);
+}
+
 // Trade forte o bastante para o 🔔 alertas, como no app (src/notificacoes.js):
 // - anúncio que pede itens seus (passaNaRegua): upgrade "Vale muito a pena";
 //   downgrade "Vale a pena" ou mais com +10% ou mais;

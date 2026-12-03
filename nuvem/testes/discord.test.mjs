@@ -287,6 +287,25 @@ test('avaliar monta a trade e o veredito', async () => {
   assert.ok(montarAvaliacao(CAT, LINHAS, 'nada nada', 'GCH').erro);
 });
 
+test('🔥 agora: recentes, Vale a pena+, sem vermelho no Recebo', async () => {
+  const { melhoresAgora } = await import('../src/regras/trades.js');
+  const it = (id, dem = 3) => ({ id: String(id), nome: 'x' + id, rap: 5000, value: 5000, dem });
+  const base = (o) => Object.assign({ ad: ['1', AGORA - 60000, 1, 'a'], rec: [it(1)], dou: [it(3)], v: { nivel: 4 }, tipo: 'upgrade', pct: -2 }, o);
+  const L = {
+    1: { v: 5 }, // verde
+    2: { v: 0.1 }, // vermelho
+  };
+  const lista = [
+    base({ ad: ['a', AGORA - 60000, 1, 'a'] }), // upgrade −2%: margem 5 + giro 4 = 9
+    base({ ad: ['b', AGORA - 60000, 1, 'b'], tipo: 'downgrade', pct: 14 }), // margem 7 + 4 = 11
+    base({ ad: ['c', AGORA - 45 * 60000, 1, 'c'] }), // velho
+    base({ ad: ['d', AGORA - 60000, 1, 'd'], rec: [it(2)] }), // vermelho no Recebo
+    base({ ad: ['e', AGORA - 60000, 1, 'e'], v: { nivel: 2 } }), // só justa
+  ];
+  const r = melhoresAgora(lista, L, AGORA, 5).map((x) => x.ad[0]);
+  assert.deepEqual(r, ['b', 'a']);
+});
+
 test('comando e convite', () => {
   assert.equal(COMANDOS[0].name, 'th');
   assert.equal(COMANDOS[0].options[0].name, 'setup');

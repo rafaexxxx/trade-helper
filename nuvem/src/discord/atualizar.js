@@ -8,12 +8,12 @@
 
 import { lerCatalogo, lerJSON, gravarJSON, CHAVE_LINHAS } from '../armazem.js';
 import { itemDoRolimons, valorEfetivo } from '../regras/valor.js';
-import { criarAnalisador, separarTrades, tradeForte, REGRAS } from '../regras/trades.js';
+import { criarAnalisador, separarTrades, tradeForte, melhoresAgora, REGRAS } from '../regras/trades.js';
 import { discord, discordLigado, COR } from './api.js';
 import { lerContas, lerConta, gravarConta, lerEstado, gravarEstado, lerAlvos, guardarTrades, CHAVE_FILA, MAX_CONTAS } from './contas.js';
 import { detectarTrades } from '../regras/diario.js';
 import { buscarAnuncios, buscarInventario, buscarFotos, buscarAvatar } from './dados.js';
-import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
+import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoTopoAgora, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
 import { num, erroTexto } from '../util.js';
 
 // Tem que ser IGUAL ao terceiro cron do wrangler.toml.
@@ -81,6 +81,7 @@ export async function atualizarConta(env, chave, comum) {
     upgrade: listas.upgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
     downgrade: listas.downgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
   };
+  const jaAgora = podeTrades ? melhoresAgora([...listas.upgrade, ...listas.downgrade], linhas, agora, VAGAS) : [];
 
   // Alertas de trade escolhidos antes das fotos (para buscar as fotos deles junto).
   const est = await lerEstado(env, chave);
@@ -102,7 +103,7 @@ export async function atualizarConta(env, chave, comum) {
   }
 
   const ids = [];
-  for (const r of [...vis.upgrade, ...vis.downgrade, ...alertasTrade]) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
+  for (const r of [...vis.upgrade, ...vis.downgrade, ...jaAgora, ...alertasTrade]) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
   const fotos = ids.length ? await buscarFotos(ids) : {};
   const avatar = await buscarAvatar(conta.roblox.id);
 
@@ -142,6 +143,14 @@ export async function atualizarConta(env, chave, comum) {
     .sort((a, b) => (b.parte === 'alvos') - (a.parte === 'alvos') || b.v.nivel - a.v.nivel || b.pct - a.pct)
     .slice(0, 3);
   try {
+    // 🔥 agora (logo depois do painel): cabeçalho + VAGAS cartões.
+    if (podeTrades && conta.ch.agora) {
+      await publicar('agora', 0, cartaoTopoAgora(jaAgora, agora, comum.erro));
+      for (let n = 0; n < VAGAS; n++) {
+        const r = jaAgora[n];
+        await publicar('agora', n + 1, r ? cartaoTrade(r, linhas, fotos, null, { forma: true }) : cartaoVazio());
+      }
+    }
     if (podeTrades) {
       for (const [k, tipo] of [['up', 'upgrade'], ['down', 'downgrade']]) {
         await publicar(k, 0, cartaoTopo(tipo, listas[tipo], agora, comum.erro));

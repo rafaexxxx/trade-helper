@@ -70,15 +70,17 @@ function itens(lista, linhas, fotos, lado) {
 // Compacto (pedido do Rafael em 03/12): sem título repetido no topo (o nome já
 // está no Recebo), sem a frase da tag; "####" não existe no Discord.
 // Sem r.ad (⚖️ avaliar): sem a linha do anúncio e sem o "Abrir trade".
-export function cartaoTrade(r, linhas, fotos, extra) {
+// opcoes.forma = true: diz no topo se é upgrade ou downgrade (canal 🔥 agora).
+export function cartaoTrade(r, linhas, fotos, extra, opcoes) {
   const p = PARTES[r.parte] || PARTES.bons;
   const ad = r.ad;
   const comps = [];
   const robux = r.tr.robux ? ' + R$ ' + num(r.tr.robux) : '';
   // Topo numa linha só, em subtexto: "anúncio de X · há 1 min" (com "Alvo: …"
   // ou "Buscando vendas" na frente quando for o caso, em texto).
-  const antes = r.parte === 'alvos' && r.alvos && r.alvos.length ? 'Alvo: ' + r.alvos.map(limpo).join(', ') + ' · '
-    : r.parte === 'busca' ? 'Buscando vendas · ' : '';
+  const forma = opcoes && opcoes.forma && r.tipo ? (r.tipo === 'upgrade' ? 'Upgrade' : 'Downgrade') + ' · ' : '';
+  const antes = forma + (r.parte === 'alvos' && r.alvos && r.alvos.length ? 'Alvo: ' + r.alvos.map(limpo).join(', ') + ' · '
+    : r.parte === 'busca' ? 'Buscando vendas · ' : '');
   const origem = ad ? '-# ' + antes + 'anúncio de ' + limpo(ad[3] || ad[2]) + ' · ' + quando(ad[1]) + '\n' : '';
   comps.push(texto((extra ? extra + '\n' : '') + origem + '**Recebo · ' + num(r.tr.value) + robux + '**'));
   comps.push(...itens(r.rec, linhas, fotos, 'rec'));
@@ -111,6 +113,16 @@ export function cartaoTopo(tipo, lista, agora, erro) {
     '-# ' + expl + '\n' +
     (cont.alvos ? '🎯 Alvos **' + cont.alvos + '** · ' : '') + '✅ Itens bons **' + cont.bons + '** · 🔍 Buscando **' + cont.busca + '** · ⚠️ Outros **' + cont.outros + '**\n' +
     '-# ⚠️ Outros = item parado (🔴) no Recebo: ficam fora das vagas. Atualizado ' + quando(agora) + '.';
+  if (erro) t += '\n-# ❗ ' + limpo(erro);
+  return { flags: V2, components: [container(COR.acc, [texto(t)])] };
+}
+
+// Cabeçalho do canal 🔥 agora.
+export function cartaoTopoAgora(lista, agora, erro) {
+  let t = '## 🔥 Agora · ' + lista.length + (lista.length === 1 ? ' trade' : ' trades') + '\n' +
+    '-# As melhores para fazer já, upgrade e downgrade juntos: anúncios de até 30 min, sem item parado no Recebo, "Vale a pena" ou melhor. ' +
+    'Ordem por ganho e giro. Atualizado ' + quando(agora) + '.';
+  if (!lista.length) t += '\nNenhuma trade boa o bastante agora. Volte daqui a pouco.';
   if (erro) t += '\n-# ❗ ' + limpo(erro);
   return { flags: V2, components: [container(COR.acc, [texto(t)])] };
 }
