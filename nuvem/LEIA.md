@@ -24,7 +24,8 @@ Esta pasta **não faz parte do app do Scriptable**: o loader não baixa nada daq
 | `src/linhas.js` | Vendas/dia e Best: lê a página de 1 item por rodada no Rolimon's |
 | `src/miniaturas.js` | Fotos 250x250 dos itens (Roblox), guardadas por 24h |
 | `src/rolimons.js` | Endereços e buscas no Rolimon's |
-| `src/regras/` | Regras de trade **copiadas** do app (ver abaixo) |
+| `src/regras/` | Regras de trade **copiadas** do app (ver abaixo); `trades.js` = sugestão, veredito e giro |
+| `src/discord/` | Bot do Discord (v1): interações em `/dc`, `/th setup`, cartões DC2 e o cron. Passo a passo em `DISCORD.md` |
 | `src/util.js` | Formatação e respostas |
 
 ## Publicação automática
@@ -72,7 +73,7 @@ Também dá para rodar à mão: GitHub → **Actions** → **Publicar nuvem** �
 | Leituras no KV | 100.000/dia | poucas |
 | `list` no KV | 1.000/dia | 2 por `/diag` |
 | CPU por execução (pedido ou cron) | 10 ms | cada cron faz uma coisa só |
-| Crons por conta | 5 | 2 |
+| Crons por conta | 5 | 3 (o 3º é o do Discord) |
 
 ## Mini App e a trava
 
