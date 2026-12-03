@@ -117,7 +117,7 @@ export const PAGINAS = [
     c:
       '**📌 painel**: sua conta, value total e as 3 melhores trades. 🔄 atualiza na hora.\n' +
       '**🔥 agora**: as melhores para fazer já, upgrade e downgrade juntos (anúncios de até 30 min).\n' +
-      '**⬆️ upgrade** / **⬇️ downgrade**: todas as trades boas que o bot achou nos anúncios, uma por cartão.\n' +
+      '**⬆️ upgrade** / **⬇️ downgrade**: as 5 melhores trades que o bot achou nos anúncios, uma por cartão (o topo conta todas).\n' +
       '**🔔 alertas**: trades fortes, value que mudou e hold liberado. Te marca para o celular apitar.\n\n' +
       '-# No cartão: Recebo em cima, Dou embaixo, o % e o veredito no fim. ↑ no Dou = o item deve valorizar; ↓ no Recebo = o value pode cair.',
   },

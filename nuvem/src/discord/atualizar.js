@@ -3,7 +3,7 @@
 // outras (só o 🔔 alertas ganha mensagem nova, para o celular apitar).
 //
 // Por conta, em cada rodada: 1 inventário (Rolimon's) + 1 lote de fotos + 1
-// avatar (Roblox) + ~13 edições no Discord + alertas. Os anúncios e o catálogo
+// avatar (Roblox) + ~19 edições no Discord (painel, 🔥 agora 1+5, upgrade 1+5, downgrade 1+5) + alertas. Os anúncios e o catálogo
 // são lidos 1 vez só para todas as contas.
 
 import { lerCatalogo, lerJSON, gravarJSON, CHAVE_LINHAS } from '../armazem.js';
@@ -29,7 +29,7 @@ export async function tarefaDiscord(env, quando) {
   if (!discordLigado(env)) return;
   const contas = await lerContas(env);
   if (!contas.length) return;
-  // UMA conta por rodada (cada uma gasta ~20 dos 50 pedidos do plano grátis):
+  // UMA conta por rodada (cada uma gasta ~28-30 dos 50 pedidos do plano grátis):
   // com 2 ou 3 contas, cada uma é atualizada a cada 20 ou 30 min.
   const l = contas.slice(0, MAX_CONTAS);
   const vez = Math.floor((quando || Date.now()) / 600000) % l.length;

@@ -451,7 +451,10 @@ export function separarTrades(anuncios, A, linhas, agora, alvos) {
     }
     lidos++;
     const ad = x.ad;
-    if (!ad[1]) ad[1] = agora;
+    if (!ad[1]) {
+      ad[1] = agora;
+      ad.semHora = true; // o 🔥 agora não confia nesse "há 0 min"
+    }
     if (ad[1] >= limite) ads.push(ad);
   }
   // Só os mais novos (limite de CPU do Worker).
@@ -500,7 +503,7 @@ export function melhoresAgora(lista, linhas, agora, max) {
     return (r.pct - limiar) + 4 * (r.rec.length ? g / r.rec.length : 0);
   };
   return lista
-    .filter((r) => r.v && r.v.nivel >= 3 && r.ad && agora - r.ad[1] <= AGORA_MAX_MIN * 60000 && r.rec.every((i) => giroRec(i, linhas) !== 'neg'))
+    .filter((r) => r.v && r.v.nivel >= 3 && r.ad && !r.ad.semHora && agora - r.ad[1] <= AGORA_MAX_MIN * 60000 && r.rec.every((i) => giroRec(i, linhas) !== 'neg'))
     .map((r) => ({ r, n: nota(r) }))
     .sort((a, b) => b.n - a.n)
     .slice(0, max || 5)
