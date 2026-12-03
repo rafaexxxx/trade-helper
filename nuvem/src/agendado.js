@@ -29,6 +29,10 @@ export async function tarefaAgendada(controller, env) {
   if (controller && controller.cron === CRON_LINHAS) return tarefaLinhas(env);
   if (controller && controller.cron === CRON_DISCORD) return tarefaDiscord(env, controller.scheduledTime);
   if (controller && controller.cron === CRON_CANAIS) return tarefaCanais(env, controller.scheduledTime);
+  // Cron que não bate com nenhum texto acima cai no catálogo: avisa no log.
+  if (controller && controller.cron && controller.cron !== '*/5 * * * *') {
+    console.error('cron: texto desconhecido "' + controller.cron + '" (confira o wrangler.toml); rodando o catálogo');
+  }
 
   const quando = controller && controller.scheduledTime ? controller.scheduledTime : Date.now();
   const retrato = new Date(quando).getUTCMinutes() < 5;

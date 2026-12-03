@@ -27,6 +27,7 @@ import { tarefaAgendada } from './agendado.js';
 import { texto, json, erroTexto } from './util.js';
 import { receberDiscord } from './discord/interacoes.js';
 import { registrarComandos, linkConvite } from './discord/comandos.js';
+import { forcarCanal } from './discord/canais.js';
 
 export default {
   async fetch(req, env, ctx) {
@@ -40,6 +41,7 @@ export default {
     // Bot do Discord (ver DISCORD.md)
     if (p === '/dc' && req.method === 'POST') return receberDiscord(req, env, ctx);
     if (p === '/dc/registrar') return registrarComandos(url, env);
+    if (p === '/dc/canais') return forcarCanal(url, env);
     if (p === '/dc/convite') {
       const link = linkConvite(env);
       return link ? Response.redirect(link, 302) : texto('Falta o segredo DISCORD_APP_ID.', 503);

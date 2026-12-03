@@ -29,24 +29,57 @@ const quando = (ms) => '<t:' + Math.floor(ms / 1000) + ':R>';
 const dataCurta = (ms) => '<t:' + Math.floor(ms / 1000) + ':d>';
 
 export async function tarefaCanais(env, quandoMs) {
-  if (!discordLigado(env)) return;
+  if (!discordLigado(env)) {
+    console.log('discord canais: parado, falta DISCORD_TOKEN / APP_ID / PUBLIC_KEY');
+    return;
+  }
   const contas = (await lerContas(env)).slice(0, MAX_CONTAS);
-  if (!contas.length) return;
+  if (!contas.length) {
+    console.log('discord canais: nenhuma conta em dc:contas (rode /th setup)');
+    return;
+  }
   const n = Math.floor((quandoMs || Date.now()) / 600000);
   const chave = contas[n % contas.length];
   const k = RODIZIO[Math.floor(n / contas.length) % RODIZIO.length];
+  console.log('discord canais: rodada ' + n + ' · conta ' + chave + ' · canal ' + k);
   try {
     await atualizarCanal(env, chave, k);
+    console.log('discord canais: ' + k + ' ok');
   } catch (e) {
-    console.log('discord canais: ' + chave + ' ' + k + ': ' + erroTexto(e));
+    console.error('discord canais: ' + chave + ' ' + k + ': ' + erroTexto(e));
   }
+}
+
+// Teste à mão, sem esperar o cron: /dc/canais?k=SENHA_SETUP&c=inv (ou hold,
+// alvos, diario, mercado). Atualiza esse canal em todas as contas e diz o que deu.
+export async function forcarCanal(url, env) {
+  const t = (s, st) => new Response(s, { status: st || 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (!env.SENHA_SETUP || url.searchParams.get('k') !== env.SENHA_SETUP) return t('senha errada', 403);
+  if (!discordLigado(env)) return t('Falta o DISCORD_TOKEN.', 503);
+  const k = url.searchParams.get('c') || 'inv';
+  if (!RODIZIO.includes(k)) return t('canal desconhecido: use ' + RODIZIO.join(', '), 400);
+  const contas = (await lerContas(env)).slice(0, MAX_CONTAS);
+  if (!contas.length) return t('Nenhuma conta em dc:contas: rode /th setup.');
+  const saida = [];
+  for (const chave of contas) {
+    try {
+      const r = await atualizarCanal(env, chave, k);
+      saida.push(chave + ': ' + (r ? 'ok' : 'sem esse canal (rode /th setup de novo)'));
+    } catch (e) {
+      saida.push(chave + ': ERRO ' + erroTexto(e));
+    }
+  }
+  return t(k + '\n' + saida.join('\n'));
 }
 
 // Monta e publica um canal. Devolve o corpo da 1ª mensagem (os botões dos
 // alvos usam para responder na hora).
 export async function atualizarCanal(env, chave, k) {
   const conta = await lerConta(env, chave);
-  if (!conta || !conta.ch || !conta.ch[k]) return null;
+  if (!conta || !conta.ch || !conta.ch[k]) {
+    console.log('discord canais: ' + chave + ' sem o canal ' + k + (conta ? ' (rode /th setup de novo)' : ' (conta sumiu do KV)'));
+    return null;
+  }
   const msgs = await lerMsgsCanais(env, chave);
   const alterados = new Set();
 
@@ -56,6 +89,7 @@ export async function atualizarCanal(env, chave, k) {
   }
 
   const corpos = await montar(env, conta, chave, k);
+  console.log('discord canais: ' + k + ' montado (' + corpos.length + ' mensagens; ids guardados: ' + JSON.stringify(msgs[k] || null) + ')');
   for (let i = 0; i < corpos.length; i++) if (await publicar(env, conta, msgs, k, i, corpos[i])) alterados.add(k);
   // Páginas que sobraram (inventário diminuiu): viram uma linha só.
   const lista = msgs[k] || [];
@@ -79,6 +113,7 @@ async function publicar(env, conta, msgs, k, idx, corpo) {
   let mudou = false;
   if (!msgs[k]) {
     msgs[k] = await adotar(env, canal);
+    console.log('discord canais: ' + k + ' adotou ' + (msgs[k].length ? 'a mensagem ' + msgs[k][0] : 'nada (vai mandar uma nova)'));
     mudou = true;
   }
   const lista = msgs[k];
@@ -102,7 +137,10 @@ async function publicar(env, conta, msgs, k, idx, corpo) {
 // Mensagens do bot no canal, da mais velha para a mais nova (a "em breve" é a 1ª).
 async function adotar(env, canal) {
   const r = await discord(env, 'GET', '/channels/' + canal + '/messages?limit=20');
-  if (r.erro || !Array.isArray(r.json)) return [];
+  if (r.erro || !Array.isArray(r.json)) {
+    console.error('discord canais: ler mensagens de ' + canal + ': ' + (r.erro || 'resposta estranha'));
+    return [];
+  }
   return r.json
     .filter((m) => m.author && m.author.id === String(env.DISCORD_APP_ID))
     .map((m) => m.id)
