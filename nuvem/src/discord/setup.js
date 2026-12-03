@@ -3,7 +3,7 @@
 // Rodar de novo (Trocar username) reaproveita o que ainda existe.
 
 import { discord, PERM, COR, texto, container, separador, linhaBotoes, botaoLink, V2, EFEMERA } from './api.js';
-import { lerConta, gravarConta, chaveConta, lerContas, MAX_CONTAS } from './contas.js';
+import { lerConta, gravarConta, chaveConta, lerContas, lerMsgsCanais, gravarMsgsCanais, MAX_CONTAS } from './contas.js';
 import { buscarUsuarioRoblox } from './dados.js';
 
 // Ordem e nomes dos canais (o Discord deixa o nome em minúsculas).
@@ -93,6 +93,9 @@ export async function montarArea(env, g, u, username) {
     catNova = true;
   }
 
+  const msgsCanais = await lerMsgsCanais(env, chave);
+  let msgsMudou = false;
+
   // 3. Canais (só os que faltam; os que sobraram de uma categoria apagada
   // voltam para a categoria nova)
   for (let k = 0; k < CANAIS.length; k++) {
@@ -111,11 +114,16 @@ export async function montarArea(env, g, u, username) {
     conta.ch[c.k] = r.json.id;
     // Canal novo = as mensagens antigas dele sumiram.
     delete conta.msgs[c.k];
+    if (msgsCanais[c.k]) {
+      delete msgsCanais[c.k];
+      msgsMudou = true;
+    }
     if (!c.v1) await discord(env, 'POST', '/channels/' + r.json.id + '/messages', emBreve(c));
   }
 
   conta.roblox = rb;
   await gravarConta(env, conta);
+  if (msgsMudou) await gravarMsgsCanais(env, chave, msgsCanais);
   return { ok: true, conta };
 }
 

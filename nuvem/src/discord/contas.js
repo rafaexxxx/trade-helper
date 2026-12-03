@@ -66,6 +66,11 @@ export async function lerDiario(env, chave) {
 }
 export async function guardarTrades(env, chave, novas) {
   const d = await lerDiario(env, chave);
+  // Sem repetir (mesmos uaids nos dois lados = a mesma trade vista duas vezes).
+  const assinatura = (t) => t.saiu.map((x) => x.u).sort().join(',') + '>' + t.entrou.map((x) => x.u).sort().join(',');
+  const ja = new Set(d.trades.map(assinatura));
+  novas = novas.filter((t) => !ja.has(assinatura(t)));
+  if (!novas.length) return;
   d.trades = [...novas.slice().reverse(), ...d.trades].slice(0, MAX_DIARIO);
   await gravarJSON(env, 'dc:d:' + chave, d);
 }

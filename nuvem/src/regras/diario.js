@@ -52,6 +52,7 @@ export function detectarTrades(est, inv, info, agora) {
   entrou = entrou.filter((u) => {
     if (sumidos[u]) {
       delete sumidos[u];
+      delete soltos.saiu[u]; // senão vira um "saiu" fantasma e casa com a próxima entrada
       return false;
     }
     return true;

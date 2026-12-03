@@ -188,6 +188,9 @@ export async function atualizarConta(env, chave, comum) {
     };
     const d = detectarTrades(est, inv, info, agora);
     if (d.mudou) estMudou = true;
+    // Estado primeiro: se a rodada cair depois, a trade não é vista de novo.
+    if (estMudou) await gravarEstado(env, chave, est);
+    estMudou = false;
     if (d.trades.length) await guardarTrades(env, chave, d.trades);
   }
   if (estMudou) await gravarEstado(env, chave, est);

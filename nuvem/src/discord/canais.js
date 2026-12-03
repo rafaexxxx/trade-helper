@@ -22,7 +22,7 @@ export const CRON_CANAIS = '8,18,28,38,48,58 * * * *';
 export const RODIZIO = ['inv', 'hold', 'alvos', 'diario', 'mercado'];
 const POR_PAGINA = 10; // 3 componentes por item: 10 itens = ~33 de 40
 const PAGINAS_INV = 3;
-const MERCADO_CANDIDATOS = 150;
+const MERCADO_CANDIDATOS = 60; // cada um é uma busca no texto do retrato (CPU)
 const MERCADO_POR_LADO = 5;
 const MERCADO_MIN_PCT = 1;
 const quando = (ms) => '<t:' + Math.floor(ms / 1000) + ':R>';
@@ -48,21 +48,27 @@ export async function atualizarCanal(env, chave, k) {
   const conta = await lerConta(env, chave);
   if (!conta || !conta.ch || !conta.ch[k]) return null;
   const msgs = await lerMsgsCanais(env, chave);
-  let mudou = false;
+  const alterados = new Set();
 
   // ⚖️ avaliar: mensagem fixa, publicada uma vez só.
   if (!msgs.avaliar && conta.ch.avaliar) {
-    if (await publicar(env, conta, msgs, 'avaliar', 0, corpoAvaliar())) mudou = true;
+    if (await publicar(env, conta, msgs, 'avaliar', 0, corpoAvaliar())) alterados.add('avaliar');
   }
 
   const corpos = await montar(env, conta, chave, k);
-  for (let i = 0; i < corpos.length; i++) if (await publicar(env, conta, msgs, k, i, corpos[i])) mudou = true;
+  for (let i = 0; i < corpos.length; i++) if (await publicar(env, conta, msgs, k, i, corpos[i])) alterados.add(k);
   // Páginas que sobraram (inventário diminuiu): viram uma linha só.
   const lista = msgs[k] || [];
   for (let i = corpos.length; i < lista.length; i++) {
     await publicar(env, conta, msgs, k, i, { flags: V2, components: [container(COR.gry, [texto('-# —')])] });
   }
-  if (mudou) await gravarMsgsCanais(env, chave, msgs);
+  // Relê antes de gravar e troca só o que esta rodada mudou (um botão de alvos
+  // pode ter gravado no meio).
+  if (alterados.size) {
+    const atual = await lerMsgsCanais(env, chave);
+    for (const kk of alterados) atual[kk] = msgs[kk];
+    await gravarMsgsCanais(env, chave, atual);
+  }
   return corpos[0];
 }
 
@@ -296,7 +302,8 @@ export function corpoDiario(d, catalogo, agora) {
     separador(),
   ];
   if (!trades.length) comps.push(texto('-# Nenhuma trade vista ainda. A próxima que você fizer aparece aqui.'));
-  const nomes = (l) => l.map((it) => limpo(it.n)).join(', ');
+  // No máximo 4 nomes por lado (o texto da mensagem tem limite de 4.000 caracteres).
+  const nomes = (l) => l.slice(0, 4).map((it) => limpo(it.n)).join(', ') + (l.length > 4 ? ' +' + (l.length - 4) : '');
   const linhasTxt = trades.slice(0, 8).map((t) => {
     const l = lucro(t, valorHoje);
     return (l >= 0 ? '✅' : '❌') + ' **' + sinal(l) + '** · ' + dataCurta(t.em) + '\n-# 📥 ' + nomes(t.entrou) + ' · 📤 ' + nomes(t.saiu);
