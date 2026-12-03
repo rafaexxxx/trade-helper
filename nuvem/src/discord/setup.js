@@ -14,6 +14,7 @@ export const CANAIS = [
   { k: 'agora', nome: '🔥agora', topico: 'As melhores trades para fazer já: upgrade e downgrade juntos', v1: true },
   { k: 'up', nome: '⬆️upgrade', topico: 'Trades em que você dá mais itens e recebe 1 maior', v1: true },
   { k: 'down', nome: '⬇️downgrade', topico: 'Trades em que você dá 1 item e recebe mais itens', v1: true },
+  { k: 'spam', nome: '📨spam-trade', topico: 'A mesma trade para várias pessoas, em fila: toque em ▶ e mande uma por uma', v1: true },
   { k: 'alertas', nome: '🔔alertas', topico: 'Trades fortes, value que mudou e hold liberado', v1: true },
   { k: 'inv', nome: '🎒inventário', topico: 'Seus Limiteds e o giro de cada um' },
   { k: 'avaliar', nome: '⚖️avaliar', topico: 'Veredito de uma trade (Dou e Recebo)' },

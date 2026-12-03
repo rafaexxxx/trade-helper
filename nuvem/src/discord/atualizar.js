@@ -3,7 +3,7 @@
 // outras (só o 🔔 alertas ganha mensagem nova, para o celular apitar).
 //
 // Por conta, em cada rodada: 1 inventário (Rolimon's) + 1 lote de fotos + 1
-// avatar (Roblox) + ~19 edições no Discord (painel, 🔥 agora 1+5, upgrade 1+5, downgrade 1+5) + alertas. Os anúncios e o catálogo
+// avatar (Roblox) + ~25 edições no Discord (painel, 🔥 agora 1+5, 📨 spam 1+5, upgrade 1+5, downgrade 1+5) + alertas. Os anúncios e o catálogo
 // são lidos 1 vez só para todas as contas.
 
 import { lerCatalogo, lerJSON, gravarJSON, CHAVE_LINHAS } from '../armazem.js';
@@ -16,6 +16,8 @@ import { buscarAnuncios, buscarInventario, buscarFotos, buscarAvatar } from './d
 import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoTopoAgora, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
 import { num, erroTexto } from '../util.js';
 import { tarefaCanais, canaisVivo } from './canais.js';
+import { agruparSpam, limparMarcas, enviadosDoGrupo } from '../regras/spam.js';
+import { cartaoTopoSpam, cartaoGrupoSpam } from './cartoes.js';
 
 // Tem que ser IGUAL ao terceiro cron do wrangler.toml.
 export const CRON_DISCORD = '4,14,24,34,44,54 * * * *';
@@ -37,7 +39,7 @@ export async function tarefaDiscord(env, quando) {
   }
   const contas = await lerContas(env);
   if (!contas.length) return;
-  // UMA conta por rodada (cada uma gasta ~28-30 dos 50 pedidos do plano grátis):
+  // UMA conta por rodada (cada uma gasta ~35-37 dos 50 pedidos, até ~46 com 5 alertas do plano grátis):
   // com 2 ou 3 contas, cada uma é atualizada a cada 20 ou 30 min.
   const l = contas.slice(0, MAX_CONTAS);
   const vez = Math.floor((quando || Date.now()) / 600000) % l.length;
@@ -111,6 +113,8 @@ export async function atualizarConta(env, chave, comum, so) {
     downgrade: listas.downgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
   };
   const jaAgora = podeTrades ? melhoresAgora([...listas.upgrade, ...listas.downgrade], linhas, agora, VAGAS) : [];
+  // 📨 spam-trade: só na rodada do cron (o 🔄 dos canais não mexe nele).
+  const grupos = podeTrades && !so && conta.ch.spam ? agruparSpam([...listas.upgrade, ...listas.downgrade], linhas, VAGAS) : [];
 
   // Alertas de trade escolhidos antes das fotos (para buscar as fotos deles junto).
   const est = await lerEstado(env, chave);
@@ -135,6 +139,7 @@ export async function atualizarConta(env, chave, comum, so) {
   const comFoto = so === 'agora' ? jaAgora : so === 'up' ? vis.upgrade : so === 'down' ? vis.downgrade
     : [...vis.upgrade, ...vis.downgrade, ...jaAgora, ...alertasTrade];
   for (const r of comFoto) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
+  for (const g of grupos) ids.push(g.rec[0].id);
   const fotos = ids.length ? await buscarFotos(ids) : {};
   const avatar = so ? null : await buscarAvatar(conta.roblox.id);
 
@@ -191,6 +196,16 @@ export async function atualizarConta(env, chave, comum, so) {
           const id = await publicar(k, n + 1, r ? cartaoTrade(r, linhas, fotos) : cartaoVazio());
           if (r && id) msgDe.set(r, linkMensagem(conta.g, conta.ch[k], id));
         }
+      }
+    }
+    // 📨 spam-trade: cabeçalho + VAGAS grupos (o "X/N enviados" vem do KV).
+    if (podeTrades && !so && conta.ch.spam) {
+      const s = (await env.TH.get('dc:spam:' + chave, 'json')) || {};
+      const marcas = limparMarcas(s.marcas, agora);
+      await publicar('spam', 0, cartaoTopoSpam(grupos, agora, comum.erro));
+      for (let n = 0; n < VAGAS; n++) {
+        const g = grupos[n];
+        await publicar('spam', n + 1, g ? cartaoGrupoSpam(g, enviadosDoGrupo(marcas, g.k, g.pessoas), fotos, linhas) : cartaoVazio());
       }
     }
     // 📌 painel

@@ -342,6 +342,39 @@ test('🔄 dos canais: botão no topo e trava', async () => {
   assert.equal(await pegarTrava(env, 'g:v', Date.UTC(2026, 11, 3, 12, 14, 10)), 'cron');
 });
 
+test('📨 spam-trade: grupos, fila e botões', async () => {
+  const { agruparSpam, proximaDaFila, enviadosDoGrupo, limparMarcas } = await import('../src/regras/spam.js');
+  const { cartaoGrupoSpam, cartaoFilaSpam } = await import('../src/discord/cartoes.js');
+  const it = (id) => ({ id: String(id), nome: 'Item ' + id, rap: 5000, value: 5000, dem: 3 });
+  const tr = (ad, u, t, dou, extra) => Object.assign({
+    ad: [ad, t, u, 'user' + u], rec: [it(1)], dou: dou.map(it), tr: { value: 5000, robux: 0 }, td: { value: 4700 },
+    v: { nivel: 3, titulo: 'Vale a pena' }, tipo: 'upgrade', parte: 'bons', pct: 6, mesmo: [],
+  }, extra);
+  const L = { 1: { v: 5 }, 9: { v: 0.1 } };
+  const lista = [
+    tr('a', 10, AGORA - 60000, [3]),
+    tr('b', 11, AGORA - 30000, [3, 4]),
+    tr('c', 12, AGORA - 90000, [3]),
+    tr('d', 10, AGORA - 10000, [3]), // mesma pessoa, mais novo: fica este
+    tr('e', 13, AGORA, [3], { v: { nivel: 2, titulo: 'Justa' } }), // fora: só justa
+    tr('f', 14, AGORA, [3], { rec: [it(9)] }), // sozinho e vermelho
+  ];
+  const g = agruparSpam(lista, L);
+  assert.equal(g.length, 1);
+  assert.deepEqual(g[0].pessoas.map((r) => r.ad[0]), ['d', 'b', 'c']);
+  assert.deepEqual(g[0].douComum.map((i) => i.id), ['3']);
+  const marcas = limparMarcas({ [g[0].k]: { 10: AGORA - 1000, 12: AGORA - 25 * 3600000 } }, AGORA);
+  assert.equal(enviadosDoGrupo(marcas, g[0].k, g[0].pessoas), 1);
+  const fila = { g: g[0].k, nome: 'Item 1', pessoas: g[0].pessoas, pul: ['11'], fotos: {}, linhas: L };
+  assert.equal(proximaDaFila(fila, marcas), 2);
+  const c = JSON.stringify(cartaoGrupoSpam(g[0], 1, {}, L));
+  assert.ok(c.includes('th:spam:go:1') && c.includes('Continuar (2/3)'));
+  const e = cartaoFilaSpam(fila, marcas, 2, false);
+  const ids = JSON.stringify(e).match(/th:spam:[^"]+/g);
+  assert.ok(ids.includes('th:spam:prox:1:12') && ids.every((x) => x.length <= 100));
+  assert.ok(JSON.stringify(cartaoFilaSpam(fila, marcas, -1, false)).includes('Pronto: 1/3'));
+});
+
 test('comando e convite', () => {
   assert.equal(COMANDOS[0].name, 'th');
   assert.equal(COMANDOS[0].options[0].name, 'setup');

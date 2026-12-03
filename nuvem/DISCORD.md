@@ -29,6 +29,13 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
   Rolimon's, cada uma num cartão (Recebo e Dou com foto, giro 🟢⚪🔴, RAP, Value e
   Best, sinal de risco 🟠, veredito e o botão **Abrir trade**). As mensagens são
   **editadas** a cada 10 min, não se acumulam.
+- **📨 spam-trade**: junta os anúncios em que você recebe o MESMO item (2 ou mais
+  pessoas; mesmo filtro do 🔥 agora, sem limite de idade). Até 5 cartões, editados no
+  cron principal: "item · N pessoas · X/N enviados", Recebo, o Dou mais comum, a faixa
+  de % e **▶ Começar / Continuar**. O ▶ abre uma resposta só sua com uma pessoa por
+  vez (anúncio mais novo primeiro): **Abrir trade**, **Próximo** (marca como enviada
+  e mostra a próxima na mesma mensagem), **Pular** e **Parar**. Quem foi marcado não
+  volta por 24 h. KV `dc:spam:<conta>`: 1 gravação por ▶ e por Próximo/Pular.
 - **🔔 alertas**: trade forte (upgrade "Vale muito a pena" ou downgrade de +10%),
   value que mudou e hold liberado, com menção para o celular apitar. No máximo 5
   trades por dia e nada entre 0h e 8h (Brasília).

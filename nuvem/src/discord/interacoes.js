@@ -11,6 +11,7 @@ import { lerConta, chaveConta, lerAlvos, gravarAlvos, MAX_ALVOS } from './contas
 import { atualizarCanal } from './canais.js';
 import { respostaAvaliar } from './avaliar.js';
 import { paginaAjuda, paginaDoClique } from './ajuda.js';
+import { comecarSpam, cliqueSpam } from './spam.js';
 import { acharItem } from '../regras/busca.js';
 import { lerCatalogo } from '../armazem.js';
 import { limpo } from './cartoes.js';
@@ -121,6 +122,19 @@ export async function receberDiscord(req, env, ctx) {
     // /th help: troca a página na mesma mensagem
     const pg = paginaDoClique(id, i.data && i.data.values);
     if (pg != null) return json({ type: R.EDITAR, data: paginaAjuda(pg) });
+    // 📨 spam-trade
+    if (id && id.startsWith('th:spam:')) {
+      const [, , acao, gk, uid] = id.split(':');
+      const chave = chaveConta(g, u);
+      if (acao === 'go' && gk) {
+        ctx.waitUntil(comecarSpam(env, i, chave, gk));
+        return json({ type: R.PENSANDO, data: { flags: EFEMERA } });
+      }
+      if ((acao === 'prox' || acao === 'pular' || acao === 'parar') && gk) {
+        return json({ type: R.EDITAR, data: await cliqueSpam(env, chave, acao, gk, uid) });
+      }
+      return json({ type: R.ATUALIZAR_DEPOIS });
+    }
     // 🎯 alvos
     if (id === 'th:alvo:add') {
       return json(modal('th:alvo:modal', 'Adicionar alvo', [

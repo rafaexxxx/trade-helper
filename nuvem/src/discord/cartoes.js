@@ -130,6 +130,83 @@ export function cartaoTopoAgora(lista, agora, erro) {
   return { flags: V2, components: [container(COR.acc, [texto(t), botaoAtualizar('agora')])] };
 }
 
+// ---------- 📨 spam-trade ----------
+
+const barra = (feitos, n) => '▰'.repeat(Math.min(feitos, n)) + '▱'.repeat(Math.max(0, n - feitos));
+// Item numa linha: "🟢 Nome ↓ · 2.142".
+function itemCurto(i, linhas, lado) {
+  const l = linhas && linhas[i.id];
+  const v = l && l.v != null ? l.v : null;
+  const bol = v == null ? '' : (EMO_GIRO[giroCor(v, valorEfetivo(i))] || '⚪') + ' ';
+  const r = risco(i, lado, linhas);
+  return bol + limpo(i.nome) + (r ? ' ' + r : '') + ' · ' + num(valorEfetivo(i));
+}
+const ladoCurto = (lista, linhas, lado) => lista.map((i) => itemCurto(i, linhas, lado)).join(' + ');
+const faixa = (g) => (g.min == null ? '—' : g.min === g.max ? pct(g.min) : pct(g.min) + ' a ' + pct(g.max));
+
+export function cartaoTopoSpam(grupos, agora, erro) {
+  let t = '## 📨 Spam-trade · ' + grupos.length + (grupos.length === 1 ? ' fila' : ' filas') + '\n' +
+    '-# Quando 2 ou mais pessoas oferecem o item que você quer, o bot junta todas numa fila. Toque em ▶ e mande uma por uma: anúncio mais novo primeiro, e quem já recebeu não volta (por 24 h). ' +
+    'Só trades "Vale a pena" ou melhor, sem item parado no Recebo. Atualizado ' + quando(agora) + '.';
+  if (!grupos.length) t += '\nNenhum item com 2 ou mais pessoas agora. Volte daqui a pouco.';
+  if (erro) t += '\n-# ❗ ' + limpo(erro);
+  return { flags: V2, components: [container(COR.acc, [texto(t)])] };
+}
+
+// Cartão de um grupo no canal (editado a cada rodada).
+export function cartaoGrupoSpam(g, enviados, fotos, linhas) {
+  const n = g.pessoas.length;
+  const feito = enviados >= n;
+  const nome = g.rec.map((i) => limpo(i.nome)).join(' + ');
+  const comps = [
+    secao('### ' + nome + '\n-# ' + n + ' pessoas · ' + enviados + '/' + n + ' enviados\n' + barra(enviados, n), fotos[g.rec[0].id]),
+    separador(),
+    texto('**Recebo** ' + ladoCurto(g.rec, linhas, 'rec') + '\n**Dou** (o mais comum) ' + ladoCurto(g.douComum, linhas, 'dou')),
+    texto('### ' + faixa(g) + ' · ' + EMO_VEREDITO(g.nivel) + g.titulo),
+    linhaBotoes(feito
+      ? Object.assign(botao('Fila concluída', 'th:spam:ok', 2, '✅'), { disabled: true })
+      : botao(enviados ? 'Continuar (' + (enviados + 1) + '/' + n + ')' : 'Começar', 'th:spam:go:' + g.k, 1, '▶️')),
+  ];
+  return { flags: V2, components: [container(feito ? COR.ok : COR.acc, comps)] };
+}
+
+// Resposta efêmera da fila. fila = { g, nome, pessoas: [r], pul: [userId], fotos, linhas }.
+// idx = pessoa atual (-1 = acabou); pausada = tocou em Parar.
+export function cartaoFilaSpam(fila, marcas, idx, pausada) {
+  const n = fila.pessoas.length;
+  const env = (marcas && marcas[fila.g]) || {};
+  const enviados = fila.pessoas.filter((r) => env[String(r.ad[2])]).length;
+  const pulados = (fila.pul || []).length;
+  const topo = '-# 📨 Fila · ' + limpo(fila.nome);
+  if (idx < 0) {
+    return { flags: V2, components: [container(COR.ok, [texto(
+      topo + '\n## Pronto: ' + enviados + '/' + n + ' enviados\n' +
+      (pulados ? pulados + (pulados === 1 ? ' pulado fica' : ' pulados ficam') + ' fora desta rodada.' : 'Ninguém ficou de fora. Quem recebeu não volta para esta fila por 24 h.') +
+      '\n' + barra(n, n)
+    )])] };
+  }
+  if (pausada) {
+    return { flags: V2, components: [container(COR.gry, [texto(
+      topo + '\n## Fila pausada em ' + (idx + 1) + '/' + n + '\nToque em **▶ Continuar** no canal para voltar daqui.'
+    )])] };
+  }
+  const r = fila.pessoas[idx];
+  const u = String(r.ad[2]);
+  const extra = topo + '\n### ' + limpo(r.ad[3] || u) + ' · ' + (idx + 1) + '/' + n + '\n' +
+    barra(enviados + pulados, n) + '  ' + enviados + ' enviados · ' + (n - enviados - pulados) + ' na fila';
+  const corpo = cartaoTrade(r, fila.linhas || {}, fila.fotos || {}, extra);
+  const cont = corpo.components[0].components;
+  // Troca a linha do "Abrir trade" pela linha da fila.
+  if (cont.length && cont[cont.length - 1].type === 1) cont.pop();
+  cont.push(linhaBotoes(
+    botaoLink('Abrir trade', linkTrade(u)),
+    botao('Próximo', 'th:spam:prox:' + fila.g + ':' + u, 1, '▶️'),
+    botao('Pular', 'th:spam:pular:' + fila.g + ':' + u, 2),
+    botao('Parar', 'th:spam:parar:' + fila.g, 2)
+  ));
+  return corpo;
+}
+
 // 📌 painel: skin, value total, nº de itens e as 3 melhores trades.
 // melhores = [{ r, link }] (link = mensagem do cartão no canal).
 export function cartaoPainel(conta, resumo, avatar, melhores, agora, erro) {
