@@ -29,7 +29,10 @@ export const REGRAS = {
   addMax: 500, // ANUNCIO_ADD_MAX_VALUE
   addsMax: 2, // ANUNCIO_ADDS_MAX
   minMedios: 2, // ANUNCIO_SEU_DOWNGRADE_MIN_MEDIOS
-  pool: 25, // ANUNCIO_COMBINACAO_MAX_ITENS
+  // ANUNCIO_COMBINACAO_MAX_ITENS é 25 no app; na nuvem (10 ms de CPU no plano
+  // grátis) a busca usa só os 15 itens mais valiosos e os 60 anúncios mais novos.
+  pool: 15,
+  maxAnuncios: 60,
   guardarHoras: 2, // ANUNCIOS_GUARDAR_HORAS
   giro: {
     verdeAte: [5000, 15000], // ANUNCIO_GIRO_VERDE_ATE
@@ -434,6 +437,7 @@ export function separarTrades(anuncios, A, linhas, agora) {
   const listas = { upgrade: [], downgrade: [] };
   const descartes = {};
   let lidos = 0;
+  const ads = [];
   for (const row of anuncios) {
     const x = lerAnuncio(row);
     if (x.erro) {
@@ -443,7 +447,11 @@ export function separarTrades(anuncios, A, linhas, agora) {
     lidos++;
     const ad = x.ad;
     if (!ad[1]) ad[1] = agora;
-    if (ad[1] < limite) continue;
+    if (ad[1] >= limite) ads.push(ad);
+  }
+  // Só os mais novos (limite de CPU do Worker).
+  ads.sort((a, b) => b[1] - a[1]);
+  for (const ad of ads.slice(0, REGRAS.maxAnuncios)) {
     const r = A.analisar(ad);
     if (r.descarte) {
       descartes[r.descarte] = (descartes[r.descarte] || 0) + 1;
@@ -466,10 +474,16 @@ export function separarTrades(anuncios, A, linhas, agora) {
   return { upgrade: listas.upgrade, downgrade: listas.downgrade, lidos, descartes };
 }
 
-// Trade forte o bastante para o 🔔 alertas (src/notificacoes.js: passaNaRegua e
-// sugestaoForte): upgrade "Vale muito a pena"; downgrade com +10% ou mais.
+// Trade forte o bastante para o 🔔 alertas, como no app (src/notificacoes.js):
+// - anúncio que pede itens seus (passaNaRegua): upgrade "Vale muito a pena";
+//   downgrade "Vale a pena" ou mais com +10% ou mais;
+// - sugestão montada pelas tags (sugestaoForte): só o seu downgrade, com a
+//   abertura em +10% ou mais. O seu upgrade sugerido não avisa (a abertura em
+//   −2% sempre cairia em "Vale muito" e encheria o canal).
+// E só com itens bons no Recebo.
 export function tradeForte(r) {
-  if (!r || !r.v || r.parte !== 'bons') return false;
+  if (!r || !r.v || r.parte !== 'bons' || r.v.nivel < 0) return false;
+  if (r.modo === 'tag') return r.tipo === 'downgrade' && r.pct >= REGRAS.notifDowngradeMinPct;
   if (r.tipo === 'upgrade') return r.v.nivel === 4;
   if (r.tipo === 'downgrade') return r.v.nivel >= 3 && r.pct >= REGRAS.notifDowngradeMinPct;
   return false;

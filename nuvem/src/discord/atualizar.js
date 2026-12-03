@@ -24,17 +24,19 @@ const VISTOS_MAX = 300;
 const ALERTAS_TRADE_POR_RODADA = 2;
 const ALERTAS_ITEM_POR_RODADA = 3;
 
-export async function tarefaDiscord(env) {
+export async function tarefaDiscord(env, quando) {
   if (!discordLigado(env)) return;
   const contas = await lerContas(env);
   if (!contas.length) return;
-  const comum = await dadosComuns(env);
-  for (const chave of contas.slice(0, MAX_CONTAS)) {
-    try {
-      await atualizarConta(env, chave, comum);
-    } catch (e) {
-      console.log('discord: conta ' + chave + ': ' + erroTexto(e));
-    }
+  // UMA conta por rodada (cada uma gasta ~20 dos 50 pedidos do plano grátis):
+  // com 2 ou 3 contas, cada uma é atualizada a cada 20 ou 30 min.
+  const l = contas.slice(0, MAX_CONTAS);
+  const vez = Math.floor((quando || Date.now()) / 600000) % l.length;
+  const chave = l[vez];
+  try {
+    await atualizarConta(env, chave, await dadosComuns(env));
+  } catch (e) {
+    console.log('discord: conta ' + chave + ': ' + erroTexto(e));
   }
 }
 
@@ -230,6 +232,7 @@ async function alertasDeItens(env, conta, est, inv, catalogo) {
       const p = ((vals[id] - antes) / antes) * 100;
       avisos.push({
         id,
+        valor: true,
         cor: p < 0 ? COR.bad : COR.ok,
         titulo: p < 0 ? '📉 Value caiu' : '📈 Value subiu',
         txt: '**' + limpo(nomes[id]) + '** ' + (p < 0 ? 'perdeu' : 'ganhou') + ' value.\nAntes **' + num(antes) + '** · Agora **' + num(vals[id]) + '** · Mudança **' + pct(p) + '**',
@@ -249,7 +252,14 @@ async function alertasDeItens(env, conta, est, inv, catalogo) {
   if (avisos.length) {
     for (const a of avisos) fotosIds.push(a.id);
     const fotos = await buscarFotos(fotosIds);
-    for (const a of avisos) await mandar(cartaoAlerta(conta.u, a.cor, a.titulo, a.txt, fotos[a.id]));
+    for (const a of avisos) {
+      if (enviados >= ALERTAS_ITEM_POR_RODADA) {
+        // Ficou para a próxima rodada: guarda o value antigo para avisar depois.
+        if (a.valor && est.vals) vals[a.id] = est.vals[a.id];
+        continue;
+      }
+      await mandar(cartaoAlerta(conta.u, a.cor, a.titulo, a.txt, fotos[a.id]));
+    }
   }
   if (JSON.stringify(est.vals || null) !== JSON.stringify(vals)) {
     est.vals = vals;
@@ -272,8 +282,10 @@ async function atualizarFila(env, inv, catalogo, trades, agora) {
     .filter(Boolean)
     .sort((a, b) => valorEfetivo(b) - valorEfetivo(a))
     .map((i) => i.id);
+  // Recebo em ordem fixa (por id), para a fila não "mudar" só pela ordem.
   const rec = [];
   for (const r of trades) for (const i of r.rec) rec.push(i.id);
+  rec.sort();
   const fila = [...new Set([...meus, ...rec])].slice(0, FILA_MAX);
   const antiga = await lerJSON(env, CHAVE_FILA);
   filaGravadaEm = agora;

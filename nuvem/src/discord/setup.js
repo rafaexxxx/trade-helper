@@ -85,16 +85,25 @@ export async function montarArea(env, g, u, username) {
 
   // 2. Categoria privada
   const sob = sobreposicoes(g, role, botId);
+  let catNova = false;
   if (!conta.cat || !existem.has(conta.cat)) {
     const r = await discord(env, 'POST', '/guilds/' + g + '/channels', { name: 'Trade Helper', type: 4, permission_overwrites: sob });
     if (r.erro) return { ok: false, erro: 'Não consegui criar a categoria. O bot tem a permissão **Gerenciar canais**? (' + r.erro.slice(0, 80) + ')' };
     conta.cat = r.json.id;
+    catNova = true;
   }
 
-  // 3. Canais (só os que faltam)
+  // 3. Canais (só os que faltam; os que sobraram de uma categoria apagada
+  // voltam para a categoria nova)
   for (let k = 0; k < CANAIS.length; k++) {
     const c = CANAIS[k];
-    if (conta.ch[c.k] && existem.has(conta.ch[c.k])) continue;
+    if (conta.ch[c.k] && existem.has(conta.ch[c.k])) {
+      if (catNova) {
+        const m = await discord(env, 'PATCH', '/channels/' + conta.ch[c.k], { parent_id: conta.cat, position: k, permission_overwrites: sob });
+        if (m.erro) console.log('discord: mover ' + c.nome + ': ' + m.erro);
+      }
+      continue;
+    }
     const r = await discord(env, 'POST', '/guilds/' + g + '/channels', {
       name: c.nome, type: 0, parent_id: conta.cat, topic: c.topico, position: k, permission_overwrites: sob,
     });
@@ -127,7 +136,7 @@ export function respostaSetup(res) {
           '👤 Criei o cargo <@&' + c.role + '> e dei só para você.\n' +
             '🔒 Criei a categoria **Trade Helper**, privada: só esse cargo (e os admins do servidor) veem.\n' +
             '#️⃣ ' + CANAIS.length + ' canais dentro dela, começando por <#' + c.ch.painel + '>.\n' +
-            '⏳ O painel, o upgrade e o downgrade se enchem sozinhos em até 10 minutos.'
+            '⏳ O painel, o upgrade e o downgrade se enchem sozinhos em até 10 minutos (ou toque em 🔄 Atualizar no painel).'
         ),
         linhaBotoes(botaoLink('📌 Abrir painel', link('painel'))),
       ]),

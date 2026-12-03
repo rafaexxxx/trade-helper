@@ -130,8 +130,6 @@ async function terminarSetup(env, i, g, u, nome) {
       : '❌ ' + res.erro;
     r = await discord(env, 'PATCH', caminho, { content: txt, allowed_mentions: { parse: [] } }, true);
   }
-  // O painel já se enche agora (não espera o cron).
-  if (res.ok) {
-    await atualizarConta(env, chaveConta(g, u)).catch((e) => console.log('discord: 1ª atualização: ' + erroTexto(e)));
-  }
+  // O painel se enche no próximo cron (até 10 min). Não atualiza aqui: o setup
+  // já gasta ~25 dos 50 pedidos que o plano grátis deixa por execução.
 }

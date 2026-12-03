@@ -105,7 +105,7 @@ consegue dar o cargo novo para você.
 1. Em qualquer canal do servidor, digite `/th setup`.
 2. Toque em **Informar username**, digite o seu username do Roblox e **Enviar**.
 3. Aparece "Sua área está pronta". A categoria **🔒 Trade Helper** surge na lista.
-4. O 📌 painel, o ⬆️ upgrade e o ⬇️ downgrade se enchem na hora ou em até 10 min.
+4. O 📌 painel, o ⬆️ upgrade e o ⬇️ downgrade se enchem em até 10 min.
 
 Trocar o username: rode `/th setup` de novo (reaproveita o cargo, a categoria e os canais).
 
@@ -114,7 +114,10 @@ Trocar o username: rode `/th setup` de novo (reaproveita o cargo, a categoria e 
 - Só quem pode **Gerenciar o servidor** vê o `/th` (dá para mudar em Configurações
   do servidor → Integrações → Trade Helper).
 - Dono e administradores do servidor sempre enxergam canais privados.
-- O bot aceita até 3 áreas (`/th setup` de 3 pessoas ou servidores).
+- O bot aceita até 3 áreas (`/th setup` de 3 pessoas ou servidores). O cron
+  atualiza uma área por rodada: com 1 área, a cada 10 min; com 3, a cada 30 min.
+- Para caber no plano grátis da Cloudflare (10 ms de CPU), cada rodada analisa só
+  os 60 anúncios mais novos e combina só os seus 15 itens mais valiosos.
 - O giro (vendas/dia) e o Best chegam aos poucos: o cron das linhas lê 1 item a
   cada 5 min. Enquanto isso o cartão mostra "⏳ buscando vendas…" e a trade fica em
   🔍 Buscando.

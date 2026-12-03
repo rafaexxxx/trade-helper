@@ -158,10 +158,11 @@ test('painel e topo', () => {
 });
 
 test('tradeForte', () => {
-  assert.equal(tradeForte({ parte: 'bons', tipo: 'upgrade', v: { nivel: 4 }, pct: -2 }), true);
-  assert.equal(tradeForte({ parte: 'busca', tipo: 'upgrade', v: { nivel: 4 }, pct: -2 }), false);
-  assert.equal(tradeForte({ parte: 'bons', tipo: 'downgrade', v: { nivel: 3 }, pct: 9 }), false);
-  assert.equal(tradeForte({ parte: 'bons', tipo: 'downgrade', v: { nivel: 4 }, pct: 14 }), true);
+  assert.equal(tradeForte({ modo: 'itens', parte: 'bons', tipo: 'upgrade', v: { nivel: 4 }, pct: -2 }), true);
+  assert.equal(tradeForte({ modo: 'tag', parte: 'bons', tipo: 'upgrade', v: { nivel: 4 }, pct: -2 }), false);
+  assert.equal(tradeForte({ modo: 'itens', parte: 'busca', tipo: 'upgrade', v: { nivel: 4 }, pct: -2 }), false);
+  assert.equal(tradeForte({ modo: 'itens', parte: 'bons', tipo: 'downgrade', v: { nivel: 3 }, pct: 9 }), false);
+  assert.equal(tradeForte({ modo: 'tag', parte: 'bons', tipo: 'downgrade', v: { nivel: 4 }, pct: 14 }), true);
 });
 
 const hex = (b) => Buffer.from(b).toString('hex');

@@ -24,7 +24,7 @@ export async function tarefaAgendada(controller, env) {
     return;
   }
   if (controller && controller.cron === CRON_LINHAS) return tarefaLinhas(env);
-  if (controller && controller.cron === CRON_DISCORD) return tarefaDiscord(env);
+  if (controller && controller.cron === CRON_DISCORD) return tarefaDiscord(env, controller.scheduledTime);
 
   const quando = controller && controller.scheduledTime ? controller.scheduledTime : Date.now();
   const retrato = new Date(quando).getUTCMinutes() < 5;
