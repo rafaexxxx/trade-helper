@@ -117,8 +117,8 @@ export async function receberDiscord(req, env, ctx) {
     // ⚖️ avaliar
     if (id === 'th:avaliar:abrir') {
       return json(modal('th:avaliar:modal', 'Avaliar uma trade', [
-        { custom_id: 'dou', style: 2, label: '📤 Itens que você DÁ', placeholder: 'ex.: Clockwork\'s Shades', max_length: 400, required: true },
-        { custom_id: 'recebo', style: 2, label: '📥 Itens que você RECEBE', placeholder: 'ex.: Bluesteel Bathelm, Midnight Shades', max_length: 400, required: true },
+        { custom_id: 'dou', style: 2, label: 'Itens que você DÁ', placeholder: 'ex.: Clockwork\'s Shades', max_length: 400, required: true },
+        { custom_id: 'recebo', style: 2, label: 'Itens que você RECEBE', placeholder: 'ex.: Bluesteel Bathelm, Midnight Shades', max_length: 400, required: true },
       ]));
     }
     return json({ type: R.ATUALIZAR_DEPOIS });

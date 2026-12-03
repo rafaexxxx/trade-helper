@@ -14,7 +14,8 @@ import { num } from '../util.js';
 
 const DEMANDA = { '-1': '—', 0: 'terrível', 1: 'baixa', 2: 'normal', 3: 'alta', 4: 'incrível' };
 const EMO_GIRO = { pos: '🟢', cin: '⚪', neg: '🔴' };
-const EMO_VEREDITO = (n) => (n >= 3 ? '✅' : n === 2 ? '⚖️' : '❌');
+// Cartão limpo (pedido do Rafael em 03/12): só a bolinha do giro e o ✅/❌.
+const EMO_VEREDITO = (n) => (n >= 3 ? '✅ ' : n === 2 ? '' : '❌ ');
 export const PARTES = {
   alvos: { e: '🎯', nome: 'Alvo', cor: COR.acc },
   bons: { e: '✅', nome: 'Itens bons', cor: COR.ok },
@@ -34,7 +35,7 @@ export const limpo = (s) => String(s == null ? '' : s).replace(/([\\*_`~|>#\[\](
 export const linkTrade = (userId) => 'https://www.roblox.com/users/' + userId + '/trade';
 export const linkMensagem = (g, c, m) => 'https://discord.com/channels/' + g + '/' + c + '/' + m;
 
-// Giro: "🟢 13,27/dia" (sem vendas: "⏳ buscando vendas…", ou 🔴 se a demanda
+// Giro: "🟢 13,27/dia" (sem vendas: "buscando vendas…", com 🔴 se a demanda
 // já diz que trava). A demanda só aparece quando existe.
 function linhaGiro(i, linhas, lado) {
   const l = linhas && linhas[i.id];
@@ -42,12 +43,12 @@ function linhaGiro(i, linhas, lado) {
   const dem = i.dem >= 0 && DEMANDA[i.dem] ? ' · demanda ' + DEMANDA[i.dem] : '';
   if (v == null) {
     const verm = lado === 'rec' && giroRec(i, linhas) === 'neg';
-    return (verm ? '🔴' : '⏳') + ' buscando vendas…' + dem;
+    return (verm ? '🔴 ' : '') + 'buscando vendas…' + dem;
   }
   return (EMO_GIRO[giroCor(v, valorEfetivo(i))] || '⚪') + ' ' + vendasTxt(v) + dem;
 }
 
-// Item em 2 linhas: nome + risco; giro · RAP · Value · Best (sem os vazios).
+// Item em 2 linhas: nome + risco (↑/↓ em texto); giro · RAP · Value · Best (sem os vazios).
 export function textoItem(i, linhas, lado) {
   const l = linhas && linhas[i.id];
   const r = lado ? risco(i, lado, linhas) : '';
@@ -56,7 +57,7 @@ export function textoItem(i, linhas, lado) {
   if (i.value != null) nums.push('Value **' + num(i.value) + '**');
   if (l && l.b > 0) nums.push('Best **' + num(l.b) + '**');
   return (
-    '**' + limpo(i.nome) + '**' + (r ? ' 🟠' + r : '') + '\n' +
+    '**' + limpo(i.nome) + '**' + (r ? ' ' + r : '') + '\n' +
     '-# ' + [linhaGiro(i, linhas, lado), ...nums].join(' · ')
   );
 }
@@ -74,18 +75,19 @@ export function cartaoTrade(r, linhas, fotos, extra) {
   const ad = r.ad;
   const comps = [];
   const robux = r.tr.robux ? ' + R$ ' + num(r.tr.robux) : '';
-  const origem = ad
-    ? '-# ' + p.e + ' ' + p.nome + (r.alvos && r.alvos.length ? ' (' + r.alvos.map(limpo).join(', ') + ')' : '') +
-      ' · anúncio de **' + limpo(ad[3] || ad[2]) + '** · ' + quando(ad[1]) + '\n'
-    : '';
-  comps.push(texto((extra ? extra + '\n' : '') + origem + '**📥 Recebo · ' + num(r.tr.value) + robux + '**'));
+  // Topo numa linha só, em subtexto: "anúncio de X · há 1 min" (com "Alvo: …"
+  // ou "Buscando vendas" na frente quando for o caso, em texto).
+  const antes = r.parte === 'alvos' && r.alvos && r.alvos.length ? 'Alvo: ' + r.alvos.map(limpo).join(', ') + ' · '
+    : r.parte === 'busca' ? 'Buscando vendas · ' : '';
+  const origem = ad ? '-# ' + antes + 'anúncio de ' + limpo(ad[3] || ad[2]) + ' · ' + quando(ad[1]) + '\n' : '';
+  comps.push(texto((extra ? extra + '\n' : '') + origem + '**Recebo · ' + num(r.tr.value) + robux + '**'));
   comps.push(...itens(r.rec, linhas, fotos, 'rec'));
   comps.push(separador(true));
-  comps.push(texto('**📤 Dou · ' + num(r.td.value) + '**'));
+  comps.push(texto('**Dou · ' + num(r.td.value) + '**'));
   comps.push(...itens(r.dou, linhas, fotos, 'dou'));
   comps.push(separador());
   const nivel = r.v.nivel;
-  let fim = '### ' + pct(r.pct) + ' · ' + (nivel < 0 ? '⚠️' : EMO_VEREDITO(nivel)) + ' ' + r.v.titulo;
+  let fim = '### ' + pct(r.pct) + ' · ' + (nivel < 0 ? '❌ ' : EMO_VEREDITO(nivel)) + r.v.titulo;
   if (r.mesmo && r.mesmo.length) fim += '\n-# Mesmo item dos dois lados: ' + r.mesmo.map(limpo).join(', ') + '.';
   comps.push(texto(fim));
   if (ad) comps.push(linhaBotoes(botaoLink('Abrir trade', linkTrade(ad[2]))));
@@ -133,8 +135,8 @@ export function cartaoPainel(conta, resumo, avatar, melhores, agora, erro) {
     const linhas = melhores.map(({ r, link }, k) => {
       const seta = r.tipo === 'upgrade' ? '⬆️' : '⬇️';
       return (
-        '**' + (k + 1) + '. ' + pct(r.pct) + '** · ' + EMO_VEREDITO(r.v.nivel) + ' ' + r.v.titulo + ' · ' + seta + ' ' + r.tipo + '\n' +
-        '-# 📥 ' + r.rec.map((i) => limpo(i.nome)).join(', ') + ' · 📤 ' + r.dou.map((i) => limpo(i.nome)).join(', ') +
+        '**' + (k + 1) + '. ' + pct(r.pct) + '** · ' + EMO_VEREDITO(r.v.nivel) + r.v.titulo + ' · ' + seta + ' ' + r.tipo + '\n' +
+        '-# Recebo: ' + r.rec.map((i) => limpo(i.nome)).join(', ') + ' · Dou: ' + r.dou.map((i) => limpo(i.nome)).join(', ') +
         (link ? ' · [ver cartão](' + link + ')' : '')
       );
     });

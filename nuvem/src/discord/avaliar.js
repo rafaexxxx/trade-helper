@@ -18,7 +18,7 @@ const erroCorpo = (t) => ({ flags: EFEMERA | V2, components: [container(COR.bad,
 export function montarAvaliacao(catalogo, linhas, douTxt, recTxt) {
   const a = lerLista(catalogo, douTxt);
   const b = lerLista(catalogo, recTxt);
-  const faltam = [...a.faltam.map((x) => '📤 ' + x), ...b.faltam.map((x) => '📥 ' + x)];
+  const faltam = [...a.faltam.map((x) => x + ' (Dou)'), ...b.faltam.map((x) => x + ' (Recebo)')];
   if (faltam.length) return { erro: 'Não achei: ' + faltam.map(limpo).join(', ') + '. Use o nome, a sigla ou o id do item.' };
   if (!a.ids.length || !b.ids.length) return { erro: 'Preencha os dois lados: o que você dá e o que recebe.' };
   const dou = a.ids.map((id) => itemDoRolimons(id, catalogo[id]));

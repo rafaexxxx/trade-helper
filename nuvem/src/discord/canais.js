@@ -200,7 +200,7 @@ export function corposInventario(grupos, linhas, fotos, agora) {
         texto(
           '## 🎒 Inventário · ' + itens + (itens === 1 ? ' item' : ' itens') + '\n' +
             'Value total **' + num(value) + '** · RAP **' + num(rap) + '**' + (hold ? ' · 🔒 em hold **' + hold + '**' : '') + '\n' +
-            '-# 🟠↑ o RAP deve subir (não venda barato) · 🟠↓ value bem acima do RAP e do Best (pode cair) · atualizado ' + quando(agora)
+            '-# ↑ o RAP deve subir (não venda barato) · ↓ value bem acima do RAP e do Best (pode cair) · atualizado ' + quando(agora)
         )
       );
     } else {
@@ -306,7 +306,7 @@ export function corpoDiario(d, catalogo, agora) {
   const nomes = (l) => l.slice(0, 4).map((it) => limpo(it.n)).join(', ') + (l.length > 4 ? ' +' + (l.length - 4) : '');
   const linhasTxt = trades.slice(0, 8).map((t) => {
     const l = lucro(t, valorHoje);
-    return (l >= 0 ? '✅' : '❌') + ' **' + sinal(l) + '** · ' + dataCurta(t.em) + '\n-# 📥 ' + nomes(t.entrou) + ' · 📤 ' + nomes(t.saiu);
+    return (l >= 0 ? '✅' : '❌') + ' **' + sinal(l) + '** · ' + dataCurta(t.em) + '\n-# Recebi: ' + nomes(t.entrou) + ' · Dei: ' + nomes(t.saiu);
   });
   if (linhasTxt.length) comps.push(texto(linhasTxt.join('\n')));
   return { flags: V2, components: [container(COR.acc, comps)] };
