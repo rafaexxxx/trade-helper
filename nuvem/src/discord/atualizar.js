@@ -15,6 +15,7 @@ import { detectarTrades } from '../regras/diario.js';
 import { buscarAnuncios, buscarInventario, buscarFotos, buscarAvatar } from './dados.js';
 import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoTopoAgora, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
 import { num, erroTexto } from '../util.js';
+import { tarefaCanais, canaisVivo } from './canais.js';
 
 // Tem que ser IGUAL ao terceiro cron do wrangler.toml.
 export const CRON_DISCORD = '4,14,24,34,44,54 * * * *';
@@ -27,6 +28,13 @@ const ALERTAS_ITEM_POR_RODADA = 3;
 
 export async function tarefaDiscord(env, quando) {
   if (!discordLigado(env)) return;
+  // Reserva: se o 4º cron (CRON_CANAIS) não roda há mais de 70 min, este cron
+  // alterna: rodada par = painel/agora/up/down, rodada ímpar = 1 canal do rodízio.
+  const n = Math.floor((quando || Date.now()) / 600000);
+  if (n % 2 === 1 && !(await canaisVivo(env, quando || Date.now()))) {
+    console.log('discord: 4º cron parado há mais de 70 min; esta rodada vai para os canais do rodízio');
+    return tarefaCanais(env, quando, Math.floor(n / 2));
+  }
   const contas = await lerContas(env);
   if (!contas.length) return;
   // UMA conta por rodada (cada uma gasta ~28-30 dos 50 pedidos do plano grátis):

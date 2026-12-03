@@ -28,7 +28,30 @@ const MERCADO_MIN_PCT = 1;
 const quando = (ms) => '<t:' + Math.floor(ms / 1000) + ':R>';
 const dataCurta = (ms) => '<t:' + Math.floor(ms / 1000) + ':d>';
 
-export async function tarefaCanais(env, quandoMs) {
+// Marca de vida do 4º cron: o CRON_DISCORD só cobre os canais se ela ficar
+// velha (o deploy de 03/12 subiu sem o 4º trigger). Grava no máximo 1 vez a
+// cada 50 min (~29 gravações por dia no KV).
+const CHAVE_VIVO = 'dc:canais:vivo';
+const VIVO_GRAVA_MS = 50 * 60000;
+const VIVO_MAX_MS = 70 * 60000;
+
+export async function canaisVivo(env, agora) {
+  const t = Number(await env.TH.get(CHAVE_VIVO)) || 0;
+  return agora - t < VIVO_MAX_MS;
+}
+
+// vezReserva: número da rodada quando quem chama é o CRON_DISCORD (reserva);
+// sem ele, é o 4º cron de verdade e grava a marca de vida.
+export async function tarefaCanais(env, quandoMs, vezReserva) {
+  const agora = quandoMs || Date.now();
+  if (vezReserva == null) {
+    try {
+      const t = Number(await env.TH.get(CHAVE_VIVO)) || 0;
+      if (agora - t >= VIVO_GRAVA_MS) await env.TH.put(CHAVE_VIVO, String(agora));
+    } catch (e) {
+      console.error('discord canais: marca de vida: ' + erroTexto(e));
+    }
+  }
   if (!discordLigado(env)) {
     console.log('discord canais: parado, falta DISCORD_TOKEN / APP_ID / PUBLIC_KEY');
     return;
@@ -38,10 +61,10 @@ export async function tarefaCanais(env, quandoMs) {
     console.log('discord canais: nenhuma conta em dc:contas (rode /th setup)');
     return;
   }
-  const n = Math.floor((quandoMs || Date.now()) / 600000);
+  const n = vezReserva != null ? vezReserva : Math.floor(agora / 600000);
   const chave = contas[n % contas.length];
   const k = RODIZIO[Math.floor(n / contas.length) % RODIZIO.length];
-  console.log('discord canais: rodada ' + n + ' · conta ' + chave + ' · canal ' + k);
+  console.log('discord canais: rodada ' + n + (vezReserva != null ? ' (reserva no cron do painel)' : '') + ' · conta ' + chave + ' · canal ' + k);
   try {
     await atualizarCanal(env, chave, k);
     console.log('discord canais: ' + k + ' ok');
