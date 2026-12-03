@@ -17,6 +17,7 @@ import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoTopoAgora, cartaoPainel, ca
 import { num, erroTexto } from '../util.js';
 import { tarefaCanais, canaisVivo } from './canais.js';
 import { agruparSpam, limparMarcas, enviadosDoGrupo } from '../regras/spam.js';
+import { semFolga, pedidos, LIMITE_PEDIDOS } from '../pedidos.js';
 import { cartaoTopoSpam, cartaoGrupoSpam } from './cartoes.js';
 
 // Tem que ser IGUAL ao terceiro cron do wrangler.toml.
@@ -33,23 +34,29 @@ export async function tarefaDiscord(env, quando) {
   // Reserva: se o 4º cron (CRON_CANAIS) não roda há mais de 70 min, este cron
   // alterna: rodada par = painel/agora/up/down, rodada ímpar = 1 canal do rodízio.
   const n = Math.floor((quando || Date.now()) / 600000);
-  if (n % 2 === 1 && !(await canaisVivo(env, quando || Date.now()))) {
+  const vivo = await canaisVivo(env, quando || Date.now());
+  if (!vivo && n % 2 === 1) {
     console.log('discord: 4º cron parado há mais de 70 min; esta rodada vai para os canais do rodízio');
     return tarefaCanais(env, quando, Math.floor(n / 2));
   }
   const contas = await lerContas(env);
   if (!contas.length) return;
-  // UMA conta por rodada (cada uma gasta ~35-37 dos 50 pedidos, até ~46 com 5 alertas do plano grátis):
+  // UMA conta por rodada (pior caso ~30 dos 50 pedidos do plano grátis):
   // com 2 ou 3 contas, cada uma é atualizada a cada 20 ou 30 min.
+  // Folga nos pedidos: toda rodada faz painel + 🔥 agora + alertas; o ⬆️⬇️
+  // upgrade/downgrade e o 📨 spam-trade se revezam a cada VOLTA pelas contas
+  // (assim, com 2 contas, as duas fazem as duas partes). Sem o 4º cron, só as
+  // rodadas pares sobram e contam como uma rodada cada.
+  const m = vivo ? n : Math.floor(n / 2);
   const l = contas.slice(0, MAX_CONTAS);
-  const vez = Math.floor((quando || Date.now()) / 600000) % l.length;
-  const chave = l[vez];
+  const chave = l[m % l.length];
+  const parte = Math.floor(m / l.length) % 2 === 0 ? 'updown' : 'spam';
   if (await env.TH.get(kTrava(chave))) {
     console.log('discord: ' + chave + ' com 🔄 rodando agora; fica para a próxima rodada');
     return;
   }
   try {
-    await atualizarConta(env, chave, await dadosComuns(env));
+    await atualizarConta(env, chave, await dadosComuns(env), undefined, parte);
   } catch (e) {
     console.log('discord: conta ' + chave + ': ' + erroTexto(e));
   }
@@ -79,7 +86,7 @@ export async function dadosComuns(env, botao) {
     c.erro = 'catálogo: ' + e.message;
   }
   try {
-    c.anuncios = await buscarAnuncios(botao ? env : undefined);
+    c.anuncios = await buscarAnuncios(env, !!botao);
   } catch (e) {
     c.erro = (c.erro ? c.erro + ' · ' : '') + 'anúncios: ' + e.message;
   }
@@ -89,7 +96,12 @@ export async function dadosComuns(env, botao) {
 
 // so = 'agora' | 'up' | 'down': botão 🔄 do topo do canal; redesenha só esse
 // canal (sem painel, alertas, diário nem fila): ~9 pedidos.
-export async function atualizarConta(env, chave, comum, so) {
+// parte = 'updown' | 'spam': qual dos dois grupos de canais entra nesta rodada
+// (o resto: painel, 🔥 agora, alertas, diário). Sem parte (🔄 do painel) = 'updown'.
+export async function atualizarConta(env, chave, comum, so, parte) {
+  parte = parte || 'updown';
+  const fazUpDown = so ? so === 'up' || so === 'down' : parte === 'updown';
+  const fazSpam = !so && parte === 'spam';
   const conta = await lerConta(env, chave);
   if (!conta || !conta.roblox || !conta.ch) return;
   // Sem comum = veio de um botão 🔄 (painel ou canal): usa o cache de anúncios.
@@ -114,7 +126,7 @@ export async function atualizarConta(env, chave, comum, so) {
   };
   const jaAgora = podeTrades ? melhoresAgora([...listas.upgrade, ...listas.downgrade], linhas, agora, VAGAS) : [];
   // 📨 spam-trade: só na rodada do cron (o 🔄 dos canais não mexe nele).
-  const grupos = podeTrades && !so && conta.ch.spam ? agruparSpam([...listas.upgrade, ...listas.downgrade], linhas, VAGAS) : [];
+  const grupos = podeTrades && fazSpam && conta.ch.spam ? agruparSpam([...listas.upgrade, ...listas.downgrade], linhas, VAGAS) : [];
 
   // Alertas de trade escolhidos antes das fotos (para buscar as fotos deles junto).
   const est = await lerEstado(env, chave);
@@ -137,22 +149,50 @@ export async function atualizarConta(env, chave, comum, so) {
 
   const ids = [];
   const comFoto = so === 'agora' ? jaAgora : so === 'up' ? vis.upgrade : so === 'down' ? vis.downgrade
-    : [...vis.upgrade, ...vis.downgrade, ...jaAgora, ...alertasTrade];
+    : [...(fazUpDown ? [...vis.upgrade, ...vis.downgrade] : []), ...jaAgora, ...alertasTrade];
   for (const r of comFoto) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
   for (const g of grupos) ids.push(g.rec[0].id);
   const fotos = ids.length ? await buscarFotos(ids) : {};
-  const avatar = so ? null : await buscarAvatar(conta.roblox.id);
 
   conta.msgs = conta.msgs || {};
+  conta.h = conta.h || {};
   let contaMudou = false;
+  // Avatar guardado na conta por 6 h (1 pedido a menos por rodada).
+  let avatar = null;
+  if (!so) {
+    if (conta.av && conta.av.url && agora - conta.av.em < 6 * 3600000) avatar = conta.av.url;
+    else {
+      avatar = await buscarAvatar(conta.roblox.id);
+      if (avatar) {
+        conta.av = { url: avatar, em: agora };
+        contaMudou = true;
+      }
+    }
+  }
   // Edita a mensagem da vaga; se ela não existe (ou foi apagada), cria.
+  // Não reedita se o conteúdo não mudou (hash guardado na conta, sem os
+  // horários <t:...>). Perto do limite de pedidos, para e deixa o resto.
+  let cortou = false;
   async function publicar(k, idx, corpo) {
     const canal = conta.ch[k];
     if (!canal) return null;
     const lista = (conta.msgs[k] = conta.msgs[k] || []);
+    const hs = (conta.h[k] = conta.h[k] || []);
+    // O topo (idx 0) e o painel mostram "Atualizado há X": são reeditados ao
+    // menos a cada 30 min mesmo sem mudança, para o relógio não envelhecer.
+    const h = hashCorpo(corpo) + (idx === 0 ? ':' + Math.floor(agora / 1800000) : '');
+    if (lista[idx] && hs[idx] === h) return lista[idx];
+    if (semFolga()) {
+      cortou = true;
+      return lista[idx] || null;
+    }
     if (lista[idx]) {
       const r = await discord(env, 'PATCH', '/channels/' + canal + '/messages/' + lista[idx], corpo);
-      if (!r.erro) return lista[idx];
+      if (!r.erro) {
+        hs[idx] = h;
+        contaMudou = true;
+        return lista[idx];
+      }
       if (r.status !== 404) {
         console.log('discord: editar ' + k + '[' + idx + ']: ' + r.erro);
         return lista[idx];
@@ -164,6 +204,7 @@ export async function atualizarConta(env, chave, comum, so) {
       return null;
     }
     lista[idx] = r.json.id;
+    hs[idx] = h;
     contaMudou = true;
     return r.json.id;
   }
@@ -187,7 +228,7 @@ export async function atualizarConta(env, chave, comum, so) {
         await publicar('agora', n + 1, r ? cartaoTrade(r, linhas, fotos, null, { forma: true }) : cartaoVazio());
       }
     }
-    if (podeTrades) {
+    if (podeTrades && fazUpDown) {
       for (const [k, tipo] of [['up', 'upgrade'], ['down', 'downgrade']]) {
         if (so && so !== k) continue;
         await publicar(k, 0, cartaoTopo(tipo, listas[tipo], agora, comum.erro));
@@ -199,7 +240,7 @@ export async function atualizarConta(env, chave, comum, so) {
       }
     }
     // 📨 spam-trade: cabeçalho + VAGAS grupos (o "X/N enviados" vem do KV).
-    if (podeTrades && !so && conta.ch.spam) {
+    if (podeTrades && fazSpam && conta.ch.spam) {
       const s = (await env.TH.get('dc:spam:' + chave, 'json')) || {};
       const marcas = limparMarcas(s.marcas, agora);
       await publicar('spam', 0, cartaoTopoSpam(grupos, agora, comum.erro));
@@ -210,14 +251,19 @@ export async function atualizarConta(env, chave, comum, so) {
     }
     // 📌 painel
     if (!so) {
-      const m3 = melhores.map((r) => ({ r, link: msgDe.get(r) }));
+      // Rodada sem upgrade/downgrade: o link vai para o canal (as vagas podem ter mudado).
+      const m3 = melhores.map((r) => {
+        const k = r.tipo === 'upgrade' ? 'up' : 'down';
+        return { r, link: msgDe.get(r) || (conta.ch[k] ? 'https://discord.com/channels/' + conta.g + '/' + conta.ch[k] : null) };
+      });
       await publicar('painel', 0, cartaoPainel(conta, resumo, avatar, m3, agora, erro));
     }
   } finally {
     if (contaMudou) await gravarConta(env, conta);
   }
   if (so) {
-    console.log('discord: 🔄 ' + so + ' · ' + chave + (podeTrades ? '' : ' · sem trades') + (erro ? ' · ERRO ' + erro : ''));
+    console.log('discord: 🔄 ' + so + ' · ' + chave + (podeTrades ? '' : ' · sem trades') + (cortou ? ' · CORTE de pedidos' : '') +
+      ' · pedidos: ' + pedidos() + '/' + LIMITE_PEDIDOS + (erro ? ' · ERRO ' + erro : ''));
     return;
   }
 
@@ -226,6 +272,10 @@ export async function atualizarConta(env, chave, comum, so) {
   let estMudou = false;
   for (const r of alertasTrade) {
     if (!conta.ch.alertas) break;
+    if (semFolga()) {
+      cortou = true;
+      break;
+    }
     const ping = '<@' + conta.u + '> ' + (r.parte === 'alvos' ? '🎯 **Alvo em anúncio**' : '🔥 **Trade forte**');
     const corpo = cartaoTrade(r, linhas, fotos, ping);
     corpo.allowed_mentions = { users: [String(conta.u)] };
@@ -260,8 +310,21 @@ export async function atualizarConta(env, chave, comum, so) {
   if (inv && catalogo) await atualizarFila(env, inv, catalogo, [...vis.upgrade, ...vis.downgrade], agora, alvos);
   console.log(
     'discord: ' + chave + ' · up ' + listas.upgrade.length + ' · down ' + listas.downgrade.length +
-      ' · alertas ' + alertasTrade.length + (erro ? ' · ERRO ' + erro : '')
+      ' · alertas ' + alertasTrade.length + ' · parte ' + (so || parte) + (cortou ? ' · CORTE de pedidos (o resto fica para a próxima)' : '') +
+      ' · pedidos: ' + pedidos() + '/' + LIMITE_PEDIDOS + (erro ? ' · ERRO ' + erro : '')
   );
+}
+
+// Hash curto do corpo da mensagem, sem os horários "<t:...>" (que mudam toda
+// rodada mesmo quando nada mudou). FNV-1a de 32 bits.
+export function hashCorpo(corpo) {
+  const s = JSON.stringify(corpo).replace(/<t:\d+:[A-Za-z]>/g, '');
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
 }
 
 // Value total, RAP, nº de itens e quantos em hold (para o 📌 painel).
@@ -285,7 +348,7 @@ async function alertasDeItens(env, conta, est, inv, catalogo) {
   let enviados = 0;
   const canal = conta.ch.alertas;
   async function mandar(corpo) {
-    if (!canal || enviados >= ALERTAS_ITEM_POR_RODADA) return;
+    if (!canal || enviados >= ALERTAS_ITEM_POR_RODADA || semFolga()) return;
     enviados++;
     const r = await discord(env, 'POST', '/channels/' + canal + '/messages', corpo);
     if (r.erro) console.log('discord: alerta: ' + r.erro);

@@ -28,9 +28,13 @@ import { texto, json, erroTexto } from './util.js';
 import { receberDiscord } from './discord/interacoes.js';
 import { registrarComandos, linkConvite } from './discord/comandos.js';
 import { forcarCanal } from './discord/canais.js';
+import { instalarContador, zerarPedidos, logPedidos } from './pedidos.js';
+
+instalarContador();
 
 export default {
   async fetch(req, env, ctx) {
+    zerarPedidos();
     const url = new URL(req.url);
     const p = url.pathname;
 
@@ -58,6 +62,11 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(tarefaAgendada(controller, env).catch((e) => console.log('cron erro: ' + erroTexto(e))));
+    zerarPedidos();
+    ctx.waitUntil(
+      tarefaAgendada(controller, env)
+        .catch((e) => console.log('cron erro: ' + erroTexto(e)))
+        .finally(() => logPedidos('cron ' + controller.cron))
+    );
   },
 };

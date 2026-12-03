@@ -23,14 +23,14 @@ export async function buscarUsuarioRoblox(username) {
 
 // Anúncios recentes do Rolimon's (mesmo envelope que src/api.js espera).
 // Cache curto dos anúncios para os botões 🔄 não martelarem o Rolimon's:
-// memória do isolate e, só quando env vem (botão), o KV "dc:anuncios" com
-// validade de 2 min. (A Cache API não funciona em *.workers.dev.) O cron passa
-// sem env: busca sempre e não grava no KV (economiza gravações).
+// memória do isolate e o KV "dc:anuncios" com validade de 2 min (a Cache API
+// não funciona em *.workers.dev). Todos LEEM o KV; só os botões (guardar =
+// true) GRAVAM, para o cron não gastar 144 gravações por dia.
 const ANUNCIOS_CACHE_MS = 2 * 60000;
 const CHAVE_ANUNCIOS = 'dc:anuncios';
 let anunciosMem = null; // { em, lista }
 
-export async function buscarAnuncios(env) {
+export async function buscarAnuncios(env, guardar) {
   const agora = Date.now();
   if (anunciosMem && agora - anunciosMem.em < ANUNCIOS_CACHE_MS) return anunciosMem.lista;
   if (env && env.TH) {
@@ -49,7 +49,7 @@ export async function buscarAnuncios(env) {
     throw new Error('anúncios HTTP ' + r.status);
   }
   anunciosMem = { em: agora, lista: r.json.trade_ads };
-  if (env && env.TH) {
+  if (guardar && env && env.TH) {
     try {
       await env.TH.put(CHAVE_ANUNCIOS, JSON.stringify(anunciosMem), { expirationTtl: 300 });
     } catch (e) {

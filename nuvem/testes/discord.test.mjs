@@ -375,6 +375,20 @@ test('📨 spam-trade: grupos, fila e botões', async () => {
   assert.ok(JSON.stringify(cartaoFilaSpam(fila, marcas, -1, false)).includes('Pronto: 1/3'));
 });
 
+test('folga nos pedidos: hash sem horário e contador', async () => {
+  const { hashCorpo } = await import('../src/discord/atualizar.js');
+  const { pedidos, zerarPedidos, semFolga, CORTE_PEDIDOS } = await import('../src/pedidos.js');
+  const a = { components: [{ type: 10, content: 'Atualizado <t:100:R> · 3 trades' }] };
+  const b = { components: [{ type: 10, content: 'Atualizado <t:999:R> · 3 trades' }] };
+  const c = { components: [{ type: 10, content: 'Atualizado <t:999:R> · 4 trades' }] };
+  assert.equal(hashCorpo(a), hashCorpo(b));
+  assert.notEqual(hashCorpo(b), hashCorpo(c));
+  zerarPedidos();
+  assert.equal(pedidos(), 0);
+  assert.equal(semFolga(), false);
+  assert.equal(semFolga(CORTE_PEDIDOS), true);
+});
+
 test('comando e convite', () => {
   assert.equal(COMANDOS[0].name, 'th');
   assert.equal(COMANDOS[0].options[0].name, 'setup');

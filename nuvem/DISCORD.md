@@ -22,6 +22,12 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
 - **🔥 agora**: as até 5 melhores trades para fazer já, upgrade e downgrade juntos:
   anúncios de até 30 min, sem item 🔴 no Recebo, "Vale a pena" ou melhor, em ordem
   de ganho (acima da régua) e giro. Atualizado no mesmo cron do painel, editando.
+- **Folga nos 50 pedidos por execução** (plano grátis, sem 5º cron): o cron :04 faz
+  sempre painel + 🔥 agora + alertas, e reveza ⬆️⬇️ upgrade/downgrade (rodadas pares) e
+  📨 spam-trade (ímpares), cada um a cada 20 min; o rodízio fica no :08. Mensagem cujo
+  conteúdo não mudou não é reeditada (hash na conta). Pior caso ~30 pedidos; no log,
+  `pedidos: N/50`; passou de 45, para e deixa o resto para a próxima rodada.
+  Se alguém apagar uma mensagem do bot à mão, ela só volta quando o conteúdo mudar.
 - **🔄 Atualizar** no topo do 🔥 agora, do ⬆️ upgrade e do ⬇️ downgrade: redesenha
   só aquele canal na hora (~9 pedidos). Reaproveita os anúncios de até 2 min, vale 1
   vez por minuto e não roda nos minutos dos crons do bot (4, 5 e 8 de cada dezena) nem junto com outro 🔄.
