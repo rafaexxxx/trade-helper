@@ -99,7 +99,8 @@ export async function receberDiscord(req, env, ctx) {
       });
     }
     // 🔄 do painel (tudo) e do topo do 🔥 agora / ⬆️ upgrade / ⬇️ downgrade (só o canal).
-    const so = /^th:atu:(agora|up|down)$/.test(id || '') ? id.slice(7) : null;
+    // (agora/up/down: botões de mensagens antigas, de antes do 🏆 best trade ads)
+    const so = /^th:atu:(best|agora|up|down)$/.test(id || '') ? 'best' : null;
     if (id === 'th:atualizar' || so) {
       const chave = chaveConta(g, u);
       const agora = Date.now();

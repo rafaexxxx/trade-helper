@@ -116,8 +116,7 @@ export const PAGINAS = [
     t: 'Os canais (1 de 2)',
     c:
       '**📌 painel**: sua conta, value total e as 3 melhores trades. 🔄 atualiza na hora.\n' +
-      '**🔥 agora**: as melhores para fazer já, upgrade e downgrade juntos (anúncios de até 30 min).\n' +
-      '**⬆️ upgrade** / **⬇️ downgrade**: as 5 melhores trades que o bot achou nos anúncios, uma por cartão (o topo conta todas).\n' +
+      '**🏆 best-trade-ads**: as 10 melhores trades dos anúncios, upgrade e downgrade juntos, uma por cartão (a etiqueta no topo diz qual é). 🔄 atualiza na hora.\n' +
       '**📨 spam-trade**: quando 2 ou mais pessoas oferecem o mesmo item, vira uma fila. Toque em ▶, abra a trade, mande no Roblox e volte em **Próximo**.\n' +
       '**🔔 alertas**: trades fortes, value que mudou e hold liberado. Te marca para o celular apitar.\n\n' +
       '-# No cartão: Recebo em cima, Dou embaixo, o % e o veredito no fim. ↑ no Dou = o item deve valorizar; ↓ no Recebo = o value pode cair.',
@@ -127,7 +126,7 @@ export const PAGINAS = [
     c:
       '**🎒 inventário**: seus Limiteds e o giro de cada um.\n' +
       '**⏳ hold**: itens travados e quando liberam.\n' +
-      '**🎯 alvos**: itens que você quer receber (até 10). Trades com eles vão para o topo.\n' +
+      '**🎯 alvos**: itens que você quer receber (até 10). Trades com eles ganham a etiqueta "Alvo" e avisam no 🔔 alertas.\n' +
       '**📒 diário**: trades que você fechou e o lucro de hoje.\n' +
       '**📈 mercado**: o que subiu e o que caiu.\n' +
       '**⚖️ avaliar**: botão para dar o veredito de uma trade que te ofereceram.\n\n' +

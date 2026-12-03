@@ -3,17 +3,17 @@
 // outras (só o 🔔 alertas ganha mensagem nova, para o celular apitar).
 //
 // Por conta, em cada rodada: 1 inventário (Rolimon's) + 1 lote de fotos + 1
-// avatar (Roblox) + ~25 edições no Discord (painel, 🔥 agora 1+5, 📨 spam 1+5, upgrade 1+5, downgrade 1+5) + alertas. Os anúncios e o catálogo
+// avatar (Roblox) + até ~18 edições no Discord (painel, 🏆 best 1+10, 📨 spam 1+5 em rodada sim, rodada não) + alertas. Os anúncios e o catálogo
 // são lidos 1 vez só para todas as contas.
 
 import { lerCatalogo, lerJSON, gravarJSON, CHAVE_LINHAS } from '../armazem.js';
 import { itemDoRolimons, valorEfetivo } from '../regras/valor.js';
-import { criarAnalisador, separarTrades, tradeForte, melhoresAgora, REGRAS } from '../regras/trades.js';
+import { criarAnalisador, separarTrades, tradeForte, melhoresTrades, BEST_MAX, REGRAS } from '../regras/trades.js';
 import { discord, discordLigado, COR } from './api.js';
 import { lerContas, lerConta, gravarConta, lerEstado, gravarEstado, lerAlvos, guardarTrades, CHAVE_FILA, MAX_CONTAS } from './contas.js';
 import { detectarTrades } from '../regras/diario.js';
 import { buscarAnuncios, buscarInventario, buscarFotos, buscarAvatar } from './dados.js';
-import { cartaoTrade, cartaoVazio, cartaoTopo, cartaoTopoAgora, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
+import { cartaoTrade, cartaoVazio, cartaoTopoBest, cartaoPainel, cartaoAlerta, linkMensagem, pct, limpo } from './cartoes.js';
 import { num, erroTexto } from '../util.js';
 import { tarefaCanais, canaisVivo } from './canais.js';
 import { agruparSpam, limparMarcas, enviadosDoGrupo } from '../regras/spam.js';
@@ -43,14 +43,14 @@ export async function tarefaDiscord(env, quando) {
   if (!contas.length) return;
   // UMA conta por rodada (pior caso ~30 dos 50 pedidos do plano grátis):
   // com 2 ou 3 contas, cada uma é atualizada a cada 20 ou 30 min.
-  // Folga nos pedidos: toda rodada faz painel + 🔥 agora + alertas; o ⬆️⬇️
-  // upgrade/downgrade e o 📨 spam-trade se revezam a cada VOLTA pelas contas
+  // Folga nos pedidos: toda rodada faz painel + 🏆 best + alertas; o 📨
+  // spam-trade entra em uma volta sim, outra não pelas contas
   // (assim, com 2 contas, as duas fazem as duas partes). Sem o 4º cron, só as
   // rodadas pares sobram e contam como uma rodada cada.
   const m = vivo ? n : Math.floor(n / 2);
   const l = contas.slice(0, MAX_CONTAS);
   const chave = l[m % l.length];
-  const parte = Math.floor(m / l.length) % 2 === 0 ? 'updown' : 'spam';
+  const parte = Math.floor(m / l.length) % 2 === 0 ? 'base' : 'spam';
   if (await env.TH.get(kTrava(chave))) {
     console.log('discord: ' + chave + ' com 🔄 rodando agora; fica para a próxima rodada');
     return;
@@ -94,13 +94,13 @@ export async function dadosComuns(env, botao) {
   return c;
 }
 
-// so = 'agora' | 'up' | 'down': botão 🔄 do topo do canal; redesenha só esse
-// canal (sem painel, alertas, diário nem fila): ~9 pedidos.
-// parte = 'updown' | 'spam': qual dos dois grupos de canais entra nesta rodada
-// (o resto: painel, 🔥 agora, alertas, diário). Sem parte (🔄 do painel) = 'updown'.
+// so = 'best': botão 🔄 do topo do 🏆 best trade ads; redesenha só esse canal
+// (sem painel, alertas, diário nem fila): até ~14 pedidos.
+// parte = 'base' | 'spam': na 'spam' entra também o 📨 spam-trade (o resto:
+// painel, 🏆 best, alertas, diário, sempre). Sem parte (🔄 do painel) = 'base'.
 export async function atualizarConta(env, chave, comum, so, parte) {
-  parte = parte || 'updown';
-  const fazUpDown = so ? so === 'up' || so === 'down' : parte === 'updown';
+  // 🏆 best trade ads entra em toda rodada; o 📨 spam-trade só nas rodadas 'spam'.
+  const fazBest = !so || so === 'best';
   const fazSpam = !so && parte === 'spam';
   const conta = await lerConta(env, chave);
   if (!conta || !conta.roblox || !conta.ch) return;
@@ -124,7 +124,7 @@ export async function atualizarConta(env, chave, comum, so, parte) {
     upgrade: listas.upgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
     downgrade: listas.downgrade.filter((r) => r.parte !== 'outros').slice(0, VAGAS),
   };
-  const jaAgora = podeTrades ? melhoresAgora([...listas.upgrade, ...listas.downgrade], linhas, agora, VAGAS) : [];
+  const best = podeTrades ? melhoresTrades([...listas.upgrade, ...listas.downgrade], linhas, BEST_MAX) : [];
   // 📨 spam-trade: só na rodada do cron (o 🔄 dos canais não mexe nele).
   const grupos = podeTrades && fazSpam && conta.ch.spam ? agruparSpam([...listas.upgrade, ...listas.downgrade], linhas, VAGAS) : [];
 
@@ -148,8 +148,7 @@ export async function atualizarConta(env, chave, comum, so, parte) {
   }
 
   const ids = [];
-  const comFoto = so === 'agora' ? jaAgora : so === 'up' ? vis.upgrade : so === 'down' ? vis.downgrade
-    : [...(fazUpDown ? [...vis.upgrade, ...vis.downgrade] : []), ...jaAgora, ...alertasTrade];
+  const comFoto = [...(fazBest ? best : []), ...alertasTrade];
   for (const r of comFoto) for (const i of [...r.rec, ...r.dou]) ids.push(i.id);
   for (const g of grupos) ids.push(g.rec[0].id);
   const fotos = ids.length ? await buscarFotos(ids) : {};
@@ -209,34 +208,21 @@ export async function atualizarConta(env, chave, comum, so, parte) {
     return r.json.id;
   }
 
-  // ⬆️ upgrade e ⬇️ downgrade: cabeçalho + VAGAS cartões.
   // try/finally: se a rodada cair no meio (ex.: limite de 50 pedidos do plano
   // grátis), os ids das mensagens que já nasceram ficam guardados mesmo assim;
   // senão a próxima rodada mandaria tudo de novo.
   const msgDe = new Map(); // r -> link da mensagem
   const resumo = resumoInventario(inv, catalogo);
-  const melhores = [...vis.upgrade, ...vis.downgrade]
-    .filter((r) => r.parte === 'bons' || r.parte === 'alvos')
-    .sort((a, b) => (b.parte === 'alvos') - (a.parte === 'alvos') || b.v.nivel - a.v.nivel || b.pct - a.pct)
-    .slice(0, 3);
+  const melhores = best.slice(0, 3);
   try {
-    // 🔥 agora (logo depois do painel): cabeçalho + VAGAS cartões.
-    if (podeTrades && conta.ch.agora && (!so || so === 'agora')) {
-      await publicar('agora', 0, cartaoTopoAgora(jaAgora, agora, comum.erro));
-      for (let n = 0; n < VAGAS; n++) {
-        const r = jaAgora[n];
-        await publicar('agora', n + 1, r ? cartaoTrade(r, linhas, fotos, null, { forma: true }) : cartaoVazio());
-      }
-    }
-    if (podeTrades && fazUpDown) {
-      for (const [k, tipo] of [['up', 'upgrade'], ['down', 'downgrade']]) {
-        if (so && so !== k) continue;
-        await publicar(k, 0, cartaoTopo(tipo, listas[tipo], agora, comum.erro));
-        for (let n = 0; n < VAGAS; n++) {
-          const r = vis[tipo][n];
-          const id = await publicar(k, n + 1, r ? cartaoTrade(r, linhas, fotos) : cartaoVazio());
-          if (r && id) msgDe.set(r, linkMensagem(conta.g, conta.ch[k], id));
-        }
+    // 🏆 best trade ads (logo depois do painel): cabeçalho + BEST_MAX cartões,
+    // upgrade e downgrade juntos, com a etiqueta da forma no topo.
+    if (podeTrades && fazBest && conta.ch.best) {
+      await publicar('best', 0, cartaoTopoBest(best, listas, agora, comum.erro));
+      for (let n = 0; n < BEST_MAX; n++) {
+        const r = best[n];
+        const id = await publicar('best', n + 1, r ? cartaoTrade(r, linhas, fotos, null, { forma: true }) : cartaoVazio());
+        if (r && id) msgDe.set(r, linkMensagem(conta.g, conta.ch.best, id));
       }
     }
     // 📨 spam-trade: cabeçalho + VAGAS grupos (o "X/N enviados" vem do KV).
@@ -251,11 +237,7 @@ export async function atualizarConta(env, chave, comum, so, parte) {
     }
     // 📌 painel
     if (!so) {
-      // Rodada sem upgrade/downgrade: o link vai para o canal (as vagas podem ter mudado).
-      const m3 = melhores.map((r) => {
-        const k = r.tipo === 'upgrade' ? 'up' : 'down';
-        return { r, link: msgDe.get(r) || (conta.ch[k] ? 'https://discord.com/channels/' + conta.g + '/' + conta.ch[k] : null) };
-      });
+      const m3 = melhores.map((r) => ({ r, link: msgDe.get(r) || (conta.ch.best ? 'https://discord.com/channels/' + conta.g + '/' + conta.ch.best : null) }));
       await publicar('painel', 0, cartaoPainel(conta, resumo, avatar, m3, agora, erro));
     }
   } finally {

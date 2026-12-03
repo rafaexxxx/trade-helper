@@ -9,7 +9,7 @@ globalThis.fetch = async (url) => {
 };
 
 import { giroCor, calcularVeredito, somarLado, tipoTrocaLados, criarAnalisador, separarTrades, tradeForte, lerAnuncio } from '../src/regras/trades.js';
-import { cartaoTrade, cartaoPainel, cartaoTopo, pct } from '../src/discord/cartoes.js';
+import { cartaoTrade, cartaoPainel, cartaoTopoBest, pct } from '../src/discord/cartoes.js';
 import { assinaturaValida } from '../src/discord/assinatura.js';
 import { receberDiscord } from '../src/discord/interacoes.js';
 import { COMANDOS } from '../src/discord/comandos.js';
@@ -151,8 +151,8 @@ test('painel e topo', () => {
   const t = JSON.stringify(p);
   assert.ok(t.includes('201.700') && t.includes('th:atualizar') && t.includes('"type":12'));
   assert.ok(contar(p) <= 40);
-  const topo = cartaoTopo('upgrade', [{ parte: 'bons' }, { parte: 'outros' }], AGORA);
-  assert.ok(JSON.stringify(topo).includes('2 trades'));
+  const topo = cartaoTopoBest([{ tipo: 'upgrade' }, { tipo: 'downgrade' }], { upgrade: [1, 2, 3], downgrade: [4] }, AGORA);
+  assert.ok(JSON.stringify(topo).includes('2 trades') && JSON.stringify(topo).includes('de 4 achadas'));
   assert.equal(pct(23.84), '+23,8%');
   assert.equal(pct(-2), '−2,0%');
 });
@@ -287,8 +287,8 @@ test('avaliar monta a trade e o veredito', async () => {
   assert.ok(montarAvaliacao(CAT, LINHAS, 'nada nada', 'GCH').erro);
 });
 
-test('🔥 agora: recentes, Vale a pena+, sem vermelho no Recebo', async () => {
-  const { melhoresAgora } = await import('../src/regras/trades.js');
+test('🏆 best: Vale a pena+, sem vermelho no Recebo, mais novo desempata', async () => {
+  const { melhoresTrades } = await import('../src/regras/trades.js');
   const it = (id, dem = 3) => ({ id: String(id), nome: 'x' + id, rap: 5000, value: 5000, dem });
   const base = (o) => Object.assign({ ad: ['1', AGORA - 60000, 1, 'a'], rec: [it(1)], dou: [it(3)], v: { nivel: 4 }, tipo: 'upgrade', pct: -2 }, o);
   const L = {
@@ -298,12 +298,12 @@ test('🔥 agora: recentes, Vale a pena+, sem vermelho no Recebo', async () => {
   const lista = [
     base({ ad: ['a', AGORA - 60000, 1, 'a'] }), // upgrade −2%: margem 5 + giro 4 = 9
     base({ ad: ['b', AGORA - 60000, 1, 'b'], tipo: 'downgrade', pct: 14 }), // margem 7 + 4 = 11
-    base({ ad: ['c', AGORA - 45 * 60000, 1, 'c'] }), // velho
+    base({ ad: ['c', AGORA - 45 * 60000, 1, 'c'] }), // mesma nota do a, mais velho: depois
     base({ ad: ['d', AGORA - 60000, 1, 'd'], rec: [it(2)] }), // vermelho no Recebo
     base({ ad: ['e', AGORA - 60000, 1, 'e'], v: { nivel: 2 } }), // só justa
   ];
-  const r = melhoresAgora(lista, L, AGORA, 5).map((x) => x.ad[0]);
-  assert.deepEqual(r, ['b', 'a']);
+  const r = melhoresTrades(lista, L, 10).map((x) => x.ad[0]);
+  assert.deepEqual(r, ['b', 'a', 'c']);
 });
 
 test('/th help: páginas dentro dos limites do Discord e navegação', async () => {
@@ -330,10 +330,7 @@ test('/th help: páginas dentro dos limites do Discord e navegação', async () 
 
 test('🔄 dos canais: botão no topo e trava', async () => {
   const { pegarTrava } = await import('../src/discord/atualizar.js');
-  const { cartaoTopoAgora } = await import('../src/discord/cartoes.js');
-  assert.ok(JSON.stringify(cartaoTopo('upgrade', [], AGORA)).includes('th:atu:up'));
-  assert.ok(JSON.stringify(cartaoTopo('downgrade', [], AGORA)).includes('th:atu:down'));
-  assert.ok(JSON.stringify(cartaoTopoAgora([], AGORA)).includes('th:atu:agora'));
+  assert.ok(JSON.stringify(cartaoTopoBest([], null, AGORA)).includes('th:atu:best'));
   const m = new Map();
   const env = { TH: { get: async (k) => m.get(k) || null, put: async (k, v) => void m.set(k, v) } };
   const t0 = Date.UTC(2026, 11, 3, 12, 7, 0); // minuto 7: fora do cron

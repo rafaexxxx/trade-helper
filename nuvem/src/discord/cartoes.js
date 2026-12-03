@@ -101,33 +101,21 @@ export function cartaoVazio() {
   return { flags: V2, components: [container(COR.gry, [texto('-# Sem mais trades nesta vaga agora.')])] };
 }
 
-// Cabeçalho do canal ⬆️ upgrade / ⬇️ downgrade.
-export function cartaoTopo(tipo, lista, agora, erro) {
-  const cont = { alvos: 0, bons: 0, busca: 0, outros: 0 };
-  for (const r of lista) cont[r.parte]++;
-  const nome = tipo === 'upgrade' ? '⬆️ Upgrade' : '⬇️ Downgrade';
-  const expl = tipo === 'upgrade'
-    ? 'Você dá mais itens e recebe 1 maior: paga o mínimo que o outro aceita.'
-    : 'Você dá 1 item e recebe mais itens: pede mais % do que pagaria num upgrade.';
-  let t = '## ' + nome + ' · ' + lista.length + (lista.length === 1 ? ' trade' : ' trades') + '\n' +
-    '-# ' + expl + '\n' +
-    (cont.alvos ? '🎯 Alvos **' + cont.alvos + '** · ' : '') + '✅ Itens bons **' + cont.bons + '** · 🔍 Buscando **' + cont.busca + '** · ⚠️ Outros **' + cont.outros + '**\n' +
-    '-# ⚠️ Outros = item parado (🔴) no Recebo: ficam fora das vagas. Atualizado ' + quando(agora) + '.';
-  if (erro) t += '\n-# ❗ ' + limpo(erro);
-  return { flags: V2, components: [container(COR.acc, [texto(t), botaoAtualizar(tipo === 'upgrade' ? 'up' : 'down')])] };
-}
-
 // 🔄 no topo dos canais de trade: redesenha só aquele canal na hora.
 const botaoAtualizar = (k) => linhaBotoes(botao('Atualizar', 'th:atu:' + k, 2, '🔄'));
 
-// Cabeçalho do canal 🔥 agora.
-export function cartaoTopoAgora(lista, agora, erro) {
-  let t = '## 🔥 Agora · ' + lista.length + (lista.length === 1 ? ' trade' : ' trades') + '\n' +
-    '-# As melhores para fazer já, upgrade e downgrade juntos: anúncios de até 30 min, sem item parado no Recebo, "Vale a pena" ou melhor. ' +
-    'Ordem por ganho e giro. Atualizado ' + quando(agora) + '.';
+// Cabeçalho do canal 🏆 best trade ads (upgrade e downgrade juntos).
+// listas = { upgrade, downgrade } inteiras, para dizer quantas o bot achou.
+export function cartaoTopoBest(lista, listas, agora, erro) {
+  const nUp = lista.filter((r) => r.tipo === 'upgrade').length;
+  let t = '## 🏆 Best trade ads · ' + lista.length + (lista.length === 1 ? ' trade' : ' trades') + '\n' +
+    '-# As melhores dos Trade Ads agora, upgrade e downgrade juntos: sem item parado no Recebo e "Vale a pena" ou melhor. ' +
+    'Ordem por ganho e giro; o anúncio mais novo desempata. Atualizado ' + quando(agora) + '.\n' +
+    'Upgrade **' + nUp + '** · Downgrade **' + (lista.length - nUp) + '**' +
+    (listas ? ' · de ' + (listas.upgrade.length + listas.downgrade.length) + ' achadas' : '');
   if (!lista.length) t += '\nNenhuma trade boa o bastante agora. Volte daqui a pouco.';
   if (erro) t += '\n-# ❗ ' + limpo(erro);
-  return { flags: V2, components: [container(COR.acc, [texto(t), botaoAtualizar('agora')])] };
+  return { flags: V2, components: [container(COR.acc, [texto(t), botaoAtualizar('best')])] };
 }
 
 // ---------- 📨 spam-trade ----------

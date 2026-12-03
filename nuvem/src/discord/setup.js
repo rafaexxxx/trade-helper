@@ -11,9 +11,7 @@ import { publicarAvaliar } from './canais.js';
 // fila = false: canal "em breve" na v1.
 export const CANAIS = [
   { k: 'painel', nome: '📌painel', topico: 'Sua conta: skin, value total e as melhores trades', v1: true },
-  { k: 'agora', nome: '🔥agora', topico: 'As melhores trades para fazer já: upgrade e downgrade juntos', v1: true },
-  { k: 'up', nome: '⬆️upgrade', topico: 'Trades em que você dá mais itens e recebe 1 maior', v1: true },
-  { k: 'down', nome: '⬇️downgrade', topico: 'Trades em que você dá 1 item e recebe mais itens', v1: true },
+  { k: 'best', nome: '🏆best-trade-ads', topico: 'As 10 melhores trades dos Trade Ads: upgrade e downgrade juntos', v1: true },
   { k: 'spam', nome: '📨spam-trade', topico: 'A mesma trade para várias pessoas, em fila: toque em ▶ e mande uma por uma', v1: true },
   { k: 'alertas', nome: '🔔alertas', topico: 'Trades fortes, value que mudou e hold liberado', v1: true },
   { k: 'inv', nome: '🎒inventário', topico: 'Seus Limiteds e o giro de cada um' },
@@ -23,6 +21,10 @@ export const CANAIS = [
   { k: 'hold', nome: '⏳hold', topico: 'Itens bloqueados e quando liberam' },
   { k: 'mercado', nome: '📈mercado', topico: 'O que subiu e o que caiu' },
 ];
+
+// Canais que o 🏆 best-trade-ads substituiu: o /th setup APAGA (com as
+// mensagens; o Rafael autorizou em 03/12) e limpa as chaves deles na conta.
+export const CANAIS_ANTIGOS = ['agora', 'up', 'down'];
 
 export const USERNAME_OK = /^[A-Za-z0-9_]{3,20}$/;
 
@@ -124,6 +126,26 @@ export async function montarArea(env, g, u, username) {
     if (!c.v1 && c.k !== 'avaliar') await discord(env, 'POST', '/channels/' + r.json.id + '/messages', emBreve(c));
   }
 
+  // Canais antigos (🔥 agora, ⬆️ upgrade, ⬇️ downgrade): apaga o canal (as
+  // mensagens vão junto) e esquece os ids. Canal que já sumiu só é esquecido.
+  for (const k of CANAIS_ANTIGOS) {
+    const id = conta.ch[k];
+    if (id && existem.has(id)) {
+      const r = await discord(env, 'DELETE', '/channels/' + id);
+      if (r.erro && r.status !== 404) {
+        console.log('discord: apagar canal antigo ' + k + ': ' + r.erro);
+        continue; // tenta de novo no próximo /th setup
+      }
+    }
+    delete conta.ch[k];
+    if (conta.msgs) delete conta.msgs[k];
+    if (conta.h) delete conta.h[k];
+    if (msgsCanais[k]) {
+      delete msgsCanais[k];
+      msgsMudou = true;
+    }
+  }
+
   // ⚖️ avaliar: a mensagem fixa com o botão sai já (ou a "em breve" antiga é editada).
   try {
     if (await publicarAvaliar(env, conta, msgsCanais)) msgsMudou = true;
@@ -154,7 +176,7 @@ export function respostaSetup(res) {
           '👤 Criei o cargo <@&' + c.role + '> e dei só para você.\n' +
             '🔒 Criei a categoria **Trade Helper**, privada: só esse cargo (e os admins do servidor) veem.\n' +
             '#️⃣ ' + CANAIS.length + ' canais dentro dela, começando por <#' + c.ch.painel + '>.\n' +
-            '⏳ O painel, o upgrade e o downgrade se enchem sozinhos em até 10 minutos (ou toque em 🔄 Atualizar no painel).'
+            '⏳ O painel e o 🏆 best-trade-ads se enchem sozinhos em até 10 minutos (ou toque em 🔄 Atualizar no painel).'
         ),
         linhaBotoes(botaoLink('📌 Abrir painel', link('painel'))),
       ]),

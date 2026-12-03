@@ -11,32 +11,32 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
 
 - `/th setup` → mensagem só para você com o botão **Informar username** → formulário
   com o username do Roblox → cria o cargo **Trade Helper · \<user\>**, dá o cargo só
-  para você e cria a categoria privada **Trade Helper** com 11 canais. Rodar de novo
-  num servidor já configurado só cria os canais que faltam (ex.: o 🔥 agora).
+  para você e cria a categoria privada **Trade Helper** com 10 canais. Rodar de novo
+  num servidor já configurado só cria os canais que faltam e APAGA os antigos 🔥 agora,
+  ⬆️ upgrade e ⬇️ downgrade (com as mensagens), que viraram o 🏆 best-trade-ads.
 - `/th help`: tutorial para iniciante (15 páginas curtas, só você vê), com ◀ ▶ e um
   menu de tópicos: trade de Limiteds, Value × RAP × Best, giro, upgrade/downgrade/
   sidegrade e as réguas do app, adds, projected/hyped, hold, Roblox Plus, golpes,
   como mandar a trade, os canais e o `/th avaliar`.
 - **📌 painel**: skin, value total, RAP, nº de itens, em hold, as 3 melhores trades
   e os botões 🔄 Atualizar, Perfil Roblox e Rolimon's.
-- **🔥 agora**: as até 5 melhores trades para fazer já, upgrade e downgrade juntos:
-  anúncios de até 30 min, sem item 🔴 no Recebo, "Vale a pena" ou melhor, em ordem
-  de ganho (acima da régua) e giro. Atualizado no mesmo cron do painel, editando.
+- **🏆 best-trade-ads** (logo depois do painel): as 10 melhores trades dos Trade Ads
+  do Rolimon's, upgrade e downgrade juntos: sem item 🔴 no Recebo, "Vale a pena" ou
+  melhor, em ordem de ganho (acima da régua da forma) e giro; o anúncio mais novo
+  desempata. Cada uma num cartão limpo (Recebo e Dou com foto, giro 🟢⚪🔴, RAP, Value,
+  Best, risco ↑/↓, veredito e **Abrir trade**), com a etiqueta "Upgrade" ou
+  "Downgrade" na linha de cima. Topo fixo com 🔄 Atualizar. Mensagens **editadas**.
 - **Folga nos 50 pedidos por execução** (plano grátis, sem 5º cron): o cron :04 faz
-  sempre painel + 🔥 agora + alertas, e reveza ⬆️⬇️ upgrade/downgrade (rodadas pares) e
-  📨 spam-trade (ímpares), cada um a cada 20 min; o rodízio fica no :08. Mensagem cujo
+  sempre painel + 🏆 best + alertas, e o 📨 spam-trade entra em uma volta sim, outra
+  não (a cada 20 min com 1 conta); o rodízio fica no :08. Mensagem cujo
   conteúdo não mudou não é reeditada (hash na conta). Pior caso ~30 pedidos; no log,
   `pedidos: N/50`; passou de 45, para e deixa o resto para a próxima rodada.
   Se alguém apagar uma mensagem do bot à mão, ela só volta quando o conteúdo mudar.
-- **🔄 Atualizar** no topo do 🔥 agora, do ⬆️ upgrade e do ⬇️ downgrade: redesenha
-  só aquele canal na hora (~9 pedidos). Reaproveita os anúncios de até 2 min, vale 1
+- **🔄 Atualizar** no topo do 🏆 best-trade-ads: redesenha só esse canal na hora
+  (até ~14 pedidos). Reaproveita os anúncios de até 2 min, vale 1
   vez por minuto e não roda nos minutos dos crons do bot (4, 5 e 8 de cada dezena) nem junto com outro 🔄.
-- **⬆️ upgrade** e **⬇️ downgrade**: um cabeçalho e até 5 trades dos Trade Ads do
-  Rolimon's, cada uma num cartão (Recebo e Dou com foto, giro 🟢⚪🔴, RAP, Value e
-  Best, sinal de risco 🟠, veredito e o botão **Abrir trade**). As mensagens são
-  **editadas** a cada 10 min, não se acumulam.
 - **📨 spam-trade**: junta os anúncios em que você recebe o MESMO item (2 ou mais
-  pessoas; mesmo filtro do 🔥 agora, sem limite de idade). Até 5 cartões, editados no
+  pessoas; mesmo filtro do 🏆 best). Até 5 cartões, editados no
   cron principal: "item · N pessoas · X/N enviados", Recebo, o Dou mais comum, a faixa
   de % e **▶ Começar / Continuar**. O ▶ abre uma resposta só sua com uma pessoa por
   vez (anúncio mais novo primeiro): **Abrir trade**, **Próximo** (marca como enviada
@@ -51,8 +51,8 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
   veio de trade, +7 se veio do catálogo, contando de quando o bot viu o item chegar;
   item que já estava em hold antes do bot: sem data).
 - **🎯 alvos**: até 10 itens. **➕ Adicionar alvo** abre um formulário (nome, sigla
-  ou id); o menu **Tirar um alvo…** remove. Trade com alvo no Recebo vai para o topo
-  do ⬆️ upgrade e do ⬇️ downgrade (🎯 Alvo) e avisa no 🔔 alertas.
+  ou id); o menu **Tirar um alvo…** remove. Trade com alvo no Recebo ganha a etiqueta
+  "Alvo" no 🏆 best-trade-ads (se estiver entre as 10) e avisa no 🔔 alertas.
 - **📒 diário**: as trades que o bot viu pela diferença do inventário (saiu e
   entrou), com ganho no mês e total pelo value de hoje. Entra sem pedir confirmação.
 - **📈 mercado**: os 5 que mais subiram e os 5 que mais caíram de RAP em 24 h, só
@@ -154,7 +154,7 @@ consegue dar o cargo novo para você.
 1. Em qualquer canal do servidor, digite `/th setup`.
 2. Toque em **Informar username**, digite o seu username do Roblox e **Enviar**.
 3. Aparece "Sua área está pronta". A categoria **🔒 Trade Helper** surge na lista.
-4. O 📌 painel, o ⬆️ upgrade e o ⬇️ downgrade se enchem em até 10 min.
+4. O 📌 painel e o 🏆 best-trade-ads se enchem em até 10 min.
 
 Trocar o username: rode `/th setup` de novo (reaproveita o cargo, a categoria e os canais).
 

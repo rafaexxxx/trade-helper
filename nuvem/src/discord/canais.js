@@ -313,8 +313,7 @@ export function corpoAlvos(conta, alvos, catalogo, linhas, fotos) {
   const comps = [
     texto(
       '## 🎯 Alvos · ' + alvos.length + (alvos.length === 1 ? ' item' : ' itens') + '\n' +
-        '-# Trade com alvo no Recebo vai para o topo de ' + (ch.up ? '<#' + ch.up + '>' : 'upgrade') + ' e ' +
-        (ch.down ? '<#' + ch.down + '>' : 'downgrade') + ' e chega em ' + (ch.alertas ? '<#' + ch.alertas + '>' : 'alertas') + '. Até ' + MAX_ALVOS + ' alvos.'
+        '-# Trade com alvo no Recebo ganha a etiqueta "Alvo" em ' + (ch.best ? '<#' + ch.best + '>' : 'best trade ads') + ' e chega em ' + (ch.alertas ? '<#' + ch.alertas + '>' : 'alertas') + '. Até ' + MAX_ALVOS + ' alvos.'
     ),
     separador(),
   ];
