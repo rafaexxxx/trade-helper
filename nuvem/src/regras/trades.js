@@ -506,8 +506,9 @@ export const BEST_MAX = 10;
 export function melhoresTrades(lista, linhas, max) {
   return lista
     .filter((r) => r.v && r.v.nivel >= 3 && r.ad && r.pct != null && r.rec.every((i) => giroRec(i, linhas) !== 'neg'))
-    .map((r) => ({ r, n: Math.round(notaTrade(r, linhas) * 100) / 100, t: r.ad.semHora ? 0 : r.ad[1] }))
-    .sort((a, b) => b.n - a.n || b.t - a.t)
+    .map((r) => ({ r, a: r.alvos && r.alvos.length ? 1 : 0, n: Math.round(notaTrade(r, linhas) * 100) / 100, t: r.ad.semHora ? 0 : r.ad[1] }))
+    // Alvo no Recebo vem primeiro (pedido do Rafael em 03/12); depois ganho e giro.
+    .sort((a, b) => b.a - a.a || b.n - a.n || b.t - a.t)
     .slice(0, max || BEST_MAX)
     .map((x) => x.r);
 }

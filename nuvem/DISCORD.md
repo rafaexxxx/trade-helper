@@ -22,7 +22,7 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
   e os botões 🔄 Atualizar, Perfil Roblox e Rolimon's.
 - **🏆 best-trade-ads** (logo depois do painel): as 10 melhores trades dos Trade Ads
   do Rolimon's, upgrade e downgrade juntos: sem item 🔴 no Recebo, "Vale a pena" ou
-  melhor, em ordem de ganho (acima da régua da forma) e giro; o anúncio mais novo
+  melhor; trades com 🎯 alvo primeiro, depois em ordem de ganho (acima da régua da forma) e giro; o anúncio mais novo
   desempata. Cada uma num cartão limpo (Recebo e Dou com foto, giro 🟢⚪🔴, RAP, Value,
   Best, risco ↑/↓, veredito e **Abrir trade**), com a etiqueta "Upgrade" ou
   "Downgrade" na linha de cima. Topo fixo com 🔄 Atualizar. Mensagens **editadas**.
@@ -51,8 +51,8 @@ como um bot comum: o Discord manda cada comando e cada clique para o endereço
   veio de trade, +7 se veio do catálogo, contando de quando o bot viu o item chegar;
   item que já estava em hold antes do bot: sem data).
 - **🎯 alvos**: até 10 itens. **➕ Adicionar alvo** abre um formulário (nome, sigla
-  ou id); o menu **Tirar um alvo…** remove. Trade com alvo no Recebo ganha a etiqueta
-  "Alvo" no 🏆 best-trade-ads (se estiver entre as 10) e avisa no 🔔 alertas.
+  ou id); o menu **Tirar um alvo…** remove. Trade com alvo no Recebo (que passe no
+  filtro) vai para o topo do 🏆 best-trade-ads com a etiqueta "Alvo" e avisa no 🔔 alertas.
 - **📒 diário**: as trades que o bot viu pela diferença do inventário (saiu e
   entrou), com ganho no mês e total pelo value de hoje. Entra sem pedir confirmação.
 - **📈 mercado**: os 5 que mais subiram e os 5 que mais caíram de RAP em 24 h, só

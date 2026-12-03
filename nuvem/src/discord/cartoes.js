@@ -110,7 +110,7 @@ export function cartaoTopoBest(lista, listas, agora, erro) {
   const nUp = lista.filter((r) => r.tipo === 'upgrade').length;
   let t = '## 🏆 Best trade ads · ' + lista.length + (lista.length === 1 ? ' trade' : ' trades') + '\n' +
     '-# As melhores dos Trade Ads agora, upgrade e downgrade juntos: sem item parado no Recebo e "Vale a pena" ou melhor. ' +
-    'Ordem por ganho e giro; o anúncio mais novo desempata. Atualizado ' + quando(agora) + '.\n' +
+    'Alvos primeiro; depois ganho e giro, e o anúncio mais novo desempata. Atualizado ' + quando(agora) + '.\n' +
     'Upgrade **' + nUp + '** · Downgrade **' + (lista.length - nUp) + '**' +
     (listas ? ' · de ' + (listas.upgrade.length + listas.downgrade.length) + ' achadas' : '');
   if (!lista.length) t += '\nNenhuma trade boa o bastante agora. Volte daqui a pouco.';

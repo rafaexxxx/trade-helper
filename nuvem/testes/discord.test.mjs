@@ -304,6 +304,9 @@ test('🏆 best: Vale a pena+, sem vermelho no Recebo, mais novo desempata', asy
   ];
   const r = melhoresTrades(lista, L, 10).map((x) => x.ad[0]);
   assert.deepEqual(r, ['b', 'a', 'c']);
+  // Alvo no Recebo vem primeiro, mesmo com nota menor.
+  lista.push(base({ ad: ['f', AGORA - 60000, 1, 'f'], pct: -6, alvos: ['x1'] }));
+  assert.deepEqual(melhoresTrades(lista, L, 10).map((x) => x.ad[0]), ['f', 'b', 'a', 'c']);
 });
 
 test('/th help: páginas dentro dos limites do Discord e navegação', async () => {

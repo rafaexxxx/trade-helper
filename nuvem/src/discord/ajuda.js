@@ -126,7 +126,7 @@ export const PAGINAS = [
     c:
       '**🎒 inventário**: seus Limiteds e o giro de cada um.\n' +
       '**⏳ hold**: itens travados e quando liberam.\n' +
-      '**🎯 alvos**: itens que você quer receber (até 10). Trades com eles ganham a etiqueta "Alvo" e avisam no 🔔 alertas.\n' +
+      '**🎯 alvos**: itens que você quer receber (até 10). Trades com eles vão para o topo do 🏆 best-trade-ads e avisam no 🔔 alertas.\n' +
       '**📒 diário**: trades que você fechou e o lucro de hoje.\n' +
       '**📈 mercado**: o que subiu e o que caiu.\n' +
       '**⚖️ avaliar**: botão para dar o veredito de uma trade que te ofereceram.\n\n' +
