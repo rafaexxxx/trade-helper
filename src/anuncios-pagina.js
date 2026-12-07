@@ -757,12 +757,14 @@ function paginaAnuncios(D, P, PA) {
     var rk = risco(i, lado);
     if (rk) s.push('<span class="an-rkw">' + (lado === 'dou' ? '↑ valoriza' : '↓ pode cair') + '</span>');
     var b = ln && ln.b > 0 ? ln.b : null;
+    // v8.4: "Caçar donos" embaixo de cada item (abre a fila de donos, spam.js).
     return (
-      '<button type="button" class="an-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + fotoRisco(i, lado, true) +
+      '<div class="an-cw"><button type="button" class="an-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + fotoRisco(i, lado, true) +
       '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' + (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span>' +
       '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
       '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span>' +
-      '<span><i>Best</i>' + (b != null ? '<b>' + fmtNum(b) + '</b>' : '<b class="sem">—</b>') + '</span></span></button>'
+      '<span><i>Best</i>' + (b != null ? '<b>' + fmtNum(b) + '</b>' : '<b class="sem">—</b>') + '</span></span></button>' +
+      '<button type="button" class="an-cc" data-cacar="' + esc(i.id) + '">Caçar donos</button></div>'
     );
   }
   // Mudanças de 24h que a lista já tem (sem busca extra), no fim da tela do item.
@@ -1322,6 +1324,7 @@ function paginaAnuncios(D, P, PA) {
         '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' + (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span>' +
         '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
         '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span></button>' +
+        '<button type="button" class="al-c" data-cacar="' + esc(i.id) + '">Caçar donos</button>' +
         '<button type="button" class="al-x" data-tirar="' + esc(i.id) + '" aria-label="Tirar ' + esc(i.nome) + ' dos alvos">✕</button></div>';
     }).join('') : '<p class="vazio">Nenhum alvo ainda. Toque em "+ Adicionar" ou no botão "Marcar como alvo" na tela de um item.</p>';
   }
@@ -1394,6 +1397,11 @@ function paginaAnuncios(D, P, PA) {
   $('al-voltar').addEventListener('click', fecharAlvos);
   $('al-add').addEventListener('click', abrirBuscaAlvos);
   $('al-lista').addEventListener('click', function (ev) {
+    var cc = ev.target.closest('[data-cacar]');
+    if (cc) {
+      if (window.thCacar) window.thCacar(cc.getAttribute('data-cacar'));
+      return;
+    }
     var x = ev.target.closest('[data-tirar]');
     if (x) {
       window.thAlvos.alternar(x.getAttribute('data-tirar'));
@@ -1584,6 +1592,11 @@ function paginaAnuncios(D, P, PA) {
   // Links (jogador, trade) seguem sozinhos: o painel.js abre no Safari.
   // O toque no item abre a tela do item; o toque na linha abre e fecha o cartão.
   $('aba-anuncios').addEventListener('click', function (ev) {
+    var cc = ev.target.closest('[data-cacar]');
+    if (cc) {
+      if (window.thCacar) window.thCacar(cc.getAttribute('data-cacar'));
+      return;
+    }
     var bi = ev.target.closest('[data-item]');
     if (bi) {
       abrirItem(bi);

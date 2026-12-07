@@ -22,7 +22,7 @@ function sinais(cfg) {
     ${lin(cartao.ic('cadeado', 'rap', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Na linha do item, o lilás diz quando libera (ex.: "libera em 1d 4h").')}
     ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected, RAP longe do value). Toque no item para ler.')}
     ${lin('<span class="an-ft aj-rkx"><i class="an-rk">↑</i></span><span class="an-ft aj-rkx"><i class="an-rk">↓</i></span>', '<b>Risco</b> nos Anúncios: ↑ no Dou = você daria um item que vai <b>valorizar</b>; ↓ no Recebo = o value <b>pode cair</b>.')}
-    ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (aba Sniper › Caçando).')}
+    ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (Mais › Alvos).')}
     ${lin(cartao.ic('up', '', 20) + cartao.ic('down', '', 20), '<b>Seu upgrade</b> (você dá vários e recebe 1) e <b>seu downgrade</b> (você dá 1 e recebe vários).')}
     ${lin('<span class="an-ja">já abri</span>', 'Você tocou em <b>Abrir trade</b> nesse anúncio (a marca some em ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias).')}
     ${lin('<span class="an-velho" style="display:inline-block;margin:0">Trocou o item</span>', '<b>Trocou o item</b>: quem anunciou já não tem o item que oferecia (o app confere os primeiros anúncios, sem login). Se o inventário dele tem uma trade boa para você, o cartão mostra essa trade no lugar; se não tem, o anúncio some.')}

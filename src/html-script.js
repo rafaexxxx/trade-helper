@@ -30,10 +30,10 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   // Abas (Perfil / Avaliar trade / Anúncios). Na conta 2 o Avaliar some.
   // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
   // v8.0: a aba Plano saiu (uma aba "plano" lembrada volta para o Perfil).
-  // v8.1: a aba Spam trade ocupa o lugar do Plano.
-  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', spam: 'Sniper' };
+  // v8.4: a aba Sniper saiu (uma aba "spam" lembrada volta para o Perfil).
+  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios' };
   function aba(x){
-    if (!TITULOS[x] || (conta === 2 && (x === 'avaliar' || x === 'spam'))) x = 'inv';
+    if (!TITULOS[x] || (conta === 2 && x === 'avaliar')) x = 'inv';
     abaAtual = x;
     // Na conta 2, enquanto os itens dela não chegam, o lugar da aba mostra o estado.
     var esperando = conta === 2 && !c2.carregada;
@@ -63,8 +63,6 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     if (x === 'anuncios' && !esperando && window.thAbrirAnuncios) window.thAbrirAnuncios();
     // v6.12: o Avaliar pede as vendas/dia dos itens da proposta quando é aberto.
     if (x === 'avaliar' && window.thAbrirAvaliar) { try { window.thAbrirAvaliar(); } catch (e) {} }
-    // v8.1: o Spam trade redesenha a lista de alvos (que podem ter mudado nos Anúncios).
-    if (x === 'spam' && !esperando && window.thAbrirSpam) { try { window.thAbrirSpam(); } catch (e) {} }
   }
   // v7.2: embaixo do título, nos Anúncios, a hora da busca dos anúncios
   // ("busca 14:05", que anuncios.js põe em window.thHoraAnuncios); nas outras
@@ -85,7 +83,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     for (var k = 0; k < bs.length; k++) {
       var b = bs[k].getAttribute('data-aba');
       bs[k].classList.toggle('on', !menuAberto && b === abaAtual);
-      bs[k].classList.toggle('oculto', conta === 2 && (b === 'avaliar' || b === 'spam'));
+      bs[k].classList.toggle('oculto', conta === 2 && b === 'avaliar');
     }
     var m = $('mais');
     if (m) m.classList.toggle('on', menuAberto);
@@ -405,9 +403,17 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     var el = $('m-tema-sub');
     if (el) el.textContent = 'Agora: ' + (t && TH_TEMAS[t] && TH_TEMAS[t].n ? TH_TEMAS[t].n : 'seguindo o iPhone');
   }
+  // v7.8: o bloco "Alvos" mostra quantos itens há.
+  function subtituloAlvos(){
+    var el = $('m-alvos-sub');
+    if (!el || !window.thAlvos) return;
+    var n = window.thAlvos.qtd();
+    el.textContent = n ? n + (n === 1 ? ' item que você quer' : ' itens que você quer') : 'Itens que você quer';
+  }
   function abrirMenu(){
     mostrarBotoesConta();
     subtituloTema();
+    subtituloAlvos();
     menuAberto = true;
     marcarBarra();
     $('m-fundo').classList.remove('oculto');
@@ -441,6 +447,11 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     $('d-fundo').classList.add('oculto');
     $('d-folha').classList.add('oculto');
   }
+  // v7.8: tela "Alvos" (desenhada pela aba Anúncios).
+  if ($('m-alvos')) $('m-alvos').addEventListener('click', function(){
+    fecharMenu();
+    if (window.thAbrirAlvos) window.thAbrirAlvos();
+  });
   $('m-diag').addEventListener('click', function(){
     fecharMenu();
     $('d-fundo').classList.remove('oculto');

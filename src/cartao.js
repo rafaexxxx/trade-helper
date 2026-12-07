@@ -486,6 +486,8 @@ function tela() {
     '<div id="ti-card"></div>' +
     '<div id="ti-alertas" class="ti-bloco oculto"></div>' +
     '<div id="ti-mud" class="ti-bloco oculto"></div>' +
+    // v8.4: abre a fila de donos Premium deste item (window.thCacar, spam.js).
+    '<button type="button" class="ti-acao oculto" id="ti-cacar">Caçar donos</button>' +
     '<div class="ti-links"><a class="ti-acao" id="ti-rol" href="#">Ver no Rolimon\'s</a><a class="ti-acao" id="ti-rbx" href="#">Ver no Roblox</a></div>' +
     '<button type="button" class="ti-acao ti-perigo oculto" id="ti-remover">Remover da proposta</button>' +
     '</div>' +
@@ -756,6 +758,7 @@ function paginaItem(PONTE, G) {
     $('ti-rol').href = 'https://www.rolimons.com/item/' + id;
     $('ti-rbx').href = 'https://www.roblox.com/catalog/' + id;
     $('ti-remover').classList.toggle('oculto', !atual.remover);
+    $('ti-cacar').classList.toggle('oculto', !window.thCacar);
     marcarAlvo();
     $('ti-card').innerHTML = '<div class="ct-esq"></div><div class="ct-nota">Buscando os dados do item…</div>';
     t.classList.remove('oculto');
@@ -789,6 +792,9 @@ function paginaItem(PONTE, G) {
     marcarAlvo();
   });
 
+  $('ti-cacar').addEventListener('click', function () {
+    if (atual && window.thCacar) window.thCacar(atual.id);
+  });
   $('ti-voltar').addEventListener('click', fechar);
   // v7.9 (ES-3): "Tentar de novo" pede os dados do mesmo item outra vez.
   $('ti-card').addEventListener('click', function (ev) {

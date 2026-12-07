@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.3.6)
+# MAPA do Trade Helper (v8.4.0)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -13,7 +13,7 @@
 - **Perfil**: `html-item.js` (`linhaItem` ~117), `html-inventario.js` (`inventario`), `cartao.js` (card do item: `carregar` ~217, `paginaItem` ~574, régua de giro ~390-415, guardados ~295-345), `chegada.js` (quando cada item chegou; `atualizar` ~49), `velho.js` (anúncio velho; `verificar` ~81).
 - **Avaliar**: `avaliador.js` (`calcularVeredito` ~96, `parametros` ~239, `paginaAvaliador` ~485, `script` ~1102; `PONTE` definida aqui).
 - **Anúncios** (+ Alvos): dividido em 5 (mesmos exports via `anuncios.js`): `anuncios.js` índice (`secao` ~29, `folha` ~64, `script` ~121); `anuncios-dados.js` (`TAGS`, `lerAnuncio`, `carregar` ~70, `parametros` ~144, arquivos meusitens/alvos/abertos: `lerMeusItens` ~176, `lerAbertos` ~215, `ocultosDe` ~245); `anuncios-css.js` (`css`); `anuncios-regras.js` (`criarAnalisador` ~17, `analisar` ~255; roda na página e no Scriptable); `anuncios-pagina.js` (`paginaAnuncios` ~7, código que roda no WebView e é injetado por `toString`: `processar` ~334, `conselho` ~473, `pedir` ~1189, `desenharAlvos` ~1309, `desenharMeus` ~1451; não use nada do módulo lá dentro).
-- **Sniper / Spam trade** (aba Spam): `spam.js` — dados/fila/robux ~27-150, busca de donos/inventários/avatares ~187-400, `responder` ~426 (ponte), `css` ~467, `paginaSpam` ~553, `script` ~1480.
+- **Sniper rápido / "Caçar donos"** (sem aba; v8.4): `spam.js` — dados/fila/robux ~60-140, busca (`carregarPagina`, `buscarInfo`, `buscarInventarios`, `buscarAvatares`), `responder` (ponte: `pagina`, `dono`, `avatar`, `fila`, `robux`), `tela` (overlay `#sp-tela`, z-index 60), `css`, `paginaSpam` (roda no WebView: `planejar`/`achaUp`/`downReal` montam a trade, `montarFila`, `garantir` busca só o dono atual + o próximo, `window.thCacar(id)`), `script`. Botões "Caçar donos": `cartao.js` (`#ti-cacar`, tela do item), `anuncios-pagina.js` (`itemCartao` = itens do anúncio aberto, linha de `desenharAlvos`). Cartão "Robux para trade" no Perfil também mora em `spam.js`.
 - **Mais e telas dele**: menu em `html.js`; Temas: `temas.js` é o índice (9 KB: `TEMAS` ~26, `temaValido`, `css()` junta os CSS, `mapaTemas`, `ceu`, `folhaTemas`, `script`) e o CSS fica em `temas-base.js` (CSS_TEMAS + tokens Dark), `temas-tematicos.js` (Abissal/Noir/Obsidiana/Acid), `temas-todos.js` (clássicos/estéticos), `temas-novos.js` (Angel, Gótico, Moonlight, Dreamcore, Elixir, Barbie, Zen) e `temas-melhorias.js` (melhorias, Archangel, botões novos). Para mexer num tema, ache o `[data-tema=id]` com Grep nesses 5 arquivos; Diário em `diario.js` (`detectar` ~83, `responder` ~224, `tela` ~293, `css` ~303, `script` ~404); Conta 2 e Meus itens via pontes.
 - **Ajuda**: `ajuda.js` é o índice (`secao` ~25 monta a tela, `link`); partes: `ajuda-base.js` (exemplos IT/NIVEIS e helpers), `ajuda-telas.js` (`sinais`, `telas`), `ajuda-cap1.js` (capítulos 1-3), `ajuda-cap2.js` (capítulos 4-5, `glossario`, `perguntas`), `ajuda-css.js`, `ajuda-script.js`. Só texto/CSS; não lê dados.
 - **Diagnóstico**: montado em `painel.js` (`resultado.diag` ~254, teste de hold via ponte `holdteste`, `copiardiag`); desenhado no script de `html-script.js`.
@@ -31,6 +31,6 @@
 - `anuncios`: devolve a lista de anúncios (carregar). `linhas?conta=1|2` / `linhas?ids=`: itens da conta / da proposta. `cartao?id=`: card do item.
 - `tema?t=`: grava tema. `conta2/carregar|salvar?u=|remover`: conta 2. `meusitens?u=&ids=&t=`: grava itens ocultos. `alvos?ids=&t=`: grava alvos.
 - `abrirtrade?u=&k=&t=` / `desmarcartrade?k=&t=`: marca/desmarca "já abri". `chegada?t=`: busca chegadas do Perfil. `velho?p=user:asset,...`: anúncio velho.
-- `spam?a=&q=...`: ações do Sniper (resposta em `window.receberSpam`). `holdteste?t=`: teste de hold do Diagnóstico. `copiardiag`: copia o texto do Diagnóstico.
+- `spam?a=pagina|dono|avatar|fila|robux&q=...`: fila "Caçar donos" (resposta em `window.receberSpam`). `holdteste?t=`: teste de hold do Diagnóstico. `copiardiag`: copia o texto do Diagnóstico.
 - `diario?acao=sim|nao|apagar&id=&r=`: responde/apaga evento do diário. `sustos`: antiga, só ignorada. Miniaturas: iframe com `?ids=` (~355).
 - Links rolimons/roblox: abrem no Safari.

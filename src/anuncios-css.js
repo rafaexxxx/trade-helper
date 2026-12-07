@@ -127,7 +127,14 @@ function css() {
 .an-cl-h{padding:9px 12px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
 .an-ci{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 button.an-ci:active{background:var(--card2)}
-.an-ci+.an-ci{border-top:1px solid var(--borda)}
+.an-ci+.an-ci,.an-cw+.an-cw,.an-cw+.an-ci,.an-ci+.an-cw{border-top:1px solid var(--borda)}
+.an-cw .an-ci{padding-bottom:2px}
+.an-cc,.al-c{flex:none;border:1px solid var(--borda);background:var(--card);color:var(--acc-t);border-radius:999px;font:inherit;font-size:12px;font-weight:700;padding:5px 11px;-webkit-tap-highlight-color:transparent}
+.an-cc{margin:0 12px 8px;align-self:flex-start}
+.an-cw{display:flex;flex-direction:column;align-items:flex-start}
+.an-cw .an-ci{width:100%}
+.al-c{margin-right:2px}
+.an-cc:active,.al-c:active{background:var(--card2)}
 .an-ci .an-ft .thumb{width:34px;height:34px;border-radius:8px}
 .an-ci .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .an-ci .nm{font-size:13.5px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}

@@ -37,8 +37,6 @@ const ICONES = {
   inv: 'M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zM3.5 21c.6-4.6 4.2-7.5 8.5-7.5s7.9 2.9 8.5 7.5z',
   avaliar: 'M11 3h2v2l7 1.5v2L23 14h-8l3-5.5-5-1V19h4v2H7v-2h4V7.5l-5 1L9 14H1l3-5.5v-2L11 5z',
   anuncios: 'M4 9v6h4l9 5V4L8 9zM19 8.5a5 5 0 010 7z',
-  // v8.3: mira da aba Sniper (anel + 4 traços; evenodd).
-  spam: 'M12 4.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zm0 2a5.5 5.5 0 110 11 5.5 5.5 0 010-11zM11 2h2v5h-2zM11 17h2v5h-2zM2 11h5v2H2zM17 11h5v2h-5z',
   mais: 'M5 10a2 2 0 110 4 2 2 0 010-4zM12 10a2 2 0 110 4 2 2 0 010-4zM19 10a2 2 0 110 4 2 2 0 010-4z'
 };
 
@@ -56,10 +54,10 @@ function botaoBarra(id, nome, aba) {
 
 function barra() {
   // v7.1: ordem escolhida pelo Rafael (da direita para a esquerda, com o Inventário na ponta).
-  // v8.0: o Plano saiu (4 abas). v8.1: o lugar dele ficou com o Spam trade
-  // (a grade da barra se ajusta sozinha a 4 ou 5 botões).
+  // v8.0: o Plano saiu (4 abas). v8.4: a aba Sniper saiu; o "Caçar donos" é um botão
+  // em cada item e a fila abre por cima de tudo, sem aba própria.
   return '<div class="barra" id="barra"><nav class="seg abas" id="abas">' +
-    botaoBarra('mais', 'Mais', false) + botaoBarra('spam', 'Sniper', true) +
+    botaoBarra('mais', 'Mais', false) +
     botaoBarra('avaliar', 'Avaliar', true) +
     botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('inv', 'Perfil', true) +
     '</nav></div>';
@@ -149,13 +147,13 @@ ${inv.html}
 
 ${avaliador.secao(cfg, av.base, av.erro)}
 ${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
-${spam.secao(cfg, av.erro)}
 
 </div>
 
 ${barra()}
 ${dia ? diario.tela() : ''}
 ${cartao.tela()}
+${spam.tela(cfg, av.erro)}
 <div id="m-fundo" class="fundo oculto"></div>
 <div id="m-folha" class="folha oculto">
   <p>Mais</p>
@@ -164,7 +162,7 @@ ${cartao.tela()}
     <button type="button" id="m-conta2"><span class="ic">${icBloco('troca')}</span><b>Conta 2</b><small id="m-c2-sub">Adicionar outra conta</small></button>
     <button type="button" id="m-temas"><span class="ic">${icBloco('tema')}</span><b>Temas</b><small id="m-tema-sub">Agora: seguindo o iPhone</small></button>
     <button type="button" id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
-    ${/* v8.3: os Alvos moram na aba Sniper (aba "Caçando"); o atalho saiu do Mais. */ ''}
+    ${av.erro ? '' : '<button type="button" class="lg al" id="m-alvos"><span class="ic">' + cartao.MIRA + '</span><span><b>Alvos</b><small id="m-alvos-sub">Itens que você quer</small></span></button>'}
   </div>
   <button type="button" class="op dg-op" id="m-diag">Diagnóstico · v${esc(r.versao)}</button>
   <button type="button" class="op cancelar" id="m-cancelar">Fechar</button>
@@ -207,7 +205,7 @@ ${av.erro ? '' : avaliador.folhas() + anuncios.folha()}
 ${ajuda.secao(cfg, ICONES)}
 
 ${scriptPrincipal(r, cfg, menu, tituloMud)}
-${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam, r.alvos, r.chegadas)}
+${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
 ${chegada.script(r.chegadas)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
