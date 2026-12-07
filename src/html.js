@@ -446,7 +446,7 @@ ${temasEscuros}{--best:#c084fc}
 /* v7.1 (protótipo de ajustes, opção A): as fotos dos itens ficam soltas, só com
    uma sombra leve. Os temas põem moldura, recorte e animação na miniatura
    pequena (.thumb); nas fotos grandes das telas novas isso sai. */
-:is(.vit-ft,.an-fts,.an-fila,.av-tile,.pz-mi,.pz-al,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+:is(.vit-ft,.an-fts,.av-tile,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
 :root{--c-up:#7c3aed;--c-down:#d9620b}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--c-up:#b794ff;--c-down:#ff9f5a}}
@@ -554,7 +554,7 @@ const CSS_G1 = `
 /* Títulos de parte na letra do título do tema (Archivo larga nos temas sem fonte própria). */
 .secao>h2,details.bloco>summary,.an-parte h2,.al-cab b{font-stretch:var(--t-largura,100%);font-weight:var(--t-peso)}
 /* Rótulos: sem CAIXA ALTA nem espaçamento; cinza pequeno, em letra comum. */
-.f-rot,.tf .rp,.folha-bloco h3,.an-tb>div>span,.an-dg small,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,
+.f-rot,.tf .rp,.folha-bloco h3,.an-tb>div>span,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,
 .av-tile .n i,.av-rapt .rot,.ti-nums small,.ti-graf small,.ct-c small,.ti-leg small,.ti-bloco h3,.dia-rot,.dia-heroi .rot small,
 .aj-eb,.aj-exemplo,.aj-pas{text-transform:none!important;letter-spacing:0!important;font-weight:500}
 .f-rot,.tf .rp,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,.av-tile .n i,.av-rapt .rot{font-size:12.5px}

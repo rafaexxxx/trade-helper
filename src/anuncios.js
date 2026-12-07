@@ -176,10 +176,6 @@ function parametros(cfg, meuId) {
     addsMax: cfg.ANUNCIO_ADDS_MAX != null ? cfg.ANUNCIO_ADDS_MAX : 2,
     minMedios: cfg.ANUNCIO_SEU_DOWNGRADE_MIN_MEDIOS != null ? cfg.ANUNCIO_SEU_DOWNGRADE_MIN_MEDIOS : 2,
     pool: cfg.ANUNCIO_COMBINACAO_MAX_ITENS,
-    // v6.17: Plano para seu inventário.
-    planoItens: cfg.PLANO_ITENS_TESTADOS != null ? cfg.PLANO_ITENS_TESTADOS : 12,
-    planoMax: cfg.PLANO_MAX != null ? cfg.PLANO_MAX : 5,
-    planoAlvos: cfg.PLANO_ALVOS != null ? cfg.PLANO_ALVOS : 4,
     maxLista: cfg.ANUNCIOS_MAX_NA_LISTA,
     // v7.7: régua de giro (3 cores), demanda que adianta o vermelho e o sinal de
     // risco ↓. Padrões se o config.js for antigo.
@@ -198,7 +194,6 @@ function parametros(cfg, meuId) {
 // O título "Anúncios N" saiu (o número já está na barra da forma).
 // v7.4: a aba Anúncios VOLTOU ao desenho da v6.21 (pedido do Rafael: o desenho
 // da v7 ficou ruim). Topo em três linhas, lista de cartões e o chip "Um item".
-// O Plano continua no desenho da v7.
 function secao(cfg, erro) {
   if (erro) {
     return '<div id="aba-anuncios" class="aba oculto"><p class="aviso">A aba Anúncios não pôde ser montada: ' + esc(erro) + '</p></div>';
@@ -321,30 +316,12 @@ function css() {
    v7.4: a aba Anúncios voltou à lista da v6.21; estas regras seguem para o
    anúncio aberto dentro do Plano ("Serve agora"). */
 .an-um{display:flex;flex-direction:column;gap:10px}
-.an-fila{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
-.an-fila::-webkit-scrollbar{display:none}
-/* v7.2 (opção A): fila baixa, tudo numa linha: Dou → Recebo, a % e a forma. */
-.an-fila button{flex:none;display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r-card,16px);background:var(--card);border:2px solid var(--card-borda);color:var(--fg);text-align:left;-webkit-tap-highlight-color:transparent}
-.an-fila button.on{border-color:var(--acc-t)}
-.an-fila .m{display:flex;align-items:center;gap:3px}
-.an-fila .m .g{display:flex;align-items:center;gap:1px}
-.an-fila .m .thumb{width:28px;height:28px}
-.an-fila .m i{font-style:normal;font-size:12px;font-weight:800;color:var(--sub)}
-.an-fila .m .so-rbx{font-size:12px;font-weight:800;color:var(--pos)}
-.an-fila .tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
-.an-fila b{font-size:16px;font-weight:800;color:var(--c);white-space:nowrap}
-.an-fila small{font-size:11px;color:var(--sub);white-space:nowrap}
-.an-fila small .f-up,.an-fila small .f-down,.an-cab .j span .f-up,.an-cab .j span .f-down{font-weight:700}
+.an-cab .j span .f-up,.an-cab .j span .f-down{font-weight:700}
 .an-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px}
 .an-cab .j{display:flex;flex-direction:column;gap:2px;min-width:0}
 .an-cab .j b{font-size:15.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-cab .j span{font-size:12.5px;color:var(--sub)}
 .an-cab .selo{flex:none;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
-.an-duelo{position:relative;display:grid;grid-template-columns:1fr 1fr}
-/* v7.1 (opção C): o lado com mais itens ganha mais largura. */
-.an-duelo.mais-r{grid-template-columns:1fr 1.7fr}
-.an-duelo.mais-d{grid-template-columns:1.7fr 1fr}
-.an-duelo>.an-cena+.an-cena{border-left:1px solid var(--borda)}
 .an-cena{min-width:0;display:flex;flex-direction:column;padding:10px 8px 40px;background:var(--card2)}
 .an-cena.r{background:var(--heroi);color:var(--on-heroi)}
 .an-cena .q{font-size:12.5px;font-weight:600;opacity:.85}
@@ -381,13 +358,6 @@ function css() {
 .an-tb>div>span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);text-align:center}
 .an-tb b{min-width:0;font-size:14.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .an-tb b:last-child{text-align:right}
-.an-dg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.an-dg.um{grid-template-columns:1fr}
-.an-dg>*{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:10px 12px;border-radius:var(--r-card,16px);background:var(--card2);border:2px solid transparent;color:var(--fg);text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}
-.an-dg>button.on{border-color:var(--c)}
-.an-dg small{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
-.an-dg b{font-size:22px;font-weight:800;color:var(--c)}
-.an-dg i{font-style:normal;font-size:12.5px;color:var(--sub)}
 .an-um .an-acoes .btn{padding:14px 8px;font-size:15px;font-weight:700}
 .an-ftodos{display:grid;place-items:center;color:var(--sub);font-size:15px}
 .folha .op.on{font-weight:700}
