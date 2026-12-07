@@ -1,0 +1,406 @@
+// Aba Anuncios: regras (criarAnalisador). Roda na pagina (toString) e no Scriptable (notificacoes). Parte de anuncios.js (v8.3.4).
+const avaliador = require('avaliador');
+const analise = require('analise');
+
+// v6.2: criarAnalisador também roda no Scriptable (notificações do widget).
+// Na página ele usa as funções injetadas pelo avaliador; aqui, estes apelidos.
+const fmtPct = analise.fmtPct;
+const fmtPctSinal = analise.fmtPctSinal;
+const { valorEfetivo, itemDoCatalogo, somarLado, tipoTrocaLados, calcularVeredito } = avaliador.compartilhadas;
+
+// ---------- Regras dos anúncios (página E Scriptable) ----------
+// v6.2: a análise saiu de dentro de paginaAnuncios para rodar também no widget
+// (notificações). Sem nada de tela. ATENÇÃO: é injetada na página por toString,
+// então só pode usar as funções compartilhadas do avaliador e fmtPct/fmtPctSinal.
+// D = { catalogo, inventario } (avaliador.prepararDados), P = parâmetros do
+// avaliador, PA = parâmetros desta aba. Depois de criar, chame montarMeus(inv).
+function criarAnalisador(D, P, PA) {
+  var C = D.catalogo;
+  // meuId = dono do inventário (os anúncios dele ficam de fora).
+  var A = { meus: [], porAsset: {}, emHold: {}, meusOrdenados: [], todosOrdenados: [], ocultos: {}, meuId: PA.meuId };
+  var memoCombinacao = {};
+
+  // Seus itens disponíveis (sem hold e com dados no Rolimon's).
+  // v6.20 (filtro "Meus itens"), ocultos opcional = { assetId: 1 } itens que você
+  // desmarcou: não entram em nenhuma sugestão (nem como add) nem no Plano.
+  // todosOrdenados = todos os disponíveis, desmarcados inclusive (para a folha).
+  A.montarMeus = function (inv, ocultos) {
+    ocultos = ocultos || {};
+    var meus = [];
+    var todos = [];
+    var porAsset = {};
+    var emHold = {};
+    inv.forEach(function (x) {
+      if (x[3]) {
+        emHold[x[1]] = (emHold[x[1]] || 0) + 1;
+        return;
+      }
+      var i = itemDoCatalogo(C, x[1]);
+      if (!i) return;
+      if (!(C[x[1]][2] >= 0)) i.rap = x[5] || 0;
+      i.uaid = x[0];
+      i.serial = x[2];
+      i.doInventario = true;
+      i.vb = valorEfetivo(i);
+      todos.push(i);
+      if (ocultos[i.id]) return;
+      meus.push(i);
+      (porAsset[i.id] = porAsset[i.id] || []).push(i);
+    });
+    A.meus = meus;
+    A.porAsset = porAsset;
+    A.emHold = emHold;
+    A.ocultos = ocultos;
+    A.meusOrdenados = meus.slice().sort(function (x, y) { return y.vb - x.vb; });
+    A.todosOrdenados = todos.sort(function (x, y) { return y.vb - x.vb; });
+    // As combinações guardadas valiam para o inventário anterior.
+    memoCombinacao = {};
+  };
+
+  // Ganho em % (value base) de quem dá td e recebe tr; mesma conta do veredito.
+  function ganho(td, tr) {
+    return td.value > 0 ? ((tr.value - td.value) / td.value) * 100 : null;
+  }
+
+  // Nomes dos itens (mesmo assetId) que aparecem nos dois lados.
+  function repetidos(dou, rec) {
+    var noRec = {};
+    rec.forEach(function (i) { noRec[i.id] = true; });
+    var vistos = {};
+    var r = [];
+    dou.forEach(function (i) {
+      if (noRec[i.id] && !vistos[i.id]) {
+        vistos[i.id] = true;
+        r.push(i.nome);
+      }
+    });
+    return r;
+  }
+
+  // Melhor combinação dos seus itens para receber T (value base da oferta):
+  // de minQ a maxQ itens, ganho entre lo% e hi%, o mais perto de alvo%.
+  // Empate: a com menos itens. proibidos = assetIds que você recebe: v6.6, nunca
+  // entram no seu lado (o mesmo item dos dois lados não é sugerido).
+  // fixo = assetId que entra sempre (filtro "Um item seu").
+  // Resultados guardados (ofertas repetidas são comuns).
+  // v6.17 (Plano para o inventário), op opcional:
+  //   op.excluir = { uaid: 1 } cópias suas que não podem entrar (já vão no downgrade);
+  //   op.mais = true: prefere usar MAIS itens (depois, o mais perto de alvo).
+  function chaveOp(op) {
+    if (!op) return '';
+    return (op.mais ? 'm' : '') + '~' + Object.keys(op.excluir || {}).sort().join('.');
+  }
+  function melhorCombinacao(T, minQ, maxQ, lo, hi, alvo, proibidos, fixo, op) {
+    var chave = [Math.round(T), minQ, maxQ, lo, hi, alvo, Object.keys(proibidos).sort().join(','), fixo || '', chaveOp(op)].join('|');
+    if (!(chave in memoCombinacao)) memoCombinacao[chave] = calcularCombinacao(T, minQ, maxQ, lo, hi, alvo, proibidos, fixo, op);
+    return memoCombinacao[chave];
+  }
+  function calcularCombinacao(T, minQ, maxQ, lo, hi, alvo, proibidos, fixo, op) {
+    var excluir = (op && op.excluir) || {};
+    var mais = !!(op && op.mais);
+    minQ = Math.max(minQ, 1);
+    maxQ = Math.min(maxQ, P.maxItens);
+    if (!(T > 0) || maxQ < minQ) return null;
+    var sMin = T / (1 + hi / 100);
+    var sMax = T / (1 + lo / 100);
+    var escolha = [];
+    var soma0 = 0;
+    var f = null;
+    if (fixo) {
+      f = (A.porAsset[fixo] || []).filter(function (c) { return !excluir[c.uaid]; })[0];
+      if (!f || !(f.vb > 0) || f.vb > sMax || proibidos[f.id]) return null;
+      escolha.push(f);
+      soma0 = f.vb;
+    }
+    var pool = [];
+    var ordenados = A.meusOrdenados;
+    for (var k = 0; k < ordenados.length && pool.length < PA.pool; k++) {
+      var x = ordenados[k];
+      if (x === f || proibidos[x.id] || excluir[x.uaid]) continue;
+      if (x.vb > 0 && soma0 + x.vb <= sMax) pool.push(x);
+    }
+    var melhor = null;
+    function testar(soma) {
+      if (escolha.length < minQ || soma < sMin) return;
+      var p = ((T - soma) / soma) * 100;
+      var nota = Math.abs(p - alvo);
+      var n = escolha.length;
+      var troca;
+      if (!melhor) troca = true;
+      else if (mais && n !== melhor.itens.length) troca = n > melhor.itens.length;
+      else troca = nota < melhor.nota - 1e-9 || (Math.abs(nota - melhor.nota) < 1e-9 && n < melhor.itens.length);
+      if (troca) melhor = { nota: nota, pct: p, itens: escolha.slice() };
+    }
+    function descer(inicio, soma) {
+      testar(soma);
+      if (escolha.length >= maxQ) return;
+      for (var k = inicio; k < pool.length; k++) {
+        var s = soma + pool[k].vb;
+        if (s > sMax) continue;
+        escolha.push(pool[k]);
+        descer(k + 1, s);
+        escolha.pop();
+      }
+    }
+    descer(0, soma0);
+    return melhor;
+  }
+
+  // v6.6: SEU DOWNGRADE (tag "upgrade" do dono). Você dá 1 item só e pede uma
+  // PARTE da oferta: pelo menos PA.minMedios itens médios (value acima de
+  // PA.addMax) e no máximo PA.addsMax adds, até P.maxItens itens. O núcleo (só
+  // os médios) já tem que ganhar PA.downMin; o total fica até PA.downMax.
+  // v6.16: dois degraus com o MESMO item seu: a ABERTURA (a mais perto de
+  // PA.downAbertura) e o MÍNIMO (a mais perto de PA.downMin, pelo menos
+  // PA.degrauDist pontos abaixo da abertura). Empate: menos itens.
+  // fixo = o item que você dá. Volta { dou, rec, segundo: { dou, rec } | null }.
+  function melhorDowngrade(rec, fixo) {
+    var ofertas = [];
+    var n = Math.min(rec.length, 8);
+    var m;
+    var j;
+    for (m = 1; m < (1 << n); m++) {
+      var itens = [];
+      var ids = {};
+      var soma = 0;
+      var nucleo = 0;
+      var medios = 0;
+      var adds = 0;
+      var ok = true;
+      for (j = 0; j < n; j++) {
+        if (!(m & (1 << j))) continue;
+        var vb = valorEfetivo(rec[j]);
+        if (!(vb > 0)) { ok = false; break; }
+        itens.push(rec[j]);
+        ids[rec[j].id] = true;
+        soma += vb;
+        if (vb > PA.addMax) { medios++; nucleo += vb; } else adds++;
+      }
+      if (!ok || medios < PA.minMedios || adds > PA.addsMax || itens.length > P.maxItens) continue;
+      ofertas.push({ itens: itens, ids: ids, soma: soma, nucleo: nucleo });
+    }
+    if (!ofertas.length) return null;
+    // A parte da oferta que dá para pedir pelo item x, com o ganho até hi%, a
+    // mais perto de alvo%.
+    function escolher(x, alvo, hi) {
+      var m = null;
+      for (var j2 = 0; j2 < ofertas.length; j2++) {
+        var o = ofertas[j2];
+        var pN = ((o.nucleo - x.vb) / x.vb) * 100;
+        var p = ((o.soma - x.vb) / x.vb) * 100;
+        if (pN < PA.downMin || p > hi + 1e-9) continue;
+        // v6.6: o mesmo item nunca vai dos dois lados numa sugestão.
+        if (o.ids[x.id]) continue;
+        var nota = Math.abs(p - alvo);
+        var qtd = o.itens.length + 1;
+        if (!m || nota < m.nota - 1e-9 || (Math.abs(nota - m.nota) < 1e-9 && qtd < m.qtd)) {
+          m = { nota: nota, qtd: qtd, x: x, rec: o.itens, p: p };
+        }
+      }
+      return m;
+    }
+    var dar = fixo ? (A.porAsset[fixo] || []).slice(0, 1) : A.meusOrdenados;
+    var melhor = null;
+    for (var k = 0; k < dar.length; k++) {
+      var x = dar[k];
+      if (!(x.vb > 0)) continue;
+      var a = escolher(x, PA.downAbertura, PA.downMax);
+      if (a && (!melhor || a.nota < melhor.nota - 1e-9 || (Math.abs(a.nota - melhor.nota) < 1e-9 && a.qtd < melhor.qtd))) melhor = a;
+    }
+    if (!melhor) return null;
+    var t = escolher(melhor.x, PA.downMin, melhor.p - PA.degrauDist);
+    return { dou: [melhor.x], rec: melhor.rec, segundo: t ? { dou: [melhor.x], rec: t.rec } : null };
+  }
+
+  // v6.6: SEU UPGRADE (tag "downgrade" do dono). Você pede 1 item só da oferta e
+  // dá de 2 a P.maxItens itens seus (sem limite de adds do seu lado), pagando de
+  // 0 a PA.upTeto a mais. Empate: menos itens.
+  // v6.16: dois degraus pelo MESMO item dele: a ABERTURA (a mais perto de pagar
+  // PA.upAbertura) e o TETO (a mais perto de PA.upTeto, pagando pelo menos
+  // PA.degrauDist pontos a mais que a abertura). Volta { dou, rec, segundo }.
+  // v6.17: op (opcional, do Plano) = { excluir, mais }: a abertura prefere usar
+  // mais itens; o teto só respeita o excluir.
+  function melhorUpgrade(rec, fixo, op) {
+    var mais = !!(op && op.mais);
+    var melhor = null;
+    for (var k = 0; k < rec.length; k++) {
+      var r = rec[k];
+      var vb = valorEfetivo(r);
+      if (!(vb > 0)) continue;
+      var proibidos = {};
+      proibidos[r.id] = true;
+      var c = melhorCombinacao(vb, 2, P.maxItens, -PA.upTeto, 0, -PA.upAbertura, proibidos, fixo, op);
+      if (!c) continue;
+      var qtd = c.itens.length + 1;
+      var troca;
+      if (!melhor) troca = true;
+      else if (mais && qtd !== melhor.qtd) troca = qtd > melhor.qtd;
+      else troca = c.nota < melhor.nota - 1e-9 || (Math.abs(c.nota - melhor.nota) < 1e-9 && qtd < melhor.qtd);
+      if (troca) melhor = { nota: c.nota, qtd: qtd, dou: c.itens, rec: [r], vb: vb, proibidos: proibidos, pct: c.pct };
+    }
+    if (!melhor) return null;
+    var opT = op && op.excluir ? { excluir: op.excluir } : null;
+    var t = melhorCombinacao(melhor.vb, 2, P.maxItens, -PA.upTeto, melhor.pct - PA.degrauDist, -PA.upTeto, melhor.proibidos, fixo, opT);
+    return { dou: melhor.dou, rec: melhor.rec, segundo: t ? { dou: t.itens, rec: melhor.rec } : null };
+  }
+
+  // ---------- Análise de um anúncio ----------
+  // ad = [id, criadoMs, userId, username, oferta[], robux, pedido[], tags[]]
+  // fixo = assetId do filtro "Um item seu" ('' = sem filtro).
+  // forma (v6.8, opcional) = 'upgrade' ou 'downgrade' do SEU ponto de vista
+  // (filtro da página): a sugestão é montada só nessa forma e o anúncio que pede
+  // seus itens só passa se a trade tiver essa forma. Sem forma = como antes.
+  // op (v6.17, opcional, só o Plano usa) = { excluir: { uaid: 1 }, mais: true }:
+  // essas cópias suas não entram no seu lado, e o seu upgrade prefere mais itens.
+  A.analisar = function (ad, fixo, forma, op) {
+    var excluir = (op && op.excluir) || {};
+    var meuId = A.meuId;
+    var porAsset = A.porAsset;
+    var emHold = A.emHold;
+    if (meuId && ad[2] === meuId) return { descarte: 'anúncio seu' };
+    var rec = [];
+    var k;
+    for (k = 0; k < ad[4].length; k++) {
+      var i = itemDoCatalogo(C, ad[4][k]);
+      if (!i) return { descarte: 'oferece item fora do catálogo' };
+      rec.push(i);
+    }
+    if (!rec.length && !ad[5]) return { descarte: 'oferta vazia' };
+    for (k = 0; k < rec.length; k++) {
+      if (rec[k].projected) return { descarte: 'oferece item projected' };
+      if (rec[k].dem === 0) return { descarte: 'oferece item com demanda terrível' };
+      if (rec[k].rap24 != null && rec[k].rap24 >= P.alertaRap24) return { descarte: 'oferece item com RAP subindo demais em 24h' };
+    }
+    var tr = somarLado(rec, ad[5], true, P);
+    var tags = ad[7] || [];
+    var td;
+    var tipo;
+    var v;
+    var p;
+    var mesmo;
+
+    // 1. Pede itens: você precisa ter todos (cópias sem hold).
+    if (ad[6].length) {
+      if (fixo && ad[6].indexOf(fixo) < 0) return { descarte: 'não pede o item do filtro', filtro: true };
+      var usados = {};
+      var dou = [];
+      for (k = 0; k < ad[6].length; k++) {
+        var id = ad[6][k];
+        var livres = (porAsset[id] || []).filter(function (c) { return !excluir[c.uaid]; });
+        var n = usados[id] || 0;
+        if (n >= livres.length) {
+          if (A.ocultos[id]) return { descarte: 'pede item seu desmarcado em Meus itens' };
+          return { descarte: emHold[id] && n < livres.length + emHold[id] ? 'pede item seu que está em hold' : 'pede itens que você não tem' };
+        }
+        dou.push(livres[n]);
+        usados[id] = n + 1;
+      }
+      td = somarLado(dou, 0, false, P);
+      p = ganho(td, tr);
+      mesmo = repetidos(dou, rec);
+      if (mesmo.length && p != null && p < 0) return { descarte: 'mesmo item dos dois lados com ganho negativo' };
+      tipo = tipoTrocaLados(td, tr);
+      v = calcularVeredito(dou, rec, td, tr, tipo, ad[5], P);
+      if (!v || v.nivel == null || v.nivel < 3) return { descarte: 'pede seus itens, mas não vale a pena' };
+      if (forma && tipo !== forma) return { descarte: 'fora da forma do filtro', forma: true };
+      return {
+        modo: 'itens', ad: ad, dou: dou, rec: rec, robux: ad[5], td: td, tr: tr, tipo: tipo, v: v, pct: p, mesmo: mesmo,
+        nota: 'Ele pede itens que você tem' + (tipo ? ' (' + tipo + ' para você)' : '') + '.' +
+          (tags.length ? ' Também pede: ' + tags.join(', ') + '.' : ''),
+      };
+    }
+
+    // 2. Pede só tags: procura uma combinação sua.
+    if (!tags.length) return { descarte: 'não pede nada' };
+    var querUp = tags.indexOf('upgrade') >= 0;
+    var querDown = tags.indexOf('downgrade') >= 0;
+    // v6.6: a tag "any" (sidegrade) não gera sugestão: quase ninguém aceita.
+    if (!querUp && !querDown) {
+      return { descarte: tags.indexOf('any') >= 0 ? 'pede só any (sidegrade não é sugerido)' : 'pede só outras tags' };
+    }
+    // v6.8: filtro de forma. Seu upgrade vem da tag "downgrade" do dono e o seu
+    // downgrade, da tag "upgrade" (ver abaixo).
+    if (forma === 'upgrade') querUp = false;
+    else if (forma === 'downgrade') querDown = false;
+    if (!querUp && !querDown) return { descarte: 'fora da forma do filtro', forma: true };
+    var kq = rec.length;
+    if (!kq) return { descarte: 'oferta só de Robux' };
+    // A tag é do ponto de vista do DONO:
+    // "upgrade" = ele dá mais itens = SEU DOWNGRADE: você dá 1 item e pede uma parte
+    //   da oferta (ganha a mais, sem pesar a mão);
+    // "downgrade" = ele dá menos itens = SEU UPGRADE: você pede 1 item dele e dá
+    //   vários (paga o menor overpay que ele deve aceitar).
+    // v6.6: os Robux do dono ficam de fora (a sugestão pede só itens).
+    var opcoes = [];
+    if (querUp) opcoes.push({ tag: 'upgrade', s: melhorDowngrade(rec, fixo), robux: 0 });
+    if (querDown) opcoes.push({ tag: 'downgrade', s: melhorUpgrade(rec, fixo, op), robux: 0 });
+    // v6.16: cada degrau com as próprias somas e veredito.
+    function degrau(dou, rec) {
+      var g = { dou: dou, rec: rec };
+      g.tr = somarLado(rec, 0, true, P);
+      g.td = somarLado(dou, 0, false, P);
+      g.tipo = tipoTrocaLados(g.td, g.tr);
+      g.v = calcularVeredito(dou, rec, g.td, g.tr, g.tipo, 0, P);
+      g.pct = ganho(g.td, g.tr);
+      return g;
+    }
+    // Entre as tags aceitas, fica a opção de melhor veredito (empate: maior ganho).
+    // v6.16: o que vale é o ÚLTIMO degrau (teto/mínimo, o pior caso para você):
+    // veredito, %, ordem "Maior ganho", filtro de forma e notificações.
+    var melhor = null;
+    opcoes.forEach(function (o) {
+      if (!o.s) return;
+      o.degraus = [degrau(o.s.dou, o.s.rec)];
+      if (o.s.segundo) o.degraus.push(degrau(o.s.segundo.dou, o.s.segundo.rec));
+      var u = o.degraus[o.degraus.length - 1];
+      o.dou = u.dou;
+      o.rec = u.rec;
+      o.tr = u.tr;
+      o.td = u.td;
+      o.tipo = u.tipo;
+      o.v = u.v;
+      o.p = u.pct;
+      o.nivel = o.v && o.v.nivel != null ? o.v.nivel : -2;
+      if (!melhor || o.nivel > melhor.nivel || (o.nivel === melhor.nivel && (o.p == null ? -1e9 : o.p) > (melhor.p == null ? -1e9 : melhor.p))) melhor = o;
+    });
+    if (!melhor) {
+      return {
+        descarte: (fixo ? 'nenhuma combinação com o item do filtro' : 'nenhuma combinação sua na faixa') +
+          ' (' + opcoes.map(function (o) { return o.tag; }).join('/') + ')',
+      };
+    }
+    var dou2 = melhor.dou;
+    var rec2 = melhor.rec;
+    td = melhor.td;
+    tipo = melhor.tipo;
+    v = melhor.v;
+    p = melhor.p;
+    // v6.6: a nota diz a forma e o que você pede; a % fica só no rodapé do cartão.
+    // v6.16: "o que você pede" pela abertura (a 1ª oferta que você manda); o
+    // passo a passo dos degraus fica na dica embaixo das caixas.
+    var nRec = melhor.degraus[0].rec.length;
+    var pede = nRec === kq ?
+      (kq === 1 ? 'pede o item dele' : 'pede os ' + kq + ' itens que ele oferece') :
+      'pede só ' + nRec + ' dos ' + kq + ' itens que ele oferece';
+    var semRobux = ad[5] && !melhor.robux ? ' Os Robux dele ficam de fora.' : '';
+    var unica = melhor.degraus.length < 2 ? ' Só uma combinação sua cabe na faixa.' : '';
+    var nota;
+    if (melhor.tag === 'upgrade') {
+      nota = 'Ele quer upgrade, então para você é downgrade: você dá 1 item e ' + pede + '.' + unica + semRobux;
+    } else {
+      nota = 'Ele quer downgrade, então para você é upgrade: você dá vários itens seus e ' + pede + '.' + unica + semRobux;
+    }
+    var mesmoS = [];
+    melhor.degraus.forEach(function (g) {
+      repetidos(g.dou, g.rec).forEach(function (n) { if (mesmoS.indexOf(n) < 0) mesmoS.push(n); });
+    });
+    return {
+      modo: 'tag', tag: melhor.tag, ad: ad, dou: dou2, rec: rec2, robux: melhor.robux, td: td, tr: melhor.tr, tipo: tipo, v: v, pct: p,
+      degraus: melhor.degraus, mesmo: mesmoS, nota: nota,
+    };
+  };
+
+  return A;
+}
+
+module.exports = { criarAnalisador };

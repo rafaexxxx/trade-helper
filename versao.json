@@ -1,5 +1,5 @@
 {
-  "versao": "8.3.3",
+  "versao": "8.3.4",
   "arquivos": [
     "src/config.js",
     "src/historico.js",
@@ -8,6 +8,10 @@
     "src/ajuda.js",
     "src/diario.js",
     "src/avaliador.js",
+    "src/anuncios-dados.js",
+    "src/anuncios-css.js",
+    "src/anuncios-regras.js",
+    "src/anuncios-pagina.js",
     "src/anuncios.js",
     "src/cartao.js",
     "src/spam.js",
