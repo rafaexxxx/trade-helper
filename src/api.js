@@ -513,4 +513,4 @@ async function testarHold(jogador, robloxItens, userId, aoProgresso) {
   return txt;
 }
 
-module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };
+module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto };

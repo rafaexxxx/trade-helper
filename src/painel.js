@@ -11,6 +11,8 @@ const diario = require('diario');
 const notificacoes = require('notificacoes');
 const cartao = require('cartao');
 const spam = require('spam');
+const chegada = require('chegada');
+const velho = require('velho');
 
 // v6.2: aba pedida ao abrir pelo toque na notificação (?aba=anuncios no
 // scriptable:///run/..., ou o userInfo da notificação). args é global do
@@ -276,6 +278,13 @@ async function executar(ctx) {
     resultado.spam = spam.paraPagina(store, cfg);
   } catch (e) {
     resultado.spam = null;
+  }
+
+  // v8.2: chegada de cada item (só o que já está guardado; o resto vem pela ponte).
+  try {
+    resultado.chegadas = chegada.ler(store, itens);
+  } catch (e) {
+    resultado.chegadas = {};
   }
 
   // Só o painel grava o retrato da "última consulta".
@@ -594,6 +603,54 @@ async function executar(ctx) {
     } catch (e) {
       // sem gravar: a marca volta na próxima abertura (a página já tirou)
     }
+  }
+
+  // v8.2: ponte da chegada dos itens do Perfil: PONTE + 'chegada?t=<ms>'. Busca só o
+  // que falta (fila própria, devagar) e devolve { uaid: ms } em window.receberChegadas.
+  let filaChegada = Promise.resolve();
+  let chegadaPedida = false;
+  function atenderChegada() {
+    if (chegadaPedida) return;
+    chegadaPedida = true;
+    filaChegada = filaChegada.then(async () => {
+      let mapa = null;
+      try {
+        mapa = await chegada.atualizar(store, itens, robloxItens, dados.usuario.id);
+      } catch (e) {
+        mapa = null;
+      }
+      if (!mapa) return;
+      try {
+        await wv.evaluateJavaScript('window.receberChegadas && window.receberChegadas(' + avaliador.serializar(mapa) + ')', false);
+      } catch (e) {
+        // página fechada: ignora
+      }
+    });
+  }
+
+  // v8.2: anúncio velho: PONTE + 'velho?p=<userId>:<assetId>,...&t=<ms>'. Cada pessoa
+  // conferida volta em window.receberVelho({ k, own, inv, aid }); no fim, { fim: true }.
+  let filaVelho = Promise.resolve();
+  function atenderVelho(url) {
+    const m = /[?&]p=([\d:,]*)/.exec(url);
+    const pares = m ? m[1].split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x.length === 2).slice(0, 15) : [];
+    const mandar = async (x) => {
+      try {
+        await wv.evaluateJavaScript('window.receberVelho && window.receberVelho(' + avaliador.serializar(x) + ')', false);
+      } catch (e) {
+        // página fechada: ignora
+      }
+    };
+    filaVelho = filaVelho.then(async () => {
+      let fim = { fim: true };
+      try {
+        const r = await velho.verificar(store, pares, mandar);
+        if (r && r.parou) fim = { fim: true, parou: true };
+      } catch (e) {
+        fim = { fim: true, erro: e.message || String(e) };
+      }
+      await mandar(fim);
+    });
   }
 
   // v8.1: ponte da aba Spam trade: PONTE + 'spam?a=<ação>&q=<sessão>&...'. Fila
@@ -960,6 +1017,14 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'desmarcartrade') === 0) {
       atenderDesmarcarTrade(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'chegada') === 0) {
+      atenderChegada();
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'velho?') === 0) {
+      atenderVelho(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'spam?') === 0) {

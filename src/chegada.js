@@ -1,0 +1,233 @@
+// v8.2.0: "tem há N dias" / "libera ter 20h" na linha de cada item do Perfil.
+// A hora em que o item chegou na conta vem do campo `updated` do inventário do
+// Roblox (inventory.roblox.com/v2/users/{id}/inventory/{assetTypeId}, sem login).
+// A chegada não muda, então fica guardada para sempre por uaid em dados/chegadas.json:
+// só item novo gasta pedido. Se algo falhar, a linha simplesmente não aparece.
+//
+// Pedidos (primeira vez, inventário todo): 1 por assetId para descobrir o tipo
+// (economy details, no máximo 25 por abertura; o assetType que o Roblox já deu
+// no inventário é aproveitado e não gasta pedido) + 1 página de 100 por tipo
+// (até 10 páginas por tipo e 30 no total). Depois disso, só itens novos.
+// Pausa de 700 ms entre pedidos. Libera = chegada + 2 dias (veio de trade).
+const avaliador = require('avaliador');
+const api = require('api');
+
+const ARQ = 'chegadas';
+const PAUSA_MS = 700;
+const MAX_TIPOS = 25;
+const MAX_PAGINAS = 30;
+let ultimoPedido = 0;
+
+function esperar(ms) {
+  return new Promise((resolve) => Timer.schedule(ms, false, resolve));
+}
+
+function objeto(x) {
+  return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+}
+
+function lerArq(store) {
+  let d = null;
+  try {
+    d = store.ler(ARQ);
+  } catch (e) {
+    d = null;
+  }
+  return objeto(d);
+}
+
+async function pausa() {
+  const falta = PAUSA_MS - (Date.now() - ultimoPedido);
+  if (falta > 0) await esperar(falta);
+  ultimoPedido = Date.now();
+}
+
+// { uaid: ms da chegada } do que está guardado, só dos itens atuais.
+function ler(store, itens) {
+  const c = objeto(lerArq(store).itens);
+  const r = {};
+  for (const i of itens || []) {
+    const t = Number(c[String(i.uaid)]);
+    if (t > 0) r[String(i.uaid)] = t;
+  }
+  return r;
+}
+
+async function atualizar(store, itens, robloxItens, userId) {
+  const d = lerArq(store);
+  const cache = objeto(d.itens);
+  const tipos = objeto(d.tipos);
+  const atual = ler(store, itens);
+  const falta = (itens || []).filter((i) => !atual[String(i.uaid)]);
+  if (!falta.length || !userId) return atual;
+
+  const v1 = {};
+  for (const x of robloxItens || []) {
+    if (x && x.assetId != null && /^\d+$/.test(String(x.assetType))) v1[String(x.assetId)] = Number(x.assetType);
+  }
+
+  // 1. tipo de cada assetId que falta
+  const porTipo = {};
+  let consultas = 0;
+  let parar = false;
+  const vistos = {};
+  for (const i of falta) {
+    const a = String(i.assetId);
+    let t = tipos[a] || v1[a] || 0;
+    if (!t && !vistos[a] && consultas < MAX_TIPOS && !parar) {
+      vistos[a] = true;
+      await pausa();
+      consultas++;
+      try {
+        const r = await api.buscarTexto('https://economy.roblox.com/v2/assets/' + encodeURIComponent(a) + '/details', 'application/json', 12);
+        t = Number(JSON.parse(r.texto).AssetTypeId) || 0;
+      } catch (e) {
+        if (e && e.status === 429) parar = true;
+        t = 0;
+      }
+    }
+    if (t) {
+      tipos[a] = t;
+      (porTipo[t] = porTipo[t] || {})[String(i.uaid)] = 1;
+    }
+  }
+
+  // 2. páginas do inventário de cada tipo, até achar todos os uaids
+  const achados = {};
+  let paginas = 0;
+  for (const t of Object.keys(porTipo)) {
+    if (parar || paginas >= MAX_PAGINAS) break;
+    const quer = porTipo[t];
+    let restam = Object.keys(quer).length;
+    let cursor = '';
+    let dessa = 0;
+    do {
+      await pausa();
+      paginas++;
+      dessa++;
+      let j;
+      try {
+        const r = await api.buscarTexto(
+          'https://inventory.roblox.com/v2/users/' + userId + '/inventory/' + t + '?limit=100&sortOrder=Desc' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
+          'application/json',
+          20
+        );
+        j = JSON.parse(r.texto);
+      } catch (e) {
+        if (e && e.status === 429) parar = true;
+        break;
+      }
+      for (const x of (j && j.data) || []) {
+        const u = String(x.userAssetId);
+        if (quer[u] && !achados[u]) {
+          const ms = Date.parse(x.updated);
+          if (isFinite(ms) && ms > 0) {
+            achados[u] = ms;
+            restam--;
+          }
+        }
+      }
+      cursor = restam > 0 && j && j.nextPageCursor ? j.nextPageCursor : '';
+    } while (cursor && dessa < 10 && paginas < MAX_PAGINAS && !parar);
+  }
+
+  // 3. guarda (só os uaids que ainda existem + os novos)
+  try {
+    const novo = {};
+    for (const i of itens) {
+      const u = String(i.uaid);
+      const t = Number(cache[u]) || achados[u];
+      if (t > 0) novo[u] = t;
+    }
+    store.gravar(ARQ, { v: 1, itens: novo, tipos });
+  } catch (e) {
+    // sem guardar: busca de novo na próxima abertura
+  }
+  const r = {};
+  for (const i of itens) {
+    const u = String(i.uaid);
+    const t = Number(cache[u]) || achados[u];
+    if (t > 0) r[u] = t;
+  }
+  return r;
+}
+
+function css() {
+  return `
+/* ===== v8.2: chegada do item no Perfil (lilás do G1) ===== */
+.vit-ch{display:block;width:calc(100% + 20px);margin:0 -10px;padding:6px 10px 4px;border-top:1px solid var(--borda);font-size:12px;font-weight:700;line-height:1.25;color:var(--rap)}
+.s1.rap{background:var(--rap);color:var(--on-status)}
+/* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). */
+.an-velho{display:block;margin:6px 0 2px;padding:4px 8px;border-radius:4px;background:var(--rap);color:var(--on-status);font-size:12.5px;font-weight:800;line-height:1.25;text-align:left}
+`;
+}
+
+// Roda no WebView. INI = { uaid: ms } guardado; PONTE = endereço da ponte.
+function paginaChegada(PONTE, INI) {
+  var MAP = INI || {};
+  var DIA = 86400000;
+  var DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  function texto(t, hold) {
+    var agora = Date.now();
+    if (hold) {
+      var libera = t + 2 * DIA;
+      if (libera > agora) {
+        var d = new Date(libera);
+        return 'libera ' + DIAS[d.getDay()] + ' ' + d.getHours() + 'h';
+      }
+    }
+    var n = Math.floor((agora - t) / DIA);
+    if (n < 1) return 'chegou hoje';
+    return 'tem há ' + n + (n === 1 ? ' dia' : ' dias');
+  }
+  function aplicar() {
+    try {
+      var its = document.querySelectorAll('#inv-1 .item.vit[data-uaid]');
+      for (var k = 0; k < its.length; k++) {
+        var it = its[k];
+        var t = MAP[it.getAttribute('data-uaid')];
+        if (!t) continue;
+        var tx = texto(t, it.classList.contains('h'));
+        var el = it.querySelector('.vit-ch');
+        if (!el) {
+          el = document.createElement('span');
+          el.className = 'vit-ch';
+          (it.querySelector('.vit-in') || it).appendChild(el);
+        }
+        if (el.textContent !== tx) el.textContent = tx;
+      }
+    } catch (e) {}
+  }
+  window.receberChegadas = function (m) {
+    for (var u in m || {}) MAP[u] = m[u];
+    aplicar();
+  };
+  var espera = null;
+  function depois() {
+    clearTimeout(espera);
+    espera = setTimeout(aplicar, 200);
+  }
+  try {
+    var alvo = document.getElementById('inv-1');
+    if (alvo && window.MutationObserver) new MutationObserver(depois).observe(alvo, { childList: true, subtree: true });
+  } catch (e) {}
+  aplicar();
+  // Pede os itens que faltam um pouco depois da abertura (não atrapalha o painel).
+  setTimeout(function () {
+    try {
+      var f = document.createElement('iframe');
+      f.style.display = 'none';
+      f.src = PONTE + 'chegada?t=' + Date.now();
+      document.body.appendChild(f);
+      setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+    } catch (e) {}
+  }, 3000);
+}
+
+function script(mapa) {
+  return (
+    '<script>\ntry { (' + paginaChegada.toString() + ')(' + avaliador.serializar(avaliador.PONTE) + ', ' + avaliador.serializar(mapa || {}) + '); } catch (e) {}\n</script>'
+  );
+}
+
+module.exports = { ler, atualizar, css, script };

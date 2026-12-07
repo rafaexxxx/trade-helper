@@ -26,6 +26,7 @@ const ajuda = require('ajuda');
 const diario = require('diario');
 const cartao = require('cartao');
 const spam = require('spam');
+const chegada = require('chegada');
 
 function esc(s) {
   const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -169,7 +170,7 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln, G) {
   const setaV = i.value != null ? seta(vari && vari.v, lim) : '';
   const setaR = seta(vari && vari.r, lim);
   // v7.9 (PF-3): hold = cadeado laranja no canto (a foto já fica apagada).
-  const tags = (i.hold ? cartao.ic('cadeado', 'warn', 20, 'Em hold') : '') + tag;
+  const tags = (i.hold ? cartao.ic('cadeado', 'rap', 20, 'Em hold') : '') + tag;
   return (
     '<div class="item grupo vit' + (i.hold ? ' h' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
@@ -805,6 +806,7 @@ ${CSS_BASE}
 ${avaliador.css()}
 ${anuncios.css()}
 ${spam.css()}
+${chegada.css()}
 ${ajuda.css()}
 ${diario.css()}
 ${cartao.css()}
@@ -1508,6 +1510,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
 })();
 </script>
 ${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam, r.alvos)}
+${chegada.script(r.chegadas)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
 ${temas.script(avaliador.PONTE)}

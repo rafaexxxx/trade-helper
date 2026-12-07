@@ -1123,6 +1123,116 @@ function paginaAnuncios(D, P, PA) {
   var ALVOS = (PA.alvos || []).map(String);
   // v8.1: a aba Spam trade lê a lista de alvos atual (marcada nos Anúncios ou nos cartões).
   window.thAlvos = function () { return ALVOS.slice(); };
+
+  // ---------- v8.2: anúncio velho ----------
+  // Para os anúncios do topo da lista (até 15 por busca), o Scriptable confere se a
+  // pessoa ainda tem o item MAIS CARO que oferece (is-owned). Se não tem mais, lê o
+  // inventário dela e a mesma análise dos Anúncios procura UMA trade boa com os
+  // itens dela: achou, o cartão fica no lugar (faixa lilás); não achou, o anúncio some.
+  // VEL = { 'userId:assetId': { own, inv, aid, em } } (valem 2 h na página).
+  var VEL = {};
+  var VEL_TTL = 2 * 3600000;
+  function valorCat(c) {
+    return c[3] > 0 ? c[3] : Math.max(c[2], 0);
+  }
+  function maisCaro(ad) {
+    var melhor = null;
+    var mv = -1;
+    (ad[4] || []).forEach(function (id) {
+      var c = D.catalogo[id];
+      if (!c) return;
+      var v = valorCat(c);
+      if (v > mv) { mv = v; melhor = String(id); }
+    });
+    return melhor;
+  }
+  function velhoChave(ad) {
+    var a = maisCaro(ad);
+    return a && ad[2] ? ad[2] + ':' + a : null;
+  }
+  function velhoDe(ad) {
+    var k = velhoChave(ad);
+    var v = k ? VEL[k] : null;
+    if (v && Date.now() - v.em > VEL_TTL) { delete VEL[k]; return null; }
+    return v || null;
+  }
+  // Anúncio de mentira: ele "oferece" os itens que ainda tem (sem o que trocou,
+  // sem hold e só os que passam nas mesmas regras de segurança), pedindo upgrade
+  // ou downgrade. A análise de sempre escolhe a melhor trade para você.
+  function montarAdVelho(ad, vv) {
+    if (!vv.inv) return null;
+    var falta = String(vv.aid);
+    var lista = [];
+    Object.keys(vv.inv).forEach(function (id) {
+      if (id === falta) return;
+      var c = D.catalogo[id];
+      if (!c) return;
+      if ((c[6] & 1) || c[4] === 0) return;
+      if (c[7] != null && c[7] >= P.alertaRap24) return;
+      var v = valorCat(c);
+      if (v <= 0) return;
+      lista.push({ id: id, v: v, n: Math.min(vv.inv[id], 2) });
+    });
+    lista.sort(function (a, b) { return b.v - a.v; });
+    var ids = [];
+    lista.slice(0, 8).forEach(function (x) { for (var k = 0; k < x.n; k++) ids.push(x.id); });
+    if (!ids.length) return null;
+    return ['v' + ad[0], ad[1], ad[2], ad[3], ids, 0, [], ['upgrade', 'downgrade']];
+  }
+  function pedirVelhos() {
+    try {
+      if (estado.velhoPend) return;
+      var resta = 15 - (estado.velhoUsados || 0);
+      if (resta <= 0) return;
+      var pares = [];
+      var vistos = {};
+      (estado.linhas || []).forEach(function (L) {
+        L.rs.forEach(function (r) {
+          if (pares.length >= resta || r.velho) return;
+          var ad = r.ad;
+          if (AN.meuId && ad[2] === AN.meuId) return;
+          var k = velhoChave(ad);
+          if (!k || vistos[k] || velhoDe(ad)) return;
+          vistos[k] = true;
+          pares.push(k);
+        });
+      });
+      if (!pares.length) return;
+      estado.velhoUsados = (estado.velhoUsados || 0) + pares.length;
+      estado.velhoPend = true;
+      setTimeout(function () { estado.velhoPend = false; }, 120000);
+      var f = document.createElement('iframe');
+      f.style.display = 'none';
+      f.src = P.ponte + 'velho?p=' + pares.join(',') + '&t=' + Date.now();
+      document.body.appendChild(f);
+      setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+    } catch (e) {
+      estado.velhoPend = false;
+    }
+  }
+  window.receberVelho = function (x) {
+    try {
+      if (!x) return;
+      if (x.fim) {
+        estado.velhoPend = false;
+        if (estado.velhoMudou) { estado.velhoMudou = false; clearTimeout(estado.velhoT); processar(); }
+        else pedirVelhos();
+        return;
+      }
+      if (!x.k) return;
+      if (x.own === false && x.inv) {
+        VEL[x.k] = { own: false, inv: x.inv, aid: x.aid, em: Date.now() };
+        estado.velhoMudou = true;
+        clearTimeout(estado.velhoT);
+        estado.velhoT = setTimeout(function () {
+          if (estado.velhoMudou) { estado.velhoMudou = false; processar(); }
+        }, 800);
+      } else {
+        // Ainda tem o item, ou não deu para saber: o anúncio segue como está.
+        VEL[x.k] = { own: true, em: Date.now() };
+      }
+    } catch (e) {}
+  };
   var ABERTOS = {};
   (function () {
     var lim = Date.now() - (PA.jaAbriDias || 4) * 86400000;
@@ -1295,6 +1405,19 @@ function paginaAnuncios(D, P, PA) {
         return { descarte: 'erro na análise: ' + (e && e.message) };
       }
     }
+    // v8.2: o anúncio de quem já trocou o item vira a trade que dá com o que ele
+    // ainda tem (faixa "Trocou o item"), ou some se não houver trade boa.
+    function analisarComVelho(ad) {
+      var vv = velhoDe(ad);
+      if (!vv || vv.own !== false) return analisar(ad, '');
+      var ad2 = montarAdVelho(ad, vv);
+      if (!ad2) return { descarte: 'trocou o item e não tem o que servir' };
+      var r2 = analisar(ad2, '');
+      if (r2.descarte) return { descarte: 'trocou o item e não achei trade boa com o que ele tem' };
+      var nomes = primeiro(r2).rec.map(function (i) { return i.nome; });
+      r2.velho = 'Trocou o item · mas tem ' + nomes.slice(0, 2).join(', ') + (nomes.length > 2 ? ' e mais ' + (nomes.length - 2) : '');
+      return r2;
+    }
     lista.forEach(function (ad) {
       (ad[7] || []).forEach(function (t) { contTags[t] = (contTags[t] || 0) + 1; });
       // Quantos anúncios pedem cada item seu (para a folha do filtro).
@@ -1307,7 +1430,7 @@ function paginaAnuncios(D, P, PA) {
           }
         });
       }
-      var r = analisar(ad, '');
+      var r = analisarComVelho(ad);
       if (r.descarte) {
         if (r.filtro) foraDoFiltro++;
         else descartes[r.descarte] = (descartes[r.descarte] || 0) + 1;
@@ -1320,7 +1443,7 @@ function paginaAnuncios(D, P, PA) {
       // com as DUAS tags é analisado de novo, montando a outra forma.
       if (formas[r.tipo]) formas[r.tipo].push(r);
       var tags = ad[7] || [];
-      if (r.modo === 'tag' && tags.indexOf('upgrade') >= 0 && tags.indexOf('downgrade') >= 0) {
+      if (!r.velho && r.modo === 'tag' && tags.indexOf('upgrade') >= 0 && tags.indexOf('downgrade') >= 0) {
         var outra = r.tipo === 'upgrade' ? 'downgrade' : 'upgrade';
         var r2 = analisar(ad, outra);
         if (!r2.descarte && r2.tipo === outra) {
@@ -1341,6 +1464,7 @@ function paginaAnuncios(D, P, PA) {
       nItens: nItens, nTags: saida.length - nItens, foraDoFiltro: foraDoFiltro, nRefeitos: nRefeitos,
     };
     desenhar();
+    pedirVelhos();
   }
 
   // ---------- v8.0: conselho de cada item na linha do Perfil ----------
@@ -1867,6 +1991,7 @@ function paginaAnuncios(D, P, PA) {
       '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
       '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
       '<span class="an-chev">›</span></span>' +
+      (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
       (soTopo ? '' : '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
       '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>') +
       (aberto ? '' : '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span>') + '</button>' +
@@ -2110,6 +2235,7 @@ function paginaAnuncios(D, P, PA) {
     estado.carregando = false;
     estado.carregou = true;
     estado.res = res || { lista: [], origem: 'falhou', erro: 'resposta vazia' };
+    estado.velhoUsados = 0;
     processar();
   };
   window.thAbrirAnuncios = function () {

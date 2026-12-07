@@ -108,12 +108,13 @@ function sinais(cfg) {
     ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre lilás e sempre antes do Value. "—" no Value = item sem value.')}
     ${lin('<b class="aj-best">12.400 ▲</b>', '<b>Best acima do RAP</b>: o item está sendo vendido mais caro; o RAP deve subir.')}
     ${lin('<span class="pos">Alta</span> · Normal · <span class="neg">Baixa</span>', '<b>Demanda</b>: Baixa e Terrível ficam vermelhas.')}
-    ${lin(cartao.ic('cadeado', 'warn', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada).')}
+    ${lin(cartao.ic('cadeado', 'rap', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Na linha do item, o lilás diz quando libera (ex.: "libera ter 20h").')}
     ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected, RAP longe do value). Toque no item para ler.')}
     ${lin('<span class="an-ft aj-rkx"><i class="an-rk">↑</i></span><span class="an-ft aj-rkx"><i class="an-rk">↓</i></span>', '<b>Risco</b> nos Anúncios: ↑ no Dou = você daria um item que vai <b>valorizar</b>; ↓ no Recebo = o value <b>pode cair</b>.')}
     ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (Mais › Alvos).')}
     ${lin(cartao.ic('up', '', 20) + cartao.ic('down', '', 20), '<b>Seu upgrade</b> (você dá vários e recebe 1) e <b>seu downgrade</b> (você dá 1 e recebe vários).')}
     ${lin('<span class="an-ja">já abri</span>', 'Você tocou em <b>Abrir trade</b> nesse anúncio (a marca some em ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias).')}
+    ${lin('<span class="an-velho" style="display:inline-block;margin:0">Trocou o item</span>', '<b>Trocou o item</b>: quem anunciou já não tem o item que oferecia (o app confere os primeiros anúncios, sem login). Se o inventário dele tem uma trade boa para você, o cartão mostra essa trade no lugar; se não tem, o anúncio some.')}
     ${lin('<span class="aj-trac">Dou</span>', '<b>Dou tracejado</b>: a combinação foi montada pelo app com os seus itens.')}
     ${lin('<span class="pos">Vale a pena</span> · Troca justa · <span class="neg">Não vale</span>', '<b>Veredito</b>: verde bom, cor normal justa, vermelho ruim.')}
   </ul>
@@ -435,7 +436,7 @@ function capitulo2(cfg) {
     <li><b>O conselho</b>, grifado na cor dele: <b>Travado</b> (laranja, em hold), <b>Segurar</b> (na cor do texto), <b>Passar adiante</b> (vermelho), <b>Descer</b> (a 2ª cor do tema) e <b>Juntar</b> (verde).</li>
     <li><b>24h:</b> quanto o item mudou em 24h (o value; sem value, o RAP), com ↗ ou ↘.</li>
     <li><b>Risco</b>, em laranja: projected, giro vermelho ou "pode cair" (value bem acima do RAP e do Best). Itens abaixo de 500 de value (ou de RAP, sem value) ficam sem esse aviso: eles sobem e descem o tempo todo.</li>
-    <li><b>Hold:</b> o item em hold fica com o cadeado na foto e o conselho <b>Travado</b> (por enquanto, sem a data de quando libera).</li>
+    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto e o conselho <b>Travado</b>. Embaixo, em lilás, a linha diz <b>"libera ter 20h"</b> (a chegada + 2 dias; se o item veio de compra no catálogo, o hold é de 7 dias e a hora real é mais tarde) ou, sem hold, <b>"tem há N dias"</b>. A hora da chegada vem do inventário do Roblox e fica guardada no iPhone; se não der para buscar, a linha não aparece.</li>
     <li>Toque no item: a tela dele mostra o conselho com o motivo, em primeiro.</li>
     <li><b>O conselho</b> segue esta ordem: em hold, <b>Travado</b>. Best 15% ou mais acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
   </ul>
@@ -547,7 +548,7 @@ function capitulo4(cfg) {
     <li><b>Trocar conta:</b> com a conta 2 salva, o botão ⇄ no topo troca entre as contas. Nas outras telas o chip com ⇄ continua no cabeçalho.</li>
     <li><b>Itens:</b> um cartão por item, 2 por linha: a foto em cima; embaixo, o nome, a demanda (linha cinza) e 4 linhas finas: as <b>vendas por dia</b> (ex.: 14/dia), o <b>RAP</b> (grande, lilás), o <b>Value</b> ("—" quando o item não tem value) e o <b>Best</b>. Vendas e Best mostram "—" até chegarem.</li>
     <li><b>Setas ▲ ▼:</b> aparecem depois do número (ex.: RAP 3.978 ▲ 6,3%) quando o value ou o RAP do item mudou ${pct(cfg.LIMITE_MUDANCA_PCT)} ou mais em 24h.</li>
-    <li><b>Sinais na foto:</b> cadeado laranja = em hold (a foto fica apagada); "!" = alerta (projected, RAP longe do value), que você lê tocando no item. ${ir('aj-sinais', 'Ver cores e sinais')}</li>
+    <li><b>Sinais na foto:</b> cadeado lilás = em hold (a foto fica apagada); "!" = alerta (projected, RAP longe do value), que você lê tocando no item. ${ir('aj-sinais', 'Ver cores e sinais')}</li>
     <li><b>Vendas por dia (ex.: 15/dia):</b> a média de 30 dias, com a mesma régua de giro dos Anúncios: verde gira bem, cinza é o meio, vermelho trava.</li>
     <li><b>Best:</b> o menor preço à venda agora, a última linha do cartão. Fica <b>roxo e com ▲</b> quando está acima do RAP: o item está sendo vendido mais caro do que a média, e vale esperar o RAP subir. Abaixo do RAP, fica cinza.</li>
     <li><b>De onde vêm:</b> os dois são buscados por trás, uns segundos depois de a tela abrir, um item por vez, do mais valioso para o menos valioso (nas duas contas). Ficam guardados no iPhone: as vendas por ${cfg.CARTAO_LINHA_PAGINA_H}h (página do item no Rolimon's) e o Best por ${cfg.CARTAO_LINHA_BEST_MIN} min (Roblox). Se a busca falhar, fica o último valor guardado; item que nunca teve dado fica sem eles. O Diagnóstico mostra como foi a busca.</li>
