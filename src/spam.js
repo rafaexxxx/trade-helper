@@ -1314,7 +1314,7 @@ function paginaSpam(D, P, PS) {
     if (antes) { try { antes(); } catch (e) {} }
     if (S.tela > 0) desenhar();
   };
-  // Usado pelo botão "Caçar donos" (tela do item, anúncio aberto, Alvos).
+  // Usado pelo botão "Caçar donos" da tela do item (cartao.js).
   window.thCacar = function (id) {
     if (!id || !/^\d+$/.test(String(id))) return;
     abrirFila(String(id));
