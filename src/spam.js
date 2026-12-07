@@ -251,6 +251,14 @@ function medalhaAnuncios(j) {
   return -1;
 }
 
+// Quantas medalhas do Rolimon's o playerinfo trouxe (-1 = o campo não veio).
+function contarMedalhas(j) {
+  const rb = j && j.rolibadges;
+  if (Array.isArray(rb)) return rb.length;
+  if (rb && typeof rb === 'object') return Object.keys(rb).length;
+  return -1;
+}
+
 function resumo(v) {
   try {
     return JSON.stringify(v === undefined ? null : v).slice(0, 200);
@@ -293,6 +301,8 @@ async function buscarInfo(store, ids) {
         // a: 1 tem a medalha de anúncios (create_10_trade_ads), 0 não tem, -1 o Rolimon's
         // não mandou o campo. ve: selo verificado (mesma ideia).
         a: medalhaAnuncios(j),
+        // rb: quantas medalhas o Rolimon's mostra (-1 = campo ausente); sinal de "já usou o Rolimon's".
+        rb: contarMedalhas(j),
         ve: j.verified === true || j.verified === 1 ? 1 : j.verified === false || j.verified === 0 ? 0 : -1,
       };
       if (!diag) diag = { em: Date.now(), chaves: Object.keys(j).slice(0, 40), rolibadges: resumo(j.rolibadges), verified: resumo(j.verified) };
@@ -552,9 +562,14 @@ function paginaSpam(D, P, PS) {
   var MEU = String(PS.meuId || '');
   var MEUV = Number(PS.meuValue) || 0;
   var DIA = 86400000;
-  var HOLD_DIAS = 2;
-  var PARADO_DIAS = 180;
-  var ONLINE_MAX_DIAS = 30;
+  // Filtros da fila (um lugar só, fáceis de mudar):
+  //  recenteDias: (a) pegou o item há no máximo N dias; holdDias: ainda em hold (fora);
+  //  onlineMaxDias: dono atual online há mais que N dias é pulado.
+  //  (b) Premium: a lista bc_copies_data já é só de donos Premium.
+  //  (c) já usou o Rolimon's: ver usouRolimon().
+  var FILTROS = { recenteDias: 90, holdDias: 2, onlineMaxDias: 30 };
+  var HOLD_DIAS = FILTROS.holdDias;
+  var ONLINE_MAX_DIAS = FILTROS.onlineMaxDias;
   var ENV = {};
   var FILAS = PS.filas || {};
   var ROBUX = Number(PS.robux) || 0;
@@ -578,7 +593,7 @@ function paginaSpam(D, P, PS) {
   function novoEstado() {
     return {
       tela: 0, item: null, plano: null, donos: [], mapa: {}, an: {}, fila: [], pos: 0, vistos: {}, base: 0,
-      nEnv: 0, nAuto: 0, hold: [], pedido: {}, pausa: false, erro: null, depois: null
+      nEnv: 0, nAuto: 0, afrouxar: false, filaTodos: [], hold: [], pedido: {}, pausa: false, erro: null, depois: null
     };
   }
   S = novoEstado();
@@ -834,18 +849,15 @@ function paginaSpam(D, P, PS) {
       fila.push(d);
     });
     // v8.4.1: a lista Premium NÃO traz "último online". Sem pedido extra, o melhor sinal de
-    // atividade é a data em que o dono pegou/mexeu na cópia (bc_updated): quem mexeu mais
-    // recente vem primeiro; sem data ou parado há mais de 180 dias vai para o fim.
-    function parado(d) { return !(d.b > 0) || agora - d.b > PARADO_DIAS * DIA; }
-    fila.sort(function (a, b) {
-      var pa = parado(a) ? 1 : 0, pb = parado(b) ? 1 : 0;
-      if (pa !== pb) return pa - pb;
-      return (b.b || 0) - (a.b || 0);
-    });
+    // atividade é a data em que o dono pegou/mexeu na cópia (bc_updated): (a) só entra quem
+    // mexeu há no máximo FILTROS.recenteDias; a ordem é a mais recente primeiro.
+    fila = fila.filter(function (d) { return d.b > 0 && agora - d.b <= FILTROS.recenteDias * DIA; });
+    fila.sort(function (a, b) { return (b.b || 0) - (a.b || 0); });
     S.hold.sort(function (a, b) { return a.b - b.b; });
     var todos = fila.length;
     S.fila = fila.map(function (d) { return d.u; }).filter(function (u) { return !S.vistos[u]; });
     S.base = todos - S.fila.length;
+    S.filaTodos = S.fila.slice();
     S.pos = 0;
   }
 
@@ -938,7 +950,15 @@ function paginaSpam(D, P, PS) {
     var i = det.info;
     if (i && i.m) return true;
     if (i && i.l > 0 && Date.now() - ms(i.l) > ONLINE_MAX_DIAS * DIA) return true;
+    if (!S.afrouxar && i && !usouRolimon(S.fila[S.pos], i)) return true;
     return false;
+  }
+  // (c) já usou o Rolimon's: aparece nos anúncios guardados, tem a medalha de anúncios, o selo
+  // verificado ou qualquer medalha. Reprova só com evidência negativa (campo veio e é 0); se o
+  // playerinfo não trouxe nenhum desses campos, não dá para saber e a pessoa passa.
+  function usouRolimon(u, i) {
+    if ((S.an[u] || 0) > 0 || i.a === 1 || i.ve === 1 || i.rb > 0) return true;
+    return !(i.a === 0 || i.rb === 0);
   }
   function pularRuins() {
     while (S.fila[S.pos]) {
@@ -1029,11 +1049,15 @@ function paginaSpam(D, P, PS) {
     if (S.nEnv) partes.push(S.nEnv + ' já receberam sua trade (marca de ' + (PS.dias || 4) + ' dias)');
     if (S.hold.length) partes.push(S.hold.length + ' em hold (o primeiro ' + liberaTxt(S.hold[0].b + HOLD_DIAS * DIA) + ')');
     var vazio = !S.donos.length;
-    var titulo = vazio ? 'Nenhum dono Premium' : (S.nAuto ? 'Nenhum dono com trade boa agora' : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora'));
-    var txt = vazio ? 'A página do item não listou donos Premium.' : (S.nAuto ? 'Conferi os donos da fila e nenhum fecha uma trade boa com seus itens (ou estão parados há mais de ' + ONLINE_MAX_DIAS + ' dias).' : (S.base ? 'Você passou por todos os donos da fila.' : 'Todos os donos estão em hold ou já receberam sua trade.'));
+    var afrouxavel = !S.afrouxar && S.nAuto > 0 && S.filaTodos && S.filaTodos.length > 0;
+    var titulo = vazio ? 'Nenhum dono Premium' : (S.nAuto ? (afrouxavel ? 'Nenhum dono bom agora' : 'Nenhum dono com trade boa agora') : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora'));
+    var txt = vazio ? 'A página do item não listou donos Premium.' : (S.nAuto
+      ? 'Conferi os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias, já usaram o Rolimon\'s) e nenhum fecha uma trade boa com seus itens.'
+      : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.'));
     h += '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">' + titulo + '</div><p class="sp-msg" style="padding:8px 0 0">' + txt + (partes.length ? ' Ficaram de fora: ' + esc(partes.join('; ')) + '.' : '') + ' Volte mais tarde.</p></div>';
+    if (afrouxavel) h += '<button type="button" class="sp-btn" data-sp="afrouxar">Afrouxar filtros</button><p class="sp-msg cen">Mostra quem passa só em "pegou há até ' + FILTROS.recenteDias + ' dias" e Premium.</p>';
     if (S.base) h += '<button type="button" class="sp-btn esc" data-sp="recomecar">Recomeçar a fila</button>';
-    return h + '<button type="button" class="sp-btn" data-sp="sair">Fechar</button>';
+    return h + '<button type="button" class="sp-btn' + (afrouxavel ? ' esc' : '') + '" data-sp="sair">Fechar</button>';
   }
 
   function cartaoTrade(u, det) {
@@ -1208,6 +1232,18 @@ function paginaSpam(D, P, PS) {
     rolarTopo();
     if (S.tela === 2) { garantir(); pedirAvatares(); }
   }
+  // Depois de "nenhum dono bom": refaz a fila sem o filtro (c) (só pegou-recente + Premium).
+  function afrouxar() {
+    S.afrouxar = true;
+    S.nAuto = 0;
+    S.fila = (S.filaTodos || []).filter(function (u) { return !S.vistos[u]; });
+    S.pos = 0;
+    S.tela = S.fila.length ? 2 : 4;
+    if (S.tela === 2 && !pularRuins()) { S.tela = 4; S.fila = []; S.pos = 0; }
+    desenhar();
+    rolarTopo();
+    if (S.tela === 2) { garantir(); pedirAvatares(); }
+  }
   function tentar() {
     S.pausa = false;
     S.erro = null;
@@ -1239,6 +1275,7 @@ function paginaSpam(D, P, PS) {
     else if (a === 'proximo') { if (S.tela === 3) avancar(); }
     else if (a === 'desfazer') { if (S.tela === 3) desfazer(); }
     else if (a === 'recomecar') recomecar();
+    else if (a === 'afrouxar') afrouxar();
     else if (a === 'tentar') tentar();
     else if (a === 'refazer') refazer();
   });
