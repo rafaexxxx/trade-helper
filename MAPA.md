@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.3.4)
+# MAPA do Trade Helper (v8.3.5)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -15,7 +15,7 @@
 - **Anúncios** (+ Alvos): dividido em 5 (mesmos exports via `anuncios.js`): `anuncios.js` índice (`secao` ~29, `folha` ~64, `script` ~121); `anuncios-dados.js` (`TAGS`, `lerAnuncio`, `carregar` ~70, `parametros` ~144, arquivos meusitens/alvos/abertos: `lerMeusItens` ~176, `lerAbertos` ~215, `ocultosDe` ~245); `anuncios-css.js` (`css`); `anuncios-regras.js` (`criarAnalisador` ~17, `analisar` ~255; roda na página e no Scriptable); `anuncios-pagina.js` (`paginaAnuncios` ~7, código que roda no WebView e é injetado por `toString`: `processar` ~334, `conselho` ~473, `pedir` ~1189, `desenharAlvos` ~1309, `desenharMeus` ~1451; não use nada do módulo lá dentro).
 - **Sniper / Spam trade** (aba Spam): `spam.js` — dados/fila/robux ~27-150, busca de donos/inventários/avatares ~187-400, `responder` ~426 (ponte), `css` ~467, `paginaSpam` ~553, `script` ~1480.
 - **Mais e telas dele**: menu em `html.js`; Temas: `temas.js` é o índice (9 KB: `TEMAS` ~26, `temaValido`, `css()` junta os CSS, `mapaTemas`, `ceu`, `folhaTemas`, `script`) e o CSS fica em `temas-base.js` (CSS_TEMAS + tokens Dark), `temas-tematicos.js` (Abissal/Noir/Obsidiana/Acid), `temas-todos.js` (clássicos/estéticos), `temas-novos.js` (Angel, Gótico, Moonlight, Dreamcore, Elixir, Barbie, Zen) e `temas-melhorias.js` (melhorias, Archangel, botões novos). Para mexer num tema, ache o `[data-tema=id]` com Grep nesses 5 arquivos; Diário em `diario.js` (`detectar` ~83, `responder` ~224, `tela` ~293, `css` ~303, `script` ~404); Conta 2 e Meus itens via pontes.
-- **Ajuda**: `ajuda.js` (só texto/CSS; `telas` ~129, capítulos 199-667, `glossario` ~687, `perguntas` ~741, `secao` ~768, `css` ~809, `script` ~1021). Não lê dados.
+- **Ajuda**: `ajuda.js` é o índice (`secao` ~25 monta a tela, `link`); partes: `ajuda-base.js` (exemplos IT/NIVEIS e helpers), `ajuda-telas.js` (`sinais`, `telas`), `ajuda-cap1.js` (capítulos 1-3), `ajuda-cap2.js` (capítulos 4-5, `glossario`, `perguntas`), `ajuda-css.js`, `ajuda-script.js`. Só texto/CSS; não lê dados.
 - **Diagnóstico**: montado em `painel.js` (`resultado.diag` ~254, teste de hold via ponte `holdteste`, `copiardiag`); desenhado no script de `html.js`.
 - **Widget**: `widget.js` (`montar` ~744; `grande` ~293, `medio` ~503, `pequeno` ~600). Só lê dados guardados.
 - **Notificações**: `notificacoes.js` (`verificar` ~258, `analisarNovos` ~99, `montarTexto` ~224); roda em segundo plano.

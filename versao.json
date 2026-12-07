@@ -1,10 +1,16 @@
 {
-  "versao": "8.3.4",
+  "versao": "8.3.5",
   "arquivos": [
     "src/config.js",
     "src/historico.js",
     "src/api.js",
     "src/analise.js",
+    "src/ajuda-base.js",
+    "src/ajuda-telas.js",
+    "src/ajuda-cap1.js",
+    "src/ajuda-cap2.js",
+    "src/ajuda-css.js",
+    "src/ajuda-script.js",
     "src/ajuda.js",
     "src/diario.js",
     "src/avaliador.js",
