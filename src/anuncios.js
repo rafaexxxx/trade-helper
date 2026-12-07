@@ -1203,7 +1203,7 @@ function paginaAnuncios(D, P, PA) {
       setTimeout(function () { estado.velhoPend = false; }, 120000);
       var f = document.createElement('iframe');
       f.style.display = 'none';
-      f.src = P.ponte + 'velho?p=' + pares.join(',') + '&t=' + Date.now();
+      f.src = P.ponte + 'velho?p=' + pares.join(',') + '&b=' + (estado.velhoBusca || 0) + '&t=' + Date.now();
       document.body.appendChild(f);
       setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     } catch (e) {
@@ -1215,6 +1215,8 @@ function paginaAnuncios(D, P, PA) {
       if (!x) return;
       if (x.fim) {
         estado.velhoPend = false;
+        // 429 (muitos pedidos): encerra a conferência até a próxima busca de anúncios.
+        if (x.parou) estado.velhoUsados = 99;
         if (estado.velhoMudou) { estado.velhoMudou = false; clearTimeout(estado.velhoT); processar(); }
         else pedirVelhos();
         return;
@@ -1414,7 +1416,11 @@ function paginaAnuncios(D, P, PA) {
       if (!ad2) return { descarte: 'trocou o item e não tem o que servir' };
       var r2 = analisar(ad2, '');
       if (r2.descarte) return { descarte: 'trocou o item e não achei trade boa com o que ele tem' };
-      var nomes = primeiro(r2).rec.map(function (i) { return i.nome; });
+      var g2 = primeiro(r2);
+      // A marca "já abri" vale para a trade sugerida (pessoa + itens dos dois lados),
+      // não para a lista de itens do anúncio de mentira.
+      estado.chaves[ad2[0]] = chaveAnuncio([ad2[0], ad2[1], ad2[2], ad2[3], g2.rec.map(function (i) { return i.id; }), 0, g2.dou.map(function (i) { return i.id; }), ['velho']]);
+      var nomes = g2.rec.map(function (i) { return i.nome; });
       r2.velho = 'Trocou o item · mas tem ' + nomes.slice(0, 2).join(', ') + (nomes.length > 2 ? ' e mais ' + (nomes.length - 2) : '');
       return r2;
     }
@@ -2236,6 +2242,7 @@ function paginaAnuncios(D, P, PA) {
     estado.carregou = true;
     estado.res = res || { lista: [], origem: 'falhou', erro: 'resposta vazia' };
     estado.velhoUsados = 0;
+    estado.velhoBusca = (estado.velhoBusca || 0) + 1;
     processar();
   };
   window.thAbrirAnuncios = function () {

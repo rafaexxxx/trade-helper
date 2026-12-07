@@ -633,6 +633,8 @@ async function executar(ctx) {
   let filaVelho = Promise.resolve();
   function atenderVelho(url) {
     const m = /[?&]p=([\d:,]*)/.exec(url);
+    const mb = /[?&]b=(\d+)/.exec(url);
+    const busca = mb ? mb[1] : '';
     const pares = m ? m[1].split(',').filter(Boolean).map((x) => x.split(':')).filter((x) => x.length === 2).slice(0, 15) : [];
     const mandar = async (x) => {
       try {
@@ -644,7 +646,7 @@ async function executar(ctx) {
     filaVelho = filaVelho.then(async () => {
       let fim = { fim: true };
       try {
-        const r = await velho.verificar(store, pares, mandar);
+        const r = await velho.verificar(store, pares, mandar, busca);
         if (r && r.parou) fim = { fim: true, parou: true };
       } catch (e) {
         fim = { fim: true, erro: e.message || String(e) };

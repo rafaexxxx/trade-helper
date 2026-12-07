@@ -13,14 +13,8 @@ const avaliador = require('avaliador');
 const api = require('api');
 
 const ARQ = 'chegadas';
-const PAUSA_MS = 700;
 const MAX_TIPOS = 25;
 const MAX_PAGINAS = 30;
-let ultimoPedido = 0;
-
-function esperar(ms) {
-  return new Promise((resolve) => Timer.schedule(ms, false, resolve));
-}
 
 function objeto(x) {
   return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
@@ -36,10 +30,9 @@ function lerArq(store) {
   return objeto(d);
 }
 
+// Pausa compartilhada com o Spam e o anúncio velho (api.pausarRede).
 async function pausa() {
-  const falta = PAUSA_MS - (Date.now() - ultimoPedido);
-  if (falta > 0) await esperar(falta);
-  ultimoPedido = Date.now();
+  await api.pausarRede();
 }
 
 // { uaid: ms da chegada } do que está guardado, só dos itens atuais.
@@ -90,6 +83,14 @@ async function atualizar(store, itens, robloxItens, userId) {
       tipos[a] = t;
       (porTipo[t] = porTipo[t] || {})[String(i.uaid)] = 1;
     }
+  }
+
+  // O tipo de cada assetId fica guardado já (não repete a consulta mesmo que a
+  // busca das páginas pare no meio).
+  try {
+    store.gravar(ARQ, { v: 1, itens: cache, tipos });
+  } catch (e) {
+    // sem guardar: consulta de novo
   }
 
   // 2. páginas do inventário de cada tipo, até achar todos os uaids

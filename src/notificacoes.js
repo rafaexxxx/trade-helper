@@ -25,6 +25,7 @@ const avaliador = require('avaliador');
 const analise = require('analise');
 const hist = require('historico');
 const cartao = require('cartao');
+const velho = require('velho');
 
 const ARQ = 'notificacoes';
 
@@ -128,6 +129,13 @@ function analisarNovos(pendentes, o, limite) {
   for (const ad of pendentes) {
     if (Date.now() > limite) {
       faltaram++;
+      continue;
+    }
+    // v8.2.1: anúncio de quem já trocou o item (conferido pelo painel, sem trade boa
+    // ou com "Trocou o item") não notifica: o painel o esconde ou troca por outra trade.
+    if (velho.ehVelho(o.store, ad, D.catalogo)) {
+      vistos.push(ad);
+      cortar('anúncio velho (já trocou o item)');
       continue;
     }
     // Anúncio que pede itens = pedido (regra da v6.15). Que pede só tags = sugestão:

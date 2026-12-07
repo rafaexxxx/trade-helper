@@ -13,23 +13,43 @@ const api = require('api');
 
 const ARQ = 'velhos';
 const TTL_H = 2;
-const PAUSA_MS = 700;
 const MAX_PARES = 15;
 const MAX_INV = 10;
-let ultimoPedido = 0;
-
-function esperar(ms) {
-  return new Promise((resolve) => Timer.schedule(ms, false, resolve));
-}
+// Leituras de inventário já feitas na busca atual (a página manda o número da busca).
+let buscaAtual = '';
+let lidosBusca = 0;
 
 function objeto(x) {
   return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 }
 
+// Pausa compartilhada com o Spam e a chegada (api.pausarRede).
 async function pausa() {
-  const falta = PAUSA_MS - (Date.now() - ultimoPedido);
-  if (falta > 0) await esperar(falta);
-  ultimoPedido = Date.now();
+  await api.pausarRede();
+}
+
+// O anúncio é de quem já NÃO tem o item mais caro que oferece (confirmado há menos
+// de 2 h, com o inventário lido)? As notificações usam isto para não avisar de um
+// anúncio que o painel esconde ou troca. catalogo = D.catalogo.
+function ehVelho(store, ad, catalogo) {
+  try {
+    let melhor = null;
+    let mv = -1;
+    for (const id of ad[4] || []) {
+      const c = catalogo[id];
+      if (!c) continue;
+      const v = c[3] > 0 ? c[3] : Math.max(c[2], 0);
+      if (v > mv) {
+        mv = v;
+        melhor = String(id);
+      }
+    }
+    if (!melhor || !ad[2]) return false;
+    const c = objeto(objeto(lerArq(store)).itens)[ad[2] + ':' + melhor];
+    return !!(c && c.own === false && Date.now() - Number(c.em) < TTL_H * 3600000);
+  } catch (e) {
+    return false;
+  }
 }
 
 function lerArq(store) {
@@ -58,10 +78,13 @@ function guardar(store, k, reg) {
 
 // pares = [[userId, assetId], ...]. Chama aoResultado({ k, own, inv }) a cada
 // pessoa conferida (own: true/false/null; inv: { assetId: cópias sem hold } ou null).
-async function verificar(store, pares, aoResultado) {
+async function verificar(store, pares, aoResultado, busca) {
   const cache = objeto(lerArq(store).itens);
   const lim = Date.now() - TTL_H * 3600000;
-  let lidos = 0;
+  if (String(busca || '') !== buscaAtual) {
+    buscaAtual = String(busca || '');
+    lidosBusca = 0;
+  }
   for (const p of (pares || []).slice(0, MAX_PARES)) {
     const u = String(p[0]);
     const a = String(p[1]);
@@ -83,8 +106,8 @@ async function verificar(store, pares, aoResultado) {
       own = null;
     }
     let inv = null;
-    if (own === false && lidos < MAX_INV) {
-      lidos++;
+    if (own === false && lidosBusca < MAX_INV) {
+      lidosBusca++;
       try {
         await pausa();
         const r = await api.buscarTexto('https://api.rolimons.com/players/v1/playerassets/' + u, 'application/json', 15);
@@ -110,4 +133,4 @@ async function verificar(store, pares, aoResultado) {
   return { parou: false };
 }
 
-module.exports = { verificar };
+module.exports = { verificar, ehVelho };

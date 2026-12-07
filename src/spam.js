@@ -20,12 +20,6 @@ const ARQ = 'spam';
 const PAGINA_HORAS = 6;
 const INFO_MIN = 30;
 const FILA_DIAS = 3;
-const PAUSA_MS = 700;
-let ultimoPedido = 0;
-
-function esperar(ms) {
-  return new Promise((resolve) => Timer.schedule(ms, false, resolve));
-}
 
 function objeto(x) {
   return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
@@ -252,9 +246,7 @@ async function buscarInfo(store, ids) {
     }
     if (erro && erro.parar) continue;
     // Pausa de 700 ms entre pedidos de verdade, também de um lote para o outro.
-    const espera = PAUSA_MS - (Date.now() - ultimoPedido);
-    if (espera > 0) await esperar(espera);
-    ultimoPedido = Date.now();
+    await api.pausarRede();
     pedidos++;
     try {
       const j = await pegarJSON('https://api.rolimons.com/players/v1/playerinfo/' + u, 15);

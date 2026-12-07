@@ -357,6 +357,21 @@ async function carregarTudo(store, ajustes, opcoes) {
   };
 }
 
+// v8.2.1: pausa ÚNICA entre pedidos de rede em segundo plano (spam, chegada,
+// anúncio velho): nunca mais de 1 pedido a cada 700 ms, somando todos. Os
+// chamadores entram numa fila, então dois ao mesmo tempo não furam a pausa.
+let filaPausa = Promise.resolve();
+let ultimoPedidoRede = 0;
+function pausarRede() {
+  const p = filaPausa.then(async () => {
+    const falta = 700 - (Date.now() - ultimoPedidoRede);
+    if (falta > 0) await esperar(falta);
+    ultimoPedidoRede = Date.now();
+  });
+  filaPausa = p.catch(() => {});
+  return p;
+}
+
 // ---------- v6.9: card do item (só ao tocar no item) ----------
 // Uma tentativa só, sem esperar e repetir: o card mostra o que veio.
 // Retorna { status, texto, ms }; erro de rede ou HTTP diferente de 200 lança erroApi.
@@ -513,4 +528,4 @@ async function testarHold(jogador, robloxItens, userId, aoProgresso) {
   return txt;
 }
 
-module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto };
+module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto, pausarRede };
