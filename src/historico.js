@@ -19,6 +19,10 @@ function criarArmazenamento(dir) {
     gravar(nome, obj) {
       fm.writeString(caminho(nome), JSON.stringify(obj));
     },
+    apagar(nome) {
+      const p = caminho(nome);
+      if (fm.fileExists(p)) fm.remove(p);
+    },
   };
 }
 

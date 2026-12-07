@@ -546,7 +546,7 @@ body.c2ativa{--acc:var(--c2);--acc-fundo:var(--c2-fundo);--acc-press:var(--c2-pr
 .c2-form .acoes .btn{display:block;width:100%;padding:12px 8px;border:0;border-radius:12px;background:var(--acc-fundo);color:var(--on-acc);font-size:16px;font-weight:600;text-align:center}
 .c2-form .acoes .btn.sec{background:var(--card2);color:var(--acc-t)}
 .c2-form .acoes .btn:disabled{opacity:.45}
-#diag-conta2,#diag-hold,#diag-inv,#diag-donos{white-space:pre-wrap;overflow-wrap:anywhere}
+#diag-conta2,#diag-hold{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 
 // v8.0 (redesign G1, escolhido em 02/12): a letra larga do Grifo (Archivo a 125%),
@@ -865,12 +865,6 @@ ${cartao.tela()}
   <p id="diag-diario">Diário: ${esc(r.diario && r.diario.erro ? 'erro ao montar (' + r.diario.erro + ')' : (r.diag && r.diag.diario) || '')}</p>
   <p id="diag-hold">Teste de hold: toque no botão abaixo para rodar (lê só o Roblox, somente leitura)</p>
   <button type="button" class="op" id="diag-hold-btn">Testar data do hold</button>
-  <p id="diag-inv">Teste do inventário novo (Open Cloud): toque no botão abaixo (lê só o Roblox, somente leitura) · chave: ${r.chaveInv ? 'sim' : 'não'}</p>
-  <input type="text" id="diag-inv-chave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chave Open Cloud (opcional; vazio e Gravar = apagar)">
-  <button type="button" class="op" id="diag-inv-grava">Gravar chave</button>
-  <button type="button" class="op" id="diag-inv-btn">Testar inventário novo</button>
-  <p id="diag-donos">Teste dos donos do item: toque no botão abaixo (lê só Roblox e Rolimon's, somente leitura)</p>
-  <button type="button" class="op" id="diag-donos-btn">Testar donos do item</button>
   <textarea readonly>${esc(JSON.stringify(r.diag, null, 2))}</textarea>
   </div>
   <button type="button" class="op cancelar" id="d-fechar">Fechar</button>
@@ -1385,53 +1379,6 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
       setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     } catch (e) {
       if (el) el.textContent = 'Teste de hold: não consegui pedir ao Scriptable (' + e + ')';
-    }
-  });
-  // v8.0.4: teste da Inventory API. A chave sai do campo só quando o Scriptable lê (thChaveInv).
-  var invChaveSim = ${r.chaveInv ? 'true' : 'false'};
-  window.thChaveInv = function(){
-    var c = $('diag-inv-chave');
-    return c ? c.value : '';
-  };
-  window.receberChaveInv = function(msg){
-    var c = $('diag-inv-chave');
-    if (c) c.value = '';
-    var el = $('diag-inv');
-    if (el) el.textContent = 'Teste do inventário novo: ' + String(msg || '');
-  };
-  window.receberInvTeste = function(txt){
-    var el = $('diag-inv');
-    if (el) el.textContent = String(txt || '');
-  };
-  function pedirPonte(nome){
-    var f = document.createElement('iframe');
-    f.style.display = 'none';
-    f.src = PONTE + nome + '?t=' + Date.now();
-    document.body.appendChild(f);
-    setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
-  }
-  $('diag-inv-grava').addEventListener('click', function(){
-    var el = $('diag-inv');
-    try { pedirPonte('chaveinv'); } catch (e) {
-      if (el) el.textContent = 'Teste do inventário novo: não consegui pedir ao Scriptable (' + e + ')';
-    }
-  });
-  window.receberDonosTeste = function(txt){
-    var el = $('diag-donos');
-    if (el) el.textContent = String(txt || '');
-  };
-  $('diag-donos-btn').addEventListener('click', function(){
-    var el = $('diag-donos');
-    if (el) el.textContent = 'Teste dos donos: rodando… (pode levar até 1 minuto)';
-    try { pedirPonte('donosteste'); } catch (e) {
-      if (el) el.textContent = 'Teste dos donos: não consegui pedir ao Scriptable (' + e + ')';
-    }
-  });
-  $('diag-inv-btn').addEventListener('click', function(){
-    var el = $('diag-inv');
-    if (el) el.textContent = 'Teste do inventário novo: rodando… (pode levar até 1 minuto)';
-    try { pedirPonte('invteste'); } catch (e) {
-      if (el) el.textContent = 'Teste do inventário novo: não consegui pedir ao Scriptable (' + e + ')';
     }
   });
   $('d-fundo').addEventListener('click', fecharDiag);
