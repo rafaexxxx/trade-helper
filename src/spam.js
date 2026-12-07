@@ -50,26 +50,21 @@ function mudar(store, fn) {
     v: 1,
     enviados: objeto(d.enviados),
     filas: objeto(d.filas),
-    filtros: objeto(d.filtros),
     paginas: objeto(d.paginas),
     info: objeto(d.info),
+    invs: objeto(d.invs),
     diag: objeto(d.diag),
   };
   fn(n);
   store.gravar(ARQ, n);
 }
 
-// ---------- "já mandei", fila parada e filtros (dados/spam.json) ----------
+// ---------- "já mandei" e fila parada (dados/spam.json) ----------
 // enviados: { 'userId|assetId': ms }   (saem depois de ANUNCIO_JA_ABRI_DIAS dias)
 // filas: { assetId: { em, vistos: [userId], total } }   (a fila parada de cada alvo)
-// filtros: { on, pouco, valor, hold }
 // paginas: { assetId: { em, donos } }   (donos Premium, guardados por 6 h)
-// info: { userId: { em, p, v, r, l, x, m } }   (playerinfo, guardado por 30 min)
-function filtrosPadrao(f) {
-  const o = objeto(f);
-  const pega = (k, padrao) => (k in o ? !!o[k] : padrao);
-  return { on: pega('on', true), pouco: pega('pouco', true), valor: pega('valor', true), hold: pega('hold', false) };
-}
+// info: { userId: { em, p, v, r, l, x, m, a, ve } }   (playerinfo, guardado por 30 min)
+// invs: { userId: { em, a: { assetId: cópias fora do hold } } }   (playerassets, 30 min)
 
 function paraPagina(store, cfg) {
   const d = lerArq(store);
@@ -92,7 +87,7 @@ function paraPagina(store, cfg) {
     const p = objeto(pg[id]);
     if (Array.isArray(p.donos) && agora - Number(p.em) < PAGINA_HORAS * 3600000) contagens[id] = p.donos.length;
   }
-  return { enviados, filas, contagens, filtros: filtrosPadrao(d.filtros), dias, robux: lerRobux(store) };
+  return { enviados, filas, contagens, dias, robux: lerRobux(store) };
 }
 
 // Saldo de Robux para trade (dados/robux.json). 0 = sem saldo.
@@ -322,6 +317,54 @@ async function buscarInfo(store, ids) {
   return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar) };
 }
 
+// v8.3.1: inventário de cada dono (players/v1/playerassets/{id}): { assetId: cópias
+// fora do hold dele }. 30 min guardado; pausa compartilhada; para no 429.
+// Formato: { success, playerAssets: { assetId: [uaid...] }, holds: [uaid...] }.
+async function buscarInventarios(store, ids) {
+  const mapa = {};
+  const falhou = [];
+  const novos = {};
+  let pedidos = 0;
+  let erro = null;
+  const cache = objeto(lerArq(store).invs);
+  for (const u of ids) {
+    if (!/^\d+$/.test(u)) continue;
+    const c = objeto(cache[u]);
+    if (c.a && Date.now() - Number(c.em) < INFO_MIN * 60000) {
+      mapa[u] = c.a;
+      continue;
+    }
+    if (erro && erro.parar) continue;
+    await api.pausarRede();
+    pedidos++;
+    try {
+      const j = await pegarJSON('https://api.rolimons.com/players/v1/playerassets/' + u, 20);
+      if (!j || !j.success || !j.playerAssets || typeof j.playerAssets !== 'object') throw new Error('inventário indisponível');
+      const holds = {};
+      for (const h of Array.isArray(j.holds) ? j.holds : []) holds[String(h)] = 1;
+      const inv = {};
+      for (const id of Object.keys(j.playerAssets)) {
+        const l = Array.isArray(j.playerAssets[id]) ? j.playerAssets[id] : [j.playerAssets[id]];
+        const n = l.filter((x) => !holds[String(x)]).length;
+        if (n > 0) inv[id] = n;
+      }
+      mapa[u] = inv;
+      novos[u] = { em: Date.now(), a: inv };
+    } catch (e) {
+      falhou.push(u);
+      erro = { msg: e.message || String(e), parar: e.status === 429 };
+    }
+  }
+  if (Object.keys(novos).length) {
+    mudar(store, (n) => {
+      for (const u of Object.keys(novos)) n.invs[u] = novos[u];
+      const ks = Object.keys(n.invs).sort((x, y) => n.invs[y].em - n.invs[x].em);
+      for (const k of ks.slice(150)) delete n.invs[k];
+    });
+  }
+  return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar) };
+}
+
 // Skins (corpo inteiro) em lote: 1 pedido para até 30 donos. Usa o mesmo arquivo
 // de skins do app (dados/avatares.json).
 async function buscarAvatares(store, ids) {
@@ -405,12 +448,10 @@ async function responder(store, cfg, q) {
     gravarRobux(store, q.v);
     return null;
   }
-  if (a === 'filtros') {
-    const b = String(q.f || '');
-    mudar(store, (n) => {
-      n.filtros = { on: b.charAt(0) === '1', pouco: b.charAt(1) === '1', valor: b.charAt(2) === '1', hold: b.charAt(3) === '1' };
-    });
-    return null;
+  if (a === 'inv') {
+    const ids = lista(q.ids).slice(0, 3);
+    const r = await buscarInventarios(store, ids);
+    return { a, q: q.q, ids, mapa: r.mapa, falhou: r.falhou, pedidos: r.pedidos, erro: r.erro, parou: r.parou };
   }
   return null;
 }
@@ -549,6 +590,7 @@ function paginaSpam(D, P, PS) {
   function novoEstado() {
     return {
       tela: 1, sessao: 0, item: null, trade: null, donos: [], an: {}, vistos: {}, fila: [], pos: 0,
+      aprov: [], inv: {}, real: {}, falhouInv: {},
       carregando: false, donosOk: false, erro: null, buscando: false, rodada: 0,
       erroInfo: null, falhou: {}, continuar: false, depois: null, stamp: 0
     };
@@ -665,16 +707,23 @@ function paginaSpam(D, P, PS) {
   // Robux sugerido: sai do saldo, o dono fica com 70%, no máximo 50% do valor que
   // eu dou, e a trade já fecha sem ele. Aproxima a vantagem do meio entre a atual
   // e o mínimo (+9,5% no downgrade, -5% no upgrade).
+  // v8.3.1: no upgrade, "paga" é sempre sobre a base do que ELE dá (tr), então 1% nunca vira 0,99%.
+  function pagaDe(td, tr) { return tr > 0 ? ((td - tr) / tr) * 100 : 0; }
   function sugerirRobux(tipo, td, tr, pct) {
     if (ROBUX < 50) return null;
-    var min = tipo === 'down' ? 9.5 : -5;
-    var alvo = (pct + min) / 2;
-    var r = (tr / (1 + alvo / 100) - td) / 0.7;
+    var r;
+    if (tipo === 'down') r = (tr / (1 + ((pct + 9.5) / 2) / 100) - td) / 0.7;
+    else r = (tr * (1 + ((pagaDe(td, tr) + 5) / 2) / 100) - td) / 0.7;
     r = Math.min(r, ROBUX, td * 0.5);
     r = Math.floor(r / 50) * 50;
     while (r >= 50) {
-      var com = pctDe(td + 0.7 * r, tr);
-      if (com >= min) return { r: r, ele: Math.floor(0.7 * r), com: com };
+      if (tipo === 'down') {
+        var com = pctDe(td + 0.7 * r, tr);
+        if (com >= 9.5) return { r: r, ele: Math.floor(0.7 * r), com: com };
+      } else {
+        var pg = pagaDe(td + 0.7 * r, tr);
+        if (pg <= 5) return { r: r, ele: Math.floor(0.7 * r), com: pg };
+      }
       r -= 50;
     }
     return null;
@@ -718,6 +767,58 @@ function paginaSpam(D, P, PS) {
     };
   }
 
+  // v8.3.1: a trade REAL de um downgrade para um dono: 2 ou 3 peças que ELE tem (fora
+  // do hold dele), seguras, o item caçado entre elas, somando +9,5% a +12% do que eu dou.
+  function montarReal(u) {
+    var t = S.trade, inv = S.inv[u];
+    if (!t || t.tipo !== 'down' || !inv || !C[t.lead] || !inv[t.lead] || !seguroRec(t.lead)) return null;
+    var td = t.td, lo = 1.095 * td, hi = 1.12 * td, meuId = t.dou[0].id;
+    var lead = { id: t.lead, v: vv(C[t.lead]), dem: C[t.lead][4] };
+    var pool = [];
+    for (var id in inv) {
+      if (id === lead.id || id === meuId || !seguroRec(id)) continue;
+      var v = vv(C[id]);
+      if (lead.v + v > hi) continue;
+      pool.push({ id: id, v: v, dem: C[id][4] });
+    }
+    var melhor = null, melhorSc = -1e9;
+    function considera(set) {
+      var soma = 0, dm = 0, mn = 9;
+      for (var q = 0; q < set.length; q++) { soma += set[q].v; dm += set[q].dem; if (set[q].dem < mn) mn = set[q].dem; }
+      dm = dm / set.length;
+      var sc = 10 * dm + 5 * mn - 4 * (set.length - 1) - Math.abs(pctDe(td, soma) - 10.5) * 0.5 - (mn < 2 ? 15 : 0);
+      if (sc > melhorSc) { melhorSc = sc; melhor = set.slice(); }
+    }
+    for (var a = 0; a < pool.length; a++) {
+      var s2 = lead.v + pool[a].v;
+      if (s2 >= lo && s2 <= hi) considera([lead, pool[a]]);
+      if (MAXI < 3) continue;
+      for (var b = a + 1; b < pool.length; b++) {
+        var s3 = s2 + pool[b].v;
+        if (s3 >= lo && s3 <= hi) considera([lead, pool[a], pool[b]]);
+      }
+    }
+    if (!melhor) return null;
+    var tr = 0;
+    melhor.forEach(function (s) { tr += s.v; });
+    var pct = pctDe(td, tr);
+    return {
+      tipo: 'down', td: td, tr: tr, pct: pct, lead: t.lead, dou: t.dou,
+      rec: melhor.map(function (s) { return { id: s.id, v: s.v }; }), rbx: sugerirRobux('down', td, tr, pct)
+    };
+  }
+  function tradeDe(u) {
+    var t = S.trade;
+    if (!t) return null;
+    return t.tipo === 'down' && S.real[u] ? S.real[u] : t;
+  }
+  function precisaInv() { return !!(S.trade && S.trade.tipo === 'down'); }
+  function semInv() {
+    if (!precisaInv()) return [];
+    return S.aprov.filter(function (u) { return S.inv[u] === undefined && !S.falhouInv[u]; });
+  }
+  function pendentes() { return faltando().length + semInv().length; }
+
   function achaUp(meus, seguros) {
     // Até 40 itens meus, os mais caros primeiro; todas as combinações de 2 a MAXI.
     var base = meus.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 40);
@@ -736,7 +837,7 @@ function paginaSpam(D, P, PS) {
       for (var k = lower(td / 1.05); k < seguros.length && seguros[k].v <= td / 1.01; k++) {
         var y = seguros[k];
         if (ids[y.id] || y.dem < 2) continue;
-        var paga = ((td - y.v) / y.v) * 100;
+        var paga = pagaDe(td, y.v);
         if (paga < 1 || paga > 5) continue;
         var sc = 10 * y.dem - 3 * set.length - paga;
         var at = porY[y.id];
@@ -760,7 +861,7 @@ function paginaSpam(D, P, PS) {
     for (var id in porY) {
       var o = porY[id];
       r.push({
-        tipo: 'up', sc: o.sc, td: o.td, tr: o.y.v, pct: pctDe(o.td, o.y.v), lead: o.y.id,
+        tipo: 'up', sc: o.sc, td: o.td, tr: o.y.v, pct: pctDe(o.td, o.y.v), paga: o.paga, lead: o.y.id,
         dou: o.set.map(function (s) { return { id: s.id, v: s.v }; }), rec: [{ id: o.y.id, v: o.y.v }]
       });
     }
@@ -793,7 +894,8 @@ function paginaSpam(D, P, PS) {
       t.rbx = sugerirRobux(t.tipo, t.td, t.tr, t.pct);
       fim.push(t);
     });
-    fim.sort(function (a, b) { return b.pct - a.pct; });
+    // Melhor primeiro: downgrade pela vantagem; upgrade (depois) por quem paga menos.
+    fim.sort(function (a, b) { return (b.tipo === 'down' ? b.pct : -b.paga) - (a.tipo === 'down' ? a.pct : -a.paga); });
     return fim;
   }
 
@@ -858,6 +960,9 @@ function paginaSpam(D, P, PS) {
   function atualizarFila(refazer) {
     var ordem = [];
     candidatos().forEach(function (d) { if (passa(d) === true) ordem.push(d.u); });
+    S.aprov = ordem.slice();
+    // v8.3.1: no downgrade só entra na fila quem tem uma trade real montada.
+    if (precisaInv()) ordem = ordem.filter(function (u) { return !!S.real[u]; });
     if (refazer) { S.fila = ordem; S.pos = 0; }
     else ordem.forEach(function (u) { if (S.fila.indexOf(u) < 0) S.fila.push(u); });
     ordenar(S.tela === 3 || S.tela === 4 ? S.pos + 1 : S.pos);
@@ -874,8 +979,12 @@ function paginaSpam(D, P, PS) {
     var aprovados = S.fila.length - S.pos;
     var falta = faltando();
     var restam = TETO - (USADOS[S.item] || 0);
-    if (aprovados >= 10 || S.rodada >= 30 || restam <= 0 || !falta.length || S.erroInfo) { depoisDeBuscar(); return; }
-    var lote = falta.slice(0, Math.min(4, restam)).map(function (d) { return d.u; });
+    var sem = semInv();
+    if (aprovados >= 10 || S.rodada >= 30 || restam <= 0 || (!falta.length && !sem.length) || S.erroInfo) { depoisDeBuscar(); return; }
+    var lote;
+    var acao = 'info';
+    if (sem.length) { acao = 'inv'; lote = sem.slice(0, Math.min(3, restam)); }
+    else lote = falta.slice(0, Math.min(4, restam)).map(function (d) { return d.u; });
     S.buscando = true;
     S.stamp = Date.now();
     var meu = S.sessao, st = S.stamp;
@@ -886,7 +995,7 @@ function paginaSpam(D, P, PS) {
         desenhar();
       }
     }, 120000);
-    pedir('info', 'i=' + S.item + '&ids=' + lote.join(','));
+    pedir(acao, 'i=' + S.item + '&ids=' + lote.join(','));
     desenhar();
   }
   function depoisDeBuscar() {
@@ -925,6 +1034,20 @@ function paginaSpam(D, P, PS) {
       buscarMais();
       return;
     }
+    if (r.a === 'inv') {
+      S.buscando = false;
+      S.rodada += Number(r.pedidos) || 0;
+      USADOS[S.item] = (USADOS[S.item] || 0) + (Number(r.pedidos) || 0);
+      for (var iu in r.mapa || {}) { S.inv[iu] = r.mapa[iu]; S.real[iu] = montarReal(iu); }
+      (r.falhou || []).forEach(function (x) { S.falhouInv[x] = 1; });
+      if (r.parou) S.erroInfo = r.erro || 'muitos pedidos; espere um pouco e toque em tentar de novo';
+      atualizarFila(false);
+      if (S.continuar && S.tela === 2 && S.fila.length - S.pos >= 3) { S.continuar = false; irParaFila(); return; }
+      desenhar();
+      if (S.tela === 3 || S.tela === 4) pedirAvatares();
+      buscarMais();
+      return;
+    }
     if (r.a === 'info') {
       S.buscando = false;
       S.rodada += Number(r.pedidos) || 0;
@@ -948,7 +1071,7 @@ function paginaSpam(D, P, PS) {
     var it = itemDe(x.id);
     return '<div class="sp-li">' + imagem(x.id, 'sp-im') + '<span>' + esc(it.nome) + '</span></div>';
   }
-  function pctTxt(t) { return t.tipo === 'down' ? '+' + dec1(t.pct) + '%' : 'paga ' + dec1(t.pct) + '%'; }
+  function pctTxt(t) { return t.tipo === 'down' ? '+' + dec1(t.pct) + '%' : 'paga ' + dec1(t.paga) + '%'; }
   function tradeGrade(t, big) {
     return '<div class="sp-trd-g' + (big ? ' sp-big' : '') + '"><div class="sp-big"><div class="sp-k">dou <b>' + num(t.td) + '</b></div>' +
       t.dou.map(function (x) { return itemLinha(x); }).join('') +
@@ -999,7 +1122,7 @@ function paginaSpam(D, P, PS) {
 
   function telaBons() {
     garantirBons();
-    var h = '<div class="sp-msg">Trades que fecham com seus itens livres. Melhor % primeiro.</div>';
+    var h = '<div class="sp-msg">Trades que fecham com seus itens livres. Melhor % primeiro. No downgrade, a trade final é montada com o que cada dono tem.</div>';
     if (!BONS.length) h += '<p class="sp-msg">Nenhuma trade segura agora com seus itens livres.</p>';
     h += BONS.map(function (t, k) { return cartaBom(t, k); }).join('');
     // Itens em hold: não entram nas trades; mostra quando liberam.
@@ -1081,7 +1204,7 @@ function paginaSpam(D, P, PS) {
     else if (S.erroInfo) status = 'Parou: ' + S.erroInfo;
     else if (S.donosOk && !pass) status = 'Ninguém passou (online, value parecido e fora do hold). Tente mais tarde.';
     if (status) h += '<p class="sp-msg">' + esc(status) + '</p>';
-    if (S.donosOk && !S.buscando && !limiteBateu() && faltando().length && !pass) h += '<button type="button" class="sp-btn" data-sp="mais">Buscar mais donos</button>';
+    if (S.donosOk && !S.buscando && !limiteBateu() && pendentes() && !pass) h += '<button type="button" class="sp-btn" data-sp="mais">Buscar mais donos</button>';
     if (S.erroInfo && !S.buscando) h += '<button type="button" class="sp-btn esc" data-sp="mais">Tentar de novo</button>';
     return h;
   }
@@ -1092,7 +1215,7 @@ function paginaSpam(D, P, PS) {
     return h + '</div>';
   }
   function topoFila() {
-    return topoBase() + '<span class="sp-n">' + Math.min(S.pos + 1, Math.max(S.fila.length, 1)) + ' <i>de ' + S.fila.length + (S.buscando || faltando().length ? '+' : '') + '</i></span></div>';
+    return topoBase() + '<span class="sp-n">' + Math.min(S.pos + 1, Math.max(S.fila.length, 1)) + ' <i>de ' + S.fila.length + (S.buscando || pendentes() ? '+' : '') + '</i></span></div>';
   }
   function fotoDono(u, cls) {
     return AV[u] ? '<img class="' + cls + '" src="' + esc(AV[u]) + '" alt="Skin de ' + esc(dono(u).n) + '">' : '<span class="' + cls + '" aria-hidden="true"></span>';
@@ -1102,8 +1225,8 @@ function paginaSpam(D, P, PS) {
     var h = topoBase() + '</div>';
     if (S.erroInfo) return h + '<p class="sp-msg">Parou: ' + esc(S.erroInfo) + '</p><button type="button" class="sp-btn" data-sp="mais">Tentar de novo</button>';
     if (S.buscando) return h + '<p class="sp-msg cen">Procurando mais donos que passam nos filtros…</p>';
-    if (limiteBateu() && faltando().length) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Limite de conferências por agora</div><p class="sp-msg" style="padding:8px 0 0">Já foram ' + TETO + ' conferências neste item. Tente de novo mais tarde (ou feche e abra o app).</p></div><button type="button" class="sp-btn" data-sp="sair">Voltar ao Sniper</button>';
-    if (faltando().length) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Fila acabou</div><p class="sp-msg" style="padding:8px 0 0">Ainda há donos sem conferir. Buscar mais gasta conferências (restam ' + Math.max(0, TETO - (USADOS[S.item] || 0)) + ' neste item).</p></div><button type="button" class="sp-btn" data-sp="mais">Buscar mais donos</button>';
+    if (limiteBateu() && pendentes()) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Limite de conferências por agora</div><p class="sp-msg" style="padding:8px 0 0">Já foram ' + TETO + ' conferências neste item. Tente de novo mais tarde (ou feche e abra o app).</p></div><button type="button" class="sp-btn" data-sp="sair">Voltar ao Sniper</button>';
+    if (pendentes()) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Fila acabou</div><p class="sp-msg" style="padding:8px 0 0">Ainda há donos sem conferir. Buscar mais gasta conferências (restam ' + Math.max(0, TETO - (USADOS[S.item] || 0)) + ' neste item).</p></div><button type="button" class="sp-btn" data-sp="mais">Buscar mais donos</button>';
     return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Fila terminada</div><p class="sp-msg" style="padding:8px 0 0">Passou por todos os donos que passam nos filtros. Volte mais tarde para ver quem entrou ou ficou online.</p></div>' +
       '<button type="button" class="sp-btn" data-sp="sair">Voltar ao Sniper</button>';
   }
@@ -1114,8 +1237,8 @@ function paginaSpam(D, P, PS) {
     var d = dono(u), i = INFO[u] || {};
     var h = topoFila() + progresso(S.pos);
     h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · ' + num(candidatos().length) + ' fora do hold há 3+ dias · leigo primeiro</div>';
-    if (S.trade) {
-      var t = S.trade;
+    var t = tradeDe(u);
+    if (t) {
       h += '<div class="sp-pc"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="sp-k">' + (t.tipo === 'down' ? 'seu downgrade' : 'seu upgrade') + '</span>' +
         '<span class="sp-gx" style="font-size:26px"><span class="mk">' + esc(pctTxt(t)) + '</span></span></div>' + tradeGrade(t, true) + notaRobux(t) + '</div>';
     }
@@ -1135,7 +1258,7 @@ function paginaSpam(D, P, PS) {
     var d = dono(u);
     var h = topoFila() + progresso(S.pos + 1);
     h += '<div class="sp-pc sp-prox" style="opacity:.55"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(d.n || u) + '</div>' +
-      '<div class="sp-k">' + esc(S.trade ? resumoTrade(S.trade) : 'trade aberta') + '</div></div></div>';
+      '<div class="sp-k">' + esc(tradeDe(u) ? resumoTrade(tradeDe(u)) : 'trade aberta') + '</div></div></div>';
     h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Mandei agora.</b> Fica marcado por ' + (PS.dias || 4) + ' dias e não volta para a fila.</div></div>';
     var prox = [S.fila[S.pos + 1], S.fila[S.pos + 2]].filter(function (x) { return !!x; });
     if (prox.length) {
@@ -1189,12 +1312,12 @@ function paginaSpam(D, P, PS) {
     if (u) S.vistos[u] = 1;
     S.pos++;
     salvarFila();
-    if (S.fila.length - S.pos < 4 && !S.buscando && faltando().length) { S.rodada = 0; S.erroInfo = null; }
+    if (S.fila.length - S.pos < 4 && !S.buscando && pendentes()) { S.rodada = 0; S.erroInfo = null; }
     S.tela = 3;
     desenhar();
     pedirAvatares();
     buscarMais();
-    if (!S.fila[S.pos] && !S.buscando && !faltando().length) {
+    if (!S.fila[S.pos] && !S.buscando && !pendentes()) {
       delete FILAS[S.item];
       pedir('fila', 'i=' + S.item + '&fim=1');
     }
@@ -1355,7 +1478,7 @@ function paginaSpam(D, P, PS) {
 // estado = paraPagina(); alvos = [assetIds]; meuValue = value total do Perfil;
 // chegadas = { uaid: ms } (para a contagem do hold).
 function script(cfg, meuId, meuValue, estado, alvos, chegadas) {
-  const PS = Object.assign({}, estado || { enviados: {}, filas: {}, contagens: {}, filtros: filtrosPadrao(null), dias: 4, robux: 0 });
+  const PS = Object.assign({}, estado || { enviados: {}, filas: {}, contagens: {}, dias: 4, robux: 0 });
   PS.meuId = meuId == null ? '' : String(meuId);
   PS.meuValue = Number(meuValue) || 0;
   PS.alvos = Array.isArray(alvos) ? alvos.map(String) : [];

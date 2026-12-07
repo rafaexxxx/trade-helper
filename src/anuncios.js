@@ -1121,7 +1121,6 @@ function paginaAnuncios(D, P, PA) {
   // ABERTOS = { chaveDoAnuncio: ms } dos toques em "Abrir trade" (dados/abertos.json).
   var MIRA = PA.mira || '';
   var ALVOS = (PA.alvos || []).map(String);
-  // v8.1: a aba Spam trade lê a lista de alvos atual (marcada nos Anúncios ou nos cartões).
 
   // ---------- v8.2: anúncio velho ----------
   // Para os anúncios do topo da lista (até 15 por busca), o Scriptable confere se a

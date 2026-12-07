@@ -273,7 +273,7 @@ async function executar(ctx) {
     resultado.diag.alvos = 'erro: ' + (e.message || String(e));
   }
 
-  // v8.1: aba Spam trade (dados/spam.json: já mandei, fila parada, filtros).
+  // v8.1: aba Spam trade (Sniper; dados/spam.json: já mandei, fila parada, robux).
   try {
     resultado.spam = spam.paraPagina(store, cfg);
   } catch (e) {

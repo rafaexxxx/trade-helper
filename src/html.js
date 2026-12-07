@@ -50,10 +50,6 @@ function maiuscula(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function pct(antes, depois) {
-  return antes ? ((depois - antes) / antes) * 100 : null;
-}
-
 // Período real da comparação (a base é o retrato mais perto de 24h atrás):
 // "em 24h" quase sempre; "em 6h" no começo do histórico; "desde 13/11 14:05"
 // quando o painel ficou dias sem ser aberto.
@@ -94,18 +90,6 @@ function etiqueta(motivos) {
   return cartao.ic('alerta', grave ? 'neg' : 'warn', 20, p.map((x) => maiuscula(x.texto)).join(', '));
 }
 
-// Variação % do value e do RAP do item contra o retrato base (24h).
-function variacaoItem(i, base) {
-  const p = base && base.itens ? base.itens[i.uaid] : null;
-  if (!p) return null;
-  return { v: pct(p.valorEfetivo, i.valorEfetivo), r: pct(p.rap, i.rap) };
-}
-
-// Seta pequena ao lado do número ("▲ 6,2%"), só a partir do limite de mudança.
-function seta(p, lim) {
-  if (p == null || Math.abs(p) < lim) return '';
-  return '<small class="seta ' + (p > 0 ? 'pos' : 'neg') + '">' + (p > 0 ? '▲ ' : '▼ ') + a.fmtPct(Math.abs(p)) + '</small>';
-}
 
 // v7.0 (Vitrine): extras do item que não têm outro lugar no cartão (o hold
 // fica na foto; "projected" e RAP longe do value viram etiqueta na foto).
@@ -156,7 +140,7 @@ function bestHtml(b, tb, rap) {
 // vendas/dia e o Best Price guardados (cartao.linha) ou null.
 // v7.9: G = régua de giro (cartao.parametrosGiro): as vendas/dia ganham a
 // mesma cor dos Anúncios (verde gira, vermelho trava, cinza o meio).
-function linhaItem(i, miniatura, motivos, vari, lim, ln, G) {
+function linhaItem(i, miniatura, motivos, ln, G) {
   const demT = i.demanda >= 0 ? a.demandaCurta(i.demanda) : '';
   const demC = i.demanda >= 0 ? corDemanda(i.demanda) : '';
   const vt = ln && ln.tv ? ln.tv : '';
@@ -429,7 +413,6 @@ body.an-h3 .cab{display:none}
 /* v7.9 (auditoria GL-8): nada abaixo de 11px. */
 .tf .rp{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
 .tf.sem,.tf .sem{color:var(--sub)}
-.tf small.seta{font-size:11px;font-weight:700;white-space:nowrap}
 .tf.li-vd{font-size:11.5px;font-weight:600;color:var(--sub)}
 .tf.li-r{font-size:19px;font-weight:800;line-height:1;color:var(--rap)}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
@@ -655,12 +638,11 @@ function inventario(r, cfg) {
   const avisos = r.avisos.map((x) => '<p>' + esc(x) + '</p>').join('');
   const emHold = r.itens.filter((i) => i.hold).length;
 
-  const lim = cfg.LIMITE_MUDANCA_PCT;
   const alertas = alertasPorUaid(r.riscos, per);
   const lns = r.linhas || {};
   const G = cartao.parametrosGiro(cfg);
   const linhas = r.itens
-    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], variacaoItem(i, d.base), lim, lns[String(i.assetId)] || null, G))
+    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G))
     .join('');
 
   // v7.5 (Perfil, protótipo A1): a skin de corpo inteiro à esquerda; à direita,
@@ -1288,17 +1270,9 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     var el = $('m-tema-sub');
     if (el) el.textContent = 'Agora: ' + (t && TH_TEMAS[t] && TH_TEMAS[t].n ? TH_TEMAS[t].n : 'seguindo o iPhone');
   }
-  // v7.8: o bloco "Alvos" mostra quantos itens há.
-  function subtituloAlvos(){
-    var el = $('m-alvos-sub');
-    if (!el || !window.thAlvos) return;
-    var n = window.thAlvos.qtd();
-    el.textContent = n ? n + (n === 1 ? ' item que você quer' : ' itens que você quer') : 'Itens que você quer';
-  }
   function abrirMenu(){
     mostrarBotoesConta();
     subtituloTema();
-    subtituloAlvos();
     menuAberto = true;
     marcarBarra();
     $('m-fundo').classList.remove('oculto');
@@ -1336,11 +1310,6 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     fecharMenu();
     $('d-fundo').classList.remove('oculto');
     $('d-folha').classList.remove('oculto');
-  });
-  // v7.8: tela "Alvos" (desenhada pela aba Anúncios).
-  if ($('m-alvos')) $('m-alvos').addEventListener('click', function(){
-    fecharMenu();
-    if (window.thAbrirAlvos) window.thAbrirAlvos();
   });
   // v7.9.8: teste do hold (descobrir há quanto tempo o item está na conta).
   window.receberHoldTeste = function(txt){
