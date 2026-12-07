@@ -1,4 +1,4 @@
-// v8.2.0: "tem há N dias" / "libera ter 20h" na linha de cada item do Perfil.
+// v8.2.0: "tem há N dias" / "libera em 1d 4h" (contagem regressiva, v8.3) na linha de cada item do Perfil.
 // A hora em que o item chegou na conta vem do campo `updated` do inventário do
 // Roblox (inventory.roblox.com/v2/users/{id}/inventory/{assetTypeId}, sem login).
 // A chegada não muda, então fica guardada para sempre por uaid em dados/chegadas.json:
@@ -167,14 +167,19 @@ function css() {
 function paginaChegada(PONTE, INI) {
   var MAP = INI || {};
   var DIA = 86400000;
-  var DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   function texto(t, hold) {
     var agora = Date.now();
     if (hold) {
       var libera = t + 2 * DIA;
       if (libera > agora) {
-        var d = new Date(libera);
-        return 'libera ' + DIAS[d.getDay()] + ' ' + d.getHours() + 'h';
+        // v8.3: contagem regressiva ("libera em 1d 4h", "libera em 5h 20min", "libera em 40min").
+        var min = Math.max(1, Math.ceil((libera - agora) / 60000));
+        var dd = Math.floor(min / 1440);
+        var hh = Math.floor((min % 1440) / 60);
+        var mm = min % 60;
+        if (dd >= 1) return 'libera em ' + dd + 'd' + (hh ? ' ' + hh + 'h' : '');
+        if (hh >= 1) return 'libera em ' + hh + 'h' + (mm ? ' ' + mm + 'min' : '');
+        return 'libera em ' + mm + 'min';
       }
     }
     var n = Math.floor((agora - t) / DIA);
@@ -213,6 +218,8 @@ function paginaChegada(PONTE, INI) {
     if (alvo && window.MutationObserver) new MutationObserver(depois).observe(alvo, { childList: true, subtree: true });
   } catch (e) {}
   aplicar();
+  // A contagem regressiva anda a cada minuto.
+  setInterval(aplicar, 60000);
   // Pede os itens que faltam um pouco depois da abertura (não atrapalha o painel).
   setTimeout(function () {
     try {

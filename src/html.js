@@ -167,8 +167,6 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln, G) {
   const img = miniatura
     ? '<img class="thumb" src="' + esc(miniatura) + '" alt="">'
     : '<span class="thumb"></span>';
-  const setaV = i.value != null ? seta(vari && vari.v, lim) : '';
-  const setaR = seta(vari && vari.r, lim);
   // v7.9 (PF-3): hold = cadeado laranja no canto (a foto já fica apagada).
   const tags = (i.hold ? cartao.ic('cadeado', 'rap', 20, 'Em hold') : '') + tag;
   return (
@@ -188,9 +186,10 @@ function linhaItem(i, miniatura, motivos, vari, lim, ln, G) {
     // v8.0 (G1): com o rótulo "Vendas", como as outras linhas.
     (vt ? faixa('li-vd', 'Vendas', esc(vt), esc(vc)) : faixa('li-vd', 'Vendas', '—', 'sem')) +
     // v7.5.3: a seta com a % de 24h vem no fim do número.
-    faixa('li-r', 'RAP', a.fmtNum(i.rap) + setaR) +
+    // v8.3: só o número do RAP; a variação fica na linha "em 24h" do cartão.
+    faixa('li-r', 'RAP', a.fmtNum(i.rap)) +
     // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
-    (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value) + setaV) : faixa('li-v sem', 'Value', '—')) +
+    (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value)) : faixa('li-v sem', 'Value', '—')) +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
     '</span></div>'
   );
@@ -720,8 +719,8 @@ const ICONES = {
   inv: 'M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zM3.5 21c.6-4.6 4.2-7.5 8.5-7.5s7.9 2.9 8.5 7.5z',
   avaliar: 'M11 3h2v2l7 1.5v2L23 14h-8l3-5.5-5-1V19h4v2H7v-2h4V7.5l-5 1L9 14H1l3-5.5v-2L11 5z',
   anuncios: 'M4 9v6h4l9 5V4L8 9zM19 8.5a5 5 0 010 7z',
-  // v8.1: avião de papel da aba Spam trade (a dobra é um furo evenodd).
-  spam: 'M21 3L3 11l8 2 2 8zM11.3 12.7l4.6-4.6 1 1-4.6 4.6z',
+  // v8.3: mira da aba Sniper (anel + 4 traços; evenodd).
+  spam: 'M12 4.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zm0 2a5.5 5.5 0 110 11 5.5 5.5 0 010-11zM11 2h2v5h-2zM11 17h2v5h-2zM2 11h5v2H2zM17 11h5v2h-5z',
   mais: 'M5 10a2 2 0 110 4 2 2 0 010-4zM12 10a2 2 0 110 4 2 2 0 010-4zM19 10a2 2 0 110 4 2 2 0 010-4z'
 };
 
@@ -742,7 +741,7 @@ function barra() {
   // v8.0: o Plano saiu (4 abas). v8.1: o lugar dele ficou com o Spam trade
   // (a grade da barra se ajusta sozinha a 4 ou 5 botões).
   return '<div class="barra" id="barra"><nav class="seg abas" id="abas">' +
-    botaoBarra('mais', 'Mais', false) + botaoBarra('spam', 'Spam', true) +
+    botaoBarra('mais', 'Mais', false) + botaoBarra('spam', 'Sniper', true) +
     botaoBarra('avaliar', 'Avaliar', true) +
     botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('inv', 'Perfil', true) +
     '</nav></div>';
@@ -847,7 +846,7 @@ ${cartao.tela()}
     <button type="button" id="m-conta2"><span class="ic">${icBloco('troca')}</span><b>Conta 2</b><small id="m-c2-sub">Adicionar outra conta</small></button>
     <button type="button" id="m-temas"><span class="ic">${icBloco('tema')}</span><b>Temas</b><small id="m-tema-sub">Agora: seguindo o iPhone</small></button>
     <button type="button" id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
-    ${av.erro ? '' : '<button type="button" class="lg al" id="m-alvos"><span class="ic">' + cartao.MIRA + '</span><span><b>Alvos</b><small id="m-alvos-sub">Itens que você quer</small></span></button>'}
+    ${/* v8.3: os Alvos moram na aba Sniper (aba "Caçando"); o atalho saiu do Mais. */ ''}
   </div>
   <button type="button" class="op dg-op" id="m-diag">Diagnóstico · v${esc(r.versao)}</button>
   <button type="button" class="op cancelar" id="m-cancelar">Fechar</button>
@@ -915,7 +914,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
   // v8.0: a aba Plano saiu (uma aba "plano" lembrada volta para o Perfil).
   // v8.1: a aba Spam trade ocupa o lugar do Plano.
-  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', spam: 'Spam trade' };
+  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', spam: 'Sniper' };
   function aba(x){
     if (!TITULOS[x] || (conta === 2 && (x === 'avaliar' || x === 'spam'))) x = 'inv';
     abaAtual = x;
@@ -1509,7 +1508,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   });
 })();
 </script>
-${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam, r.alvos)}
+${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam, r.alvos, r.chegadas)}
 ${chegada.script(r.chegadas)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}

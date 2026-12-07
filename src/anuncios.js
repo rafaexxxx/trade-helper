@@ -1122,7 +1122,6 @@ function paginaAnuncios(D, P, PA) {
   var MIRA = PA.mira || '';
   var ALVOS = (PA.alvos || []).map(String);
   // v8.1: a aba Spam trade lê a lista de alvos atual (marcada nos Anúncios ou nos cartões).
-  window.thAlvos = function () { return ALVOS.slice(); };
 
   // ---------- v8.2: anúncio velho ----------
   // Para os anúncios do topo da lista (até 15 por busca), o Scriptable confere se a
@@ -2296,6 +2295,7 @@ function paginaAnuncios(D, P, PA) {
   window.thAlvos = {
     tem: ehAlvo,
     qtd: function () { return ALVOS.length; },
+    lista: function () { return ALVOS.slice(); },
     alternar: function (id) {
       id = String(id);
       var k = ALVOS.indexOf(id);

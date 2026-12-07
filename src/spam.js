@@ -1,17 +1,20 @@
-// v8.1.0: aba "Spam trade". Escolhe um item que o Rafael quer e percorre, um por
-// vez, os donos Premium dele (lista da página do item no Rolimon's), com filtros.
+// v8.3.0: aba "Sniper" (era o Spam trade da v8.1). Duas abas: "Caçando" (os alvos do
+// Rafael, que moram aqui agora) e "Muito bons pra você" (trades prontas que fecham
+// com os itens dele). Em cada uma, "Caçar" percorre os donos Premium do item (lista
+// da página do item no Rolimon's), leigos primeiro, com a trade sugerida no topo.
 // Só leitura: o app nunca manda a trade; o botão abre o Roblox e ele manda na mão.
 //
 // Dois lados neste arquivo:
 //  - Scriptable (responder, paraPagina...): busca a página do item, o playerinfo de
 //    cada dono e as skins, e guarda tudo em dados/spam.json (o localStorage do
-//    WebView não persiste).
-//  - Página (paginaSpam): as 4 telas do protótipo "S2 final", dentro do WebView.
+//    WebView não persiste). O saldo de Robux fica em dados/robux.json.
+//  - Página (paginaSpam): o motor "Muito bons" (0 pedidos, só catálogo + inventário),
+//    as telas do protótipo N2 e o cartão "Robux para trade" do Perfil.
 //
-// Pedidos de uma fila típica: 1 página do item (~850 KB, guardada por 6 h) + no
-// máximo 30 playerinfo por rodada (pausa de 700 ms; para quando há ~10 aprovados;
+// Pedidos de uma caça: 1 página do item (~850 KB, guardada por 6 h) + no máximo
+// 30 playerinfo por rodada (pausa de 700 ms; teto de 150 por item por abertura;
 // guardados por 30 min) + 1 pedido de skins por vez (até 5 donos). Os filtros
-// grátis (anúncios, "já mandei", hold) cortam antes de gastar pedido.
+// grátis ("já mandei", hold de 3 dias) cortam antes de gastar pedido.
 const avaliador = require('avaliador');
 const api = require('api');
 const cartao = require('cartao');
@@ -50,6 +53,7 @@ function mudar(store, fn) {
     filtros: objeto(d.filtros),
     paginas: objeto(d.paginas),
     info: objeto(d.info),
+    diag: objeto(d.diag),
   };
   fn(n);
   store.gravar(ARQ, n);
@@ -88,7 +92,22 @@ function paraPagina(store, cfg) {
     const p = objeto(pg[id]);
     if (Array.isArray(p.donos) && agora - Number(p.em) < PAGINA_HORAS * 3600000) contagens[id] = p.donos.length;
   }
-  return { enviados, filas, contagens, filtros: filtrosPadrao(d.filtros), dias };
+  return { enviados, filas, contagens, filtros: filtrosPadrao(d.filtros), dias, robux: lerRobux(store) };
+}
+
+// Saldo de Robux para trade (dados/robux.json). 0 = sem saldo.
+function lerRobux(store) {
+  try {
+    const n = Math.floor(Number(objeto(store.ler('robux')).saldo));
+    return n > 0 && n < 1e9 ? n : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function gravarRobux(store, v) {
+  const n = Math.floor(Number(v));
+  store.gravar('robux', { v: 1, saldo: n > 0 && n < 1e9 ? n : 0 });
 }
 
 // chave = 'spam|<userId>|<assetId>' (a mesma que a página manda no abrirtrade).
@@ -228,6 +247,24 @@ function contarAnuncios(store, uids) {
   return r;
 }
 
+// rolibadges pode vir como lista (de nomes ou de objetos) ou como objeto; procura "trade_ad".
+function medalhaAnuncios(j) {
+  const rb = j && j.rolibadges;
+  if (rb == null) return -1;
+  const quer = /trade_?ads?/i;
+  if (Array.isArray(rb)) return rb.some((x) => quer.test(String(x && typeof x === 'object' ? x.name || x.id || JSON.stringify(x) : x))) ? 1 : 0;
+  if (typeof rb === 'object') return Object.keys(rb).some((k) => quer.test(k)) ? 1 : 0;
+  return -1;
+}
+
+function resumo(v) {
+  try {
+    return JSON.stringify(v === undefined ? null : v).slice(0, 200);
+  } catch (e) {
+    return '?';
+  }
+}
+
 // playerinfo de cada dono: pausa de 700 ms entre pedidos de verdade; o que está
 // guardado (30 min) não gasta pedido. Para no primeiro "muitos pedidos" (429).
 async function buscarInfo(store, ids) {
@@ -236,6 +273,7 @@ async function buscarInfo(store, ids) {
   const novos = {};
   let pedidos = 0;
   let erro = null;
+  let diag = null;
   const cache = objeto(lerArq(store).info);
   for (const u of ids) {
     if (!/^\d+$/.test(u)) continue;
@@ -259,7 +297,12 @@ async function buscarInfo(store, ids) {
         l: Number(j.last_online) || 0,
         x: j.privacy_enabled ? 1 : 0,
         m: j.terminated ? 1 : 0,
+        // v8.3 ("leigo primeiro"): a: 1 tem a medalha de anúncios (create_10_trade_ads),
+        // 0 não tem, -1 o Rolimon's não mandou o campo. ve: selo verificado (mesma ideia).
+        a: medalhaAnuncios(j),
+        ve: j.verified === true || j.verified === 1 ? 1 : j.verified === false || j.verified === 0 ? 0 : -1,
       };
+      if (!diag) diag = { em: Date.now(), chaves: Object.keys(j).slice(0, 40), rolibadges: resumo(j.rolibadges), verified: resumo(j.verified) };
       mapa[u] = i;
       novos[u] = i;
     } catch (e) {
@@ -269,6 +312,8 @@ async function buscarInfo(store, ids) {
   }
   if (Object.keys(novos).length) {
     mudar(store, (n) => {
+      // Lista de campos do playerinfo (para conferir depois se rolibadges/verified existem).
+      if (diag) n.diag = diag;
       for (const u of Object.keys(novos)) n.info[u] = novos[u];
       const ks = Object.keys(n.info).sort((a, b) => n.info[b].em - n.info[a].em);
       for (const k of ks.slice(400)) delete n.info[k];
@@ -356,6 +401,10 @@ async function responder(store, cfg, q) {
     salvarFila(store, q.i, lista(q.v), Number(q.n) || 0, q.fim === '1');
     return null;
   }
+  if (a === 'robux') {
+    gravarRobux(store, q.v);
+    return null;
+  }
   if (a === 'filtros') {
     const b = String(q.f || '');
     mudar(store, (n) => {
@@ -369,14 +418,14 @@ async function responder(store, cfg, q) {
 // ---------- Página (WebView) ----------
 function secao(cfg, erro) {
   const dentro = erro
-    ? '<p class="aviso">A aba Spam trade precisa dos dados do avaliador (' + String(erro).replace(/[<>&]/g, '') + ').</p>'
+    ? '<p class="aviso">A aba Sniper precisa dos dados do avaliador (' + String(erro).replace(/[<>&]/g, '') + ').</p>'
     : '<div id="sp-raiz"></div>';
   return '<div id="aba-spam" class="aba oculto">' + dentro + '</div>';
 }
 
 function css() {
   return `
-/* ===== Spam trade (v8.1.0, G1) ===== */
+/* ===== Sniper (v8.3.0, G1; era Spam trade) ===== */
 #aba-spam{gap:12px}
 #sp-raiz{display:flex;flex-direction:column;gap:12px}
 .sp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
@@ -385,8 +434,9 @@ function css() {
 .sp-volta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sp-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:20px;white-space:nowrap}
 .sp-n i{font-style:normal;color:var(--sub)}
-.sp-ref{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--card2);color:var(--fg);display:grid;place-items:center;padding:0}
-.sp-ref svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.sp-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sp-seg button{height:46px;border-radius:8px;border:1px solid var(--borda);background:var(--card);color:var(--sub);font-weight:700;font-size:15px}
+.sp-seg button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .sp-busca{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:8px;border:1px solid var(--borda);background:var(--card)}
 .sp-busca svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--sub);stroke-width:2.4;stroke-linecap:round}
 .sp-busca input{flex:1;min-width:0;background:none;border:0;color:var(--fg);font:500 16px/1.2 var(--f-ui);outline:none}
@@ -409,43 +459,51 @@ function css() {
 .sp-cont b{font-size:14px}
 .sp-cont svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .sp-it{display:flex;align-items:center;gap:12px;padding:0 8px}
-.sp-flt{padding:4px 14px}
-.sp-flt>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--borda)}
-.sp-flt>div:first-child{border-top:0}
-.sp-flt>div>div{flex:1;min-width:0}
-.sp-sw{flex:none;width:50px;height:30px;border-radius:15px;border:0;padding:3px;display:flex;justify-content:flex-start;background:var(--card2)}
-.sp-sw span{width:24px;height:24px;border-radius:50%;background:var(--sub)}
-.sp-sw.on{background:var(--fg);justify-content:flex-end}
-.sp-sw.on span{background:var(--bg)}
-.sp-cnt{display:flex;align-items:center;justify-content:space-between}
-.sp-cnt .sp-gx{font-size:28px;margin-top:4px}
-.sp-cnt svg{width:22px;height:22px;fill:none;stroke:var(--sub);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .sp-btn{height:56px;border:0;border-radius:4px;background:var(--fg);color:var(--bg);font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
 .sp-btn.esc{background:var(--card2);color:var(--fg)}
+.sp-btn.peq{height:46px;font-size:15px;width:100%;margin-top:12px}
 .sp-btn:disabled{opacity:.45}
 .sp-botoes{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:6px}
 .sp-prog{display:flex;gap:4px}
 .sp-prog span{flex:1;min-width:2px;height:5px;border-radius:2px;background:var(--card2)}
 .sp-prog span.f{background:var(--sub)}
 .sp-prog span.a{background:var(--fg)}
-.sp-dono{padding:18px 16px}
-.sp-dono .sp-l{display:flex;gap:16px}
-.sp-skin{display:block;flex:none;width:136px;height:214px;border-radius:8px;background:var(--card2);object-fit:cover;object-position:50% 12%}
+.sp-skin{display:block;flex:none;width:70px;height:110px;border-radius:8px;background:var(--card2);object-fit:cover;object-position:50% 12%}
+.sp-dono{display:flex;gap:12px;align-items:center}
 .sp-dono .sp-cx{flex:1;min-width:0}
-.sp-dono .sp-u{font-size:24px;overflow:hidden;text-overflow:ellipsis}
-.sp-dono .mk{font-size:30px;margin-top:3px}
-.sp-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borda)}
-.sp-tres b{font-size:18px}
+.sp-dono .sp-u{font-size:20px;overflow:hidden;text-overflow:ellipsis}
+.sp-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.sp-tag{font-size:12px;font-weight:600;color:var(--fg);border:1px solid var(--borda);border-radius:4px;padding:1px 6px}
+.sp-trd-h{display:flex;align-items:flex-start;gap:10px}
+.sp-trd-h>div{flex:1;min-width:0}
+.sp-trd-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--borda)}
+.sp-trd-g>div+div{border-left:1px solid var(--borda);padding-left:12px}
+.sp-trd-g b{color:var(--fg)}
+.sp-li{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-top:6px}
+.sp-li .sp-im{flex:none;width:32px;height:32px;border-radius:6px;background:var(--card2);object-fit:cover;display:grid;place-items:center;font-size:12px;color:var(--sub)}
+.sp-big .sp-li .sp-im{width:40px;height:40px}
+.sp-rbx{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:12.5px;font-weight:700;border:1.5px solid var(--sub);border-radius:4px;padding:1px 6px;color:var(--fg)}
+.sp-nota{margin-top:10px;padding-top:8px;border-top:1px solid var(--borda);font-size:13px;color:var(--sub)}
+.sp-nota b{color:var(--fg)}
 .sp-feito{display:flex;align-items:center;gap:12px;background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .sp-feito svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .sp-feito div{flex:1;font-size:15px;line-height:1.35}
-.sp-peq{display:flex;align-items:center;gap:14px}
-.sp-peq .sp-skin{width:62px;height:98px}
 .sp-prox{display:flex;align-items:center;gap:12px;padding:10px 14px}
 .sp-av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--card2)}
 .sp-av img{display:block;width:92px;height:92px;max-width:none;margin:-4px 0 0 -26px}
 .sp-msg{margin:0;padding:0 8px;color:var(--sub);font-size:13.5px;line-height:1.4}
 .sp-msg.cen{text-align:center}
+.sp-x{flex:none;border:0;background:var(--card2);color:var(--sub);border-radius:6px;font-size:12.5px;font-weight:700;padding:6px 10px}
+.sp-hold{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--borda);font-size:14px}
+.sp-hold:first-of-type{border-top:0}
+.sp-hold span{color:var(--rap);font-weight:700;font-size:13px;white-space:nowrap}
+/* Perfil: Robux para trade (v8.3.0) */
+.rb-card{display:flex;align-items:center;gap:12px;margin:10px 0}
+.rb-card .rb-t{flex:1;min-width:0}
+.rb-card .rb-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:22px;margin-top:3px}
+.rb-card input{width:100%;box-sizing:border-box;height:44px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 17px/1.2 var(--f-ui);padding:0 12px}
+.rb-card button{flex:none;border:0;border-radius:6px;background:var(--card2);color:var(--fg);font-weight:700;font-size:14px;padding:10px 14px}
+.rb-card button.pri{background:var(--fg);color:var(--bg)}
 `;
 }
 
@@ -455,20 +513,26 @@ function paginaSpam(D, P, PS) {
   var C = D.catalogo || {};
   var THUMBS = D.miniaturas || {};
   var raiz = document.getElementById('sp-raiz');
-  if (!raiz) return;
   var MEU = String(PS.meuId || '');
   var MEUV = Number(PS.meuValue) || 0;
   var DIA = 86400000;
   var ENV = {};
   var FILAS = PS.filas || {};
   var CONT = PS.contagens || {};
-  var F = { on: !!PS.filtros.on, pouco: !!PS.filtros.pouco, valor: !!PS.filtros.valor, hold: !!PS.filtros.hold };
+  var ROBUX = Number(PS.robux) || 0;
+  var CHEG = PS.chegadas || {};
+  var ALV = (PS.alvos || []).map(String);
+  var MAXI = Math.min(4, Number(P.maxItens) || 4);
   var INFO = {};
   // Teto de playerinfo por item, por abertura do app (conta só pedidos de rede).
   var TETO = 150;
   var USADOS = {};
   var AV = {};
   var AVPED = {};
+  var ABA = 'bons';
+  var BONS = null;
+  var BUSCA = { aberta: false, termo: '' };
+  var RB_EDITA = false;
   var S = null;
   (function () {
     var lim = Date.now() - (PS.dias || 4) * DIA;
@@ -477,18 +541,16 @@ function paginaSpam(D, P, PS) {
   var ICONES = {
     volta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     lupa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
-    ref: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
     seta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
-    ir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     certo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
     mira: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>'
   };
 
   function novoEstado() {
     return {
-      tela: 1, sessao: 0, item: null, donos: [], an: {}, vistos: {}, fila: [], pos: 0,
-      carregando: false, donosOk: false, erro: null, buscando: false, rodada: 0, pedidosTotal: 0,
-      erroInfo: null, falhou: {}, continuar: false, depois: null, termo: '', stamp: 0
+      tela: 1, sessao: 0, item: null, trade: null, donos: [], an: {}, vistos: {}, fila: [], pos: 0,
+      carregando: false, donosOk: false, erro: null, buscando: false, rodada: 0,
+      erroInfo: null, falhou: {}, continuar: false, depois: null, stamp: 0
     };
   }
   S = novoEstado();
@@ -500,9 +562,7 @@ function paginaSpam(D, P, PS) {
     n = Math.round(Number(n) || 0);
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
-  function mil(n) {
-    return num(Math.round(n / 1000)) + ' mil';
-  }
+  function dec1(n) { return (Math.round(Math.abs(n) * 10) / 10).toFixed(1).replace('.', ','); }
   function ms(v) {
     v = Number(v) || 0;
     return v > 1e11 ? v : v * 1000;
@@ -518,6 +578,15 @@ function paginaSpam(D, P, PS) {
     var d = Math.floor(h / 24);
     return 'online há ' + d + (d === 1 ? ' dia' : ' dias');
   }
+  // v8.3: contagem regressiva do hold ("libera em 1d 4h", "libera em 40min").
+  function liberaTxt(t) {
+    var min = Math.max(1, Math.ceil((t - Date.now()) / 60000));
+    var dd = Math.floor(min / 1440), hh = Math.floor((min % 1440) / 60), mm = min % 60;
+    if (dd >= 1) return 'libera em ' + dd + 'd' + (hh ? ' ' + hh + 'h' : '');
+    if (hh >= 1) return 'libera em ' + hh + 'h' + (mm ? ' ' + mm + 'min' : '');
+    return 'libera em ' + mm + 'min';
+  }
+  function vv(c) { return c[3] > 0 ? c[3] : (c[2] > 0 ? c[2] : 0); }
   function itemDe(id) {
     var c = C[id];
     if (!c) return { id: String(id), nome: 'Item ' + id, sigla: '', value: 0, rap: 0 };
@@ -540,54 +609,262 @@ function paginaSpam(D, P, PS) {
   function pedirMini(ids) {
     if (window.thPedirMiniaturas && ids.length) { try { window.thPedirMiniaturas(ids); } catch (e) {} }
   }
+
+  // ---------- Alvos (moram aqui desde a v8.3; a lista é a mesma dos Anúncios) ----------
   function alvos() {
-    var l = [];
-    try { l = window.thAlvos ? window.thAlvos() : (PS.alvos || []); } catch (e) { l = PS.alvos || []; }
-    return l.map(String).filter(function (id) { return !!C[id]; });
+    var l;
+    try { l = window.thAlvos && window.thAlvos.lista ? window.thAlvos.lista() : ALV; } catch (e) { l = ALV; }
+    ALV = (l || []).map(String);
+    return ALV.filter(function (id) { return !!C[id]; });
+  }
+  function ehAlvo(id) {
+    try { if (window.thAlvos && window.thAlvos.tem) return !!window.thAlvos.tem(id); } catch (e) {}
+    return ALV.indexOf(String(id)) >= 0;
+  }
+  function trocarAlvo(id, quer) {
+    try {
+      if (window.thAlvos && window.thAlvos.alternar && ehAlvo(id) !== quer) window.thAlvos.alternar(id);
+    } catch (e) {}
   }
 
-  // ---------- Filtros e fila ----------
+  // ---------- Motor "Muito bons pra você" (0 pedidos: catálogo + inventário) ----------
+  // Item seguro para RECEBER: as mesmas regras dos Anúncios (projected, demanda
+  // terrível, RAP subindo demais em 24h) + giro vermelho (vendas/dia; sem vendas,
+  // demanda baixa já conta como vermelho).
+  function giroNeg(id, c) {
+    var ln = D.linhas ? D.linhas[id] : null;
+    if (ln && ln.v != null && typeof giroCor === 'function') {
+      try { return giroCor(ln.v, vv(c), P.giro) === 'neg'; } catch (e) {}
+    }
+    var lim = P.giro && P.giro.demVermelha != null ? P.giro.demVermelha : 1;
+    return c[4] >= 0 && c[4] <= lim;
+  }
+  function seguroRec(id) {
+    var c = C[id];
+    if (!c) return false;
+    if ((c[6] & 1) || c[4] === 0) return false;
+    if (c[7] != null && c[7] >= P.alertaRap24) return false;
+    if (vv(c) <= 0) return false;
+    return !giroNeg(id, c);
+  }
+  function meusLivres() {
+    var inv = D.inventario || [], r = [];
+    for (var k = 0; k < inv.length; k++) {
+      var x = inv[k];
+      if (x[3]) continue; // em hold
+      var c = C[String(x[1])];
+      if (!c) continue;
+      var v = vv(c);
+      if (v <= 0) continue;
+      r.push({ id: String(x[1]), uaid: String(x[0]), v: v });
+    }
+    return r;
+  }
+  function pctDe(td, tr) { return td > 0 ? ((tr - td) / td) * 100 : 0; }
+
+  // Robux sugerido: sai do saldo, o dono fica com 70%, no máximo 50% do valor que
+  // eu dou, e a trade já fecha sem ele. Aproxima a vantagem do meio entre a atual
+  // e o mínimo (+9,5% no downgrade, -5% no upgrade).
+  function sugerirRobux(tipo, td, tr, pct) {
+    if (ROBUX < 50) return null;
+    var min = tipo === 'down' ? 9.5 : -5;
+    var alvo = (pct + min) / 2;
+    var r = (tr / (1 + alvo / 100) - td) / 0.7;
+    r = Math.min(r, ROBUX, td * 0.5);
+    r = Math.floor(r / 50) * 50;
+    while (r >= 50) {
+      var com = pctDe(td + 0.7 * r, tr);
+      if (com >= min) return { r: r, ele: Math.floor(0.7 * r), com: com };
+      r -= 50;
+    }
+    return null;
+  }
+
+  function achaDown(m, seguros) {
+    var pool = seguros.filter(function (s) { return s.id !== m.id && s.v >= 0.15 * m.v && s.v <= 0.9 * m.v; });
+    pool.sort(function (a, b) { return (b.dem - a.dem) || (b.v - a.v); });
+    pool = pool.slice(0, 110);
+    pool.sort(function (a, b) { return a.v - b.v; });
+    var lo = 1.095 * m.v, hi = 1.12 * m.v, n = pool.length;
+    var melhor = null, melhorSc = -1e9;
+    function considera(set) {
+      var soma = 0, dm = 0, mn = 9;
+      for (var q = 0; q < set.length; q++) { soma += set[q].v; dm += set[q].dem; if (set[q].dem < mn) mn = set[q].dem; }
+      dm = dm / set.length;
+      var sc = 10 * dm + 5 * mn - 4 * (set.length - 1) - Math.abs(pctDe(m.v, soma) - 10.5) * 0.5 - (mn < 2 ? 15 : 0);
+      if (sc > melhorSc) { melhorSc = sc; melhor = set.slice(); }
+    }
+    for (var a = 0; a < n; a++) {
+      for (var b = a + 1; b < n; b++) {
+        var s2 = pool[a].v + pool[b].v;
+        if (s2 > hi) break;
+        if (s2 >= lo) considera([pool[a], pool[b]]);
+        if (MAXI >= 3) {
+          for (var c3 = b + 1; c3 < n; c3++) {
+            var s3 = s2 + pool[c3].v;
+            if (s3 > hi) break;
+            if (s3 >= lo) considera([pool[a], pool[b], pool[c3]]);
+          }
+        }
+      }
+    }
+    if (!melhor) return null;
+    var tr = 0, i;
+    for (i = 0; i < melhor.length; i++) tr += melhor[i].v;
+    var lead = melhor.slice().sort(function (x, y) { return y.v - x.v; })[0].id;
+    return {
+      tipo: 'down', sc: melhorSc, td: m.v, tr: tr, pct: pctDe(m.v, tr), lead: lead,
+      dou: [{ id: m.id, v: m.v }], rec: melhor.map(function (s) { return { id: s.id, v: s.v }; })
+    };
+  }
+
+  function achaUp(meus, seguros) {
+    // Até 40 itens meus, os mais caros primeiro; todas as combinações de 2 a MAXI.
+    var base = meus.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 40);
+    if (!seguros.length || base.length < 2) return [];
+    var maxY = seguros[seguros.length - 1].v;
+    var porY = {};
+    var visitas = 0;
+    function lower(v) {
+      var lo = 0, hi = seguros.length;
+      while (lo < hi) { var md = (lo + hi) >> 1; if (seguros[md].v < v) lo = md + 1; else hi = md; }
+      return lo;
+    }
+    function testa(set, td) {
+      var ids = {};
+      for (var q = 0; q < set.length; q++) ids[set[q].id] = 1;
+      for (var k = lower(td / 1.05); k < seguros.length && seguros[k].v <= td / 1.01; k++) {
+        var y = seguros[k];
+        if (ids[y.id] || y.dem < 2) continue;
+        var paga = ((td - y.v) / y.v) * 100;
+        if (paga < 1 || paga > 5) continue;
+        var sc = 10 * y.dem - 3 * set.length - paga;
+        var at = porY[y.id];
+        if (!at || sc > at.sc) porY[y.id] = { sc: sc, set: set.slice(), td: td, y: y, paga: paga };
+      }
+    }
+    function rec(ini, set, td) {
+      if (visitas > 150000) return;
+      if (set.length >= 2) testa(set, td);
+      if (set.length >= MAXI) return;
+      for (var k = ini; k < base.length; k++) {
+        if (td + base[k].v > maxY * 1.05) continue;
+        visitas++;
+        set.push(base[k]);
+        rec(k + 1, set, td + base[k].v);
+        set.pop();
+      }
+    }
+    rec(0, [], 0);
+    var r = [];
+    for (var id in porY) {
+      var o = porY[id];
+      r.push({
+        tipo: 'up', sc: o.sc, td: o.td, tr: o.y.v, pct: pctDe(o.td, o.y.v), lead: o.y.id,
+        dou: o.set.map(function (s) { return { id: s.id, v: s.v }; }), rec: [{ id: o.y.id, v: o.y.v }]
+      });
+    }
+    return r;
+  }
+
+  function calcularBons() {
+    var meus = meusLivres();
+    var seguros = [];
+    for (var id in C) {
+      if (seguroRec(id)) seguros.push({ id: id, v: vv(C[id]), dem: C[id][4] });
+    }
+    seguros.sort(function (a, b) { return a.v - b.v; });
+    var downs = [], vistos = {};
+    meus.forEach(function (m) {
+      if (vistos[m.id]) return;
+      vistos[m.id] = 1;
+      var r = achaDown(m, seguros);
+      if (r) downs.push(r);
+    });
+    var ups = achaUp(meus, seguros);
+    downs.sort(function (a, b) { return b.sc - a.sc; });
+    ups.sort(function (a, b) { return b.sc - a.sc; });
+    var todos = downs.slice(0, 6).concat(ups.slice(0, 6));
+    // Cada dono de item só aparece em uma trade (sem repetir o item que eu receberia).
+    var usado = {}, fim = [];
+    todos.forEach(function (t) {
+      if (usado[t.lead]) return;
+      usado[t.lead] = 1;
+      t.rbx = sugerirRobux(t.tipo, t.td, t.tr, t.pct);
+      fim.push(t);
+    });
+    fim.sort(function (a, b) { return b.pct - a.pct; });
+    return fim;
+  }
+
+  function garantirBons() {
+    if (BONS) return true;
+    try { BONS = calcularBons(); } catch (e) { BONS = []; }
+    return true;
+  }
+
+  // ---------- Filtros e fila (dono) ----------
   function enviado(u) { return !!ENV[u + '|' + S.item]; }
+  // Fora do hold há 3+ dias, sem trade sua nos últimos dias, e não é você.
   function livre(d, agora) {
     if (enviado(d.u) || S.vistos[d.u] || d.u === MEU) return false;
-    if (F.pouco && (S.an[d.u] || 0) > 3) return false;
-    if (F.hold && d.b && agora - d.b < 3 * DIA) return false;
+    if (d.b && agora - d.b < 3 * DIA) return false;
     return true;
   }
   function faixa() { return { de: Math.round(MEUV * 0.7), ate: Math.round(MEUV * 1.33) }; }
-  // true / false / null (ainda sem o playerinfo)
+  // true / false / null (ainda sem o playerinfo). Online recente e value parecido ficam.
   function passa(d) {
     var i = INFO[d.u];
     if (!i) return null;
     if (!i.p || i.m) return false;
-    if (F.on && !(i.l > 0 && Date.now() - ms(i.l) <= 2 * 3600000)) return false;
-    if (F.valor) { var fx = faixa(); if (!(i.v >= fx.de && i.v <= fx.ate)) return false; }
+    if (!(i.l > 0 && Date.now() - ms(i.l) <= 2 * 3600000)) return false;
+    if (MEUV) { var fx = faixa(); if (!(i.v >= fx.de && i.v <= fx.ate)) return false; }
     return true;
+  }
+  // "Leigo primeiro": sem medalha de anúncios, não verificado, 0 anúncios recentes, value baixo.
+  function pontos(u) {
+    var i = INFO[u] || {}, p = 0, an = S.an[u] || 0;
+    if (i.a === 0) p += 3;
+    if (i.ve === 0) p += 2;
+    if (an === 0) p += 3; else if (an <= 2) p += 1;
+    if (MEUV && i.v && i.v < MEUV) p += 1;
+    return p;
+  }
+  function tagsDe(u) {
+    var i = INFO[u] || {}, an = S.an[u] || 0, t = [];
+    if (i.a === 0) t.push('sem medalha');
+    if (i.ve === 0) t.push('não verificado');
+    t.push(an === 0 ? '0 anúncios' : an + (an === 1 ? ' anúncio' : ' anúncios'));
+    if (MEUV && i.v && i.v < MEUV) t.push('value baixo');
+    return t;
   }
   function candidatos() {
     var agora = Date.now(), r = [];
     for (var k = 0; k < S.donos.length; k++) if (livre(S.donos[k], agora)) r.push(S.donos[k]);
-    r.sort(function (a, b) { return (b.b || 0) - (a.b || 0); });
+    // Quem anuncia menos é conferido primeiro (grátis: vem dos anúncios guardados).
+    r.sort(function (a, b) { return ((S.an[a.u] || 0) - (S.an[b.u] || 0)) || ((b.b || 0) - (a.b || 0)); });
     return r;
   }
   function limiteBateu() { return (USADOS[S.item] || 0) >= TETO; }
   function faltando() {
     return candidatos().filter(function (d) { return !INFO[d.u] && !S.falhou[d.u]; });
   }
+  function ordenar(de) {
+    var cab = S.fila.slice(0, de);
+    var cau = S.fila.slice(de).map(function (u, k) { return { u: u, k: k, p: pontos(u) }; });
+    cau.sort(function (a, b) { return (b.p - a.p) || (a.k - b.k); });
+    S.fila = cab.concat(cau.map(function (x) { return x.u; }));
+  }
   function atualizarFila(refazer) {
     var ordem = [];
     candidatos().forEach(function (d) { if (passa(d) === true) ordem.push(d.u); });
     if (refazer) { S.fila = ordem; S.pos = 0; }
     else ordem.forEach(function (u) { if (S.fila.indexOf(u) < 0) S.fila.push(u); });
+    ordenar(S.tela === 3 || S.tela === 4 ? S.pos + 1 : S.pos);
   }
   function dono(u) {
     for (var k = 0; k < S.donos.length; k++) if (S.donos[k].u === u) return S.donos[k];
     return { u: u, n: u, s: null, b: 0 };
-  }
-  function jaReceberam() {
-    var n = 0;
-    S.donos.forEach(function (d) { if (enviado(d.u)) n++; });
-    return n;
   }
 
   // Confere o playerinfo aos poucos: 4 por pedido, no máximo 30 pedidos de rede por
@@ -613,6 +890,8 @@ function paginaSpam(D, P, PS) {
     desenhar();
   }
   function depoisDeBuscar() {
+    // Parou de buscar: se já há alguém aprovado, começa a fila.
+    if (S.tela === 2 && S.continuar && S.fila.length - S.pos >= 1) { S.continuar = false; irParaFila(); return; }
     desenhar();
     if (S.tela === 3 || S.tela === 4) pedirAvatares();
   }
@@ -649,14 +928,14 @@ function paginaSpam(D, P, PS) {
     if (r.a === 'info') {
       S.buscando = false;
       S.rodada += Number(r.pedidos) || 0;
-      S.pedidosTotal += Number(r.pedidos) || 0;
       USADOS[S.item] = (USADOS[S.item] || 0) + (Number(r.pedidos) || 0);
       if (r.erro && !r.mapa) { S.erroInfo = r.erro; desenhar(); return; }
       for (var id in r.mapa || {}) INFO[id] = r.mapa[id];
       (r.falhou || []).forEach(function (id) { S.falhou[id] = 1; });
       if (r.parou) S.erroInfo = r.erro || 'muitos pedidos; espere um pouco e toque em tentar de novo';
       atualizarFila(false);
-      if (S.continuar && S.tela === 2 && S.fila.length - S.pos >= 1) { S.continuar = false; irParaFila(); return; }
+      // Espera ~3 aprovados para ordenar "leigo primeiro" antes de mostrar o primeiro.
+      if (S.continuar && S.tela === 2 && S.fila.length - S.pos >= 3) { S.continuar = false; irParaFila(); return; }
       desenhar();
       if (S.tela === 3 || S.tela === 4) pedirAvatares();
       buscarMais();
@@ -665,13 +944,46 @@ function paginaSpam(D, P, PS) {
   };
 
   // ---------- Telas ----------
-  function cartaAlvo(id, comContinuar) {
+  function itemLinha(x, big) {
+    var it = itemDe(x.id);
+    return '<div class="sp-li">' + imagem(x.id, 'sp-im') + '<span>' + esc(it.nome) + '</span></div>';
+  }
+  function pctTxt(t) { return t.tipo === 'down' ? '+' + dec1(t.pct) + '%' : 'paga ' + dec1(t.pct) + '%'; }
+  function tradeGrade(t, big) {
+    return '<div class="sp-trd-g' + (big ? ' sp-big' : '') + '"><div class="sp-big"><div class="sp-k">dou <b>' + num(t.td) + '</b></div>' +
+      t.dou.map(function (x) { return itemLinha(x); }).join('') +
+      (t.rbx ? '<div><span class="sp-rbx">+ R$ ' + num(t.rbx.r) + '</span></div>' : '') + '</div>' +
+      '<div class="sp-big"><div class="sp-k">recebo <b>' + num(t.tr) + '</b></div>' + t.rec.map(function (x) { return itemLinha(x); }).join('') + '</div></div>';
+  }
+  function notaRobux(t) {
+    if (!t.rbx) return '';
+    var txt = t.tipo === 'down'
+      ? 'Com o add, sua vantagem fica <b>+' + dec1(t.rbx.com) + '%</b>.'
+      : 'Com o add, você paga <b>' + dec1(t.rbx.com) + '%</b>.';
+    return '<div class="sp-nota">' + txt + ' Ele recebe ' + num(t.rbx.ele) + ' dos R$ ' + num(t.rbx.r) + '.</div>';
+  }
+  function resumoTrade(t) {
+    var nomes = function (l) { return l.map(function (x) { return itemDe(x.id).nome; }).join(' + '); };
+    return nomes(t.dou) + (t.rbx ? ' + R$ ' + num(t.rbx.r) : '') + ' por ' + nomes(t.rec);
+  }
+
+  function cartaBom(t, k) {
+    var n = CONT[t.lead];
+    var it = itemDe(t.lead);
+    return '<div class="sp-pc"><div class="sp-trd-h"><div><div class="sp-v">' + esc(it.nome) + '</div>' +
+      '<div class="sp-k">' + (t.tipo === 'down' ? 'seu downgrade' : 'seu upgrade') + (n != null ? ' · ' + num(n) + ' donos' : '') + '</div></div>' +
+      '<span class="sp-gx" style="font-size:22px"><span class="mk">' + esc(pctTxt(t)) + '</span></span></div>' +
+      tradeGrade(t, false) +
+      '<button type="button" class="sp-btn peq" data-sp="cacar" data-k="' + k + '">Caçar ' + (n != null ? num(n) + ' donos' : 'donos') + '</button></div>';
+  }
+
+  function cartaAlvo(id) {
     var it = itemDe(id);
     var n = CONT[id];
-    var fi = comContinuar ? FILAS[id] : null;
+    var fi = FILAS[id];
     var h = '<div class="sp-pc sp-card"><button type="button" class="sp-lin" data-sp="alvo" data-id="' + esc(id) + '">' +
       imagem(id, 'sp-img') +
-      '<span class="sp-meio"><span class="sp-nome">' + (comContinuar ? ICONES.mira : '') + '<span class="sp-v">' + esc(it.nome) + '</span></span>' +
+      '<span class="sp-meio"><span class="sp-nome">' + ICONES.mira + '<span class="sp-v">' + esc(it.nome) + '</span></span>' +
       '<span class="sp-k" style="display:block;margin-top:3px">Value ' + (it.value ? num(it.value) : 'sem value') + ' · RAP ' + num(it.rap) + '</span></span>' +
       (n != null ? '<span class="sp-dir"><span class="sp-gx" style="font-size:22px;display:block">' + num(n) + '</span><span class="sp-k">donos Premium</span></span>' : '') +
       '</button>';
@@ -681,20 +993,48 @@ function paginaSpam(D, P, PS) {
       var quando2 = dias < 1 ? 'hoje' : (dias === 1 ? 'ontem' : 'há ' + dias + ' dias');
       h += '<button type="button" class="sp-cont" data-sp="continuar" data-id="' + esc(id) + '"><span>Fila parada' + quanto + ', ' + quando2 + '</span><b>Continuar</b>' + ICONES.seta + '</button>';
     }
+    h += '<button type="button" class="sp-cont" data-sp="tirar" data-id="' + esc(id) + '"><span>Tirar dos alvos</span></button>';
     return h + '</div>';
   }
 
-  function telaBusca() {
-    S.tela = 1;
-    raiz.innerHTML =
-      '<label class="sp-busca">' + ICONES.lupa + '<input id="sp-q" type="search" placeholder="Buscar no catálogo de Limiteds" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(S.termo) + '"></label>' +
-      '<div id="sp-lista"></div>';
-    listaBusca();
+  function telaBons() {
+    garantirBons();
+    var h = '<div class="sp-msg">Trades que fecham com seus itens livres. Melhor % primeiro.</div>';
+    if (!BONS.length) h += '<p class="sp-msg">Nenhuma trade segura agora com seus itens livres.</p>';
+    h += BONS.map(function (t, k) { return cartaBom(t, k); }).join('');
+    // Itens em hold: não entram nas trades; mostra quando liberam.
+    var inv = D.inventario || [], hold = [];
+    for (var k2 = 0; k2 < inv.length; k2++) {
+      var x = inv[k2];
+      if (!x[3]) continue;
+      var ch = CHEG[String(x[0])];
+      if (!ch) continue;
+      var lib = ch + 2 * DIA;
+      if (lib > Date.now()) hold.push({ nome: String(x[4] || (C[String(x[1])] || [])[0] || 'Item'), lib: lib });
+    }
+    hold.sort(function (a, b) { return a.lib - b.lib; });
+    if (hold.length) {
+      h += '<div class="sp-sec"><b>Em hold</b><span class="sp-k">fora das trades até liberar</span></div><div class="sp-pc">' +
+        hold.slice(0, 6).map(function (o) { return '<div class="sp-hold"><b class="sp-v">' + esc(o.nome) + '</b><span>' + esc(liberaTxt(o.lib)) + '</span></div>'; }).join('') + '</div>';
+    }
+    return h;
+  }
+
+  function telaCacando() {
+    var ids = alvos();
+    var h = '<div class="sp-msg">Itens que você quer. Toque para caçar os donos.</div>';
+    if (!ids.length) h += '<p class="sp-msg">Você ainda não marcou alvos. Use o botão abaixo.</p>';
+    h += ids.map(function (id) { return cartaAlvo(id); }).join('');
+    h += '<button type="button" class="sp-btn esc" data-sp="addbusca">' + (BUSCA.aberta ? 'Fechar busca' : '+ Adicionar alvo') + '</button>';
+    if (BUSCA.aberta) {
+      h += '<label class="sp-busca">' + ICONES.lupa + '<input id="sp-q" type="search" placeholder="Nome ou sigla do item" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(BUSCA.termo) + '"></label><div id="sp-res"></div>';
+    }
+    return h;
   }
   function listaBusca() {
-    var box = document.getElementById('sp-lista');
+    var box = document.getElementById('sp-res');
     if (!box) return;
-    var q = String(S.termo || '').toLowerCase().replace(/^\s+|\s+$/g, '');
+    var q = String(BUSCA.termo || '').toLowerCase().replace(/^\s+|\s+$/g, '');
     var h = '', ids = [];
     if (q.length >= 2) {
       var achados = [];
@@ -703,81 +1043,46 @@ function paginaSpam(D, P, PS) {
         if ((String(c[0]) + ' ' + String(c[1] || '')).toLowerCase().indexOf(q) >= 0) achados.push(id);
       }
       achados.sort(function (a, b) { return ef(itemDe(b)) - ef(itemDe(a)); });
-      ids = achados.slice(0, 15);
-      h += '<div class="sp-sec"><b>Resultados</b><span class="sp-k">' + (achados.length > 15 ? 'os 15 de maior value' : achados.length + (achados.length === 1 ? ' item' : ' itens')) + '</span></div>';
+      ids = achados.slice(0, 12);
       if (!ids.length) h += '<p class="sp-msg">Nenhum item com esse nome.</p>';
-      h += '<div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">' + ids.map(function (id) { return cartaAlvo(id, true); }).join('') + '</div>';
-    } else {
-      ids = alvos();
-      h += '<div class="sp-sec"><b>Seus alvos</b><span class="sp-k">toque para montar a fila</span></div>';
-      if (!ids.length) h += '<p class="sp-msg">Você ainda não marcou alvos. Marque na aba Anúncios (ou use a busca).</p>';
-      h += '<div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">' + ids.map(function (id) { return cartaAlvo(id, true); }).join('') + '</div>' +
-        '<p class="sp-msg" style="margin-top:12px">Item fora dos alvos? Use a busca.</p>';
+      ids.forEach(function (id2) {
+        var it = itemDe(id2), ja = ehAlvo(id2);
+        h += '<div class="sp-pc sp-prox" style="margin-top:8px">' + imagem(id2, 'sp-av') + '<div style="flex:1;min-width:0"><div class="sp-v">' + esc(it.nome) + '</div><div class="sp-k">Value ' + (it.value ? num(it.value) : 'sem value') + '</div></div>' +
+          '<button type="button" class="sp-x" data-sp="' + (ja ? 'tirar2' : 'pegar') + '" data-id="' + esc(id2) + '">' + (ja ? 'Tirar' : 'Adicionar') + '</button></div>';
+      });
     }
     box.innerHTML = h;
-    pedirMini(ids.filter(function (id) { return !THUMBS[id]; }));
+    pedirMini(ids.filter(function (id3) { return !THUMBS[id3]; }));
   }
 
-  function abrirItem(id, continuar) {
-    var vistos = {};
-    if (continuar && FILAS[id]) FILAS[id].vistos.forEach(function (u) { vistos[u] = 1; });
-    var termo = S.termo;
-    var sessao = S.sessao + 1;
-    S = novoEstado();
-    S.sessao = sessao;
-    S.termo = termo;
-    S.item = String(id);
-    S.vistos = vistos;
-    S.tela = 2;
-    S.carregando = true;
-    S.continuar = !!continuar;
-    desenhar();
-    pedir('pagina', 'i=' + S.item);
-    window.scrollTo(0, 0);
+  function telaHome() {
+    var nAlvos = alvos().length;
+    garantirBons();
+    var h = '<div class="sp-seg"><button type="button" data-sp="aba" data-k="cacando" class="' + (ABA === 'cacando' ? 'on' : '') + '">Caçando ' + nAlvos + '</button>' +
+      '<button type="button" data-sp="aba" data-k="bons" class="' + (ABA === 'bons' ? 'on' : '') + '">Muito bons ' + BONS.length + '</button></div>';
+    return h + (ABA === 'bons' ? telaBons() : telaCacando());
   }
 
-  function faixaFiltros() {
-    var fx = faixa();
-    return [
-      ['on', 'Online recente', 'nas últimas 2 horas'],
-      ['pouco', 'Anunciou pouco', 'de 0 a 3 anúncios recentes'],
-      ['valor', 'Value parecido com o seu', MEUV ? mil(fx.de) + ' a ' + mil(fx.ate) + ' · o seu é ' + mil(MEUV) : 'não achei o seu value'],
-      ['hold', 'Fora do hold', 'pegou a cópia há 3 dias ou mais']
-    ];
+  function topoBase() {
+    return '<div class="sp-top"><button type="button" class="sp-volta" data-sp="sair">' + ICONES.volta + '<span>' + esc(itemDe(S.item).nome) + '</span></button>';
   }
-
-  function telaFiltros() {
+  function telaCarregando() {
     var it = itemDe(S.item);
-    var h = '<div class="sp-top"><button type="button" class="sp-volta" data-sp="sair">' + ICONES.volta + '<span>Spam trade</span></button>' +
-      '<button type="button" class="sp-ref" data-sp="atualizar" aria-label="Atualizar">' + ICONES.ref + '</button></div>' +
-      '<div class="sp-it">' + imagem(S.item, 'sp-img') + '<div style="flex:1;min-width:0"><div class="sp-gx" style="font-size:22px">' + esc(it.nome) + '</div>' +
+    var h = topoBase() + '</div><div class="sp-it">' + imagem(S.item, 'sp-img') + '<div style="flex:1;min-width:0"><div class="sp-gx" style="font-size:22px">' + esc(it.nome) + '</div>' +
       '<div class="sp-k" style="margin-top:4px">Value ' + (it.value ? num(it.value) : 'sem value') + ' · RAP ' + num(it.rap) + '</div></div></div>';
     if (S.erro) {
       return h + '<p class="sp-msg">Não consegui ler os donos: ' + esc(S.erro) + '</p><button type="button" class="sp-btn" data-sp="atualizar">Tentar de novo</button>';
     }
-    h += '<div class="sp-sec"><b>Quem entra na fila</b></div><div class="sp-pc sp-flt">';
-    faixaFiltros().forEach(function (f) {
-      h += '<div><div><div class="sp-v">' + esc(f[1]) + '</div><div class="sp-k" style="margin-top:2px">' + esc(f[2]) + '</div></div>' +
-        '<button type="button" class="sp-sw' + (F[f[0]] ? ' on' : '') + '" data-sp="sw" data-k="' + f[0] + '" aria-pressed="' + (F[f[0]] ? 'true' : 'false') + '" aria-label="' + esc(f[1]) + '"><span></span></button></div>';
-    });
-    h += '</div>';
-    var total = S.donos.length;
     var pass = S.fila.length;
-    h += '<div class="sp-pc sp-cnt"><div><div class="sp-k">donos Premium do item</div><div class="sp-gx">' + (S.donosOk ? num(total) : '…') + '</div></div>' + ICONES.ir +
-      '<div style="text-align:right"><div class="sp-k">passam nos filtros</div><div class="sp-gx"><span class="mk">' + num(pass) + '</span></div></div></div>';
     var status = '';
     if (S.carregando) status = 'Lendo os donos do item…';
     else if (S.buscando) status = 'Conferindo os donos (online e value)… ' + S.rodada + ' de até 30 conferências';
     else if (limiteBateu()) status = 'Limite de conferências por agora (' + TETO + ' por item). Volte mais tarde.';
     else if (S.erroInfo) status = 'Parou: ' + S.erroInfo;
-    else if (S.donosOk && !pass) status = 'Ninguém passou. Desligue um filtro.';
-    else if (S.donosOk && !faltando().length) status = 'Todos os donos foram conferidos.';
-    else if (S.donosOk) status = pass >= 10 ? 'Já tem donos de sobra; o resto é conferido conforme a fila anda.' : 'Pausa na conferência; o resto é conferido conforme a fila anda.';
-    var jr = jaReceberam();
+    else if (S.donosOk && !pass) status = 'Ninguém passou (online, value parecido e fora do hold). Tente mais tarde.';
     if (status) h += '<p class="sp-msg">' + esc(status) + '</p>';
-    if (jr) h += '<p class="sp-msg">' + jr + (jr === 1 ? ' dono já recebeu' : ' donos já receberam') + ' trade sua nos últimos ' + (PS.dias || 4) + ' dias e saem da fila.</p>';
+    if (S.donosOk && !S.buscando && !limiteBateu() && faltando().length && !pass) h += '<button type="button" class="sp-btn" data-sp="mais">Buscar mais donos</button>';
     if (S.erroInfo && !S.buscando) h += '<button type="button" class="sp-btn esc" data-sp="mais">Tentar de novo</button>';
-    h += '<button type="button" class="sp-btn" data-sp="comecar"' + (pass ? '' : ' disabled') + '>Começar a fila</button>';
     return h;
   }
 
@@ -787,40 +1092,39 @@ function paginaSpam(D, P, PS) {
     return h + '</div>';
   }
   function topoFila() {
-    return '<div class="sp-top"><button type="button" class="sp-volta" data-sp="sair">' + ICONES.volta + '<span>' + esc(itemDe(S.item).nome) + '</span></button>' +
-      '<span class="sp-n">' + Math.min(S.pos + 1, Math.max(S.fila.length, 1)) + ' <i>de ' + S.fila.length + (S.buscando || faltando().length ? '+' : '') + '</i></span></div>';
+    return topoBase() + '<span class="sp-n">' + Math.min(S.pos + 1, Math.max(S.fila.length, 1)) + ' <i>de ' + S.fila.length + (S.buscando || faltando().length ? '+' : '') + '</i></span></div>';
   }
   function fotoDono(u, cls) {
     return AV[u] ? '<img class="' + cls + '" src="' + esc(AV[u]) + '" alt="Skin de ' + esc(dono(u).n) + '">' : '<span class="' + cls + '" aria-hidden="true"></span>';
   }
 
   function telaSemDono() {
-    var h = '<div class="sp-top"><button type="button" class="sp-volta" data-sp="sair">' + ICONES.volta + '<span>' + esc(itemDe(S.item).nome) + '</span></button></div>';
+    var h = topoBase() + '</div>';
     if (S.erroInfo) return h + '<p class="sp-msg">Parou: ' + esc(S.erroInfo) + '</p><button type="button" class="sp-btn" data-sp="mais">Tentar de novo</button>';
     if (S.buscando) return h + '<p class="sp-msg cen">Procurando mais donos que passam nos filtros…</p>';
-    if (limiteBateu() && faltando().length) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Limite de conferências por agora</div><p class="sp-msg" style="padding:8px 0 0">Já foram ' + TETO + ' conferências neste item. Tente de novo mais tarde (ou feche e abra o app).</p></div><button type="button" class="sp-btn" data-sp="sair">Voltar aos alvos</button>';
+    if (limiteBateu() && faltando().length) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Limite de conferências por agora</div><p class="sp-msg" style="padding:8px 0 0">Já foram ' + TETO + ' conferências neste item. Tente de novo mais tarde (ou feche e abra o app).</p></div><button type="button" class="sp-btn" data-sp="sair">Voltar ao Sniper</button>';
     if (faltando().length) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Fila acabou</div><p class="sp-msg" style="padding:8px 0 0">Ainda há donos sem conferir. Buscar mais gasta conferências (restam ' + Math.max(0, TETO - (USADOS[S.item] || 0)) + ' neste item).</p></div><button type="button" class="sp-btn" data-sp="mais">Buscar mais donos</button>';
     return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Fila terminada</div><p class="sp-msg" style="padding:8px 0 0">Passou por todos os donos que passam nos filtros. Volte mais tarde para ver quem entrou ou ficou online.</p></div>' +
-      '<button type="button" class="sp-btn" data-sp="sair">Voltar aos alvos</button>';
+      '<button type="button" class="sp-btn" data-sp="sair">Voltar ao Sniper</button>';
   }
 
   function telaDono() {
     var u = S.fila[S.pos];
     if (!u) return telaSemDono();
     var d = dono(u), i = INFO[u] || {};
-    var dias = d.b ? Math.floor((Date.now() - d.b) / DIA) : null;
     var h = topoFila() + progresso(S.pos);
-    h += '<div class="sp-pc sp-dono"><div class="sp-l">' + fotoDono(u, 'sp-skin') + '<div class="sp-cx">' +
+    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · ' + num(candidatos().length) + ' fora do hold há 3+ dias · leigo primeiro</div>';
+    if (S.trade) {
+      var t = S.trade;
+      h += '<div class="sp-pc"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="sp-k">' + (t.tipo === 'down' ? 'seu downgrade' : 'seu upgrade') + '</span>' +
+        '<span class="sp-gx" style="font-size:26px"><span class="mk">' + esc(pctTxt(t)) + '</span></span></div>' + tradeGrade(t, true) + notaRobux(t) + '</div>';
+    }
+    h += '<div class="sp-pc sp-dono">' + fotoDono(u, 'sp-skin') + '<div class="sp-cx">' +
       '<div class="sp-gx sp-u">' + esc(d.n || u) + '</div>' +
-      '<div class="sp-k" style="margin-top:6px">' + esc(quando(i.l)) + '</div>' +
-      '<div class="sp-k" style="margin-top:18px">Value total</div>' +
-      '<div class="sp-gx" style="margin-top:3px"><span class="mk" style="font-size:30px">' + num(i.v) + '</span></div>' +
-      '<div style="font-size:13px;margin-top:6px;color:var(--sub)">o seu: ' + num(MEUV) + '</div>' +
-      '<div class="sp-k" style="margin-top:14px">RAP total</div><div class="sp-gx" style="font-size:19px;margin-top:3px">' + num(i.r) + '</div>' +
-      '</div></div><div class="sp-tres">' +
-      '<div><div class="sp-k">Anúncios</div><b>' + (S.an[u] || 0) + '</b></div>' +
-      '<div><div class="sp-k">Pegou há</div><b>' + (dias == null ? '—' : dias + (dias === 1 ? ' dia' : ' dias')) + '</b></div>' +
-      '<div><div class="sp-k">Serial</div><b>' + (d.s ? '#' + d.s : '—') + '</b></div></div></div>';
+      '<div class="sp-k" style="margin-top:4px">' + esc(quando(i.l)) + '</div>' +
+      '<div style="display:flex;align-items:baseline;gap:8px;margin-top:8px"><span class="sp-gx" style="font-size:20px">' + num(i.v) + '</span><span style="font-size:12.5px;color:var(--sub)">o seu: ' + num(MEUV) + '</span></div>' +
+      '<div class="sp-tags">' + tagsDe(u).map(function (g) { return '<span class="sp-tag">' + esc(g) + '</span>'; }).join('') + '</div>' +
+      '</div></div>';
     h += '<div class="sp-botoes"><button type="button" class="sp-btn esc" data-sp="pular">Pular</button><button type="button" class="sp-btn" data-sp="abrir">Abrir trade</button></div>' +
       '<p class="sp-msg cen">Pular tira da fila de hoje</p>';
     return h;
@@ -828,17 +1132,18 @@ function paginaSpam(D, P, PS) {
 
   function telaDepois() {
     var u = S.depois;
-    var d = dono(u), i = INFO[u] || {};
+    var d = dono(u);
     var h = topoFila() + progresso(S.pos + 1);
-    h += '<div class="sp-pc sp-peq" style="opacity:.55">' + fotoDono(u, 'sp-skin') + '<div style="flex:1;min-width:0"><div class="sp-gx" style="font-size:22px">' + esc(d.n || u) + '</div>' +
-      '<div class="sp-k" style="margin-top:6px">Value ' + num(i.v) + ' · RAP ' + num(i.r) + '</div></div></div>';
+    h += '<div class="sp-pc sp-prox" style="opacity:.55"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(d.n || u) + '</div>' +
+      '<div class="sp-k">' + esc(S.trade ? resumoTrade(S.trade) : 'trade aberta') + '</div></div></div>';
     h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Mandei agora.</b> Fica marcado por ' + (PS.dias || 4) + ' dias e não volta para a fila.</div></div>';
     var prox = [S.fila[S.pos + 1], S.fila[S.pos + 2]].filter(function (x) { return !!x; });
     if (prox.length) {
       h += '<div class="sp-sec"><b>A seguir</b></div>';
       prox.forEach(function (p) {
         var dp = dono(p), ip = INFO[p] || {};
-        h += '<div class="sp-pc sp-prox"><span class="sp-av">' + (AV[p] ? '<img src="' + esc(AV[p]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(dp.n || p) + '</div><div class="sp-k">' + esc(quando(ip.l)) + '</div></div><b>' + num(ip.v) + '</b></div>';
+        h += '<div class="sp-pc sp-prox"><span class="sp-av">' + (AV[p] ? '<img src="' + esc(AV[p]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(dp.n || p) + '</div>' +
+          '<div class="sp-tags" style="margin-top:4px">' + tagsDe(p).map(function (g) { return '<span class="sp-tag">' + esc(g) + '</span>'; }).join('') + '</div></div><b>' + num(ip.v) + '</b></div>';
       });
     } else if (S.buscando) {
       h += '<p class="sp-msg">Procurando mais donos para a seguir…</p>';
@@ -849,9 +1154,15 @@ function paginaSpam(D, P, PS) {
 
   function desenhar() {
     try {
-      if (S.tela === 1) { if (!document.getElementById('sp-q')) telaBusca(); else listaBusca(); return; }
-      var h = S.tela === 2 ? telaFiltros() : (S.tela === 3 ? telaDono() : telaDepois());
+      var h = S.tela === 1 ? telaHome() : (S.tela === 2 ? telaCarregando() : (S.tela === 3 ? telaDono() : telaDepois()));
+      var foco = document.activeElement && document.activeElement.id === 'sp-q';
+      var pos = foco ? document.activeElement.selectionStart : 0;
       raiz.innerHTML = h;
+      if (S.tela === 1 && ABA === 'cacando') {
+        listaBusca();
+        if (foco) { var q = document.getElementById('sp-q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} } }
+        pedirMini(alvos().filter(function (id) { return !THUMBS[id]; }));
+      }
     } catch (e) {
       raiz.innerHTML = '<p class="sp-msg">Erro ao desenhar a tela: ' + esc(e && e.message || e) + '</p><button type="button" class="sp-btn" data-sp="sair">Voltar</button>';
     }
@@ -866,9 +1177,11 @@ function paginaSpam(D, P, PS) {
   }
   function irParaFila() {
     S.tela = 3;
+    ordenar(0);
     desenhar();
     pedirAvatares();
     window.scrollTo(0, 0);
+    salvarFila();
     buscarMais();
   }
   function avancar() {
@@ -885,6 +1198,23 @@ function paginaSpam(D, P, PS) {
       delete FILAS[S.item];
       pedir('fila', 'i=' + S.item + '&fim=1');
     }
+    window.scrollTo(0, 0);
+  }
+  // Caça os donos do item (direto, sem tela de filtros). trade = a trade sugerida (ou null).
+  function cacar(id, retomar, trade) {
+    var vistos = {};
+    if (retomar && FILAS[id]) FILAS[id].vistos.forEach(function (u) { vistos[u] = 1; });
+    var sessao = S.sessao + 1;
+    S = novoEstado();
+    S.sessao = sessao;
+    S.item = String(id);
+    S.trade = trade || null;
+    S.vistos = vistos;
+    S.tela = 2;
+    S.carregando = true;
+    S.continuar = true;
+    desenhar();
+    pedir('pagina', 'i=' + S.item);
     window.scrollTo(0, 0);
   }
   function abrirTrade() {
@@ -916,23 +1246,12 @@ function paginaSpam(D, P, PS) {
     desenhar();
   }
   function sair() {
-    var termo = S.termo;
     S.sessao++;
     var s = S.sessao;
     S = novoEstado();
     S.sessao = s;
-    S.termo = termo;
-    telaBusca();
-    window.scrollTo(0, 0);
-  }
-  function alternar(k) {
-    F[k] = !F[k];
-    pedir('filtros', 'f=' + [F.on, F.pouco, F.valor, F.hold].map(function (x) { return x ? '1' : '0'; }).join(''));
-    S.erroInfo = null;
-    S.rodada = 0;
-    atualizarFila(true);
     desenhar();
-    buscarMais();
+    window.scrollTo(0, 0);
   }
 
   raiz.addEventListener('click', function (ev) {
@@ -941,51 +1260,109 @@ function paginaSpam(D, P, PS) {
     if (!el || el === raiz) return;
     var a = el.getAttribute('data-sp');
     var id = el.getAttribute('data-id');
-    if (a === 'alvo') abrirItem(id, false);
-    else if (a === 'continuar') abrirItem(id, true);
+    if (a === 'alvo') cacar(id, false, null);
+    else if (a === 'continuar') cacar(id, true, null);
+    else if (a === 'cacar') { var t = BONS && BONS[Number(el.getAttribute('data-k'))]; if (t) cacar(t.lead, true, t); }
+    else if (a === 'aba') { ABA = el.getAttribute('data-k') === 'cacando' ? 'cacando' : 'bons'; desenhar(); }
+    else if (a === 'tirar' || a === 'tirar2') { trocarAlvo(id, false); desenhar(); }
+    else if (a === 'pegar') { trocarAlvo(id, true); desenhar(); }
+    else if (a === 'addbusca') { BUSCA.aberta = !BUSCA.aberta; desenhar(); if (BUSCA.aberta) { var qi = document.getElementById('sp-q'); if (qi) qi.focus(); } }
     else if (a === 'sair') sair();
-    else if (a === 'sw') alternar(el.getAttribute('data-k'));
-    else if (a === 'comecar') { if (S.fila.length) { S.vistos = {}; S.pos = 0; irParaFila(); salvarFila(); } }
     else if (a === 'pular') { if (S.tela === 3) avancar(); }
     else if (a === 'abrir') { if (S.tela === 3) abrirTrade(); }
     else if (a === 'proximo') { if (S.tela === 4) avancar(); }
     else if (a === 'desfazer') { if (S.tela === 4) desfazer(); }
     else if (a === 'mais') { S.erroInfo = null; S.rodada = 0; buscarMais(); }
     else if (a === 'atualizar') {
-      var item = S.item, vistos = S.vistos;
+      var item = S.item, tr = S.trade, vistos = S.vistos;
       INFO = {};
-      abrirItem(item, false);
+      cacar(item, false, tr);
       S.vistos = vistos;
       S.sessao++;
       pedir('pagina', 'i=' + S.item + '&forcar=1');
     }
   });
   raiz.addEventListener('input', function (ev) {
-    if (ev.target && ev.target.id === 'sp-q') { S.termo = ev.target.value; listaBusca(); }
+    if (ev.target && ev.target.id === 'sp-q') { BUSCA.termo = ev.target.value; listaBusca(); }
   });
 
   var antes = window.thAoReceberMiniaturas;
   window.thAoReceberMiniaturas = function () {
     if (antes) { try { antes(); } catch (e) {} }
-    if (S.tela === 1) listaBusca();
+    if (S.tela === 1 && !(document.activeElement && document.activeElement.id === 'sp-q')) desenhar();
   };
   window.thAbrirSpam = function () {
-    if (S.tela === 1) { telaBusca(); }
+    // Recalcula ao abrir a aba (os itens ou o hold podem ter mudado).
+    if (S.tela === 1) { BONS = null; desenhar(); }
     else desenhar();
   };
-  telaBusca();
+
+  // ---------- Perfil: cartão "Robux para trade" ----------
+  function rbHtml() {
+    if (RB_EDITA) {
+      return '<div class="rb-t"><div class="sp-k">Robux para trade</div><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="0" autocomplete="off"></div>' +
+        '<button type="button" data-rb="cancelar">Cancelar</button><button type="button" class="pri" data-rb="salvar">Salvar</button>';
+    }
+    return '<div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">R$ ' + num(ROBUX) + '</div></div><button type="button" data-rb="editar">Editar</button>';
+  }
+  function garantirRobux() {
+    try {
+      var ref = document.querySelector('#inv-1 .faixa.pf');
+      if (!ref || !ref.parentNode) return;
+      var el = document.getElementById('rb-card');
+      if (el) return;
+      el = document.createElement('div');
+      el.id = 'rb-card';
+      el.className = 'sp-pc rb-card';
+      el.innerHTML = rbHtml();
+      ref.parentNode.insertBefore(el, ref.nextSibling);
+      el.addEventListener('click', function (ev) {
+        var b = ev.target;
+        while (b && b !== el && !(b.getAttribute && b.getAttribute('data-rb'))) b = b.parentNode;
+        if (!b || b === el) return;
+        var k = b.getAttribute('data-rb');
+        if (k === 'editar') { RB_EDITA = true; el.innerHTML = rbHtml(); var i = document.getElementById('rb-in'); if (i) i.focus(); }
+        else if (k === 'cancelar') { RB_EDITA = false; el.innerHTML = rbHtml(); }
+        else if (k === 'salvar') {
+          var inp = document.getElementById('rb-in');
+          var n = Math.floor(Number(String(inp ? inp.value : '').replace(/\D/g, '')));
+          ROBUX = n > 0 && n < 1e9 ? n : 0;
+          RB_EDITA = false;
+          el.innerHTML = rbHtml();
+          pedir('robux', 'v=' + ROBUX);
+          BONS = null;
+          if (S.tela === 1) desenhar();
+        }
+      });
+    } catch (e) {}
+  }
+  var espera = null;
+  function depois() {
+    clearTimeout(espera);
+    espera = setTimeout(garantirRobux, 200);
+  }
+  try {
+    var alvoInv = document.getElementById('inv-1');
+    if (alvoInv && window.MutationObserver) new MutationObserver(depois).observe(alvoInv, { childList: true });
+  } catch (e) {}
+  garantirRobux();
+  // A contagem do hold anda a cada minuto, se a tela inicial estiver aberta.
+  setInterval(function () { if (S.tela === 1 && ABA === 'bons' && document.getElementById('aba-spam') && !document.getElementById('aba-spam').classList.contains('oculto')) desenhar(); }, 60000);
+  desenhar();
 }
 
 // <script> da aba (depois do script do avaliador).
-// estado = paraPagina(); alvos = [assetIds]; meuValue = value total do Perfil.
-function script(cfg, meuId, meuValue, estado, alvos) {
-  const PS = Object.assign({}, estado || { enviados: {}, filas: {}, contagens: {}, filtros: filtrosPadrao(null), dias: 4 });
+// estado = paraPagina(); alvos = [assetIds]; meuValue = value total do Perfil;
+// chegadas = { uaid: ms } (para a contagem do hold).
+function script(cfg, meuId, meuValue, estado, alvos, chegadas) {
+  const PS = Object.assign({}, estado || { enviados: {}, filas: {}, contagens: {}, filtros: filtrosPadrao(null), dias: 4, robux: 0 });
   PS.meuId = meuId == null ? '' : String(meuId);
   PS.meuValue = Number(meuValue) || 0;
   PS.alvos = Array.isArray(alvos) ? alvos.map(String) : [];
+  PS.chegadas = chegadas && typeof chegadas === 'object' ? chegadas : {};
   return (
     '<script>\n' +
-    'if (typeof TH_D !== "undefined") { try { (' + paginaSpam.toString() + ')(TH_D, TH_P, ' + avaliador.serializar(PS) + '); } catch (e) {} }\n' +
+    'if (typeof TH_D !== "undefined" && document.getElementById("sp-raiz")) { try { (' + paginaSpam.toString() + ')(TH_D, TH_P, ' + avaliador.serializar(PS) + '); } catch (e) {} }\n' +
     '</script>'
   );
 }
