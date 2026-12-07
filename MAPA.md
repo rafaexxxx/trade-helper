@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.3.5)
+# MAPA do Trade Helper (v8.3.6)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -9,14 +9,14 @@
 
 ## Telas → arquivos (src/)
 - **Orquestração / Scriptable**: `painel.js` (`executar` ~103; pontes ~350-1060; aba pedida `abaPedida` ~20). `historico.js` (store `criarArmazenamento`, snapshot, histórico 24h, retratos do catálogo). `api.js` (`requisitar`, `carregarTudo` ~295, Rolimons/Roblox, `testarHold` ~511). `analise.js` (`montarItens` ~57, riscos/mudanças ~158-230). `config.js` (todos os ajustes/regras).
-- **Esqueleto HTML + abas**: `html.js` — `gerar` ~729 (HTML inteiro e script cliente), `inventario` ~627 (aba **Perfil**), `barra` ~718 (abas de baixo), CSS_BASE ~223, CSS_G1 ~540; menu **Mais** ~1263, alternador conta 1/2 ~1132, Diagnóstico e Diário dentro do script.
-- **Perfil**: `html.js` (`linhaItem` ~100, `inventario`), `cartao.js` (card do item: `carregar` ~217, `paginaItem` ~574, régua de giro ~390-415, guardados ~295-345), `chegada.js` (quando cada item chegou; `atualizar` ~49), `velho.js` (anúncio velho; `verificar` ~81).
+- **Esqueleto HTML + abas**: `html.js` é o índice (`barra` ~57, `gerar` ~68: head + corpo + folhas Mais/Conta 2/Diagnóstico, junta os CSS e scripts de cada módulo). Partes: `html-css.js` (CSS_BASE, CSS_G1), `html-script.js` (`scriptPrincipal` ~7: script da página — abas, Perfil, alternador conta 1/2 ~270, menu **Mais** ~400, Temas ~530, Diagnóstico e Diário; a ORDEM das definições importa), `html-item.js` (helpers e `linhaItem` ~117), `html-inventario.js` (`inventario` ~12 = aba **Perfil**, `linhaMeta`).
+- **Perfil**: `html-item.js` (`linhaItem` ~117), `html-inventario.js` (`inventario`), `cartao.js` (card do item: `carregar` ~217, `paginaItem` ~574, régua de giro ~390-415, guardados ~295-345), `chegada.js` (quando cada item chegou; `atualizar` ~49), `velho.js` (anúncio velho; `verificar` ~81).
 - **Avaliar**: `avaliador.js` (`calcularVeredito` ~96, `parametros` ~239, `paginaAvaliador` ~485, `script` ~1102; `PONTE` definida aqui).
 - **Anúncios** (+ Alvos): dividido em 5 (mesmos exports via `anuncios.js`): `anuncios.js` índice (`secao` ~29, `folha` ~64, `script` ~121); `anuncios-dados.js` (`TAGS`, `lerAnuncio`, `carregar` ~70, `parametros` ~144, arquivos meusitens/alvos/abertos: `lerMeusItens` ~176, `lerAbertos` ~215, `ocultosDe` ~245); `anuncios-css.js` (`css`); `anuncios-regras.js` (`criarAnalisador` ~17, `analisar` ~255; roda na página e no Scriptable); `anuncios-pagina.js` (`paginaAnuncios` ~7, código que roda no WebView e é injetado por `toString`: `processar` ~334, `conselho` ~473, `pedir` ~1189, `desenharAlvos` ~1309, `desenharMeus` ~1451; não use nada do módulo lá dentro).
 - **Sniper / Spam trade** (aba Spam): `spam.js` — dados/fila/robux ~27-150, busca de donos/inventários/avatares ~187-400, `responder` ~426 (ponte), `css` ~467, `paginaSpam` ~553, `script` ~1480.
 - **Mais e telas dele**: menu em `html.js`; Temas: `temas.js` é o índice (9 KB: `TEMAS` ~26, `temaValido`, `css()` junta os CSS, `mapaTemas`, `ceu`, `folhaTemas`, `script`) e o CSS fica em `temas-base.js` (CSS_TEMAS + tokens Dark), `temas-tematicos.js` (Abissal/Noir/Obsidiana/Acid), `temas-todos.js` (clássicos/estéticos), `temas-novos.js` (Angel, Gótico, Moonlight, Dreamcore, Elixir, Barbie, Zen) e `temas-melhorias.js` (melhorias, Archangel, botões novos). Para mexer num tema, ache o `[data-tema=id]` com Grep nesses 5 arquivos; Diário em `diario.js` (`detectar` ~83, `responder` ~224, `tela` ~293, `css` ~303, `script` ~404); Conta 2 e Meus itens via pontes.
 - **Ajuda**: `ajuda.js` é o índice (`secao` ~25 monta a tela, `link`); partes: `ajuda-base.js` (exemplos IT/NIVEIS e helpers), `ajuda-telas.js` (`sinais`, `telas`), `ajuda-cap1.js` (capítulos 1-3), `ajuda-cap2.js` (capítulos 4-5, `glossario`, `perguntas`), `ajuda-css.js`, `ajuda-script.js`. Só texto/CSS; não lê dados.
-- **Diagnóstico**: montado em `painel.js` (`resultado.diag` ~254, teste de hold via ponte `holdteste`, `copiardiag`); desenhado no script de `html.js`.
+- **Diagnóstico**: montado em `painel.js` (`resultado.diag` ~254, teste de hold via ponte `holdteste`, `copiardiag`); desenhado no script de `html-script.js`.
 - **Widget**: `widget.js` (`montar` ~744; `grande` ~293, `medio` ~503, `pequeno` ~600). Só lê dados guardados.
 - **Notificações**: `notificacoes.js` (`verificar` ~258, `analisarNovos` ~99, `montarTexto` ~224); roda em segundo plano.
 
