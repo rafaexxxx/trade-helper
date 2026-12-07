@@ -653,4 +653,117 @@ async function testarInventario(jogador, robloxItens, userId, chave, aoProgresso
   return txt;
 }
 
-module.exports = { testarInventario, testarHold,carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };
+// ---------- v8.0.5: TESTE (Diagnóstico) — donos do item, Premium, anúncios e is-owned ----------
+// Só leitura, no máximo ~14 pedidos. ctx = { alvos, itens, anuncios (lista guardada), extrairVar }.
+// A chave (x-api-key) nunca entra no texto.
+async function testarDonos(ctx, chave, aoProgresso) {
+  let txt = 'Teste dos donos do item (v8.0.5) · chave: ' + (chave ? 'sim' : 'não');
+  const avisar = () => { try { aoProgresso(txt); } catch (e) { /* sem tela */ } };
+  const itens = (ctx && ctx.itens) || [];
+  const alvos = (ctx && ctx.alvos) || [];
+  let assetId = '';
+  let origem = '';
+  if (alvos.length) {
+    assetId = String(alvos[0]);
+    origem = 'primeiro alvo';
+  } else if (itens.length) {
+    assetId = String(itens[0].assetId);
+    origem = 'item mais caro do inventário';
+  }
+  if (!assetId) return txt + '\nSem alvo e sem inventário para escolher o item.';
+  const it = itens.filter((i) => String(i.assetId) === assetId)[0];
+  txt += '\nItem: ' + assetId + (it ? ' · ' + it.nome : '') + ' (' + origem + ')';
+  avisar();
+  const donos = [];
+  let nulos = 0;
+  const donosUrl = 'https://inventory.roblox.com/v2/assets/' + encodeURIComponent(assetId) + '/owners?limit=100&sortOrder=Desc';
+  for (const k of chave ? ['', chave] : ['']) {
+    let r;
+    try {
+      r = await chamarInv(donosUrl, k);
+    } catch (e) {
+      r = { status: 0, ms: 0, json: null, erro: 'erro inesperado: ' + (e.message || e) };
+    }
+    const lista = r.json && Array.isArray(r.json.data) ? r.json.data : [];
+    let nl = 0;
+    for (const x of lista) if (!x || !x.owner || x.owner.id == null) nl++;
+    txt += '\n\n[b donos ' + (k ? 'COM chave' : 'sem chave') + '] HTTP ' + r.status + ' · ' + r.ms + ' ms · itens: ' + lista.length +
+      ' · nextPageCursor: ' + (r.json && r.json.nextPageCursor ? 'sim' : 'não') + ' · owner null: ' + nl;
+    if (r.erro) txt += '\n  erro: ' + r.erro;
+    for (const x of lista.slice(0, 2)) txt += '\n  cru: ' + JSON.stringify(x).slice(0, 300);
+    if (!donos.length && lista.length) {
+      nulos = nl;
+      for (const x of lista) {
+        const id = x && x.owner ? x.owner.id : null;
+        if (id != null && donos.indexOf(String(id)) < 0) donos.push(String(id));
+      }
+    }
+    avisar();
+    await esperar(700);
+  }
+  // c) Premium pelo Rolimon's (até 5 donos)
+  const cinco = donos.slice(0, 5);
+  txt += '\n\n[c playerinfo do Rolimon\'s] donos testados: ' + (cinco.join(', ') || 'nenhum') + ' (null no total: ' + nulos + ')';
+  avisar();
+  for (const id of cinco) {
+    let r;
+    try {
+      r = await chamarInv('https://api.rolimons.com/players/v1/playerinfo/' + encodeURIComponent(id), '');
+    } catch (e) {
+      r = { status: 0, ms: 0, json: null, texto: '', erro: 'erro inesperado: ' + (e.message || e) };
+    }
+    const campos = r.json && typeof r.json === 'object' ? Object.keys(r.json).filter((k) => /prem|bc|member|builders/i.test(k)) : [];
+    txt += '\n  [' + id + '] HTTP ' + r.status + ' · ' + r.ms + ' ms · campo premium/bc: ' + (campos.length ? campos.map((k) => k + '=' + JSON.stringify(r.json[k])).join(', ') : 'nenhum');
+    txt += '\n    cru: ' + String(r.texto || r.erro || '').slice(0, 300);
+    avisar();
+    await esperar(700);
+  }
+  // c2) página do item: bc_copies_data / ownership_data
+  try {
+    const p = await buscarPaginaItem(assetId);
+    for (const nome of ['bc_copies_data', 'ownership_data']) {
+      let v;
+      try {
+        v = ctx.extrairVar(p.texto, nome);
+      } catch (e) {
+        v = null;
+      }
+      txt += '\n[c2 página ' + nome + '] ' + (v === undefined ? 'não existe' : v === null ? 'existe, mas não deu para ler' : (Array.isArray(v) ? 'lista de ' + v.length : 'objeto com chaves ' + Object.keys(v).slice(0, 8).join(',')) + ' · cru: ' + JSON.stringify(v).slice(0, 300));
+    }
+  } catch (e) {
+    txt += '\n[c2 página] erro: ' + trechoErro(e);
+  }
+  avisar();
+  // d) anúncios guardados por dono
+  try {
+    const ads = (ctx && ctx.anuncios) || [];
+    const cont = {};
+    for (const a of ads) if (Array.isArray(a)) cont[String(a[2])] = (cont[String(a[2])] || 0) + 1;
+    txt += '\n\n[d anúncios guardados: ' + ads.length + ']';
+    for (const id of cinco) txt += '\n  dono ' + id + ': ' + (cont[id] || 0) + ' anúncio(s)';
+    if (!cinco.length) txt += '\n  sem donos para contar';
+    // e) is-owned para 3 anúncios recentes
+    const rec = ads.filter((a) => Array.isArray(a) && a[2] && a[4] && a[4].length).slice(0, 3);
+    txt += '\n\n[e is-owned] anúncios testados: ' + rec.length;
+    avisar();
+    for (const a of rec) {
+      const url = 'https://inventory.roblox.com/v1/users/' + encodeURIComponent(a[2]) + '/items/Asset/' + encodeURIComponent(a[4][0]) + '/is-owned';
+      for (const k of chave ? ['', chave] : ['']) {
+        let r;
+        try {
+          r = await chamarInv(url, k);
+        } catch (e) {
+          r = { status: 0, ms: 0, texto: '', erro: 'erro inesperado: ' + (e.message || e) };
+        }
+        txt += '\n  user ' + a[2] + ' item ' + a[4][0] + ' (' + (k ? 'COM chave' : 'sem chave') + '): HTTP ' + r.status + ' · ' + r.ms + ' ms · ' + String(r.texto || r.erro || '').slice(0, 300);
+        avisar();
+        await esperar(700);
+      }
+    }
+  } catch (e) {
+    txt += '\n[d/e] erro: ' + (e.message || e);
+  }
+  return txt;
+}
+
+module.exports = { testarDonos, testarInventario,testarHold,carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };

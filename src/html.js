@@ -546,7 +546,7 @@ body.c2ativa{--acc:var(--c2);--acc-fundo:var(--c2-fundo);--acc-press:var(--c2-pr
 .c2-form .acoes .btn{display:block;width:100%;padding:12px 8px;border:0;border-radius:12px;background:var(--acc-fundo);color:var(--on-acc);font-size:16px;font-weight:600;text-align:center}
 .c2-form .acoes .btn.sec{background:var(--card2);color:var(--acc-t)}
 .c2-form .acoes .btn:disabled{opacity:.45}
-#diag-conta2,#diag-hold,#diag-inv{white-space:pre-wrap;overflow-wrap:anywhere}
+#diag-conta2,#diag-hold,#diag-inv,#diag-donos{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 
 // v8.0 (redesign G1, escolhido em 02/12): a letra larga do Grifo (Archivo a 125%),
@@ -869,6 +869,8 @@ ${cartao.tela()}
   <input type="text" id="diag-inv-chave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chave Open Cloud (opcional; vazio e Gravar = apagar)">
   <button type="button" class="op" id="diag-inv-grava">Gravar chave</button>
   <button type="button" class="op" id="diag-inv-btn">Testar inventário novo</button>
+  <p id="diag-donos">Teste dos donos do item: toque no botão abaixo (lê só Roblox e Rolimon's, somente leitura)</p>
+  <button type="button" class="op" id="diag-donos-btn">Testar donos do item</button>
   <textarea readonly>${esc(JSON.stringify(r.diag, null, 2))}</textarea>
   </div>
   <button type="button" class="op cancelar" id="d-fechar">Fechar</button>
@@ -1412,6 +1414,17 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     var el = $('diag-inv');
     try { pedirPonte('chaveinv'); } catch (e) {
       if (el) el.textContent = 'Teste do inventário novo: não consegui pedir ao Scriptable (' + e + ')';
+    }
+  });
+  window.receberDonosTeste = function(txt){
+    var el = $('diag-donos');
+    if (el) el.textContent = String(txt || '');
+  };
+  $('diag-donos-btn').addEventListener('click', function(){
+    var el = $('diag-donos');
+    if (el) el.textContent = 'Teste dos donos: rodando… (pode levar até 1 minuto)';
+    try { pedirPonte('donosteste'); } catch (e) {
+      if (el) el.textContent = 'Teste dos donos: não consegui pedir ao Scriptable (' + e + ')';
     }
   });
   $('diag-inv-btn').addEventListener('click', function(){

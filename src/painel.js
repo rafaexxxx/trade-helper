@@ -620,7 +620,7 @@ async function executar(ctx) {
     (async () => {
       let msg = '';
       try {
-        const v = await wv.evaluateJavaScript('window.thChaveInv ? window.thChaveInv() : ""', true);
+        const v = await wv.evaluateJavaScript('completion(window.thChaveInv ? window.thChaveInv() : "")', true);
         const k = String(v || '').trim();
         if (k) {
           store.gravar('chaveoc', { k });
@@ -637,6 +637,42 @@ async function executar(ctx) {
       } catch (e) {
         // página fechada: ignora
       }
+    })();
+  }
+  // v8.0.5: teste dos donos do item (spam trade): PONTE + 'donosteste'. Só leitura.
+  let donosTesteRodando = false;
+  function atenderDonosTeste() {
+    if (donosTesteRodando) return;
+    donosTesteRodando = true;
+    const mandar = async (txt) => {
+      try {
+        await wv.evaluateJavaScript('window.receberDonosTeste && window.receberDonosTeste(' + avaliador.serializar(txt) + ')', false);
+      } catch (e) {
+        // página fechada: ignora
+      }
+    };
+    (async () => {
+      try {
+        let alvos = [];
+        let ads = [];
+        try {
+          alvos = anuncios.lerAlvos(store);
+        } catch (e) {
+          alvos = [];
+        }
+        try {
+          const s = store.ler('anuncios');
+          ads = s && Array.isArray(s.lista) ? s.lista : [];
+        } catch (e) {
+          ads = [];
+        }
+        const ctx = { alvos, itens: resultado.itens || [], anuncios: ads, extrairVar: cartao.extrairVar };
+        const txt = await api.testarDonos(ctx, chaveSalva(), mandar);
+        await mandar(txt + '\n\nFim do teste.');
+      } catch (e) {
+        await mandar('Teste dos donos: erro inesperado: ' + (e.message || String(e)));
+      }
+      donosTesteRodando = false;
     })();
   }
   function atenderInvTeste() {
@@ -667,9 +703,11 @@ async function executar(ctx) {
     (async () => {
       let ok = false;
       try {
-        const texto = await wv.evaluateJavaScript('window.thTextoDiag ? window.thTextoDiag() : ""', true);
+        // v8.0.5: com useCallback=true o script PRECISA chamar completion(); antes não chamava
+        // e a promessa nunca terminava (nada era copiado). Agora chama.
+        const texto = await wv.evaluateJavaScript('completion(window.thTextoDiag ? window.thTextoDiag() : "")', true);
         if (texto && typeof Pasteboard !== 'undefined') {
-          Pasteboard.copy(String(texto));
+          Pasteboard.copyString(String(texto));
           ok = true;
         }
       } catch (e) {
@@ -987,6 +1025,10 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'chaveinv') === 0) {
       atenderChaveInv();
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'donosteste') === 0) {
+      atenderDonosTeste();
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'invteste') === 0) {
