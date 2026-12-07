@@ -168,6 +168,7 @@ async function executar(ctx) {
     // v5.3.1: tema escolhido no menu ⋯ (gravado no arquivo de ajustes).
     // v6.19: quem estava num tema que saiu vai para o tema parecido (temas.ANTIGOS).
     tema: html.temaAtual(ajustes.tema),
+    chaveInv: !!chaveSalva(),
     itens,
     fonte,
     totais,
@@ -604,6 +605,62 @@ async function executar(ctx) {
     })();
   }
 
+  // v8.0.4: TESTE da Inventory API (Open Cloud). A chave fica num ARQUIVO ('chaveoc'),
+  // lida da página por evaluateJavaScript (nunca na URL, nunca no texto do diagnóstico).
+  let invTesteRodando = false;
+  function chaveSalva() {
+    try {
+      const c = store.ler('chaveoc');
+      return c && c.k ? String(c.k) : '';
+    } catch (e) {
+      return '';
+    }
+  }
+  function atenderChaveInv() {
+    (async () => {
+      let msg = '';
+      try {
+        const v = await wv.evaluateJavaScript('window.thChaveInv ? window.thChaveInv() : ""', true);
+        const k = String(v || '').trim();
+        if (k) {
+          store.gravar('chaveoc', { k });
+          msg = 'chave: sim (salva no arquivo)';
+        } else {
+          store.gravar('chaveoc', {});
+          msg = 'chave: não (apagada)';
+        }
+      } catch (e) {
+        msg = 'chave: não consegui gravar';
+      }
+      try {
+        await wv.evaluateJavaScript('window.receberChaveInv && window.receberChaveInv(' + avaliador.serializar(msg) + ')', false);
+      } catch (e) {
+        // página fechada: ignora
+      }
+    })();
+  }
+  function atenderInvTeste() {
+    if (invTesteRodando) return;
+    invTesteRodando = true;
+    const mandar = async (txt) => {
+      try {
+        await wv.evaluateJavaScript('window.receberInvTeste && window.receberInvTeste(' + avaliador.serializar(txt) + ')', false);
+      } catch (e) {
+        // página fechada: ignora
+      }
+    };
+    (async () => {
+      try {
+        const rob = dados.roblox ? dados.roblox.itens : [];
+        const txt = await api.testarInventario(dados.jogador, rob, dados.usuario.id, chaveSalva(), mandar);
+        await mandar(txt + '\n\nFim do teste.');
+      } catch (e) {
+        await mandar('Teste do inventário novo: erro inesperado: ' + (e.message || String(e)));
+      }
+      invTesteRodando = false;
+    })();
+  }
+
   // v7.9.10: PONTE + 'copiardiag': lê o texto do Diagnóstico direto da página
   // (sem passar pela URL) e copia para a área de transferência.
   function atenderCopiarDiag() {
@@ -926,6 +983,14 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'holdteste') === 0) {
       atenderHoldTeste();
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'chaveinv') === 0) {
+      atenderChaveInv();
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'invteste') === 0) {
+      atenderInvTeste();
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'sustos') === 0) {

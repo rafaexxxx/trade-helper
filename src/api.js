@@ -513,4 +513,144 @@ async function testarHold(jogador, robloxItens, userId, aoProgresso) {
   return txt;
 }
 
-module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };
+// ---------- v8.0.4: TESTE (Diagnóstico) — Inventory API do Open Cloud (addTime e hold) ----------
+// Só leitura. A chave (x-api-key) nunca entra no texto: só "chave: sim/não".
+async function chamarInv(url, chave) {
+  const r = new Request(url);
+  r.timeoutInterval = 20;
+  const h = { Accept: 'application/json' };
+  if (chave) h['x-api-key'] = chave;
+  r.headers = h;
+  const inicio = Date.now();
+  let texto = '';
+  let erro = '';
+  try {
+    texto = (await r.loadString()) || '';
+  } catch (e) {
+    erro = 'falha de rede: ' + (e.message || e);
+  }
+  const status = r.response ? r.response.statusCode : 0;
+  let json = null;
+  try {
+    json = JSON.parse(texto);
+  } catch (e) {
+    json = null;
+  }
+  if (!erro && status !== 200) erro = 'HTTP ' + status + ' · corpo: ' + String(texto).slice(0, 300);
+  return { status, ms: Date.now() - inicio, texto, json, erro };
+}
+
+function listaInv(j) {
+  if (!j || typeof j !== 'object') return [];
+  if (Array.isArray(j.inventoryItems)) return j.inventoryItems;
+  for (const k of Object.keys(j)) if (Array.isArray(j[k])) return j[k];
+  return [];
+}
+
+function resumoInvItem(x) {
+  const a = (x && x.assetDetails) || {};
+  const c = a.collectibleDetails || x.collectibleDetails || null;
+  return 'assetId=' + (a.assetId != null ? a.assetId : x.assetId != null ? x.assetId : '—') +
+    ' · addTime=' + (x.addTime || '—') +
+    ' · coletável=' + (c ? 'sim' : 'não') +
+    (c ? ' · instanceId=' + (c.instanceId || '—') + ' · serial=' + (c.serialNumber != null ? c.serialNumber : '—') + ' · estado=' + (c.instanceState || c.state || '—') : '');
+}
+
+async function testarInventario(jogador, robloxItens, userId, chave, aoProgresso) {
+  let txt = 'Teste do inventário novo (v8.0.4) · chave: ' + (chave ? 'sim' : 'não') + ' · conta ' + userId;
+  const avisar = () => { try { aoProgresso(txt); } catch (e) { /* sem tela */ } };
+  avisar();
+  const base = 'https://apis.roblox.com/cloud/v2/users/' + encodeURIComponent(userId) + '/inventory-items';
+  const filtros = ['onlyCollectibles=true', 'onlyCollectibles==true', 'collectibleOnly=true'];
+  const rodar = async (rotulo, url, k) => {
+    let r;
+    try {
+      r = await chamarInv(url, k);
+    } catch (e) {
+      r = { status: 0, ms: 0, json: null, erro: 'erro inesperado: ' + (e.message || e) };
+    }
+    const lista = listaInv(r.json);
+    txt += '\n\n[' + rotulo + '] HTTP ' + r.status + ' · ' + r.ms + ' ms · itens: ' + lista.length +
+      ' · nextPageToken: ' + (r.json && r.json.nextPageToken ? 'sim' : 'não');
+    if (r.erro) txt += '\n  erro: ' + r.erro;
+    avisar();
+    return { r, lista };
+  };
+  const rodarTudo = async (k, sufixo) => {
+    const a = await rodar('1 sem filtro' + sufixo, base + '?maxPageSize=100', k);
+    for (const x of a.lista.slice(0, 2)) txt += '\n  cru: ' + JSON.stringify(x).slice(0, 400);
+    let b = null;
+    let usado = '';
+    for (const f of filtros) {
+      const url = base + '?maxPageSize=100&filter=' + encodeURIComponent(f.replace(/^filter=/, ''));
+      b = await rodar('2 colecionáveis' + sufixo + ' filtro "' + f + '"', url, k);
+      if (!b.r.erro) { usado = f; break; }
+      await esperar(700);
+    }
+    if (b && !b.r.erro) {
+      txt += '\n  filtro que respondeu: ' + usado;
+      let comColetavel = 0;
+      let comAdd = 0;
+      for (const x of b.lista) {
+        if (((x.assetDetails || {}).collectibleDetails) || x.collectibleDetails) comColetavel++;
+        if (x.addTime) comAdd++;
+      }
+      txt += '\n  com collectibleDetails: ' + comColetavel + ' · com addTime: ' + comAdd;
+      for (const x of b.lista.slice(0, 3)) txt += '\n  ' + resumoInvItem(x);
+    }
+    avisar();
+    return b;
+  };
+  const semChave = await rodarTudo('', ' (sem chave)');
+  let ref = semChave;
+  if (chave) {
+    await esperar(700);
+    const comChave = await rodarTudo(chave, ' (COM chave)');
+    if (comChave && !comChave.r.erro) ref = comChave;
+  }
+  // 3. cruzar com o que o app já tem (holds / sem hold)
+  try {
+    const lista = ref && !ref.r.erro ? ref.lista : [];
+    txt += '\n\n[3 cruzamento] itens colecionáveis da API: ' + lista.length;
+    const holds = [];
+    for (const h of (jogador && jogador.holds) || []) {
+      const u = h && typeof h === 'object' ? h.uaid || h.userAssetId || h.id : h;
+      if (u != null) holds.push(String(u));
+    }
+    const assetDoUaid = (u) => {
+      const v1 = (robloxItens || []).filter((i) => String(i.userAssetId) === u)[0];
+      if (v1 && v1.assetId) return { assetId: String(v1.assetId), nome: v1.name || v1.Name || '', serial: v1.serialNumber };
+      for (const k of Object.keys((jogador && jogador.assets) || {})) {
+        const l = jogador.assets[k];
+        if ((Array.isArray(l) ? l : [l]).map(String).indexOf(u) >= 0) return { assetId: k, nome: '', serial: null };
+      }
+      return null;
+    };
+    const casar = (u, rotulo) => {
+      const d = assetDoUaid(u);
+      if (!d) { txt += '\n  ' + rotulo + ' uaid ' + u + ': assetId não achado'; return; }
+      const cands = lista.filter((x) => String(((x.assetDetails || {}).assetId) != null ? x.assetDetails.assetId : x.assetId) === d.assetId);
+      let achou = cands;
+      if (d.serial != null) {
+        const porSerial = cands.filter((x) => String((((x.assetDetails || {}).collectibleDetails) || {}).serialNumber) === String(d.serial));
+        if (porSerial.length) achou = porSerial;
+      }
+      txt += '\n  ' + rotulo + ' uaid ' + u + ' · ' + (d.nome || 'asset ' + d.assetId) + ' (serial ' + (d.serial != null ? d.serial : '—') + ') · na API: ' + cands.length + ' cópia(s)';
+      for (const x of achou.slice(0, 3)) txt += '\n    ' + resumoInvItem(x);
+    };
+    for (const u of holds.slice(0, 5)) casar(u, 'EM HOLD');
+    const sem = [];
+    for (const k of Object.keys((jogador && jogador.assets) || {})) {
+      const l = jogador.assets[k];
+      for (const u of Array.isArray(l) ? l : [l]) if (holds.indexOf(String(u)) < 0 && sem.length < 3) sem.push(String(u));
+      if (sem.length >= 3) break;
+    }
+    for (const u of sem) casar(u, 'SEM hold');
+    if (!holds.length) txt += '\n  nenhum hold no Rolimon\'s agora';
+  } catch (e) {
+    txt += '\n[3 cruzamento] erro: ' + (e.message || e);
+  }
+  return txt;
+}
+
+module.exports = { testarInventario, testarHold,carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco };
