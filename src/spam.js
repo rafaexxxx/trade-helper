@@ -21,6 +21,7 @@ const PAGINA_HORAS = 6;
 const INFO_MIN = 30;
 const FILA_DIAS = 3;
 const PAUSA_MS = 700;
+let ultimoPedido = 0;
 
 function esperar(ms) {
   return new Promise((resolve) => Timer.schedule(ms, false, resolve));
@@ -250,7 +251,10 @@ async function buscarInfo(store, ids) {
       continue;
     }
     if (erro && erro.parar) continue;
-    if (pedidos > 0) await esperar(PAUSA_MS);
+    // Pausa de 700 ms entre pedidos de verdade, também de um lote para o outro.
+    const espera = PAUSA_MS - (Date.now() - ultimoPedido);
+    if (espera > 0) await esperar(espera);
+    ultimoPedido = Date.now();
     pedidos++;
     try {
       const j = await pegarJSON('https://api.rolimons.com/players/v1/playerinfo/' + u, 15);
@@ -468,6 +472,9 @@ function paginaSpam(D, P, PS) {
   var CONT = PS.contagens || {};
   var F = { on: !!PS.filtros.on, pouco: !!PS.filtros.pouco, valor: !!PS.filtros.valor, hold: !!PS.filtros.hold };
   var INFO = {};
+  // Teto de playerinfo por item, por abertura do app (conta só pedidos de rede).
+  var TETO = 150;
+  var USADOS = {};
   var AV = {};
   var AVPED = {};
   var S = null;
@@ -571,6 +578,7 @@ function paginaSpam(D, P, PS) {
     r.sort(function (a, b) { return (b.b || 0) - (a.b || 0); });
     return r;
   }
+  function limiteBateu() { return (USADOS[S.item] || 0) >= TETO; }
   function faltando() {
     return candidatos().filter(function (d) { return !INFO[d.u] && !S.falhou[d.u]; });
   }
@@ -594,12 +602,11 @@ function paginaSpam(D, P, PS) {
   // rodada; para quando há ~10 aprovados à frente (na fila: a partir da posição).
   function buscarMais() {
     if (S.buscando || !S.donosOk) return;
-    // Esperando na ponta da fila sem ninguém para mostrar: começa outra rodada.
-    if (S.rodada >= 30 && S.tela === 3 && S.pos >= S.fila.length && !S.erroInfo) S.rodada = 0;
     var aprovados = S.fila.length - S.pos;
     var falta = faltando();
-    if (aprovados >= 10 || S.rodada >= 30 || !falta.length || S.erroInfo) { depoisDeBuscar(); return; }
-    var lote = falta.slice(0, 4).map(function (d) { return d.u; });
+    var restam = TETO - (USADOS[S.item] || 0);
+    if (aprovados >= 10 || S.rodada >= 30 || restam <= 0 || !falta.length || S.erroInfo) { depoisDeBuscar(); return; }
+    var lote = falta.slice(0, Math.min(4, restam)).map(function (d) { return d.u; });
     S.buscando = true;
     S.stamp = Date.now();
     var meu = S.sessao, st = S.stamp;
@@ -651,6 +658,7 @@ function paginaSpam(D, P, PS) {
       S.buscando = false;
       S.rodada += Number(r.pedidos) || 0;
       S.pedidosTotal += Number(r.pedidos) || 0;
+      USADOS[S.item] = (USADOS[S.item] || 0) + (Number(r.pedidos) || 0);
       if (r.erro && !r.mapa) { S.erroInfo = r.erro; desenhar(); return; }
       for (var id in r.mapa || {}) INFO[id] = r.mapa[id];
       (r.falhou || []).forEach(function (id) { S.falhou[id] = 1; });
@@ -768,6 +776,7 @@ function paginaSpam(D, P, PS) {
     var status = '';
     if (S.carregando) status = 'Lendo os donos do item…';
     else if (S.buscando) status = 'Conferindo os donos (online e value)… ' + S.rodada + ' de até 30 conferências';
+    else if (limiteBateu()) status = 'Limite de conferências por agora (' + TETO + ' por item). Volte mais tarde.';
     else if (S.erroInfo) status = 'Parou: ' + S.erroInfo;
     else if (S.donosOk && !pass) status = 'Ninguém passou. Desligue um filtro.';
     else if (S.donosOk && !faltando().length) status = 'Todos os donos foram conferidos.';
@@ -796,7 +805,9 @@ function paginaSpam(D, P, PS) {
   function telaSemDono() {
     var h = '<div class="sp-top"><button type="button" class="sp-volta" data-sp="sair">' + ICONES.volta + '<span>' + esc(itemDe(S.item).nome) + '</span></button></div>';
     if (S.erroInfo) return h + '<p class="sp-msg">Parou: ' + esc(S.erroInfo) + '</p><button type="button" class="sp-btn" data-sp="mais">Tentar de novo</button>';
-    if (S.buscando || faltando().length) return h + '<p class="sp-msg cen">Procurando mais donos que passam nos filtros…</p>';
+    if (S.buscando) return h + '<p class="sp-msg cen">Procurando mais donos que passam nos filtros…</p>';
+    if (limiteBateu() && faltando().length) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Limite de conferências por agora</div><p class="sp-msg" style="padding:8px 0 0">Já foram ' + TETO + ' conferências neste item. Tente de novo mais tarde (ou feche e abra o app).</p></div><button type="button" class="sp-btn" data-sp="sair">Voltar aos alvos</button>';
+    if (faltando().length) return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Fila acabou</div><p class="sp-msg" style="padding:8px 0 0">Ainda há donos sem conferir. Buscar mais gasta conferências (restam ' + Math.max(0, TETO - (USADOS[S.item] || 0)) + ' neste item).</p></div><button type="button" class="sp-btn" data-sp="mais">Buscar mais donos</button>';
     return h + '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">Fila terminada</div><p class="sp-msg" style="padding:8px 0 0">Passou por todos os donos que passam nos filtros. Volte mais tarde para ver quem entrou ou ficou online.</p></div>' +
       '<button type="button" class="sp-btn" data-sp="sair">Voltar aos alvos</button>';
   }
@@ -837,7 +848,7 @@ function paginaSpam(D, P, PS) {
         var dp = dono(p), ip = INFO[p] || {};
         h += '<div class="sp-pc sp-prox"><span class="sp-av">' + (AV[p] ? '<img src="' + esc(AV[p]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(dp.n || p) + '</div><div class="sp-k">' + esc(quando(ip.l)) + '</div></div><b>' + num(ip.v) + '</b></div>';
       });
-    } else if (S.buscando || faltando().length) {
+    } else if (S.buscando) {
       h += '<p class="sp-msg">Procurando mais donos para a seguir…</p>';
     }
     h += '<div class="sp-botoes"><button type="button" class="sp-btn esc" data-sp="desfazer">Desfazer</button><button type="button" class="sp-btn" data-sp="proximo">Próximo</button></div>';

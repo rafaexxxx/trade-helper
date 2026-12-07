@@ -915,7 +915,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   // v8.1: a aba Spam trade ocupa o lugar do Plano.
   var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', spam: 'Spam trade' };
   function aba(x){
-    if (!TITULOS[x] || (conta === 2 && x === 'avaliar')) x = 'inv';
+    if (!TITULOS[x] || (conta === 2 && (x === 'avaliar' || x === 'spam'))) x = 'inv';
     abaAtual = x;
     // Na conta 2, enquanto os itens dela não chegam, o lugar da aba mostra o estado.
     var esperando = conta === 2 && !c2.carregada;
@@ -967,7 +967,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     for (var k = 0; k < bs.length; k++) {
       var b = bs[k].getAttribute('data-aba');
       bs[k].classList.toggle('on', !menuAberto && b === abaAtual);
-      bs[k].classList.toggle('oculto', conta === 2 && b === 'avaliar');
+      bs[k].classList.toggle('oculto', conta === 2 && (b === 'avaliar' || b === 'spam'));
     }
     var m = $('mais');
     if (m) m.classList.toggle('on', menuAberto);
