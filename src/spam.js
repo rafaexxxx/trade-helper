@@ -553,6 +553,8 @@ function paginaSpam(D, P, PS) {
   var MEUV = Number(PS.meuValue) || 0;
   var DIA = 86400000;
   var HOLD_DIAS = 2;
+  var PARADO_DIAS = 180;
+  var ONLINE_MAX_DIAS = 30;
   var ENV = {};
   var FILAS = PS.filas || {};
   var ROBUX = Number(PS.robux) || 0;
@@ -576,7 +578,7 @@ function paginaSpam(D, P, PS) {
   function novoEstado() {
     return {
       tela: 0, item: null, plano: null, donos: [], mapa: {}, an: {}, fila: [], pos: 0, vistos: {}, base: 0,
-      nEnv: 0, hold: [], pedido: {}, pausa: false, erro: null, depois: null
+      nEnv: 0, nAuto: 0, hold: [], pedido: {}, pausa: false, erro: null, depois: null
     };
   }
   S = novoEstado();
@@ -825,16 +827,20 @@ function paginaSpam(D, P, PS) {
     S.donos.forEach(function (d) {
       S.mapa[d.u] = d;
       if (d.u === MEU) return;
+      // Contas oficiais (Roblox = 1 e as primeiras contas) nunca respondem trade.
+      if (Number(d.u) < 100 || /^roblox$/i.test(d.n || '')) return;
       if (ENV[d.u + '|' + S.item]) { S.nEnv++; return; }
       if (d.b && agora - d.b < HOLD_DIAS * DIA) { S.hold.push(d); return; }
       fila.push(d);
     });
-    // Quem não aparece nos anúncios guardados primeiro; depois quem tem o item há mais tempo.
+    // v8.4.1: a lista Premium NÃO traz "último online". Sem pedido extra, o melhor sinal de
+    // atividade é a data em que o dono pegou/mexeu na cópia (bc_updated): quem mexeu mais
+    // recente vem primeiro; sem data ou parado há mais de 180 dias vai para o fim.
+    function parado(d) { return !(d.b > 0) || agora - d.b > PARADO_DIAS * DIA; }
     fila.sort(function (a, b) {
-      var aa = (S.an[a.u] || 0) > 0 ? 1 : 0, bb = (S.an[b.u] || 0) > 0 ? 1 : 0;
-      if (aa !== bb) return aa - bb;
-      var ka = a.b > 0 ? a.b : 9e15, kb = b.b > 0 ? b.b : 9e15;
-      return ka - kb;
+      var pa = parado(a) ? 1 : 0, pb = parado(b) ? 1 : 0;
+      if (pa !== pb) return pa - pb;
+      return (b.b || 0) - (a.b || 0);
     });
     S.hold.sort(function (a, b) { return a.b - b.b; });
     var todos = fila.length;
@@ -865,7 +871,7 @@ function paginaSpam(D, P, PS) {
       if (SESSAO === meu && S.item === it && S.pedido[u]) {
         delete S.pedido[u];
         DET[chaveDet(u)] = { falha: true, erro: 'sem resposta do Scriptable' };
-        desenhar();
+        aposDet();
       }
     }, 120000);
   }
@@ -919,12 +925,35 @@ function paginaSpam(D, P, PS) {
       else det.trade = resolverTrade(det);
       DET[S.item + '|' + r.u] = det;
       pedirMiniTrade(det.trade);
-      desenhar();
-      garantir();
-      pedirAvatares();
+      aposDet();
       return;
     }
   };
+
+  // v8.4.1: dono sem trade boa (ou parado há mais de 30 dias, ou sem resposta) nunca vira
+  // cartão: o app passa sozinho para o próximo, um por vez, até achar um com trade boa.
+  function ruim(det) {
+    if (det.falha) return true;
+    if (det.trade && det.trade.vazio) return true;
+    var i = det.info;
+    if (i && i.m) return true;
+    if (i && i.l > 0 && Date.now() - ms(i.l) > ONLINE_MAX_DIAS * DIA) return true;
+    return false;
+  }
+  function pularRuins() {
+    while (S.fila[S.pos]) {
+      var d = detDe(S.fila[S.pos]);
+      if (!d || !ruim(d)) break;
+      S.pos++;
+      S.nAuto++;
+    }
+    return !!S.fila[S.pos];
+  }
+  function aposDet() {
+    if (S.tela === 2 && !pularRuins()) { S.tela = 4; S.fila = []; S.pos = 0; }
+    desenhar();
+    if (S.tela === 2 || S.tela === 3) { garantir(); pedirAvatares(); }
+  }
 
   // ---------- Telas ----------
   function itemLinha(x) {
@@ -1000,8 +1029,8 @@ function paginaSpam(D, P, PS) {
     if (S.nEnv) partes.push(S.nEnv + ' já receberam sua trade (marca de ' + (PS.dias || 4) + ' dias)');
     if (S.hold.length) partes.push(S.hold.length + ' em hold (o primeiro ' + liberaTxt(S.hold[0].b + HOLD_DIAS * DIA) + ')');
     var vazio = !S.donos.length;
-    var titulo = vazio ? 'Nenhum dono Premium' : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora');
-    var txt = vazio ? 'A página do item não listou donos Premium.' : (S.base ? 'Você passou por todos os donos da fila.' : 'Todos os donos estão em hold ou já receberam sua trade.');
+    var titulo = vazio ? 'Nenhum dono Premium' : (S.nAuto ? 'Nenhum dono com trade boa agora' : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora'));
+    var txt = vazio ? 'A página do item não listou donos Premium.' : (S.nAuto ? 'Conferi os donos da fila e nenhum fecha uma trade boa com seus itens (ou estão parados há mais de ' + ONLINE_MAX_DIAS + ' dias).' : (S.base ? 'Você passou por todos os donos da fila.' : 'Todos os donos estão em hold ou já receberam sua trade.'));
     h += '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">' + titulo + '</div><p class="sp-msg" style="padding:8px 0 0">' + txt + (partes.length ? ' Ficaram de fora: ' + esc(partes.join('; ')) + '.' : '') + ' Volte mais tarde.</p></div>';
     if (S.base) h += '<button type="button" class="sp-btn esc" data-sp="recomecar">Recomeçar a fila</button>';
     return h + '<button type="button" class="sp-btn" data-sp="sair">Fechar</button>';
@@ -1030,34 +1059,30 @@ function paginaSpam(D, P, PS) {
     var u = S.fila[S.pos];
     if (!u) return telaFim();
     var d = dono(u), det = detDe(u), i = det && det.info;
-    var h = topoFila() + progresso();
-    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · ' + num(S.base + S.fila.length) + ' na fila · fora dos anúncios primeiro, depois quem tem há mais tempo' +
+    // Enquanto o dono da vez não foi conferido, só um indicador simples (sem contador).
+    if (!det) {
+      return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen">Procurando dono com trade…</p>');
+    }
+    var h = topoBase() + '</div>';
+    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · quem mexeu no item mais recente primeiro' +
       (S.base ? ' · ' + S.base + ' já vistos <button type="button" class="sp-x" data-sp="recomecar">Recomeçar</button>' : '') + '</div>';
-    var podeAbrir = false;
-    if (det) {
-      h += cartaoTrade(u, det);
-      podeAbrir = !det.falha && !!det.trade && !det.trade.vazio;
-      if (S.pausa) h += pausaHtml();
-    } else if (S.pausa) h += pausaHtml();
-    else h += '<div class="sp-pc"><p class="sp-msg cen">Conferindo este dono e montando a trade…</p></div>';
+    var podeAbrir = !det.falha && !!det.trade && !det.trade.vazio;
+    h += cartaoTrade(u, det);
+    if (S.pausa) h += pausaHtml();
     h += '<div class="sp-pc sp-dono">' + fotoDono(u, 'sp-skin') + '<div class="sp-cx">' +
       '<div class="sp-gx sp-u">' + esc(d.n || u) + '</div>' +
       '<div class="sp-k" style="margin-top:4px">' + esc(temHa(d.b)) + (i ? ' · ' + esc(quando(i.l)) : '') + '</div>' +
       (i ? '<div style="display:flex;align-items:baseline;gap:8px;margin-top:8px"><span class="sp-gx" style="font-size:20px">' + num(i.v) + '</span><span style="font-size:12.5px;color:var(--sub)">o seu: ' + num(MEUV) + '</span></div>' : '') +
       tagsHtml(u) + '</div></div>';
-    if (det && !det.falha && det.trade && det.trade.vazio) {
-      h += '<div class="sp-botoes um"><button type="button" class="sp-btn" data-sp="pular">Próximo</button></div>';
-    } else {
-      h += '<div class="sp-botoes"><button type="button" class="sp-btn esc" data-sp="pular">Pular</button><button type="button" class="sp-btn" data-sp="abrir"' + (podeAbrir ? '' : ' disabled') + '>Abrir trade</button></div>' +
-        '<p class="sp-msg cen">Pular tira da fila de hoje</p>';
-    }
+    h += '<div class="sp-botoes"><button type="button" class="sp-btn esc" data-sp="pular">Pular</button><button type="button" class="sp-btn" data-sp="abrir"' + (podeAbrir ? '' : ' disabled') + '>Abrir trade</button></div>' +
+      '<p class="sp-msg cen">Pular tira da fila de hoje</p>';
     return h;
   }
 
   function telaDepois() {
     var u = S.depois;
     var d = dono(u), det = detDe(u);
-    var h = topoFila() + progresso();
+    var h = topoBase() + '</div>';
     h += '<div class="sp-pc sp-prox" style="opacity:.55"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(d.n || u) + '</div>' +
       '<div class="sp-k">' + esc(det && det.trade && det.trade.dou ? resumoTrade(det.trade) : 'trade aberta') + '</div></div></div>';
     h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Mandei agora.</b> Fica marcado por ' + (PS.dias || 4) + ' dias e não volta para a fila.</div></div>';
@@ -1125,7 +1150,7 @@ function paginaSpam(D, P, PS) {
     if (u) S.vistos[u] = 1;
     S.pos++;
     salvarFila();
-    if (!S.fila[S.pos]) {
+    if (!pularRuins()) {
       S.tela = 4;
       S.base = S.base + S.fila.length;
       S.fila = [];
