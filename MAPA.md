@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.3.2)
+# MAPA do Trade Helper (v8.3.3)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -12,9 +12,9 @@
 - **Esqueleto HTML + abas**: `html.js` — `gerar` ~729 (HTML inteiro e script cliente), `inventario` ~627 (aba **Perfil**), `barra` ~718 (abas de baixo), CSS_BASE ~223, CSS_G1 ~540; menu **Mais** ~1263, alternador conta 1/2 ~1132, Diagnóstico e Diário dentro do script.
 - **Perfil**: `html.js` (`linhaItem` ~100, `inventario`), `cartao.js` (card do item: `carregar` ~217, `paginaItem` ~574, régua de giro ~390-415, guardados ~295-345), `chegada.js` (quando cada item chegou; `atualizar` ~49), `velho.js` (anúncio velho; `verificar` ~81).
 - **Avaliar**: `avaliador.js` (`calcularVeredito` ~96, `parametros` ~239, `paginaAvaliador` ~485, `script` ~1102; `PONTE` definida aqui).
-- **Anúncios** (+ Alvos): `anuncios.js` — dados `carregar` ~88, regras `criarAnalisador` ~643 (combinações ~715, downgrade ~783, upgrade ~849), `secao` ~202, `css` ~290, página `paginaAnuncios` ~1032 (`processar` ~1363, conselho do Perfil ~1474, alvos ~2286, folhas ~2452), `script` ~2678, persistência ~2695.
+- **Anúncios** (+ Alvos): `anuncios.js` — dados `carregar` ~88, regras `criarAnalisador` ~613 (`analisar` ~851; combinações ~685-750), `secao` ~197, `css` ~285, página `paginaAnuncios` ~1006 (`processar` ~1333, conselho do Perfil `conselho` ~1472, `pedir` ~2188, alvos `desenharAlvos` ~2308, folhas `desenharMeus` ~2450), `script` ~2648, persistência `lerMeusItens` ~2670 (`lerAbertos` ~2709, `ocultosDe` ~2739).
 - **Sniper / Spam trade** (aba Spam): `spam.js` — dados/fila/robux ~27-150, busca de donos/inventários/avatares ~187-400, `responder` ~426 (ponte), `css` ~467, `paginaSpam` ~553, `script` ~1480.
-- **Mais e telas dele**: menu em `html.js`; Temas em `temas.js` (quase só CSS: `TEMAS` ~26, `CSS_TEMAS` ~82, `CSS_TEMATICOS` ~246, `CSS_TODOS` ~457, `CSS_NOVOS` ~686, `folhaTemas` ~1455, `script` ~1486); Diário em `diario.js` (`detectar` ~83, `responder` ~224, `tela` ~293, `css` ~303, `script` ~404); Conta 2 e Meus itens via pontes.
+- **Mais e telas dele**: menu em `html.js`; Temas: `temas.js` é o índice (9 KB: `TEMAS` ~26, `temaValido`, `css()` junta os CSS, `mapaTemas`, `ceu`, `folhaTemas`, `script`) e o CSS fica em `temas-base.js` (CSS_TEMAS + tokens Dark), `temas-tematicos.js` (Abissal/Noir/Obsidiana/Acid), `temas-todos.js` (clássicos/estéticos), `temas-novos.js` (Angel, Gótico, Moonlight, Dreamcore, Elixir, Barbie, Zen) e `temas-melhorias.js` (melhorias, Archangel, botões novos). Para mexer num tema, ache o `[data-tema=id]` com Grep nesses 5 arquivos; Diário em `diario.js` (`detectar` ~83, `responder` ~224, `tela` ~293, `css` ~303, `script` ~404); Conta 2 e Meus itens via pontes.
 - **Ajuda**: `ajuda.js` (só texto/CSS; `telas` ~129, capítulos 199-667, `glossario` ~687, `perguntas` ~741, `secao` ~768, `css` ~809, `script` ~1021). Não lê dados.
 - **Diagnóstico**: montado em `painel.js` (`resultado.diag` ~254, teste de hold via ponte `holdteste`, `copiardiag`); desenhado no script de `html.js`.
 - **Widget**: `widget.js` (`montar` ~744; `grande` ~293, `medio` ~503, `pequeno` ~600). Só lê dados guardados.
