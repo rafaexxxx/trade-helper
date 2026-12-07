@@ -323,9 +323,6 @@ input[type=search]::placeholder{color:var(--sub)}
 .tag.sub{background:var(--card2);color:var(--sub)}
 .det .tag{white-space:normal;max-width:100%;border-radius:10px}
 .det .tags{display:flex;flex-wrap:wrap;gap:4px;max-width:100%}
-.item-num small.seta{font-weight:700}
-.item-num small.seta.pos{color:var(--pos)}
-.item-num small.seta.neg{color:var(--neg)}
 .item-num{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right;white-space:nowrap}
 .item-num .v{font-size:18px;font-weight:700;line-height:1}
 .item-num .r{font-size:16px;font-weight:600;line-height:1;color:var(--rap)}

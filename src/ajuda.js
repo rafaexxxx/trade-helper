@@ -475,8 +475,8 @@ function capitulo3(cfg) {
 
   <h3 id="aj-armadilhas">As armadilhas</h3>
   <span class="aj-exemplo">Exemplo · etiqueta de alerta no Perfil</span>
-  <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item de exemplo</span><span class="det"><span class="tags"><span class="tag neg">Projected</span></span><span><span class="neg">Baixa</span> · <span class="neg">Caindo</span></span></span></div><div class="item-num"><span class="v">3.100</span><span class="r"><small class="seta pos">▲ 22,0%</small><small>RAP</small>5.800</span></div></div></div>
-  <p class="aj-legenda">A pílula só aparece para o que não está em outro lugar da linha: Projected (vermelho) e RAP longe do value (cinza). Demanda e tendência ruins ficam coloridas embaixo do nome, e a seta mostra quanto o preço mudou em 24h. Toque no item para ver tudo.</p>
+  <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item de exemplo</span><span class="det"><span class="tags"><span class="tag neg">Projected</span></span><span><span class="neg">Baixa</span> · <span class="neg">Caindo</span></span></span></div><div class="item-num"><span class="v">3.100</span><span class="r"><small>RAP</small>5.800</span></div></div></div>
+  <p class="aj-legenda">A pílula só aparece para o que não está em outro lugar da linha: Projected (vermelho) e RAP longe do value (cinza). Demanda e tendência ruins ficam coloridas embaixo do nome. Toque no item para ver tudo.</p>
   <dl class="aj-armas">
     <div><dt><span class="tag neg">Projected</span></dt><dd>O RAP foi inflado de propósito (gente vendendo caro entre si). Nunca aceite pelo RAP. Anúncios que oferecem item projected nem aparecem.</dd></div>
     <div><dt><span class="tag warn">Hyped</span></dt><dd>Subida passageira por moda. O preço pode cair quando a moda passar.</dd></div>
@@ -537,8 +537,8 @@ function capitulo4(cfg) {
   <h3 id="aj-nav">Barra de baixo e "Mais"</h3>
   <ul class="aj-lista">
     <li><b>Barra de baixo:</b> Mais, Avaliar, Anúncios e Perfil. A tela em que você está fica marcada. Na conta 2 o Avaliar some. Com o teclado aberto (ao digitar Robux), a barra se esconde.</li>
-    <li><b>Mais:</b> blocos com o Diário de trades (e quantas perguntas esperam), a Conta 2, os Temas (com o tema de agora), a Ajuda e os Alvos. O Diagnóstico fica numa linha pequena embaixo deles.</li>
-    <li><b>Fechar:</b> telas cheias (item, Alvos, Diário, Ajuda) fecham no <b>‹ Voltar</b> fixo embaixo; folhas fecham no <b>Fechar</b>.</li>
+    <li><b>Mais:</b> blocos com o Diário de trades (e quantas perguntas esperam), a Conta 2, os Temas (com o tema de agora), e a Ajuda. Os alvos ficam na aba Sniper. O Diagnóstico fica numa linha pequena embaixo deles.</li>
+    <li><b>Fechar:</b> telas cheias (item, Diário, Ajuda) fecham no <b>‹ Voltar</b> fixo embaixo; folhas fecham no <b>Fechar</b>.</li>
   </ul>
 
   <h3 id="aj-inv">Perfil</h3>
@@ -547,7 +547,7 @@ function capitulo4(cfg) {
     <li><b>Topo:</b> a sua skin do Roblox (inteira, de pé, solta, sem caixa atrás, só com um brilho leve no chão), o seu nome, o RAP total (o número grande, em cima, com quanto mudou em 24h), o value total (embaixo, menor, sem a variação) e quantos itens você tem e quantos estão em hold. O RAP vem primeiro, como no perfil do Rolimon's, porque todo item tem RAP e nem todo tem value. A skin vem do Roblox e fica guardada por 24h. Se não vier, aparece a inicial do nome (o Diagnóstico mostra o motivo na linha "Skin").</li>
     <li><b>Trocar conta:</b> com a conta 2 salva, o botão ⇄ no topo troca entre as contas. Nas outras telas o chip com ⇄ continua no cabeçalho.</li>
     <li><b>Itens:</b> um cartão por item, 2 por linha: a foto em cima; embaixo, o nome, a demanda (linha cinza) e 4 linhas finas: as <b>vendas por dia</b> (ex.: 14/dia), o <b>RAP</b> (grande, lilás), o <b>Value</b> ("—" quando o item não tem value) e o <b>Best</b>. Vendas e Best mostram "—" até chegarem.</li>
-    <li><b>Setas ▲ ▼:</b> aparecem depois do número (ex.: RAP 3.978 ▲ 6,3%) quando o value ou o RAP do item mudou ${pct(cfg.LIMITE_MUDANCA_PCT)} ou mais em 24h.</li>
+    <li><b>Variação em 24h:</b> uma linha só no cartão, com ↗ ou ↘ e a % (ex.: ↘ -6,4% em 24h), quando o value (ou o RAP, sem value) mudou ${pct(cfg.LIMITE_MUDANCA_PCT)} ou mais. O número do RAP e do Value fica sem seta.</li>
     <li><b>Sinais na foto:</b> cadeado lilás = em hold (a foto fica apagada); "!" = alerta (projected, RAP longe do value), que você lê tocando no item. ${ir('aj-sinais', 'Ver cores e sinais')}</li>
     <li><b>Vendas por dia (ex.: 15/dia):</b> a média de 30 dias, com a mesma régua de giro dos Anúncios: verde gira bem, cinza é o meio, vermelho trava.</li>
     <li><b>Best:</b> o menor preço à venda agora, a última linha do cartão. Fica <b>roxo e com ▲</b> quando está acima do RAP: o item está sendo vendido mais caro do que a média, e vale esperar o RAP subir. Abaixo do RAP, fica cinza.</li>

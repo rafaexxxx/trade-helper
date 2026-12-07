@@ -1395,7 +1395,7 @@ function paginaSpam(D, P, PS) {
     else if (a === 'abrir') { if (S.tela === 3) abrirTrade(); }
     else if (a === 'proximo') { if (S.tela === 4) avancar(); }
     else if (a === 'desfazer') { if (S.tela === 4) desfazer(); }
-    else if (a === 'mais') { S.erroInfo = null; S.rodada = 0; buscarMais(); }
+    else if (a === 'mais') { S.erroInfo = null; S.rodada = 0; S.falhouInv = {}; S.falhou = {}; buscarMais(); }
     else if (a === 'atualizar') {
       var item = S.item, tr = S.trade, vistos = S.vistos;
       INFO = {};
