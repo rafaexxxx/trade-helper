@@ -1,0 +1,36 @@
+# MAPA do Trade Helper (v8.3.1)
+
+> Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
+
+## Loader e versão
+- `loader.js`: colar uma vez no Scriptable; pega o último commit no GitHub, baixa os arquivos listados em `versao.json` (cada `src/x.js` vira `codigo/src__x.js`) e executa `src/painel.js` (ou o widget). Não carrega MAPA.md/README.
+- `versao.json`: `versao` + lista `arquivos`. Mudou `src/`? Suba a versão (senão o iPhone não baixa).
+- `nuvem/`: bot separado (Cloudflare/Discord), não faz parte do app.
+
+## Telas → arquivos (src/)
+- **Orquestração / Scriptable**: `painel.js` (`executar` ~103; pontes ~350-1060; aba pedida `abaPedida` ~20). `historico.js` (store `criarArmazenamento`, snapshot, histórico 24h, retratos do catálogo). `api.js` (`requisitar`, `carregarTudo` ~295, Rolimons/Roblox, `testarHold` ~511). `analise.js` (`montarItens` ~57, riscos/mudanças ~158-230). `config.js` (todos os ajustes/regras).
+- **Esqueleto HTML + abas**: `html.js` — `gerar` ~729 (HTML inteiro e script cliente), `inventario` ~627 (aba **Perfil**), `barra` ~718 (abas de baixo), CSS_BASE ~223, CSS_G1 ~540; menu **Mais** ~1263, alternador conta 1/2 ~1132, Diagnóstico e Diário dentro do script.
+- **Perfil**: `html.js` (`linhaItem` ~100, `inventario`), `cartao.js` (card do item: `carregar` ~217, `paginaItem` ~574, régua de giro ~390-415, guardados ~295-345), `chegada.js` (quando cada item chegou; `atualizar` ~49), `velho.js` (anúncio velho; `verificar` ~81).
+- **Avaliar**: `avaliador.js` (`calcularVeredito` ~96, `parametros` ~239, `paginaAvaliador` ~485, `script` ~1102; `PONTE` definida aqui).
+- **Anúncios** (+ Alvos): `anuncios.js` — dados `carregar` ~88, regras `criarAnalisador` ~643 (combinações ~715, downgrade ~783, upgrade ~849), `secao` ~202, `css` ~290, página `paginaAnuncios` ~1032 (`processar` ~1363, conselho do Perfil ~1474, alvos ~2286, folhas ~2452), `script` ~2678, persistência ~2695.
+- **Sniper / Spam trade** (aba Spam): `spam.js` — dados/fila/robux ~27-150, busca de donos/inventários/avatares ~187-400, `responder` ~426 (ponte), `css` ~467, `paginaSpam` ~553, `script` ~1480.
+- **Mais e telas dele**: menu em `html.js`; Temas em `temas.js` (quase só CSS: `TEMAS` ~26, `CSS_TEMAS` ~82, `CSS_TEMATICOS` ~246, `CSS_TODOS` ~457, `CSS_NOVOS` ~686, `folhaTemas` ~1455, `script` ~1486); Diário em `diario.js` (`detectar` ~83, `responder` ~224, `tela` ~293, `css` ~303, `script` ~404); Conta 2 e Meus itens via pontes.
+- **Ajuda**: `ajuda.js` (só texto/CSS; `telas` ~129, capítulos 199-667, `glossario` ~687, `perguntas` ~741, `secao` ~768, `css` ~809, `script` ~1021). Não lê dados.
+- **Diagnóstico**: montado em `painel.js` (`resultado.diag` ~254, teste de hold via ponte `holdteste`, `copiardiag`); desenhado no script de `html.js`.
+- **Widget**: `widget.js` (`montar` ~744; `grande` ~293, `medio` ~503, `pequeno` ~600). Só lê dados guardados.
+- **Notificações**: `notificacoes.js` (`verificar` ~258, `analisarNovos` ~99, `montarTexto` ~224); roda em segundo plano.
+
+## dados/*.json (pasta interna do Scriptable, `store.ler/gravar`)
+- `ajustes`: contas, tema, config do usuário (painel, api, html). `snapshot`, `historico_horario`: historico.js (painel/widget).
+- `cache_inventario_*`, `miniaturas`, `avatares`: api.js (avatares também spam.js).
+- `cartoes`: cartao.js (vendas/preço do item). `chegadas`: chegada.js. `velhos`: velho.js. `diario`: diario.js.
+- `anuncios`, `meusitens`, `alvos`, `abertos`: anuncios.js (anuncios também lido por spam.js). `spam`, `robux`: spam.js.
+- `notificacoes`: notificacoes.js. Pasta `catalogo/`: retratos diários do catálogo (historico.js).
+
+## Pontes página → Scriptable (`avaliador.PONTE + ...`, roteadas em `painel.js` ~992-1060)
+- `anuncios`: devolve a lista de anúncios (carregar). `linhas?conta=1|2` / `linhas?ids=`: itens da conta / da proposta. `cartao?id=`: card do item.
+- `tema?t=`: grava tema. `conta2/carregar|salvar?u=|remover`: conta 2. `meusitens?u=&ids=&t=`: grava itens ocultos. `alvos?ids=&t=`: grava alvos.
+- `abrirtrade?u=&k=&t=` / `desmarcartrade?k=&t=`: marca/desmarca "já abri". `chegada?t=`: busca chegadas do Perfil. `velho?p=user:asset,...`: anúncio velho.
+- `spam?a=&q=...`: ações do Sniper (resposta em `window.receberSpam`). `holdteste?t=`: teste de hold do Diagnóstico. `copiardiag`: copia o texto do Diagnóstico.
+- `diario?acao=sim|nao|apagar&id=&r=`: responde/apaga evento do diário. `sustos`: antiga, só ignorada. Miniaturas: iframe com `?ids=` (~355).
+- Links rolimons/roblox: abrem no Safari.
