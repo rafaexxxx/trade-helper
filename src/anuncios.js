@@ -1121,6 +1121,8 @@ function paginaAnuncios(D, P, PA) {
   // ABERTOS = { chaveDoAnuncio: ms } dos toques em "Abrir trade" (dados/abertos.json).
   var MIRA = PA.mira || '';
   var ALVOS = (PA.alvos || []).map(String);
+  // v8.1: a aba Spam trade lê a lista de alvos atual (marcada nos Anúncios ou nos cartões).
+  window.thAlvos = function () { return ALVOS.slice(); };
   var ABERTOS = {};
   (function () {
     var lim = Date.now() - (PA.jaAbriDias || 4) * 86400000;

@@ -752,6 +752,7 @@ function perguntas(cfg) {
     ['O que quer dizer "W or L?"', 'É "essa trade é boa?". W = ganhou, F = justa, L = perdeu. O Avaliar mostra a letra ao lado do veredito.', 'aj-girias', 'Ver as gírias'],
     ['Pediram para eu mandar primeiro ou entrar num site para "verificar". E agora?', 'Não faça. Isso é golpe. Trade só pela janela oficial do Roblox, e login só no roblox.com.', 'aj-cap5', 'Ver os golpes comuns'],
     ['Item raro sempre vale a pena?', 'Não. Raridade sem procura também trava. Olhe a demanda e se as pessoas trocam esse item.', 'aj-liquidez', 'Ver o que gira e o que trava'],
+    ['Para que serve a aba Spam trade?', 'Você escolhe um item que quer e o app mostra, um por vez, donos Premium que estão online, anunciam pouco e têm value parecido com o seu. Em "Abrir trade" o Roblox abre e você manda a trade na mão (o app não manda nada). Quem já recebeu fica marcado por ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias; "Desfazer" tira a marca.', null, null],
     ['O app garante lucro?', 'Não. Ele dá uma segunda opinião com regras práticas da comunidade. A decisão é sempre sua.', null, null],
   ];
   return `<section class="aj-cap" id="aj-faq">

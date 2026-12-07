@@ -10,6 +10,7 @@ const anuncios = require('anuncios');
 const diario = require('diario');
 const notificacoes = require('notificacoes');
 const cartao = require('cartao');
+const spam = require('spam');
 
 // v6.2: aba pedida ao abrir pelo toque na notificação (?aba=anuncios no
 // scriptable:///run/..., ou o userInfo da notificação). args é global do
@@ -268,6 +269,13 @@ async function executar(ctx) {
     resultado.alvos = [];
     resultado.abertos = {};
     resultado.diag.alvos = 'erro: ' + (e.message || String(e));
+  }
+
+  // v8.1: aba Spam trade (dados/spam.json: já mandei, fila parada, filtros).
+  try {
+    resultado.spam = spam.paraPagina(store, cfg);
+  } catch (e) {
+    resultado.spam = null;
   }
 
   // Só o painel grava o retrato da "última consulta".
@@ -554,7 +562,9 @@ async function executar(ctx) {
     }
     if (chave) {
       try {
-        anuncios.marcarAberto(store, cfg, chave, Date.now());
+        // v8.1: chave 'spam|<userId>|<assetId>' = aba Spam trade (dados/spam.json).
+        if (spam.ehChaveSpam(chave)) spam.marcarEnviado(store, cfg, chave, Date.now());
+        else anuncios.marcarAberto(store, cfg, chave, Date.now());
       } catch (e) {
         // sem gravar: a marca vale só até fechar o app (a página já marcou)
       }
@@ -579,10 +589,33 @@ async function executar(ctx) {
     }
     if (!chave) return;
     try {
-      anuncios.desmarcarAberto(store, cfg, chave);
+      if (spam.ehChaveSpam(chave)) spam.desmarcarEnviado(store, cfg, chave);
+      else anuncios.desmarcarAberto(store, cfg, chave);
     } catch (e) {
       // sem gravar: a marca volta na próxima abertura (a página já tirou)
     }
+  }
+
+  // v8.1: ponte da aba Spam trade: PONTE + 'spam?a=<ação>&q=<sessão>&...'. Fila
+  // própria (uma conferência de donos leva segundos e não pode segurar as outras
+  // pontes). A resposta volta em window.receberSpam; ações que só gravam não respondem.
+  let filaSpam = Promise.resolve();
+  function atenderSpam(url) {
+    const q = spam.lerQuery(url);
+    filaSpam = filaSpam.then(async () => {
+      let r = null;
+      try {
+        r = await spam.responder(store, cfg, q);
+      } catch (e) {
+        r = { a: q.a, q: q.q, i: q.i, erro: e.message || String(e) };
+      }
+      if (!r) return;
+      try {
+        await wv.evaluateJavaScript('window.receberSpam && window.receberSpam(' + avaliador.serializar(r) + ')', false);
+      } catch (e) {
+        // página fechada ou sem a função: ignora
+      }
+    });
   }
 
   // v7.9.8: TESTE do Diagnóstico: PONTE + 'holdteste?t=<ms>'. Só leitura; mostra o
@@ -927,6 +960,10 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'desmarcartrade') === 0) {
       atenderDesmarcarTrade(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'spam?') === 0) {
+      atenderSpam(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'copiardiag') === 0) {

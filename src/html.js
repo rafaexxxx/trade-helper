@@ -25,6 +25,7 @@ const anuncios = require('anuncios');
 const ajuda = require('ajuda');
 const diario = require('diario');
 const cartao = require('cartao');
+const spam = require('spam');
 
 function esc(s) {
   const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -718,6 +719,8 @@ const ICONES = {
   inv: 'M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zM3.5 21c.6-4.6 4.2-7.5 8.5-7.5s7.9 2.9 8.5 7.5z',
   avaliar: 'M11 3h2v2l7 1.5v2L23 14h-8l3-5.5-5-1V19h4v2H7v-2h4V7.5l-5 1L9 14H1l3-5.5v-2L11 5z',
   anuncios: 'M4 9v6h4l9 5V4L8 9zM19 8.5a5 5 0 010 7z',
+  // v8.1: avião de papel da aba Spam trade (a dobra é um furo evenodd).
+  spam: 'M21 3L3 11l8 2 2 8zM11.3 12.7l4.6-4.6 1 1-4.6 4.6z',
   mais: 'M5 10a2 2 0 110 4 2 2 0 010-4zM12 10a2 2 0 110 4 2 2 0 010-4zM19 10a2 2 0 110 4 2 2 0 010-4z'
 };
 
@@ -735,10 +738,11 @@ function botaoBarra(id, nome, aba) {
 
 function barra() {
   // v7.1: ordem escolhida pelo Rafael (da direita para a esquerda, com o Inventário na ponta).
-  // v8.0: o Plano saiu (4 abas). O lugar dele fica para a futura aba Catálogo
+  // v8.0: o Plano saiu (4 abas). v8.1: o lugar dele ficou com o Spam trade
   // (a grade da barra se ajusta sozinha a 4 ou 5 botões).
   return '<div class="barra" id="barra"><nav class="seg abas" id="abas">' +
-    botaoBarra('mais', 'Mais', false) + botaoBarra('avaliar', 'Avaliar', true) +
+    botaoBarra('mais', 'Mais', false) + botaoBarra('spam', 'Spam', true) +
+    botaoBarra('avaliar', 'Avaliar', true) +
     botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('inv', 'Perfil', true) +
     '</nav></div>';
 }
@@ -800,6 +804,7 @@ try {
 ${CSS_BASE}
 ${avaliador.css()}
 ${anuncios.css()}
+${spam.css()}
 ${ajuda.css()}
 ${diario.css()}
 ${cartao.css()}
@@ -825,6 +830,7 @@ ${inv.html}
 
 ${avaliador.secao(cfg, av.base, av.erro)}
 ${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
+${spam.secao(cfg, av.erro)}
 
 </div>
 
@@ -906,7 +912,8 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   // Abas (Perfil / Avaliar trade / Anúncios). Na conta 2 o Avaliar some.
   // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
   // v8.0: a aba Plano saiu (uma aba "plano" lembrada volta para o Perfil).
-  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios' };
+  // v8.1: a aba Spam trade ocupa o lugar do Plano.
+  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', spam: 'Spam trade' };
   function aba(x){
     if (!TITULOS[x] || (conta === 2 && x === 'avaliar')) x = 'inv';
     abaAtual = x;
@@ -938,6 +945,8 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     if (x === 'anuncios' && !esperando && window.thAbrirAnuncios) window.thAbrirAnuncios();
     // v6.12: o Avaliar pede as vendas/dia dos itens da proposta quando é aberto.
     if (x === 'avaliar' && window.thAbrirAvaliar) { try { window.thAbrirAvaliar(); } catch (e) {} }
+    // v8.1: o Spam trade redesenha a lista de alvos (que podem ter mudado nos Anúncios).
+    if (x === 'spam' && !esperando && window.thAbrirSpam) { try { window.thAbrirSpam(); } catch (e) {} }
   }
   // v7.2: embaixo do título, nos Anúncios, a hora da busca dos anúncios
   // ("busca 14:05", que anuncios.js põe em window.thHoraAnuncios); nas outras
@@ -1498,7 +1507,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
   });
 })();
 </script>
-${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos)}
+${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam, r.alvos)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
 ${temas.script(avaliador.PONTE)}
