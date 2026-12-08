@@ -173,6 +173,12 @@ async function pegarJSON(url, segundos) {
   }
 }
 
+// v8.4.4: só é falha de rede quando não houve resposta (status 0: conexão/timeout) ou o
+// servidor deu 5xx. 4xx, success:false e JSON estranho são resposta normal (dono ruim).
+function redeCaiu(e) {
+  return typeof e.status === 'number' && (e.status === 0 || e.status >= 500);
+}
+
 // unix em segundos, em ms ou texto de data -> ms (0 = desconhecido).
 function msDe(v) {
   if (typeof v === 'number' && isFinite(v) && v > 0) return v > 1e11 ? v : v * 1000;
@@ -312,7 +318,7 @@ async function buscarInfo(store, ids) {
       novos[u] = i;
     } catch (e) {
       falhou.push(u);
-      erro = { msg: e.message || String(e), parar: e.status === 429 };
+      erro = { msg: e.message || String(e), parar: e.status === 429, rede: redeCaiu(e) };
     }
   }
   if (Object.keys(novos).length) {
@@ -324,7 +330,7 @@ async function buscarInfo(store, ids) {
       for (const k of ks.slice(400)) delete n.info[k];
     });
   }
-  return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar) };
+  return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede) };
 }
 
 // Inventário do dono (players/v1/playerassets/{id}): { assetId: cópias fora do hold
@@ -362,7 +368,7 @@ async function buscarInventarios(store, ids) {
       novos[u] = { em: Date.now(), a: inv };
     } catch (e) {
       falhou.push(u);
-      erro = { msg: e.message || String(e), parar: e.status === 429 };
+      erro = { msg: e.message || String(e), parar: e.status === 429, rede: redeCaiu(e) };
     }
   }
   if (Object.keys(novos).length) {
@@ -372,7 +378,7 @@ async function buscarInventarios(store, ids) {
       for (const k of ks.slice(150)) delete n.invs[k];
     });
   }
-  return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar) };
+  return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede) };
 }
 
 // Skins (corpo inteiro) em lote: 1 pedido para até 30 donos. Usa o mesmo arquivo
@@ -454,8 +460,10 @@ async function responder(store, cfg, q) {
     let erro = ri.erro;
     let inv = null;
     let falhaInv = false;
+    let rede = ri.rede;
     if (!parou && q.inv === '1') {
       const rv = await buscarInventarios(store, [u]);
+      rede = rede || rv.rede;
       if (rv.mapa[u]) inv = rv.mapa[u];
       else falhaInv = true;
       if (rv.parou) {
@@ -465,7 +473,7 @@ async function responder(store, cfg, q) {
         erro = rv.erro;
       }
     }
-    return { a, q: q.q, i: q.i, u, info: ri.mapa[u] || null, inv, falhaInv, parou, erro };
+    return { a, q: q.q, i: q.i, u, info: ri.mapa[u] || null, inv, falhaInv, parou, erro, rede };
   }
   if (a === 'avatar') {
     return { a, q: q.q, mapa: await buscarAvatares(store, lista(q.ids).slice(0, 30)) };
@@ -931,15 +939,16 @@ function paginaSpam(D, P, PS) {
     S.tmr = S.tmr || {};
     S.tmr[u] = setTimeout(function () {
       if (SESSAO === meu && S.item === it && S.pedido[u] === id) {
-        falhouDono(u);
+        falhouDono(u, 'timeout');
       }
     }, 120000);
   }
   // v8.4.3: erro que não é 429 (rede, 5xx, sem resposta) NÃO marca o dono como ruim: ele sai do
   // cache e volta a ser tentado. Depois de 3 falhas seguidas a busca para, avisa e tenta em 90 s.
-  function falhouDono(u) {
+  function falhouDono(u, motivo) {
     soltarPedido(u);
     delete DET[chaveDet(u)];
+    S.motivoRede = motivo || 'timeout';
     S.falhas = (S.falhas || 0) + 1;
     if (S.falhas >= 3) { S.pausa = true; S.avisoRede = true; agendarRetomada(); }
     desenhar();
@@ -992,9 +1001,11 @@ function paginaSpam(D, P, PS) {
         return;
       }
       var det = { info: r.info || null, inv: r.inv || null, falhaInv: !!r.falhaInv, erro: r.erro || null };
-      if (!det.info && !det.inv) { falhouDono(r.u); return; }
+      // v8.4.4: só "sem resposta"/5xx conta como falha de rede; 4xx e success:false = dono ruim.
+      if (!det.info && !det.inv && r.rede) { falhouDono(r.u, r.erro || 'sem resposta'); return; }
       S.falhas = 0;
-      det.trade = resolverTrade(det);
+      if (!det.info && !det.inv) det.falha = true;
+      else det.trade = resolverTrade(det);
       DET[S.item + '|' + r.u] = det;
       pedirMiniTrade(det.trade);
       aposDet(r.u);
@@ -1104,7 +1115,7 @@ function paginaSpam(D, P, PS) {
   function pausaHtml() {
     if (S.avisoRede) {
       return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Sem resposta da rede</div>' +
-        '<p class="sp-msg" style="padding:8px 0 0">Vários pedidos falharam seguidos. Tento de novo em 90 s. A fila não se perde.</p></div>' +
+        '<p class="sp-msg" style="padding:8px 0 0">Vários pedidos falharam seguidos (' + esc(S.motivoRede || 'sem resposta') + '). Tento de novo em 90 s. A fila não se perde.</p></div>' +
         '<button type="button" class="sp-btn" data-sp="tentar">Tentar de novo</button>';
     }
     return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Rolimon\'s pediu uma pausa</div>' +
