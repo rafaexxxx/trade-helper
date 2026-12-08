@@ -207,7 +207,7 @@ body.an-h3 .cab{display:none}
 .vit-24:empty,.vit-ch:empty,.vit-cs:empty{display:none}
 .vit-in{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:8px 6px 6px;min-width:0}
 .vit .nome{max-width:100%;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vit .dt{padding-top:2px;font-size:11px;color:var(--sub);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vit .dt{padding-top:2px;font-size:11px;color:var(--sub);line-height:1.3;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .vit-rap{align-self:flex-start;max-width:100%;margin-top:4px;padding:0 2px;margin-left:-2px;border-radius:3px;font-family:var(--f-grifo);font-stretch:110%;font-size:18px;font-weight:800;line-height:1.15;color:var(--rap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Mini-tabela: a coluna das vendas tem a largura do texto; o Best fica com o resto. */
 .vit-tb{display:grid;grid-template-columns:auto minmax(0,1fr);margin-top:6px;border-top:1px solid var(--borda)}
@@ -225,7 +225,7 @@ body.an-h3 .cab{display:none}
 /* Value (só quando existe): rótulo e número na mesma linha. */
 .vit-in>.li-v{flex-direction:row;justify-content:space-between;align-items:baseline;gap:4px;border-top:1px solid var(--borda)}
 /* "libera em"/"tem há" (chegada.js) e o risco (Anúncios), com linha fina. */
-.vit-in>.vit-ch,.vit-in>.vit-cs{display:block;width:auto;margin:0;padding:4px 0 0;border-top:1px solid var(--borda);font-size:11px;font-weight:600;line-height:1.3;color:var(--sub)}
+.vit-in>.vit-ch:not(:empty),.vit-in>.vit-cs:not(:empty){display:block;width:auto;margin:0;padding:4px 0 0;border-top:1px solid var(--borda);font-size:11px;font-weight:600;line-height:1.3;color:var(--sub)}
 .vit.h .vit-ch{color:var(--rap)}
 /* v8.7.0 (D2): item seu disparando. Faixa verde no topo do Perfil, cartão
    levemente verde e selo (cores do tema: --pos). v8.9.0: o selo de RAP fica

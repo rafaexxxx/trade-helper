@@ -107,6 +107,11 @@ ${R} .chip.on{--miolo:var(--acc-fundo)}
 ${R} .chip.filtro.on{--miolo:var(--neg-bg)}
 ${R} .faixa{--clip:var(--clip-heroi);--miolo:var(--heroi)}
 ${R} :is(.grupo,.an-grupo,.av-proposta,.veredito,.dia-card,.dia-lucro){--clip:var(--clip-card);--miolo:var(--card-mold,var(--card))}
+/* v8.9.0: o chanfro de 26 px embaixo à esquerda do cartão cortava o começo
+   das linhas de baixo do cartão do Perfil (3 colunas); elas entram mais. */
+${R} .vit-in{padding-bottom:8px}
+${R} .vit .vit-in>:is(.vit-ch,.vit-cs,.li-v){padding-left:16px}
+${R} .vit-in:not(:has(>.vit-ch:not(:empty),>.vit-cs:not(:empty),>.li-v)) .vit-tb .li-vd{padding-left:12px}
 ${R} .seg{--clip:var(--clip-seg);--miolo:var(--card2)}
 ${R} .mais{--clip:var(--clip-thumb);--miolo:var(--card)}
 ${R} .amostra .a-h{--clip:var(--clip-mini-h);--miolo:var(--heroi)}
