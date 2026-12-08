@@ -142,7 +142,7 @@ input[type=search]::placeholder{color:var(--sub)}
    ponto de partida que cada tema troca; a geometria usa !important para vencer o
    padding/line-height/fonte que alguns temas e o botão padrão do iPhone põem. */
 .mais{border:1px solid var(--borda);border-radius:50%;background:var(--card);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:none!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;margin:0!important;padding:0!important;font-family:inherit!important;font-size:17px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;-webkit-appearance:none;appearance:none}
+button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important;padding:0!important;font-family:inherit!important;font-size:20px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;-webkit-appearance:none;appearance:none}
 .mais:disabled{opacity:.6}
 .mais.buscando{animation:maisGira .9s linear infinite}
 @keyframes maisGira{to{transform:rotate(360deg)}}
@@ -157,6 +157,8 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 .pf .f-num{font-size:28px;overflow-wrap:anywhere}
 .pf .f-num.pf-val{font-size:21px}
 .pf-pe{padding-top:9px;border-top:1px solid var(--heroi-linha);font-size:12.5px;font-weight:600;opacity:.92}
+/* v8.8.0: toque de no mínimo 44 px (Por RAP / Por value e Trocar conta). */
+.chip.inv-o,.pf-trocar{min-height:44px}
 /* v8.8.0: hold é sempre lilás (--rap, a cor do cadeado), sem amarelo. */
 .pf-hold{color:var(--rap)}
 /* OLED (o tema do Rafael, igual ao protótipo): RAP lilás, 24h verde/rosa. */

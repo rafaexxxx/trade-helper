@@ -457,7 +457,9 @@ async function responderInterno(store, cfg, q) {
 // A tela da fila: fica escondida no fim do <body> e abre por cima de tudo (item, Alvos).
 function tela(cfg, erro) {
   if (erro) return '';
-  return '<div id="sp-tela" class="ti oculto" role="dialog" aria-modal="true" aria-label="Caçar donos"><div class="ti-corpo"><div id="sp-raiz"></div></div></div>';
+  return '<div id="sp-tela" class="ti oculto" role="dialog" aria-modal="true" aria-label="Caçar donos"><div class="ti-corpo"><div id="sp-raiz"></div></div>' +
+    // v8.8.0: o "‹ Voltar" fixo embaixo, como nas outras telas cheias (saiu o do topo).
+    '<div class="ti-pe"><button type="button" class="ti-voltar" data-sp="sair">‹ Voltar</button></div></div>';
 }
 
 function css() {
@@ -467,9 +469,7 @@ function css() {
 html.sp-aberta,html.sp-aberta body{overflow:hidden}
 #sp-raiz{display:flex;flex-direction:column;gap:12px}
 .sp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
-.sp-volta{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--sub);font-weight:600;font-size:15px;padding:6px 0;min-width:0}
-.sp-volta svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.sp-volta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700;color:var(--sub)}
 .sp-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:20px;white-space:nowrap}
 .sp-n i{font-style:normal;color:var(--sub)}
 .sp-sec{display:flex;align-items:baseline;gap:10px;padding:6px 8px 0}
@@ -480,9 +480,8 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .sp-img{flex:none;width:64px;height:64px;border-radius:8px;background:var(--card2);object-fit:cover;display:grid;place-items:center;font-weight:800;color:var(--sub)}
 .sp-gx{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em;line-height:1}
 .sp-it{display:flex;align-items:center;gap:12px;padding:0 8px}
-.sp-btn{height:56px;border:0;border-radius:4px;background:var(--fg);color:var(--bg);font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
-.sp-btn.esc{background:var(--card2);color:var(--fg)}
-.sp-btn:disabled{opacity:.45}
+/* v8.8.0: o visual vem da classe .btn (e .btn.sec); aqui só a altura. */
+.sp-btn{min-height:52px;width:100%}
 .sp-botoes{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:6px}
 .sp-botoes.um{grid-template-columns:1fr}
 .sp-prog{display:flex;gap:4px}
@@ -514,14 +513,13 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .sp-av img{display:block;width:92px;height:92px;max-width:none;margin:-4px 0 0 -26px}
 .sp-msg{margin:0;padding:0 8px;color:var(--sub);font-size:13.5px;line-height:1.4}
 .sp-msg.cen{text-align:center}
-.sp-x{flex:none;border:0;background:var(--card2);color:var(--sub);border-radius:6px;font-size:12.5px;font-weight:700;padding:6px 10px}
+.sp-x{flex:none;border:0;background:var(--card2);color:var(--sub);border-radius:6px;font-size:12.5px;font-weight:700;padding:6px 10px;min-height:44px}
 /* Perfil: Robux para trade (v8.3.0) */
 .rb-card{display:flex;align-items:center;gap:12px;margin:10px 0}
 .rb-card .rb-t{flex:1;min-width:0}
 .rb-card .rb-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:22px;margin-top:3px}
 .rb-card input{width:100%;box-sizing:border-box;height:44px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 17px/1.2 var(--f-ui);padding:0 12px}
-.rb-card button{flex:none;border:0;border-radius:6px;background:var(--card2);color:var(--fg);font-weight:700;font-size:14px;padding:10px 14px}
-.rb-card button.pri{background:var(--fg);color:var(--bg)}
+.rb-card button{flex:none;min-height:44px}
 `;
 }
 
@@ -1141,27 +1139,28 @@ function paginaSpam(D, P, PS) {
     if (S.avisoRede) {
       return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Sem resposta da rede</div>' +
         '<p class="sp-msg" style="padding:8px 0 0">Vários pedidos falharam seguidos (' + esc(S.motivoRede || 'sem resposta') + '). Tento de novo em 90 s. A fila não se perde.</p></div>' +
-        '<button type="button" class="sp-btn" data-sp="tentar">Tentar de novo</button>';
+        '<button type="button" class="btn sp-btn" data-sp="tentar">Tentar de novo</button>';
     }
     if (S.bloq && S.bloq.ate > Date.now()) {
       return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Rolimon\'s bloqueou</div>' +
         '<p class="sp-msg" style="padding:8px 0 0">O Rolimon\'s bloqueou por excesso de pedidos. Volto em <b id="sp-cd">' + esc(faltaTxt()) + '</b>. A fila não se perde.</p></div>' +
-        '<button type="button" class="sp-btn" data-sp="tentar">Tentar agora</button>';
+        '<button type="button" class="btn sp-btn" data-sp="tentar">Tentar agora</button>';
     }
     return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Rolimon\'s pediu uma pausa</div>' +
       '<p class="sp-msg" style="padding:8px 0 0">Rolimon\'s pediu uma pausa, tente em alguns minutos. A fila não se perde.</p></div>' +
-      '<button type="button" class="sp-btn" data-sp="tentar">Tentar de novo</button>';
+      '<button type="button" class="btn sp-btn" data-sp="tentar">Tentar de novo</button>';
   }
 
   function topoBase() {
-    return '<div class="sp-top"><button type="button" class="sp-volta" data-sp="sair">' + ICONES.volta + '<span>' + esc(itemDe(S.item).nome) + '</span></button>';
+    // v8.8.0: só o nome do item (o voltar ficou embaixo, fixo).
+    return '<div class="sp-top"><b class="sp-nome">' + esc(itemDe(S.item).nome) + '</b>';
   }
   function telaCarregando() {
     var it = itemDe(S.item);
     var h = topoBase() + '</div><div class="sp-it">' + imagem(S.item, 'sp-img') + '<div style="flex:1;min-width:0"><div class="sp-gx" style="font-size:22px">' + esc(it.nome) + '</div>' +
       '<div class="sp-k" style="margin-top:4px">Value ' + (it.value ? num(it.value) : 'sem value') + ' · RAP ' + num(it.rap) + '</div></div></div>';
     if (S.pausa) return h + pausaHtml();
-    if (S.erro) return h + '<p class="sp-msg">Não consegui ler os donos: ' + esc(S.erro) + '</p><button type="button" class="sp-btn" data-sp="tentar">Tentar de novo</button>';
+    if (S.erro) return h + '<p class="sp-msg">Não consegui ler os donos: ' + esc(S.erro) + '</p><button type="button" class="btn sp-btn" data-sp="tentar">Tentar de novo</button>';
     return h + '<p class="sp-msg cen">Lendo os donos do item…</p>';
   }
 
@@ -1194,8 +1193,8 @@ function paginaSpam(D, P, PS) {
         ? 'Conferi todos os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias) e nenhum fecha uma trade boa com seus itens.'
         : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.')));
     h += '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">' + titulo + '</div><p class="sp-msg" style="padding:8px 0 0">' + txt + (partes.length ? ' Ficaram de fora: ' + esc(partes.join('; ')) + '.' : '') + ' Volte mais tarde.</p></div>';
-    if (S.base) h += '<button type="button" class="sp-btn esc" data-sp="recomecar">Recomeçar a fila</button>';
-    return h + '<button type="button" class="sp-btn" data-sp="sair">Fechar</button>';
+    if (S.base) h += '<button type="button" class="btn sec sp-btn" data-sp="recomecar">Recomeçar a fila</button>';
+    return h;
   }
 
   function cartaoTrade(u, det) {
@@ -1235,7 +1234,7 @@ function paginaSpam(D, P, PS) {
       '<div class="sp-gx sp-u">' + esc(d.n || u) + '</div>' +
       '<div class="sp-k" style="margin-top:4px">' + esc(temHa(d.b)) + '</div>' +
       tagsHtml(u) + '</div></div>';
-    h += '<div class="sp-botoes"><button type="button" class="sp-btn esc" data-sp="pular">Pular</button><button type="button" class="sp-btn" data-sp="abrir"' + (podeAbrir ? '' : ' disabled') + '>Abrir trade</button></div>' +
+    h += '<div class="sp-botoes"><button type="button" class="btn sec sp-btn" data-sp="pular">Pular</button><button type="button" class="btn sp-btn" data-sp="abrir"' + (podeAbrir ? '' : ' disabled') + '>Abrir trade</button></div>' +
       '<p class="sp-msg cen">Pular tira da fila de hoje</p>';
     return h;
   }
@@ -1263,7 +1262,7 @@ function paginaSpam(D, P, PS) {
     }
     if (S.pausa) h += pausaHtml();
     h += '<p class="sp-msg cen"><span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span></p>';
-    h += '<div class="sp-botoes"><button type="button" class="sp-btn esc" data-sp="desfazer">Desfazer</button><button type="button" class="sp-btn" data-sp="proximo">Próximo</button></div>';
+    h += '<div class="sp-botoes"><button type="button" class="btn sec sp-btn" data-sp="desfazer">Desfazer</button><button type="button" class="btn sp-btn" data-sp="proximo">Próximo</button></div>';
     return h;
   }
 
@@ -1274,7 +1273,7 @@ function paginaSpam(D, P, PS) {
       raiz.innerHTML = h;
     } catch (e) {
       S.ultErro = 'tela: ' + (e && e.message || e);
-      raiz.innerHTML = '<p class="sp-msg">Erro ao desenhar a tela: ' + esc(e && e.message || e) + '</p><button type="button" class="sp-btn" data-sp="sair">Fechar</button>';
+      raiz.innerHTML = '<p class="sp-msg">Erro ao desenhar a tela: ' + esc(e && e.message || e) + '</p>';
     }
   }
 
@@ -1440,9 +1439,9 @@ function paginaSpam(D, P, PS) {
   function rbHtml() {
     if (RB_EDITA) {
       return '<div class="rb-t"><div class="sp-k">Robux para trade</div><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="0" autocomplete="off"></div>' +
-        '<button type="button" data-rb="cancelar">Cancelar</button><button type="button" class="pri" data-rb="salvar">Salvar</button>';
+        '<button type="button" class="btn sec" data-rb="cancelar">Cancelar</button><button type="button" class="btn" data-rb="salvar">Salvar</button>';
     }
-    return '<div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">R$ ' + num(ROBUX) + '</div></div><button type="button" data-rb="editar">Editar</button>';
+    return '<div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">R$ ' + num(ROBUX) + '</div></div><button type="button" class="btn sec" data-rb="editar">Editar</button>';
   }
   function garantirRobux() {
     try {

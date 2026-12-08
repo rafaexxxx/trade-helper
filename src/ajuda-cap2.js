@@ -101,12 +101,12 @@ function capitulo4(cfg) {
   <h3 id="aj-diario">Diário de trades</h3>
   <p>Abre por Mais &gt; <b>Diário de trades</b>, numa tela própria (só na sua conta principal). A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Perfil: <b>"Você fez esta trade?"</b>.</p>
   <ul class="aj-lista">
-    <li><b>A pergunta:</b> no Perfil, uma faixa curta com as miniaturas do que saiu → do que entrou e a diferença pelo value de hoje. Responda "Sim, fiz" ou "Não foi trade" (os botões ficam na mesma ordem no Perfil e no Diário). Toque na faixa para ver os itens e, se quiser, colocar os Robux que você deu ou recebeu. Na tela do Diário a mesma pergunta aparece frente a frente (Dei | Recebi), com os Robux (Dei ou Recebi). Enquanto houver pergunta, o bloco do Diário no Mais mostra quantas esperam.</li>
+    <li><b>A pergunta:</b> no Perfil, uma faixa curta com as miniaturas do que saiu → do que entrou e a diferença pelo value de hoje. Responda "Sim, fiz" ou "Não foi trade" (os botões ficam na mesma ordem no Perfil e no Diário). Toque na faixa para ver os itens e, se quiser, colocar os Robux que você deu ou recebeu. Na tela do Diário a mesma pergunta aparece frente a frente (Dou | Recebo), com os Robux (Dou ou Recebo). Enquanto houver pergunta, o bloco do Diário no Mais mostra quantas esperam.</li>
     <li><b>Lucro até hoje:</b> o value de hoje do que entrou, menos o value de hoje do que saiu, mais os Robux. Fica no bloco de destaque e mostra se as suas trades estão dando certo com o tempo.</li>
     <li><b>Lucro acumulado:</b> o gráfico soma as trades da mais antiga até hoje. Embaixo: a melhor e a pior trade, a média e quantas deram lucro.</li>
     <li><b>Por que ele pergunta:</b> o app não vê as suas trades de verdade (não tem login). Duas trades entre uma consulta e outra aparecem juntas, e compra ou venda também podem gerar pergunta.</li>
     <li><b>Trade vista em duas vezes:</b> às vezes o Rolimon's mostra o item saindo numa consulta e o novo chegando só na seguinte (ou no widget). O app guarda a metade sem par por até ${cfg.DIARIO_JANELA_H}h e junta as duas numa pergunta só, marcada "· 2 consultas". Se a pergunta ainda está aberta e chega um item atrasado, ele entra nela. Se a outra metade nunca chegar (venda, compra, presente), nada é perguntado.</li>
-    <li>Cada trade aparece frente a frente (Dei | Recebi) com a data, os Robux e o lucro. Toque numa trade para apagá-la (o segundo toque confirma).</li>
+    <li>Cada trade aparece frente a frente (Dou | Recebo) com a data, os Robux e o lucro. Toque numa trade para apagá-la (o segundo toque confirma).</li>
   </ul>
 
   <h3 id="aj-notif">Notificações</h3>

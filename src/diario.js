@@ -309,7 +309,7 @@ function css() {
 .dia-lado{padding:8px 16px 10px}
 .dia-lado.dou{background:var(--dou-bg)}
 .dia-lado.rec{background:var(--rec-bg)}
-.dia-rot{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.dia-rot{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12px;font-weight:700;color:var(--sub)}
 .dia-it{display:flex;align-items:center;gap:10px;padding:5px 0}
 .dia-it .thumb{width:34px;height:34px;border-radius:9px}
 .dia-it .nome{flex:1;min-width:0;font-size:15px}
@@ -363,7 +363,7 @@ function css() {
 /* v7.0 (protótipo A · Frente a frente): na tela do Diário, a pergunta é um
    duelo Saiu | Entrou; o lucro fica no bloco herói; cada trade é um mini duelo. */
 #dia-secao{gap:14px}
-.dd{display:flex;flex-direction:column;border-color:var(--warn)}
+.dd{display:flex;flex-direction:column}
 .dd-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px 10px}
 .dd-cab b{font-size:16px;font-weight:800}
 .dd-cab small{font-size:12px;color:var(--sub);white-space:nowrap}
@@ -379,7 +379,7 @@ function css() {
 .dd-dif b{font-size:20px;font-weight:800}
 .dia-heroi{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 .dia-heroi .rot{display:flex;flex-direction:column;gap:2px;min-width:0}
-.dia-heroi .rot small{font-size:12px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:.06em}
+.dia-heroi .rot small{font-size:12px;font-weight:600;opacity:.85}
 .dia-heroi .rot span{font-size:13px;opacity:.85}
 .dia-heroi b{font-size:34px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .dia-trs{display:flex;flex-direction:column;gap:10px}
@@ -463,11 +463,11 @@ function script(dadosJson, ponteJson, miniJson) {
     var h = '<div class="dia-card dq' + (ab ? ' aberta' : '') + '" data-id="' + p.id + '">' +
       '<button type="button" class="dq-lin" data-abrir-p="1" aria-expanded="' + ab + '">' +
       '<span class="dq-txt"><b>Você fez esta trade?<small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></b>' +
-      '<span class="dq-mini" aria-label="Dei ' + p.saiu.length + ', recebi ' + p.entrou.length + '">' + mini(p.saiu) + '<span class="seta">→</span>' + mini(p.entrou) + '</span></span>' +
+      '<span class="dq-mini" aria-label="Dou ' + p.saiu.length + ', recebo ' + p.entrou.length + '">' + mini(p.saiu) + '<span class="seta">→</span>' + mini(p.entrou) + '</span></span>' +
       '<span class="dq-dif"><b class="' + cor(dif) + '">' + sinal(dif) + '</b><small>value de hoje</small></span>' +
       '<span class="dq-chev" aria-hidden="true">›</span></button>';
     if (ab) {
-      h += '<div class="dq-det">' + lado(p.saiu, 'dou', 'Dei') + lado(p.entrou, 'rec', 'Recebi') + robuxCampo('dia-r-', p, r) + '</div>';
+      h += '<div class="dq-det">' + lado(p.saiu, 'dou', 'Dou') + lado(p.entrou, 'rec', 'Recebo') + robuxCampo('dia-r-', p, r) + '</div>';
     }
     return h + botoesPergunta() + '</div>';
   }
@@ -476,8 +476,8 @@ function script(dadosJson, ponteJson, miniJson) {
   // como no Perfil), para o dedo acostumado não errar.
   function robuxCampo(pref, p, r){
     return '<div class="dia-rbx"><label for="' + pref + p.id + '">Robux <small>(opcional: o que caiu ou saiu da conta)</small></label>' +
-      '<div class="dia-rbx-lin"><div class="seg peq"><button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Dei</button>' +
-      '<button type="button" data-modo="rec" class="' + (r.modo === 'rec' ? 'on' : '') + '">Recebi</button></div>' +
+      '<div class="dia-rbx-lin"><div class="seg peq"><button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Dou</button>' +
+      '<button type="button" data-modo="rec" class="' + (r.modo === 'rec' ? 'on' : '') + '">Recebo</button></div>' +
       '<input id="' + pref + p.id + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(r.txt) + '"></div></div>';
   }
   function botoesPergunta(){
@@ -493,8 +493,8 @@ function script(dadosJson, ponteJson, miniJson) {
     var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(p.id);
     return '<div class="dia-card dd" data-id="' + p.id + '">' +
       '<div class="dd-cab"><b>Você fez esta trade?</b><small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></div>' +
-      '<div class="dd-duelo"><div class="dd-l"><small>Dei</small><b>' + fmt(soma(p.saiu)) + '</b><div class="dd-fts">' + mini(p.saiu) + '</div><span class="dd-n">' + nomes(p.saiu) + '</span></div>' +
-      '<div class="dd-l r"><small>Recebi</small><b>' + fmt(soma(p.entrou)) + '</b><div class="dd-fts">' + mini(p.entrou) + '</div><span class="dd-n">' + nomes(p.entrou) + '</span></div></div>' +
+      '<div class="dd-duelo"><div class="dd-l"><small>Dou</small><b>' + fmt(soma(p.saiu)) + '</b><div class="dd-fts">' + mini(p.saiu) + '</div><span class="dd-n">' + nomes(p.saiu) + '</span></div>' +
+      '<div class="dd-l r"><small>Recebo</small><b>' + fmt(soma(p.entrou)) + '</b><div class="dd-fts">' + mini(p.entrou) + '</div><span class="dd-n">' + nomes(p.entrou) + '</span></div></div>' +
       '<div class="dd-dif"><span>Pelo value de hoje</span><b class="' + cor(dif) + '">' + sinal(dif) + '</b></div>' +
       robuxCampo('dt-r-', p, r) + botoesPergunta() + '</div>';
   }
@@ -553,12 +553,12 @@ function script(dadosJson, ponteJson, miniJson) {
       h += '<div class="dia-trs">' + l.map(function(t){
         var lu = lucro(t);
         var x = new Date(t.data);
-        var rb = t.robux ? (t.robux > 0 ? 'recebi ' : 'dei ') + fmt(t.robux) + ' R$' : '';
+        var rb = t.robux ? (t.robux > 0 ? 'recebo ' : 'dou ') + fmt(t.robux) + ' R$' : '';
         return '<div class="dia-tr"><button type="button" class="dt-ab" data-abrir="' + t.id + '" aria-expanded="' + (aberta === t.id) + '">' +
           '<span class="dt-cab"><span class="d">' + x.getDate() + ' ' + MESES[x.getMonth()] + '</span><span class="rb">' + rb + '</span>' +
           '<span class="l ' + cor(lu) + '">' + sinal(lu) + '</span></span>' +
-          '<span class="dt-duelo"><span class="dt-l"><small>Dei</small><span class="m">' + mini(t.saiu) + '</span><b>' + fmt(soma(t.saiu)) + '</b></span>' +
-          '<span class="dt-l r"><small>Recebi</small><span class="m">' + mini(t.entrou) + '</span><b>' + fmt(soma(t.entrou)) + '</b></span></span></button>' +
+          '<span class="dt-duelo"><span class="dt-l"><small>Dou</small><span class="m">' + mini(t.saiu) + '</span><b>' + fmt(soma(t.saiu)) + '</b></span>' +
+          '<span class="dt-l r"><small>Recebo</small><span class="m">' + mini(t.entrou) + '</span><b>' + fmt(soma(t.entrou)) + '</b></span></span></button>' +
           (aberta === t.id ? '<button type="button" class="dia-apagar" data-apagar="' + t.id + '">' + (apagarArmado ? 'Toque de novo para apagar' : 'Apagar do diário') + '</button>' : '') +
           '</div>';
       }).join('') + '</div>';

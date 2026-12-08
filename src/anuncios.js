@@ -92,7 +92,7 @@ function folha() {
     '<button type="button" class="op" data-o="ganho">Maior ganho</button>' +
     '<button type="button" class="op" data-o="recentes">Recentes</button>' +
     '<button type="button" class="op" data-o="value">Maior value</button>' +
-    '<button type="button" class="op cancelar" id="ao-cancelar">Cancelar</button>' +
+    '<button type="button" class="op cancelar" id="ao-cancelar">Fechar</button>' +
     '</div>' +
     // v7.8 (protótipo M2): tela "Alvos" (aberta pelo Mais), no estilo da tela do
     // item, e a busca no catálogo, no estilo da do Avaliar.
@@ -100,7 +100,7 @@ function folha() {
     '<div class="ti-corpo">' +
     '<div class="al-cab"><b id="al-titulo">Alvos</b><span id="al-n"></span></div>' +
     '<div class="an-cl" id="al-lista"></div>' +
-    '<button type="button" class="ti-acao" id="al-add">+ Adicionar</button>' +
+    '<button type="button" class="btn ti-acao" id="al-add">+ Adicionar</button>' +
     '</div>' +
     '<div class="ti-pe"><button type="button" class="ti-voltar" id="al-voltar">‹ Voltar</button></div>' +
     '</div>' +

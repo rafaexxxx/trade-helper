@@ -95,7 +95,7 @@ function telas(cfg, icBarra) {
     'aj-cartao', 'Ver tudo sobre a tela do item');
 
   const diario = card('<span class="aj-tl-ic">' + cartao.ic('lapis', '', 24, '') + '</span>', 'Diário de trades', 'Pergunta no Perfil e lista em Mais › Diário',
-    r(1, '<span class="aj-mk-box"><b>Você fez esta trade?</b><span class="aj-mk-r0"><small>Dei</small>' + mini('bh') + '<span class="sub">→</span><small>Recebi</small>' + mini('dc') +
+    r(1, '<span class="aj-mk-box"><b>Você fez esta trade?</b><span class="aj-mk-r0"><small>Dou</small>' + mini('bh') + '<span class="sub">→</span><small>Recebo</small>' + mini('dc') +
       '<span class="aj-mk-sp"></span><b class="pos">+350</b></span></span>') +
     r(2, '<span class="aj-mk-btn">Sim, fiz</span><span class="aj-mk-btn sec">Não foi trade</span>'),
     ['O app viu itens saírem e entrarem: mostra o que você deu → o que recebeu e a diferença pelo value de hoje.',

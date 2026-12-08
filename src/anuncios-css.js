@@ -10,7 +10,7 @@ function css() {
 #an-forma small:empty{display:none}
 .an-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
 .an-status{display:flex;align-items:center;gap:10px}
-.an-status .mais{flex:none;width:34px;height:34px;font-size:17px}
+.an-status .mais{flex:none;width:44px;height:44px;font-size:20px}
 /* v7.9 (AN-1): a hora da busca, colada no ↻. */
 .an-hora{flex:none;margin-right:-4px;font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap}
 /* v7.9 (AN-3): ícone S1 nos chips (v8.0.2: os chips moram na folha Filtrar). */
@@ -103,7 +103,8 @@ function css() {
 .an-l3{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden}
 .an-l3-c{display:flex;flex-direction:column;gap:7px;min-width:0;padding:7px 7px 8px}
 .an-l3-c.rec{background:var(--rec-bg)}
-.an-l3-c.dou{background:var(--dou-bg);border-left:1px solid var(--borda)}
+.an-l3-c.dou{background:var(--dou-bg)}
+.an-l3-c.rec{border-left:1px solid var(--borda)}
 .an-l3-c.sug{outline:1.5px dashed var(--borda);outline-offset:-1.5px}
 .an-l3-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
 .an-l3-h small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
@@ -263,6 +264,8 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-sel{flex-wrap:nowrap;justify-content:space-between;gap:10px}
 .an-ord,.an-filtrar{display:inline-flex;align-items:center;gap:5px;min-width:0;padding:4px 0;border:0;background:none;color:var(--fg);font:inherit;font-size:13px;-webkit-tap-highlight-color:transparent}
 .an-ord{flex:none}
+/* v8.8.0: toque de no mínimo 44 px. */
+.an-ord,.an-filtrar{min-height:44px}
 .an-ord .r,.an-filtrar .r{color:var(--sub)}
 .an-ord .v,.an-filtrar .v{font-size:11px;color:var(--sub)}
 .an-filtrar{flex:0 1 auto;padding:5px 10px;border:1px solid var(--borda);border-radius:999px;background:var(--card)}
@@ -300,7 +303,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 /* Recebo | Dou: sem fundo colorido, separados por uma linha fina. */
 .an-l3{gap:12px;border-radius:0;overflow:visible}
 .an-l3-c,.an-l3-c.rec,.an-l3-c.dou{padding:0;background:none}
-.an-l3-c.dou{padding-left:12px;border-left:1px solid var(--borda)}
+.an-l3-c.rec{padding-left:12px;border-left:1px solid var(--borda)}
 .an-l3-c.sug{outline-offset:3px}
 .an-l3-h{justify-content:flex-start;gap:6px}
 .an-l3-h b{font-size:14px;font-family:var(--f-ui);font-stretch:100%;font-weight:700}

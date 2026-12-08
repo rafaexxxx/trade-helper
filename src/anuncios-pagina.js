@@ -869,8 +869,9 @@ function paginaAnuncios(D, P, PA) {
     var mesmo = [];
     g.dou.forEach(function (i) { if (noRec[i.id] && mesmo.indexOf(i.nome) < 0) mesmo.push(i.nome); });
     if (mesmo.length) h += '<p class="an-aviso">Tem <b>' + esc(mesmo.join(', ')) + '</b> dos dois lados.</p>';
-    h += ladoCartao('rec', 'Recebo', g.rec, robux);
+    // v8.8.0: Dou primeiro, Recebo depois (igual ao Avaliar, Sniper e Diário).
     h += ladoCartao('dou', 'Dou', g.dou, 0, r.modo === 'tag');
+    h += ladoCartao('rec', 'Recebo', g.rec, robux);
     // v7.9 (AN-6): já aberto: o selo e o "Desmarcar" logo acima do botão.
     if (jaAbri(r)) h += '<div class="an-jaw"><span><span class="an-ja">já abri</span></span>' + desmarcarHtml(r) + '</div>';
     h += botaoTrade(r, '');
@@ -892,7 +893,7 @@ function paginaAnuncios(D, P, PA) {
     var r0 = L.rs[0];
     var g = primeiro(r0);
     var robux = g === r0 ? r0.robux : 0;
-    var itens = '<div class="an-gi">' + ladoCartao('rec', 'Recebo', g.rec, robux) + ladoCartao('dou', 'Dou', g.dou, 0, r0.modo === 'tag') + '</div>';
+    var itens = '<div class="an-gi">' + ladoCartao('dou', 'Dou', g.dou, 0, r0.modo === 'tag') + ladoCartao('rec', 'Recebo', g.rec, robux) + '</div>';
     // v8.7.0: quem já foi aberto vai para o FIM; as pessoas novas ficam em cima
     // (dentro de cada parte, a ordem de sempre: da mais recente para a mais antiga).
     var novas = L.rs.filter(function (r) { return !jaAbri(r); });
@@ -997,7 +998,7 @@ function paginaAnuncios(D, P, PA) {
       (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
       (soTopo ? '' : '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
       '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>') +
-      (aberto ? '' : '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span>') + '</button>' +
+      (aberto ? '' : '<span class="an-l3">' + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + '</span>') + '</button>' +
       (aberto ? (L.grupo ? sublista(L) : detalhe(r)) : '') + '</div>'
     );
   }

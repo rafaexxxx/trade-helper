@@ -487,9 +487,9 @@ function tela() {
     '<div id="ti-alertas" class="ti-bloco oculto"></div>' +
     '<div id="ti-mud" class="ti-bloco oculto"></div>' +
     // v8.4: abre a fila de donos Premium deste item (window.thCacar, spam.js).
-    '<button type="button" class="ti-acao oculto" id="ti-cacar">Caçar donos</button>' +
-    '<div class="ti-links"><a class="ti-acao" id="ti-rol" href="#">Ver no Rolimon\'s</a><a class="ti-acao" id="ti-rbx" href="#">Ver no Roblox</a></div>' +
-    '<button type="button" class="ti-acao ti-perigo oculto" id="ti-remover">Remover da proposta</button>' +
+    '<button type="button" class="btn ti-acao oculto" id="ti-cacar">Caçar donos</button>' +
+    '<div class="ti-links"><a class="btn sec ti-acao" id="ti-rol" href="#">Ver no Rolimon\'s</a><a class="btn sec ti-acao" id="ti-rbx" href="#">Ver no Roblox</a></div>' +
+    '<button type="button" class="btn sec ti-acao ti-perigo oculto" id="ti-remover">Remover da proposta</button>' +
     '</div>' +
     '<div class="ti-pe"><button type="button" class="ti-voltar" id="ti-voltar">‹ Voltar</button></div>' +
     '</div>'
@@ -555,12 +555,13 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-bloco{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda)}
 .ti-bloco h3{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
 .ti-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ti-acao{display:block;width:100%;padding:13px 8px;border-radius:14px;border:1px solid var(--card-borda);background:var(--card);font:inherit;font-size:15px;font-weight:600;text-align:center;text-decoration:none;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
-.ti-acao:active{background:var(--card2)}
-.ti-perigo{color:var(--neg)}
+/* v8.8.0: o visual dos botões vem da classe .btn (um estilo só em todos os temas);
+   aqui só o tamanho (44 px) e o encaixe. */
+.ti-acao{display:block;width:100%;min-height:44px;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.btn.sec.ti-perigo{color:var(--neg)}
 /* v7.8: botão de alvo (cheio quando o item é alvo). v7.9 (IT-3): compacto,
    embaixo do nome, mira + palavra curta. */
-.ti-alvo{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font:inherit;font-size:13.5px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
+.ti-alvo{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font:inherit;font-size:13.5px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
 .ti-alvo .mira{flex:none;width:17px;height:17px}
 .ti-alvo.on{background:var(--acc-fundo);border-color:var(--acc);color:var(--on-acc)}
 .ti-erro{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);font-size:14px;color:var(--sub)}

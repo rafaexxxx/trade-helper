@@ -407,7 +407,7 @@ function css() {
 .av-tile .n b.r{color:var(--rap)}
 .av-tile .n b.sem{color:var(--sub)}
 /* v7.9 (AV-1): ✕ na própria linha tira o item; o resto da linha abre a tela do item. */
-.av-tile .av-x{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:0 -8px 0 -2px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub);font:inherit;font-size:16px;font-weight:700;line-height:1;-webkit-tap-highlight-color:transparent}
+.av-tile .av-x{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px -14px -6px -8px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub);font:inherit;font-size:16px;font-weight:700;line-height:1;-webkit-tap-highlight-color:transparent}
 .av-tile .av-x:active{background:var(--card2);color:var(--fg)}
 .av-desf{display:flex;align-items:center;gap:10px;margin:0 max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding:10px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);box-shadow:var(--sombra);font-size:13.5px;font-weight:600;color:var(--fg)}
 .av-desf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
