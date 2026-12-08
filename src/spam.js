@@ -1041,6 +1041,9 @@ function paginaSpam(D, P, PS) {
     S.pedido[u] = id;
     S.pedidoT = S.pedidoT || {};
     S.pedidoT[u] = Date.now();
+    // Início ORIGINAL do dono (o "pula com 40 s" conta desde o 1º pedido, o refazer não reinicia).
+    S.pedidoT0 = S.pedidoT0 || {};
+    if (!S.pedidoT0[u]) S.pedidoT0[u] = S.pedidoT[u];
     var meu = SESSAO, it = S.item;
     pedir('dono', 'i=' + S.item + '&u=' + u + '&inv=' + (S.plano && S.plano.precisaInv ? 1 : 0));
     S.tmr = S.tmr || {};
@@ -1054,6 +1057,8 @@ function paginaSpam(D, P, PS) {
   // cache e volta a ser tentado. Depois de 3 falhas seguidas a busca para, avisa e tenta em 90 s.
   function falhouDono(u, motivo) {
     soltarPedido(u);
+    if (S.pedidoT0) delete S.pedidoT0[u];
+    if (S.refeito) delete S.refeito[u];
     delete DET[chaveDet(u)];
     if (S.conf) delete S.conf[u];
     S.motivoRede = motivo || 'timeout';
@@ -1120,6 +1125,8 @@ function paginaSpam(D, P, PS) {
     }
     if (r.a === 'dono') {
       soltarPedido(r.u);
+      if (S.pedidoT0) delete S.pedidoT0[r.u];
+      if (S.refeito) delete S.refeito[r.u];
       S.tProg = Date.now();
       if (r.parou) {
         S.pausa = true;
@@ -1185,9 +1192,10 @@ function paginaSpam(D, P, PS) {
       var desl = S.tela === 3 ? 1 : 0;
       var atual = S.fila[S.pos + desl];
       var t0 = atual && S.pedidoT && S.pedidoT[atual];
+      var tIni = atual && S.pedidoT0 && S.pedidoT0[atual];
       if (atual && !pronto(atual)) {
         if (!S.pedido[atual]) { garantir(); }
-        else if (t0 && agora - t0 > 40000) {
+        else if (tIni && agora - tIni > 40000) {
           // 2ª tentativa também parada: pula o dono e mostra o motivo.
           S.ultErro = 'sem resposta em 40 s: ' + (dono(atual).n || atual);
           soltarPedido(atual);
@@ -1529,6 +1537,7 @@ function paginaSpam(D, P, PS) {
     S.avisoRede = false;
     S.falhas = 0;
     S.erro = null;
+    S.tAbriu = Date.now();
     if (S.tela === 1) {
       desenhar();
       pedir('pagina', 'i=' + S.item + '&inv=' + (S.plano && S.plano.precisaInv ? 1 : 0) + '&forcar=1');
@@ -1543,6 +1552,8 @@ function paginaSpam(D, P, PS) {
     delete DET[chaveDet(u)];
     if (S.conf) delete S.conf[u];
     soltarPedido(u);
+    if (S.pedidoT0) delete S.pedidoT0[u];
+    if (S.refeito) delete S.refeito[u];
     desenhar();
     garantir();
   }
@@ -1633,7 +1644,7 @@ function script(cfg, meuId, meuValue, estado) {
   PS.meuValue = Number(meuValue) || 0;
   return (
     '<script>\n' +
-    'if (typeof TH_D !== "undefined" && document.getElementById("sp-raiz")) { try { (' + paginaSpam.toString() + ')(TH_D, TH_P, ' + avaliador.serializar(PS) + '); } catch (e) {} }\n' +
+    'if (typeof TH_D !== "undefined" && document.getElementById("sp-raiz")) { try { (' + paginaSpam.toString() + ')(TH_D, TH_P, ' + avaliador.serializar(PS) + '); } catch (e) { var spMsg = String(e && e.message || e); window.thCacar = function () { alert("Erro ao iniciar o Sniper: " + spMsg); }; } }\n' +
     '</script>'
   );
 }
