@@ -7,12 +7,14 @@
 //  - 1 pedido para a lista: a página do item no Rolimon's (~850 KB, guardada por 6 h)
 //    traz bc_copies_data (donos Premium, nomes, quando pegaram o item). A fila sai
 //    dela na hora, sem filtro que exclua, exceto: "já mandei" (4 dias) e item ainda
-//    em hold (pegou há menos de 2 dias). Ordem: quem não aparece nos anúncios
-//    guardados primeiro, depois quem tem o item há mais tempo.
+//    em hold (pegou há menos de 2 dias). Ordem (v8.5.0, sem pedido): anunciante
+//    (anúncios guardados) primeiro, depois quem mexeu no item mais recente.
 //  - v8.4.3: o dono da vez é conferido na hora (1 playerinfo e, se a trade sugerida
-//    for downgrade, 1 playerassets) e a busca segue por trás, um pedido por vez, até
-//    juntar 30 aprovados (contador "achados X/30"). Se a fila acabar antes, afrouxa
-//    sozinha o filtro "usou o Rolimon's". Pausa de 700 ms entre pedidos (api.pausarRede).
+//    for downgrade e ele passou no playerinfo, 1 playerassets) e a busca segue por trás,
+//    um pedido por vez, até juntar 30 aprovados (contador "achados X/30"). Pausa de
+//    700 ms entre pedidos (api.pausarRede).
+//  - v8.5.0: o que já foi conferido fica guardado 6 h (playerinfo, playerassets e 4xx);
+//    reabrir o item monta aprovados/reprovados na hora (conf), sem pedido.
 //  - 429 ou 3 falhas de rede seguidas: para de pedir, mostra o aviso, mantém a fila e
 //    tenta de novo sozinha em 90 s.
 //
@@ -28,7 +30,8 @@ const cartao = require('cartao');
 
 const ARQ = 'spam';
 const PAGINA_HORAS = 6;
-const INFO_MIN = 30;
+const INFO_MIN = 360; // v8.5.0: playerinfo/playerassets/falhas guardados por 6 h
+const ONLINE_MAX_DIAS = 30;
 const FILA_DIAS = 3;
 
 function objeto(x) {
@@ -60,6 +63,7 @@ function mudar(store, fn) {
     paginas: objeto(d.paginas),
     info: objeto(d.info),
     invs: objeto(d.invs),
+    neg: objeto(d.neg),
     diag: objeto(d.diag),
   };
   fn(n);
@@ -70,8 +74,11 @@ function mudar(store, fn) {
 // enviados: { 'userId|assetId': ms }   (saem depois de ANUNCIO_JA_ABRI_DIAS dias)
 // filas: { assetId: { em, vistos: [userId], total } }   (a fila parada de cada item)
 // paginas: { assetId: { em, donos } }   (donos Premium, guardados por 6 h)
-// info: { userId: { em, p, v, r, l, x, m, a, ve } }   (playerinfo, guardado por 30 min)
-// invs: { userId: { em, a: { assetId: cópias fora do hold } } }   (playerassets, 30 min)
+// info: { userId: { em, p, v, r, l, x, m, a, ve } }   (playerinfo, guardado por 6 h)
+// invs: { userId: { em, a: { assetId: cópias fora do hold } } }   (playerassets, 6 h)
+// neg: { userId: { em, m } }   (dono que respondeu 4xx/sem dados: reprovado, 6 h)
+// v8.5.0: a "lista guardada" por item são esses três: ao abrir, a página recebe (conf) o que já foi
+// conferido dos donos da fila e monta aprovados/reprovados na hora, sem pedido.
 
 function paraPagina(store, cfg) {
   const d = lerArq(store);
@@ -231,6 +238,44 @@ async function carregarPagina(store, assetId, forcar) {
   return { donos, origem: 'rede', pedidos: 1 };
 }
 
+// v8.5.0: o que já foi conferido (6 h) dos donos pedidos: { u: { i: playerinfo, v: inventário|null } }
+// ou { u: { f: 1, e: motivo } } para quem respondeu 4xx/sem dados. A página monta tudo sem pedido.
+function lerConf(store, uids) {
+  const d = lerArq(store);
+  const info = objeto(d.info);
+  const invs = objeto(d.invs);
+  const neg = objeto(d.neg);
+  const lim = Date.now() - INFO_MIN * 60000;
+  const r = {};
+  for (const u of uids) {
+    const i = info[u];
+    if (i && Number(i.em) > lim) {
+      const v = objeto(invs[u]);
+      r[u] = { i, v: v.a && Number(v.em) > lim ? v.a : null };
+    } else if (neg[u] && Number(neg[u].em) > lim) {
+      r[u] = { f: 1, e: String(neg[u].m || 'sem dados') };
+    }
+  }
+  return r;
+}
+
+function guardarNeg(store, u, msg) {
+  mudar(store, (n) => {
+    n.neg[u] = { em: Date.now(), m: String(msg || 'sem dados').slice(0, 80) };
+    const ks = Object.keys(n.neg).sort((a, b) => n.neg[b].em - n.neg[a].em);
+    for (const k of ks.slice(1200)) delete n.neg[k];
+  });
+}
+
+// Dono que já reprova só pelo playerinfo (conta encerrada ou parado há mais de 30 dias): não
+// gasta o 2º pedido (playerassets).
+function reprovaInfo(i) {
+  if (!i) return true;
+  if (i.m) return true;
+  const l = msDe(i.l);
+  return l > 0 && Date.now() - l > ONLINE_MAX_DIAS * 86400000;
+}
+
 // Contagem de anúncios por dono nos anúncios guardados pelo app (dados/anuncios.json).
 function contarAnuncios(store, uids) {
   const r = {};
@@ -275,7 +320,7 @@ function resumo(v) {
   }
 }
 
-// playerinfo do dono da vez: o que está guardado (30 min) não gasta pedido; senão
+// playerinfo do dono da vez: o que está guardado (6 h) não gasta pedido; senão
 // espera a pausa de 700 ms. Para no primeiro "muitos pedidos" (429).
 async function buscarInfo(store, ids) {
   const mapa = {};
@@ -327,14 +372,14 @@ async function buscarInfo(store, ids) {
       if (diag) n.diag = diag;
       for (const u of Object.keys(novos)) n.info[u] = novos[u];
       const ks = Object.keys(n.info).sort((a, b) => n.info[b].em - n.info[a].em);
-      for (const k of ks.slice(400)) delete n.info[k];
+      for (const k of ks.slice(1200)) delete n.info[k];
     });
   }
   return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede) };
 }
 
 // Inventário do dono (players/v1/playerassets/{id}): { assetId: cópias fora do hold
-// dele }. 30 min guardado; pausa compartilhada; para no 429.
+// dele }. 6 h guardado; pausa compartilhada; para no 429.
 // Formato: { success, playerAssets: { assetId: [uaid...] }, holds: [uaid...] }.
 async function buscarInventarios(store, ids) {
   const mapa = {};
@@ -375,7 +420,7 @@ async function buscarInventarios(store, ids) {
     mudar(store, (n) => {
       for (const u of Object.keys(novos)) n.invs[u] = novos[u];
       const ks = Object.keys(n.invs).sort((x, y) => n.invs[y].em - n.invs[x].em);
-      for (const k of ks.slice(150)) delete n.invs[k];
+      for (const k of ks.slice(300)) delete n.invs[k];
     });
   }
   return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede) };
@@ -446,7 +491,7 @@ async function responder(store, cfg, q) {
     if (!/^\d+$/.test(q.i || '')) throw new Error('item inválido');
     try {
       const r = await carregarPagina(store, q.i, q.forcar === '1');
-      return { a, q: q.q, i: q.i, donos: r.donos, an: contarAnuncios(store, r.donos.map((d) => d.u)), origem: r.origem, pedidos: r.pedidos };
+      return { a, q: q.q, i: q.i, donos: r.donos, an: contarAnuncios(store, r.donos.map((d) => d.u)), conf: lerConf(store, r.donos.map((d) => d.u)), origem: r.origem, pedidos: r.pedidos };
     } catch (e) {
       return { a, q: q.q, i: q.i, erro: e.message || String(e), parou: e.status === 429 };
     }
@@ -461,7 +506,8 @@ async function responder(store, cfg, q) {
     let inv = null;
     let falhaInv = false;
     let rede = ri.rede;
-    if (!parou && q.inv === '1') {
+    // v8.5.0: o playerassets só entra para quem JÁ passou no playerinfo.
+    if (!parou && q.inv === '1' && ri.mapa[u] && !reprovaInfo(ri.mapa[u])) {
       const rv = await buscarInventarios(store, [u]);
       rede = rede || rv.rede;
       if (rv.mapa[u]) inv = rv.mapa[u];
@@ -473,6 +519,8 @@ async function responder(store, cfg, q) {
         erro = rv.erro;
       }
     }
+    // Resposta 4xx/sem dados (não é rede nem 429): guardada 6 h como reprovada.
+    if (!ri.mapa[u] && !parou && !rede && ri.erro) guardarNeg(store, u, ri.erro);
     return { a, q: q.q, i: q.i, u, info: ri.mapa[u] || null, inv, falhaInv, parou, erro, rede };
   }
   if (a === 'avatar') {
@@ -576,7 +624,7 @@ function paginaSpam(D, P, PS) {
   //  recenteDias: (a) pegou o item há no máximo N dias; holdDias: ainda em hold (fora);
   //  onlineMaxDias: dono atual online há mais que N dias é pulado.
   //  (b) Premium: a lista bc_copies_data já é só de donos Premium.
-  //  (c) já usou o Rolimon's: ver usouRolimon().
+  //  (c) v8.5.0: "usou o Rolimon's" NÃO reprova mais; só ordena (ver prioridade()).
   //  alvoAprovados (v8.4.3): a busca segue sozinha até juntar N donos aprovados (passam em tudo).
   var FILTROS = { recenteDias: 90, holdDias: 2, onlineMaxDias: 30, alvoAprovados: 30 };
   var HOLD_DIAS = FILTROS.holdDias;
@@ -604,7 +652,7 @@ function paginaSpam(D, P, PS) {
   function novoEstado() {
     return {
       tela: 0, item: null, plano: null, donos: [], mapa: {}, an: {}, fila: [], pos: 0, vistos: {}, base: 0,
-      nEnv: 0, nAuto: 0, achou: 0, afrouxar: false, filaTodos: [], hold: [], pedido: {}, pausa: false, retomar: 0, falhas: 0, avisoRede: false, erro: null, depois: null
+      nEnv: 0, nAuto: 0, achou: 0, conf: {}, filaTodos: [], hold: [], pedido: {}, pausa: false, retomar: 0, falhas: 0, avisoRede: false, erro: null, depois: null
     };
   }
   S = novoEstado();
@@ -842,7 +890,32 @@ function paginaSpam(D, P, PS) {
   // ---------- Fila ----------
   function dono(u) { return S.mapa[u] || { u: u, n: u, s: null, b: 0 }; }
   function chaveDet(u) { return S.item + '|' + u; }
-  function detDe(u) { return DET[chaveDet(u)]; }
+  // v8.5.0: o que já foi conferido (cache de 6 h do Scriptable, em S.conf) vira detalhe na hora,
+  // sem pedido. Sem o inventário (e o dono ainda não reprovou só pelo playerinfo), precisa pedir.
+  function reprovaInfo(i) {
+    return !!(i && (i.m || (i.l > 0 && Date.now() - ms(i.l) > ONLINE_MAX_DIAS * DIA)));
+  }
+  function detDe(u) {
+    var k = chaveDet(u), d = DET[k];
+    if (d) return d;
+    var c = S.conf && S.conf[u];
+    if (!c) return undefined;
+    if (c.f) d = { falha: true, erro: c.e || null };
+    else {
+      if (S.plano.precisaInv && !c.v && !reprovaInfo(c.i)) return undefined;
+      d = { info: c.i, inv: c.v || null, falhaInv: false, erro: null };
+      d.trade = resolverTrade(d);
+    }
+    DET[k] = d;
+    return d;
+  }
+  // Ordem sem pedido: quem aparece nos anúncios guardados (ou já tem medalha/selo conhecidos) na
+  // frente; dentro de cada grupo, o que mexeu no item mais recente primeiro.
+  function prioridade(d) {
+    if ((S.an[d.u] || 0) > 0) return 1;
+    var c = S.conf && S.conf[d.u], i = c && c.i;
+    return i && (i.a === 1 || i.ve === 1 || i.rb > 0) ? 1 : 0;
+  }
 
   // Monta a fila da lista Premium, sem filtro que exclua (só "já mandei" e hold).
   function montarFila() {
@@ -863,7 +936,7 @@ function paginaSpam(D, P, PS) {
     // atividade é a data em que o dono pegou/mexeu na cópia (bc_updated): (a) só entra quem
     // mexeu há no máximo FILTROS.recenteDias; a ordem é a mais recente primeiro.
     fila = fila.filter(function (d) { return d.b > 0 && agora - d.b <= FILTROS.recenteDias * DIA; });
-    fila.sort(function (a, b) { return (b.b || 0) - (a.b || 0); });
+    fila.sort(function (a, b) { return (prioridade(b) - prioridade(a)) || ((b.b || 0) - (a.b || 0)); });
     S.hold.sort(function (a, b) { return a.b - b.b; });
     var todos = fila.length;
     S.fila = fila.map(function (d) { return d.u; }).filter(function (u) { return !S.vistos[u]; });
@@ -892,13 +965,6 @@ function paginaSpam(D, P, PS) {
       if (pronto(u)) continue;
       if (ac < FILTROS.alvoAprovados) pedirDono(u);
       return;
-    }
-    // Fila toda conferida sem chegar à meta: afrouxa sozinho (uma vez) e segue.
-    if (ac < FILTROS.alvoAprovados && !S.afrouxar) {
-      afrouxarSozinho();
-      if (S.tela === 2 && !pularRuins()) encerrar();
-      desenhar();
-      if (S.tela === 2 || S.tela === 3) garantir();
     }
   }
   // Quantos donos já estão aprovados (conferidos, passam nos filtros e têm trade boa).
@@ -948,6 +1014,7 @@ function paginaSpam(D, P, PS) {
   function falhouDono(u, motivo) {
     soltarPedido(u);
     delete DET[chaveDet(u)];
+    if (S.conf) delete S.conf[u];
     S.motivoRede = motivo || 'timeout';
     S.falhas = (S.falhas || 0) + 1;
     if (S.falhas >= 3) { S.pausa = true; S.avisoRede = true; agendarRetomada(); }
@@ -959,6 +1026,8 @@ function paginaSpam(D, P, PS) {
     for (var k = S.pos; k < S.pos + 4 && k < S.fila.length; k++) {
       var u = S.fila[k];
       if (u && !AV[u] && !AVPED[u]) { ids.push(u); AVPED[u] = 1; }
+      var dm = u && detDe(u);
+      if (dm && dm.trade) pedirMiniTrade(dm.trade);
     }
     if (ids.length) pedir('avatar', 'ids=' + ids.join(','));
   }
@@ -985,6 +1054,7 @@ function paginaSpam(D, P, PS) {
       }
       S.donos = r.donos || [];
       S.an = r.an || {};
+      S.conf = r.conf || {};
       montarFila();
       S.tela = S.fila.length ? 2 : 4;
       if (S.tela === 4) apagarFilaSalva();
@@ -1021,15 +1091,7 @@ function paginaSpam(D, P, PS) {
     var i = det.info;
     if (i && i.m) return true;
     if (i && i.l > 0 && Date.now() - ms(i.l) > ONLINE_MAX_DIAS * DIA) return true;
-    if (!S.afrouxar && i && !usouRolimon(u, i)) return true;
     return false;
-  }
-  // (c) já usou o Rolimon's: aparece nos anúncios guardados, tem a medalha de anúncios, o selo
-  // verificado ou qualquer medalha. Reprova só com evidência negativa (campo veio e é 0); se o
-  // playerinfo não trouxe nenhum desses campos, não dá para saber e a pessoa passa.
-  function usouRolimon(u, i) {
-    if ((S.an[u] || 0) > 0 || i.a === 1 || i.ve === 1 || i.rb > 0) return true;
-    return !(i.a === 0 || i.rb === 0);
   }
   function pularRuins() {
     while (S.fila[S.pos]) {
@@ -1048,30 +1110,12 @@ function paginaSpam(D, P, PS) {
     S.fila = [];
     S.pos = 0;
   }
-  // v8.4.3: a fila acabou antes da meta: solta o filtro (c) sozinho. Quem ficou para trás só por
-  // causa dele (e ainda não foi visto) volta para o fim da fila; não gasta pedido (detalhe em cache).
-  function afrouxarSozinho() {
-    S.afrouxar = true;
-    var cabeca = [], volta = [];
-    for (var k = 0; k < S.pos; k++) {
-      var u = S.fila[k], d = detDe(u);
-      if (!S.vistos[u] && d && !ruim(d, u)) volta.push(u); else cabeca.push(u);
-    }
-    S.fila = cabeca.concat(S.fila.slice(S.pos), volta);
-    S.pos = cabeca.length;
-  }
-  // Acabou a fila: se não chegou na meta, afrouxa uma vez; devolve true se sobrou dono para mostrar.
-  function semMaisFila() {
-    if (S.afrouxar || achados() >= FILTROS.alvoAprovados) return false;
-    afrouxarSozinho();
-    return pularRuins();
-  }
   function aposDet(u) {
-    var p0 = S.pos, t0 = S.tela, a0 = S.afrouxar;
-    if (S.tela === 2 && !pularRuins() && !semMaisFila()) encerrar();
+    var p0 = S.pos, t0 = S.tela;
+    if (S.tela === 2 && !pularRuins()) encerrar();
     // Redesenha só se o que está na tela mudou; senão só atualiza o contador (busca por trás).
     var k = S.fila.indexOf(u);
-    var perto = k < 0 || k <= S.pos + 2 || S.pos !== p0 || S.tela !== t0 || S.afrouxar !== a0 || S.tela === 4;
+    var perto = k < 0 || k <= S.pos + 2 || S.pos !== p0 || S.tela !== t0 || S.tela === 4;
     if (perto) desenhar(); else atualizarContador();
     if (S.tela === 2 || S.tela === 3) { garantir(); pedirAvatares(); }
   }
@@ -1158,7 +1202,7 @@ function paginaSpam(D, P, PS) {
     var meta = FILTROS.alvoAprovados;
     var titulo = vazio ? 'Nenhum dono Premium' : (S.achou ? 'Fim da busca' : (S.nAuto ? 'Nenhum dono com trade boa agora' : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora')));
     var txt = vazio ? 'A página do item não listou donos Premium.' : (S.achou
-      ? 'Conferi todos os donos da fila e achei ' + S.achou + ' de ' + meta + ' com trade boa' + (S.afrouxar ? ' (filtros afrouxados: pegaram o item há até ' + FILTROS.recenteDias + ' dias e são Premium).' : '.')
+      ? 'Conferi todos os donos da fila e achei ' + S.achou + ' de ' + meta + ' com trade boa (conferi todos os que pegaram o item há até ' + FILTROS.recenteDias + ' dias).'
       : (S.nAuto
         ? 'Conferi todos os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias) e nenhum fecha uma trade boa com seus itens.'
         : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.')));
@@ -1217,7 +1261,12 @@ function paginaSpam(D, P, PS) {
     h += '<div class="sp-pc sp-prox" style="opacity:.55"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(d.n || u) + '</div>' +
       '<div class="sp-k">' + esc(det && det.trade && det.trade.dou ? resumoTrade(det.trade) : 'trade aberta') + '</div></div></div>';
     h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Mandei agora.</b> Fica marcado por ' + (PS.dias || 4) + ' dias e não volta para a fila.</div></div>';
-    var prox = [S.fila[S.pos + 1], S.fila[S.pos + 2]].filter(function (x) { return !!x; });
+    // v8.5.0: "A seguir" mostra só donos já conferidos e aprovados (nada de "conferindo…").
+    var prox = [];
+    for (var q = S.pos + 1; q < S.fila.length && prox.length < 2; q++) {
+      var dq = detDe(S.fila[q]);
+      if (dq && !ruim(dq, S.fila[q])) prox.push(S.fila[q]);
+    }
     if (prox.length) {
       h += '<div class="sp-sec"><b>A seguir</b></div>';
       prox.forEach(function (p) {
@@ -1282,7 +1331,7 @@ function paginaSpam(D, P, PS) {
     if (u) S.vistos[u] = 1;
     S.pos++;
     salvarFila();
-    if (!pularRuins() && !semMaisFila()) {
+    if (!pularRuins()) {
       S.achou = achados();
       S.tela = 4;
       S.base = S.base + S.fila.length;
@@ -1335,7 +1384,6 @@ function paginaSpam(D, P, PS) {
     pedir('fila', 'i=' + item + '&fim=1');
     S.vistos = {};
     S.pausa = false;
-    S.afrouxar = false;
     S.nAuto = 0;
     S.achou = 0;
     montarFila();
@@ -1362,6 +1410,7 @@ function paginaSpam(D, P, PS) {
     var u = S.fila[S.pos];
     if (!u) return;
     delete DET[chaveDet(u)];
+    if (S.conf) delete S.conf[u];
     soltarPedido(u);
     desenhar();
     garantir();
