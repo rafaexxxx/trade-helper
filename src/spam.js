@@ -567,8 +567,8 @@ function paginaSpam(D, P, PS) {
   //  onlineMaxDias: dono atual online há mais que N dias é pulado.
   //  (b) Premium: a lista bc_copies_data já é só de donos Premium.
   //  (c) já usou o Rolimon's: ver usouRolimon().
-  //  maxPulos: depois de N donos seguidos pulados sem achar um bom, a busca para.
-  var FILTROS = { recenteDias: 90, holdDias: 2, onlineMaxDias: 30, maxPulos: 25 };
+  //  alvoAprovados (v8.4.3): a busca segue sozinha até juntar N donos aprovados (passam em tudo).
+  var FILTROS = { recenteDias: 90, holdDias: 2, onlineMaxDias: 30, alvoAprovados: 30 };
   var HOLD_DIAS = FILTROS.holdDias;
   var ONLINE_MAX_DIAS = FILTROS.onlineMaxDias;
   var ENV = {};
@@ -594,7 +594,7 @@ function paginaSpam(D, P, PS) {
   function novoEstado() {
     return {
       tela: 0, item: null, plano: null, donos: [], mapa: {}, an: {}, fila: [], pos: 0, vistos: {}, base: 0,
-      nEnv: 0, nAuto: 0, teto: FILTROS.maxPulos, cheio: false, afrouxar: false, filaTodos: [], hold: [], pedido: {}, pausa: false, erro: null, depois: null
+      nEnv: 0, nAuto: 0, achou: 0, afrouxar: false, filaTodos: [], hold: [], pedido: {}, pausa: false, retomar: 0, erro: null, depois: null
     };
   }
   S = novoEstado();
@@ -863,18 +863,56 @@ function paginaSpam(D, P, PS) {
   }
 
   function pronto(u) { return !!detDe(u); }
-  // O dono da vez primeiro; com ele pronto, prepara só o PRÓXIMO (um pedido por vez).
+  // v8.4.3: o dono da vez primeiro; com ele pronto, a busca segue por trás, UM pedido por vez,
+  // nos donos seguintes, até juntar FILTROS.alvoAprovados aprovados (o próximo sempre é preparado).
   function garantir() {
     if (S.pausa || S.tela < 2 || S.tela > 3) return;
     // Na tela "mandei" o dono já saiu do foco: o que importa é quem vem a seguir.
     var desl = S.tela === 3 ? 1 : 0;
-    var atual = S.fila[S.pos + desl];
-    var seguinte = S.fila[S.pos + desl + 1];
+    var ini = S.pos + desl;
+    var atual = S.fila[ini];
     if (atual && !pronto(atual)) {
       if (!S.pedido[atual]) pedirDono(atual);
       return;
     }
-    if (seguinte && !pronto(seguinte) && !Object.keys(S.pedido).length) pedirDono(seguinte);
+    if (Object.keys(S.pedido).length) return;
+    var ac = achados();
+    for (var j = ini + 1; j < S.fila.length; j++) {
+      var u = S.fila[j];
+      if (pronto(u)) continue;
+      if (j === ini + 1 || ac < FILTROS.alvoAprovados) pedirDono(u);
+      return;
+    }
+    // Fila toda conferida sem chegar à meta: afrouxa sozinho (uma vez) e segue.
+    if (ac < FILTROS.alvoAprovados && !S.afrouxar) {
+      afrouxarSozinho();
+      if (S.tela === 2 && !pularRuins()) encerrar();
+      desenhar();
+      if (S.tela === 2 || S.tela === 3) garantir();
+    }
+  }
+  // Quantos donos já estão aprovados (conferidos, passam nos filtros e têm trade boa).
+  function achados() {
+    var n = 0;
+    S.fila.forEach(function (u) {
+      var d = detDe(u);
+      if (d && !ruim(d, u)) n++;
+    });
+    return n;
+  }
+  function atualizarContador() {
+    var e = raiz.querySelector('#sp-ach');
+    if (e) e.textContent = 'achados ' + achados() + '/' + FILTROS.alvoAprovados;
+  }
+  // Pausa do Rolimon's: tenta de novo sozinho depois de um tempo (o botão manual continua).
+  function agendarRetomada() {
+    if (S.retomar) return;
+    var meu = SESSAO;
+    S.retomar = setTimeout(function () {
+      if (SESSAO !== meu) return;
+      S.retomar = 0;
+      if (S.pausa) tentar();
+    }, 90000);
   }
   function pedirDono(u) {
     S.pedido[u] = 1;
@@ -884,7 +922,7 @@ function paginaSpam(D, P, PS) {
       if (SESSAO === meu && S.item === it && S.pedido[u]) {
         delete S.pedido[u];
         DET[chaveDet(u)] = { falha: true, erro: 'sem resposta do Scriptable' };
-        aposDet();
+        aposDet(u);
       }
     }, 120000);
   }
@@ -913,7 +951,7 @@ function paginaSpam(D, P, PS) {
     if (Number(r.q) !== SESSAO || S.tela === 0) return;
     if (r.a === 'pagina') {
       if (r.erro) {
-        if (r.parou) S.pausa = true; else S.erro = r.erro;
+        if (r.parou) { S.pausa = true; agendarRetomada(); } else S.erro = r.erro;
         desenhar();
         return;
       }
@@ -930,6 +968,7 @@ function paginaSpam(D, P, PS) {
       delete S.pedido[r.u];
       if (r.parou) {
         S.pausa = true;
+        agendarRetomada();
         desenhar();
         return;
       }
@@ -938,20 +977,20 @@ function paginaSpam(D, P, PS) {
       else det.trade = resolverTrade(det);
       DET[S.item + '|' + r.u] = det;
       pedirMiniTrade(det.trade);
-      aposDet();
+      aposDet(r.u);
       return;
     }
   };
 
   // v8.4.1: dono sem trade boa (ou parado há mais de 30 dias, ou sem resposta) nunca vira
   // cartão: o app passa sozinho para o próximo, um por vez, até achar um com trade boa.
-  function ruim(det) {
+  function ruim(det, u) {
     if (det.falha) return true;
     if (det.trade && det.trade.vazio) return true;
     var i = det.info;
     if (i && i.m) return true;
     if (i && i.l > 0 && Date.now() - ms(i.l) > ONLINE_MAX_DIAS * DIA) return true;
-    if (!S.afrouxar && i && !usouRolimon(S.fila[S.pos], i)) return true;
+    if (!S.afrouxar && i && !usouRolimon(u, i)) return true;
     return false;
   }
   // (c) já usou o Rolimon's: aparece nos anúncios guardados, tem a medalha de anúncios, o selo
@@ -962,35 +1001,47 @@ function paginaSpam(D, P, PS) {
     return !(i.a === 0 || i.rb === 0);
   }
   function pularRuins() {
-    S.cheio = false;
     while (S.fila[S.pos]) {
       var d = detDe(S.fila[S.pos]);
       if (!d) break;
-      if (!ruim(d)) { S.nAuto = 0; break; }
-      // Teto de pulos automáticos seguidos: para a busca e deixa o usuário decidir.
-      if (S.nAuto >= S.teto) { S.cheio = true; return false; }
+      if (!ruim(d, S.fila[S.pos])) break;
       S.pos++;
       S.nAuto++;
     }
     return !!S.fila[S.pos];
   }
-  // pularRuins devolveu false: fim da fila (limpa) ou teto de pulos (guarda a posição).
+  // v8.4.3: fim da fila (pularRuins devolveu false): guarda quantos achou e limpa.
   function encerrar() {
+    S.achou = achados();
     S.tela = 4;
-    if (!S.cheio) { S.fila = []; S.pos = 0; }
+    S.fila = [];
+    S.pos = 0;
   }
-  function continuar() {
-    S.teto = S.nAuto + FILTROS.maxPulos;
-    S.cheio = false;
-    S.tela = 2;
-    if (!pularRuins()) encerrar();
-    desenhar();
-    rolarTopo();
-    if (S.tela === 2) { garantir(); pedirAvatares(); }
+  // v8.4.3: a fila acabou antes da meta: solta o filtro (c) sozinho. Quem ficou para trás só por
+  // causa dele (e ainda não foi visto) volta para o fim da fila; não gasta pedido (detalhe em cache).
+  function afrouxarSozinho() {
+    S.afrouxar = true;
+    var cabeca = [], volta = [];
+    for (var k = 0; k < S.pos; k++) {
+      var u = S.fila[k], d = detDe(u);
+      if (!S.vistos[u] && d && !ruim(d, u)) volta.push(u); else cabeca.push(u);
+    }
+    S.fila = cabeca.concat(S.fila.slice(S.pos), volta);
+    S.pos = cabeca.length;
   }
-  function aposDet() {
-    if (S.tela === 2 && !pularRuins()) encerrar();
-    desenhar();
+  // Acabou a fila: se não chegou na meta, afrouxa uma vez; devolve true se sobrou dono para mostrar.
+  function semMaisFila() {
+    if (S.afrouxar || achados() >= FILTROS.alvoAprovados) return false;
+    afrouxarSozinho();
+    return pularRuins();
+  }
+  function aposDet(u) {
+    var p0 = S.pos, t0 = S.tela, a0 = S.afrouxar;
+    if (S.tela === 2 && !pularRuins() && !semMaisFila()) encerrar();
+    // Redesenha só se o que está na tela mudou; senão só atualiza o contador (busca por trás).
+    var k = S.fila.indexOf(u);
+    var perto = k < 0 || k <= S.pos + 2 || S.pos !== p0 || S.tela !== t0 || S.afrouxar !== a0 || S.tela === 4;
+    if (perto) desenhar(); else atualizarContador();
     if (S.tela === 2 || S.tela === 3) { garantir(); pedirAvatares(); }
   }
 
@@ -1068,16 +1119,16 @@ function paginaSpam(D, P, PS) {
     if (S.nEnv) partes.push(S.nEnv + ' já receberam sua trade (marca de ' + (PS.dias || 4) + ' dias)');
     if (S.hold.length) partes.push(S.hold.length + ' em hold (o primeiro ' + liberaTxt(S.hold[0].b + HOLD_DIAS * DIA) + ')');
     var vazio = !S.donos.length;
-    var afrouxavel = !S.afrouxar && S.nAuto > 0 && S.filaTodos && S.filaTodos.length > 0;
-    var titulo = vazio ? 'Nenhum dono Premium' : (S.nAuto ? (afrouxavel ? 'Nenhum dono bom agora' : 'Nenhum dono com trade boa agora') : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora'));
-    var txt = vazio ? 'A página do item não listou donos Premium.' : (S.nAuto
-      ? 'Conferi os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias, já usaram o Rolimon\'s) e nenhum fecha uma trade boa com seus itens.'
-      : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.'));
+    var meta = FILTROS.alvoAprovados;
+    var titulo = vazio ? 'Nenhum dono Premium' : (S.achou ? 'Fim da busca' : (S.nAuto ? 'Nenhum dono com trade boa agora' : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora')));
+    var txt = vazio ? 'A página do item não listou donos Premium.' : (S.achou
+      ? 'Conferi todos os donos da fila e achei ' + S.achou + ' de ' + meta + ' com trade boa (filtros afrouxados: pegaram o item há até ' + FILTROS.recenteDias + ' dias e são Premium).'
+      : (S.nAuto
+        ? 'Conferi todos os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias) e nenhum fecha uma trade boa com seus itens.'
+        : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.')));
     h += '<div class="sp-pc"><div class="sp-gx" style="font-size:22px">' + titulo + '</div><p class="sp-msg" style="padding:8px 0 0">' + txt + (partes.length ? ' Ficaram de fora: ' + esc(partes.join('; ')) + '.' : '') + ' Volte mais tarde.</p></div>';
-    if (S.cheio) h += '<button type="button" class="sp-btn" data-sp="continuar">Continuar procurando</button><p class="sp-msg cen">Libera mais ' + FILTROS.maxPulos + ' donos para conferir.</p>';
-    if (afrouxavel) h += '<button type="button" class="sp-btn" data-sp="afrouxar">Afrouxar filtros</button><p class="sp-msg cen">Mostra quem passa só em "pegou há até ' + FILTROS.recenteDias + ' dias" e Premium.</p>';
     if (S.base) h += '<button type="button" class="sp-btn esc" data-sp="recomecar">Recomeçar a fila</button>';
-    return h + '<button type="button" class="sp-btn' + (afrouxavel ? ' esc' : '') + '" data-sp="sair">Fechar</button>';
+    return h + '<button type="button" class="sp-btn" data-sp="sair">Fechar</button>';
   }
 
   function cartaoTrade(u, det) {
@@ -1105,10 +1156,10 @@ function paginaSpam(D, P, PS) {
     var d = dono(u), det = detDe(u), i = det && det.info;
     // Enquanto o dono da vez não foi conferido, só um indicador simples (sem contador).
     if (!det) {
-      return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen">Procurando dono com trade…</p>');
+      return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen">Procurando dono com trade… <span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span></p>');
     }
     var h = topoBase() + '</div>';
-    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · quem mexeu no item mais recente primeiro' +
+    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · quem mexeu no item mais recente primeiro · <span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span>' +
       (S.base ? ' · ' + S.base + ' já vistos <button type="button" class="sp-x" data-sp="recomecar">Recomeçar</button>' : '') + '</div>';
     var podeAbrir = !det.falha && !!det.trade && !det.trade.vazio;
     h += cartaoTrade(u, det);
@@ -1140,6 +1191,7 @@ function paginaSpam(D, P, PS) {
       });
     }
     if (S.pausa) h += pausaHtml();
+    h += '<p class="sp-msg cen"><span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span></p>';
     h += '<div class="sp-botoes"><button type="button" class="sp-btn esc" data-sp="desfazer">Desfazer</button><button type="button" class="sp-btn" data-sp="proximo">Próximo</button></div>';
     return h;
   }
@@ -1193,15 +1245,9 @@ function paginaSpam(D, P, PS) {
     var u = S.fila[S.pos];
     if (u) S.vistos[u] = 1;
     S.pos++;
-    S.nAuto = 0;
     salvarFila();
-    if (!pularRuins() && S.cheio) {
-      encerrar();
-      desenhar();
-      rolarTopo();
-      return;
-    }
-    if (!S.fila[S.pos]) {
+    if (!pularRuins() && !semMaisFila()) {
+      S.achou = achados();
       S.tela = 4;
       S.base = S.base + S.fila.length;
       S.fila = [];
@@ -1253,26 +1299,17 @@ function paginaSpam(D, P, PS) {
     pedir('fila', 'i=' + item + '&fim=1');
     S.vistos = {};
     S.pausa = false;
+    S.afrouxar = false;
+    S.nAuto = 0;
+    S.achou = 0;
     montarFila();
     S.tela = S.fila.length ? 2 : 4;
     desenhar();
     rolarTopo();
     if (S.tela === 2) { garantir(); pedirAvatares(); }
   }
-  // Depois de "nenhum dono bom": refaz a fila sem o filtro (c) (só pegou-recente + Premium).
-  function afrouxar() {
-    S.afrouxar = true;
-    S.nAuto = 0;
-    S.teto = FILTROS.maxPulos;
-    S.fila = (S.filaTodos || []).filter(function (u) { return !S.vistos[u]; });
-    S.pos = 0;
-    S.tela = S.fila.length ? 2 : 4;
-    if (S.tela === 2 && !pularRuins()) encerrar();
-    desenhar();
-    rolarTopo();
-    if (S.tela === 2) { garantir(); pedirAvatares(); }
-  }
   function tentar() {
+    if (S.retomar) { clearTimeout(S.retomar); S.retomar = 0; }
     S.pausa = false;
     S.erro = null;
     if (S.tela === 1) {
@@ -1303,8 +1340,6 @@ function paginaSpam(D, P, PS) {
     else if (a === 'proximo') { if (S.tela === 3) avancar(); }
     else if (a === 'desfazer') { if (S.tela === 3) desfazer(); }
     else if (a === 'recomecar') recomecar();
-    else if (a === 'afrouxar') afrouxar();
-    else if (a === 'continuar') continuar();
     else if (a === 'tentar') tentar();
     else if (a === 'refazer') refazer();
   });
