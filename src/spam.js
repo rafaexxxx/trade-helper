@@ -1109,7 +1109,8 @@ function paginaSpam(D, P, PS) {
     var it = itemDe(x.id);
     return '<div class="sp-li">' + imagem(x.id, 'sp-im') + '<span>' + esc(it.nome) + '</span></div>';
   }
-  function pctTxt(t) { return t.tipo === 'down' ? '+' + dec1(t.pct) + '%' : 'paga ' + dec1(t.paga) + '%'; }
+  // v8.8.0: do ponto de vista dele ("ganho 9%" no downgrade, "pago 2,1%" no upgrade).
+  function pctTxt(t) { return t.tipo === 'down' ? 'ganho ' + dec1(t.pct) + '%' : 'pago ' + dec1(t.paga) + '%'; }
   function tradeGrade(t) {
     return '<div class="sp-trd-g sp-big"><div class="sp-big"><div class="sp-k">dou <b>' + num(t.td) + '</b></div>' +
       t.dou.map(function (x) { return itemLinha(x); }).join('') +

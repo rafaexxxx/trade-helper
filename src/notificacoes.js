@@ -195,12 +195,20 @@ function nomesLado(itens) {
 
 // v6.21: "💡 Seu Atomic → A + B" e embaixo "peça +14% · mínimo +8% · gira (4,5/dia)".
 // Com uma combinação só, não há mínimo separado.
+// v8.8.0: a % do ponto de vista dele (igual à aba Anúncios): "ganho 9%", "pago 2,1%"
+// (negativa num upgrade) ou "perco 3%" (perda fora de upgrade).
+function pctPov(p, tipo) {
+  if (p > 0.049) return 'ganho ' + analise.fmtPct(p);
+  if (p < -0.049) return (tipo === 'upgrade' ? 'pago ' : 'perco ') + analise.fmtPct(-p);
+  return analise.fmtPct(0);
+}
+
 function linhaSugestao(r) {
   const ab = r.degraus[0];
   const min = r.degraus.length > 1 ? r.degraus[r.degraus.length - 1] : null;
   return '💡 ' + (ab.dou.length === 1 ? 'Seu ' : 'Seus ') + nomesLado(ab.dou) + ' → ' + nomesLado(ab.rec) +
-    '\npeça ' + analise.fmtPctSinal(ab.pct) +
-    (min && min.pct != null ? ' · mínimo ' + analise.fmtPctSinal(min.pct) : '') +
+    '\n' + pctPov(ab.pct, r.tipo) +
+    (min && min.pct != null ? ' · mínimo ' + pctPov(min.pct, r.tipo) : '') +
     ' · gira (' + r.giro.texto + ')';
 }
 
@@ -215,7 +223,7 @@ function linhaAnuncio(r) {
   const dou = (r.dou.length === 1 ? 'Seu ' : 'Seus ') + nomesLado(r.dou);
   let rec = r.rec.length ? nomesLado(r.rec) : '';
   if (r.robux > 0) rec += (rec ? ' + ' : '') + analise.fmtNum(r.robux) + ' Robux';
-  const pct = r.pct != null ? analise.fmtPctSinal(r.pct) + ' · ' : '';
+  const pct = r.pct != null ? pctPov(r.pct, r.tipo) + ' · ' : '';
   return '🟢 ' + dou + ' → ' + rec + '\n' + pct + 'gira (' + r.giro.texto + ')';
 }
 

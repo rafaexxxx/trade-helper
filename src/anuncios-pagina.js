@@ -52,8 +52,13 @@ function paginaAnuncios(D, P, PA) {
     if (m < 60) return 'há ' + m + ' min';
     return 'há ' + Math.floor(m / 60) + 'h' + (m % 60 ? dois(m % 60) : '');
   }
-  function pctTxt(p) {
-    return p == null ? '—' : fmtPctSinal(p);
+  // v8.8.0: a % do ponto de vista dele. Negativa num upgrade = "pago 2,1%";
+  // positiva = "ganho 9%"; perda fora de upgrade = "perco 3%". (A cor é a do veredito.)
+  function pctTxt(p, tipo) {
+    if (p == null) return '—';
+    if (p > 0.049) return 'ganho ' + fmtPct(p);
+    if (p < -0.049) return (tipo === 'upgrade' ? 'pago ' : 'perco ') + fmtPct(-p);
+    return fmtPct(0);
   }
 
   // ---------- Seus itens disponíveis (sem hold e com dados no Rolimon's) ----------
@@ -856,7 +861,7 @@ function paginaAnuncios(D, P, PA) {
     // v7.9 (AN-5): a diferença é de value (R$ fica só para Robux de verdade).
     var dl = g.tr.value - g.td.value;
     var dif = (dl > 0 ? '+' + fmtNum(dl) : dl < 0 ? '−' + fmtNum(-dl) : '0') + ' value';
-    h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
+    h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
       '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '</b> · ' : '') + dif + '</p></div>';
     // O mesmo item dos dois lados, na Abertura.
     var noRec = {};
@@ -919,7 +924,7 @@ function paginaAnuncios(D, P, PA) {
   // v7.7: só a aba Plano usa (a aba Anúncios mostra só a Abertura).
   function pctLinha(r) {
     var d = r.degraus;
-    if (!d || d.length < 2) return pctTxt(r.pct);
+    if (!d || d.length < 2) return pctTxt(r.pct, r.tipo);
     function n(p) {
       var x = Math.round(p);
       return (x > 0 ? '+' : '') + (x === 0 ? 0 : x);
@@ -990,7 +995,7 @@ function paginaAnuncios(D, P, PA) {
       '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
       '<span class="an-chev">›</span></span>' +
       (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
-      (soTopo ? '' : '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct) + '</b></span>' +
+      (soTopo ? '' : '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
       '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>') +
       (aberto ? '' : '<span class="an-l3">' + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + '</span>') + '</button>' +
       (aberto ? (L.grupo ? sublista(L) : detalhe(r)) : '') + '</div>'
