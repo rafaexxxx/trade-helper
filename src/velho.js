@@ -109,7 +109,7 @@ async function verificar(store, pares, aoResultado, busca) {
     if (own === false && lidosBusca < MAX_INV) {
       lidosBusca++;
       try {
-        await pausa();
+        await api.pausarRede('rolimons');
         const r = await api.buscarTexto('https://api.rolimons.com/players/v1/playerassets/' + u, 'application/json', 15);
         const j = JSON.parse(r.texto);
         if (j && j.success && j.playerAssets) {

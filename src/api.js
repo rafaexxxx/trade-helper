@@ -116,6 +116,11 @@ async function requisitar(url, opcoes) {
         sucessoRede(url);
         return j;
       } catch (e) {
+        // HTML no lugar do JSON (página do Cloudflare etc.) do rolimons.com também é bloqueio.
+        if (ehRolimons(url) && /^\s*<|cloudflare|just a moment/i.test(String(texto || '').slice(0, 600))) {
+          marcarBloqueio('HTML em vez de JSON');
+          throw erroBloqueio(url, 'HTML');
+        }
         throw erroApi('A resposta não veio em JSON', status, texto, url);
       }
     }

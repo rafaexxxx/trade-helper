@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.6.0)
+# MAPA do Trade Helper (v8.6.1)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
