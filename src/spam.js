@@ -56,7 +56,8 @@ function lerArq(store) {
 // Lê, muda e grava na mesma hora (síncrono): as marcas "já mandei" gravadas
 // enquanto uma busca esperava a rede não se perdem.
 // v8.5.0: o conteúdo fica em memória (MEM). Gravações "adiáveis" (cache de playerinfo/inventário/
-// falhas) só vão ao disco a cada 5 mudanças ou 10 s; as demais (já mandei, fila, página, robux)
+// falhas) só vão ao disco quando já passaram 10 s desde a última gravação ou quando há 5 mudanças
+// pendentes (a checagem acontece no próximo mudar, não há timer); as demais (já mandei, fila, página, robux)
 // gravam na hora, e qualquer outro pedido da página grava o que estiver pendente (gravarPendente).
 let MEM = null;
 let SUJO = 0;
@@ -261,18 +262,19 @@ async function carregarPagina(store, assetId, forcar) {
 // ou { u: { f: 1, e: motivo } } para quem respondeu 4xx/sem dados. A página monta tudo sem pedido.
 // Só os donos que entram na fila (pegaram o item há ≤ 90 dias, sem "já mandei"), só os campos que a
 // página usa e o inventário só se a trade precisa dele (comInv) e o dono não reprovou pelo playerinfo.
-function lerConf(store, donos, assetId, comInv) {
+function lerConf(store, donos, assetId, comInv, dias) {
   const d = lerArq(store);
   const info = objeto(d.info);
   const invs = objeto(d.invs);
   const neg = objeto(d.neg);
   const env = objeto(d.enviados);
   const agora = Date.now();
+  const limEnv = agora - dias * 86400000;
   const lim = agora - INFO_MIN * 60000;
   const r = {};
   for (const dn of donos) {
     const u = dn.u;
-    if (!(dn.b > 0) || agora - dn.b > 90 * 86400000 || env[u + '|' + assetId]) continue;
+    if (!(dn.b > 0) || agora - dn.b > 90 * 86400000 || Number(env[u + '|' + assetId]) >= limEnv) continue;
     const i = info[u];
     if (i && Number(i.em) > lim) {
       const v = objeto(invs[u]);
@@ -513,12 +515,12 @@ function lerQuery(url) {
 async function responder(store, cfg, q) {
   const a = q.a;
   if (a !== 'dono') gravarPendente(store);
-  const lista =(s) => String(s || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 400);
+  const lista = (s) => String(s || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 400);
   if (a === 'pagina') {
     if (!/^\d+$/.test(q.i || '')) throw new Error('item inválido');
     try {
       const r = await carregarPagina(store, q.i, q.forcar === '1');
-      return { a, q: q.q, i: q.i, donos: r.donos, an: contarAnuncios(store, r.donos.map((d) => d.u)), conf: lerConf(store, r.donos, q.i, q.inv === '1'), origem: r.origem, pedidos: r.pedidos };
+      return { a, q: q.q, i: q.i, donos: r.donos, an: contarAnuncios(store, r.donos.map((d) => d.u)), conf: lerConf(store, r.donos, q.i, q.inv === '1', diasEnviado(cfg)), origem: r.origem, pedidos: r.pedidos };
     } catch (e) {
       return { a, q: q.q, i: q.i, erro: e.message || String(e), parou: e.status === 429 };
     }
