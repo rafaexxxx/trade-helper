@@ -103,6 +103,8 @@ async function imagensParaWidget(dirDados, itens, miniaturas, limite) {
 async function executar(ctx) {
   const noWidget = config.runsInWidget;
   const store = hist.criarArmazenamento(ctx.dirDados);
+  // v8.5.3: bloqueio do Rolimon's (dados/bloqueio.json) vale para o app inteiro.
+  api.ligarBloqueio(store);
   // v8.0.6: o teste da chave Open Cloud saiu; apaga a chave que sobrou no arquivo.
   try {
     store.apagar('chaveoc');

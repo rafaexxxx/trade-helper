@@ -13,9 +13,82 @@ function erroApi(mensagem, status, texto, url) {
   return e;
 }
 
+// ---------- v8.5.3: BLOQUEIO do Rolimon's (vale para o app inteiro) ----------
+// 403 (Cloudflare), 429 ou 503 do rolimons.com = bloqueio por excesso de pedidos: todos os pedidos ao
+// rolimons.com passam a falhar na hora (status 429, e.bloqueado) até "ate". A pausa cresce a cada
+// bloqueio seguido: 5, 15, 30 min. Fica em dados/bloqueio.json (sobrevive a fechar o app).
+const ESCADA_BLOQUEIO_MIN = [5, 15, 30];
+let BLOQ = { ate: 0, seguidos: 0, em: 0, motivo: '' };
+let ARM_BLOQ = null;
+
+function ligarBloqueio(store) {
+  if (ARM_BLOQ === store) return;
+  ARM_BLOQ = store;
+  try {
+    const b = store.ler('bloqueio');
+    if (b && typeof b === 'object') BLOQ = { ate: Number(b.ate) || 0, seguidos: Number(b.seguidos) || 0, em: Number(b.em) || 0, motivo: String(b.motivo || '') };
+  } catch (e) {
+    // sem arquivo: começa livre
+  }
+}
+
+function gravarBloqueio() {
+  try {
+    if (ARM_BLOQ) ARM_BLOQ.gravar('bloqueio', BLOQ);
+  } catch (e) {
+    // sem gravar: vale só nesta execução
+  }
+}
+
+function ehRolimons(url) {
+  return /rolimons\.com/i.test(String(url));
+}
+
+// null = livre; senão { ate, seguidos, motivo }.
+function estadoBloqueio() {
+  return BLOQ.ate > Date.now() ? { ate: BLOQ.ate, seguidos: BLOQ.seguidos, motivo: BLOQ.motivo } : null;
+}
+
+function marcarBloqueio(motivo) {
+  if (BLOQ.ate > Date.now()) return;
+  BLOQ.seguidos = Math.min((BLOQ.seguidos || 0) + 1, ESCADA_BLOQUEIO_MIN.length);
+  BLOQ.em = Date.now();
+  BLOQ.ate = BLOQ.em + ESCADA_BLOQUEIO_MIN[BLOQ.seguidos - 1] * 60000;
+  BLOQ.motivo = String(motivo || 'bloqueio');
+  gravarBloqueio();
+}
+
+// Um pedido ao rolimons.com deu certo depois da pausa: o próximo bloqueio volta a começar em 5 min.
+function sucessoRede(url) {
+  if (ehRolimons(url) && BLOQ.seguidos && BLOQ.ate <= Date.now()) {
+    BLOQ.seguidos = 0;
+    gravarBloqueio();
+  }
+}
+
+function erroBloqueio(url, motivo) {
+  const e = erroApi("Rolimon's bloqueou (" + motivo + ')', 429, '', url);
+  e.bloqueado = true;
+  return e;
+}
+
+function checarBloqueio(url) {
+  if (ehRolimons(url) && estadoBloqueio()) throw erroBloqueio(url, 'em pausa');
+}
+
+// Marca o bloqueio se a resposta for 403/429/503 do rolimons.com. Devolve true se marcou.
+function notarResposta(url, status) {
+  if (ehRolimons(url) && (status === 403 || status === 429 || status === 503)) {
+    marcarBloqueio('HTTP ' + status);
+    return true;
+  }
+  return false;
+}
+
 // GET/POST com novas tentativas para 429, 5xx e falhas de rede.
 async function requisitar(url, opcoes) {
   opcoes = opcoes || {};
+  checarBloqueio(url);
   let ultimoErro = null;
   for (let t = 1; t <= cfg.TENTATIVAS; t++) {
     const r = new Request(url);
@@ -39,11 +112,14 @@ async function requisitar(url, opcoes) {
     const status = r.response ? r.response.statusCode : 0;
     if (status === 200) {
       try {
-        return JSON.parse(texto);
+        const j = JSON.parse(texto);
+        sucessoRede(url);
+        return j;
       } catch (e) {
         throw erroApi('A resposta não veio em JSON', status, texto, url);
       }
     }
+    if ((status === 403 || status === 429 || status === 503) && notarResposta(url, status)) throw erroBloqueio(url, 'HTTP ' + status);
     if (status === 429 || status >= 500) {
       ultimoErro = erroApi('HTTP ' + status + (status === 429 ? ' (muitas requisições)' : ''), status, texto, url);
       await esperar(2500 * t);
@@ -51,6 +127,7 @@ async function requisitar(url, opcoes) {
     }
     throw erroApi('HTTP ' + status, status, texto, url);
   }
+  if (ultimoErro && notarResposta(url, ultimoErro.status)) throw erroBloqueio(url, 'HTTP ' + ultimoErro.status);
   throw ultimoErro;
 }
 
@@ -360,13 +437,36 @@ async function carregarTudo(store, ajustes, opcoes) {
 // v8.2.1: pausa ÚNICA entre pedidos de rede em segundo plano (spam, chegada,
 // anúncio velho): nunca mais de 1 pedido a cada 700 ms, somando todos. Os
 // chamadores entram numa fila, então dois ao mesmo tempo não furam a pausa.
+// v8.5.3: ritmo GLOBAL do rolimons.com: no mínimo 3 s entre pedidos e no máximo 15 por minuto
+// (RITMO: ajuste aqui). Em bloqueio não espera (o pedido falha na hora em checarBloqueio).
+const RITMO = { entreMs: 3000, porMin: 15 };
 let filaPausa = Promise.resolve();
 let ultimoPedidoRede = 0;
-function pausarRede() {
+let ultimoRol = 0;
+let marcasRede = [];
+function ritmoPorMin() {
+  const lim = Date.now() - 60000;
+  return marcasRede.filter((t) => t > lim).length;
+}
+// pausarRede(): 700 ms entre pedidos (Roblox e outros, como antes). pausarRede('rolimons'): além
+// disso aplica o ritmo do Rolimon's (RITMO) e, em bloqueio, não espera (o pedido falha na hora).
+function pausarRede(alvo) {
   const p = filaPausa.then(async () => {
-    const falta = 700 - (Date.now() - ultimoPedidoRede);
+    const rol = alvo === 'rolimons';
+    if (rol && estadoBloqueio()) return;
+    const agora = Date.now();
+    let falta = 700 - (agora - ultimoPedidoRede);
+    if (rol) {
+      marcasRede = marcasRede.filter((t) => t > agora - 60000);
+      falta = Math.max(falta, RITMO.entreMs - (agora - ultimoRol));
+      if (marcasRede.length >= RITMO.porMin) falta = Math.max(falta, marcasRede[0] + 60000 - agora);
+    }
     if (falta > 0) await esperar(falta);
     ultimoPedidoRede = Date.now();
+    if (rol) {
+      ultimoRol = ultimoPedidoRede;
+      marcasRede.push(ultimoRol);
+    }
   });
   filaPausa = p.catch(() => {});
   return p;
@@ -376,6 +476,7 @@ function pausarRede() {
 // Uma tentativa só, sem esperar e repetir: o card mostra o que veio.
 // Retorna { status, texto, ms }; erro de rede ou HTTP diferente de 200 lança erroApi.
 async function buscarTexto(url, aceita, segundos) {
+  checarBloqueio(url);
   const r = new Request(url);
   r.timeoutInterval = segundos;
   r.headers = { Accept: aceita };
@@ -387,7 +488,11 @@ async function buscarTexto(url, aceita, segundos) {
     throw erroApi('Falha de rede: ' + (e.message || e), 0, '', url);
   }
   const status = r.response ? r.response.statusCode : 0;
-  if (status !== 200) throw erroApi('HTTP ' + status + (status === 429 ? ' (muitas requisições)' : ''), status, texto, url);
+  if (status !== 200) {
+    if (notarResposta(url, status)) throw erroBloqueio(url, 'HTTP ' + status);
+    throw erroApi('HTTP ' + status + (status === 429 ? ' (muitas requisições)' : ''), status, texto, url);
+  }
+  sucessoRede(url);
   return { status, texto: texto || '', ms: Date.now() - inicio };
 }
 
@@ -528,4 +633,4 @@ async function testarHold(jogador, robloxItens, userId, aoProgresso) {
   return txt;
 }
 
-module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto, pausarRede };
+module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto, pausarRede, ligarBloqueio, estadoBloqueio, checarBloqueio, marcarBloqueio, notarResposta, sucessoRede, erroBloqueio, ritmoPorMin };

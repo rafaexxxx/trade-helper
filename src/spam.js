@@ -50,7 +50,14 @@ function lerArq(store) {
   } catch (e) {
     d = null;
   }
-  return objeto(d);
+  d = objeto(d);
+  // v8.5.3: falhas guardadas que NÃO são 400/404/"sem dados" de verdade (403, 429, 5xx...) são
+  // descartadas na leitura: não podem marcar dono como reprovado por 6 h.
+  const neg = objeto(d.neg);
+  for (const k of Object.keys(neg)) {
+    if (!/^(HTTP 40[04]|resposta sem dados)/.test(String(objeto(neg[k]).m || ''))) delete neg[k];
+  }
+  return d;
 }
 
 // Lê, muda e grava na mesma hora (síncrono): as marcas "já mandei" gravadas
@@ -176,6 +183,7 @@ function salvarFila(store, assetId, vistos, total, fim) {
 
 // ---------- Rede ----------
 async function pegarJSON(url, segundos) {
+  api.checarBloqueio(url);
   const r = new Request(url);
   r.timeoutInterval = segundos || 15;
   r.headers = { Accept: 'application/json' };
@@ -189,13 +197,22 @@ async function pegarJSON(url, segundos) {
   }
   const status = r.response ? r.response.statusCode : 0;
   if (status !== 200) {
+    // v8.5.3: 403/429/503 do rolimons.com = BLOQUEIO (app inteiro para; ninguém é marcado).
+    if (api.notarResposta(url, status)) throw api.erroBloqueio(url, 'HTTP ' + status);
     const er = new Error('HTTP ' + status + (status === 429 ? ' (muitos pedidos; espere um pouco)' : ''));
     er.status = status;
     throw er;
   }
   try {
-    return JSON.parse(texto);
+    const j = JSON.parse(texto);
+    api.sucessoRede(url);
+    return j;
   } catch (e) {
+    // HTML no lugar do JSON (página do Cloudflare etc.) também é bloqueio.
+    if (/^\s*<|cloudflare|just a moment/i.test(String(texto || '').slice(0, 600)) && /rolimons\.com/i.test(url)) {
+      api.marcarBloqueio('HTML em vez de JSON');
+      throw api.erroBloqueio(url, 'HTML');
+    }
     throw new Error('resposta ilegível');
   }
 }
@@ -366,7 +383,7 @@ async function buscarInfo(store, ids) {
       continue;
     }
     if (erro && erro.parar) continue;
-    await api.pausarRede();
+    await api.pausarRede('rolimons');
     pedidos++;
     try {
       const j = await pegarJSON('https://api.rolimons.com/players/v1/playerinfo/' + u, 15);
@@ -391,7 +408,7 @@ async function buscarInfo(store, ids) {
       novos[u] = i;
     } catch (e) {
       falhou.push(u);
-      erro = { msg: e.message || String(e), parar: e.status === 429, rede: redeCaiu(e) };
+      erro = { msg: e.message || String(e), parar: e.status === 429, rede: redeCaiu(e), bloqueado: !!e.bloqueado, neg: e.status === 400 || e.status === 404 || e.message === 'resposta sem dados' };
     }
   }
   if (Object.keys(novos).length) {
@@ -403,7 +420,7 @@ async function buscarInfo(store, ids) {
       for (const k of ks.slice(1200)) delete n.info[k];
     }, true);
   }
-  return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede) };
+  return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede), neg: !!(erro && erro.neg) };
 }
 
 // Inventário do dono (players/v1/playerassets/{id}): { assetId: cópias fora do hold
@@ -424,7 +441,7 @@ async function buscarInventarios(store, ids) {
       continue;
     }
     if (erro && erro.parar) continue;
-    await api.pausarRede();
+    await api.pausarRede('rolimons');
     pedidos++;
     try {
       const j = await pegarJSON('https://api.rolimons.com/players/v1/playerassets/' + u, 20);
@@ -441,7 +458,7 @@ async function buscarInventarios(store, ids) {
       novos[u] = { em: Date.now(), a: inv };
     } catch (e) {
       falhou.push(u);
-      erro = { msg: e.message || String(e), parar: e.status === 429, rede: redeCaiu(e) };
+      erro = { msg: e.message || String(e), parar: e.status === 429, rede: redeCaiu(e), bloqueado: !!e.bloqueado, neg: e.status === 400 || e.status === 404 || e.message === 'resposta sem dados' };
     }
   }
   if (Object.keys(novos).length) {
@@ -515,10 +532,11 @@ function lerQuery(url) {
 // v8.5.2: nenhuma exceção do Scriptable some em silêncio: vira resposta com o dono (u) e o motivo,
 // para a página mostrar e seguir (antes a resposta vinha sem u e o pedido ficava "em voo").
 async function responder(store, cfg, q) {
+  api.ligarBloqueio(store);
   try {
     return await responderInterno(store, cfg, q);
   } catch (e) {
-    return { a: q.a, q: q.q, i: q.i, u: q.u, erro: 'Scriptable: ' + ((e && e.message) || String(e)), excecao: true, parou: !!(e && e.status === 429) };
+    return { a: q.a, q: q.q, i: q.i, u: q.u, erro: 'Scriptable: ' + ((e && e.message) || String(e)), excecao: true, parou: !!(e && e.status === 429), bloq: api.estadoBloqueio() };
   }
 }
 
@@ -532,7 +550,7 @@ async function responderInterno(store, cfg, q) {
       const r = await carregarPagina(store, q.i, q.forcar === '1');
       return { a, q: q.q, i: q.i, donos: r.donos, an: contarAnuncios(store, r.donos.map((d) => d.u)), conf: lerConf(store, r.donos, q.i, q.inv === '1', diasEnviado(cfg)), origem: r.origem, pedidos: r.pedidos };
     } catch (e) {
-      return { a, q: q.q, i: q.i, erro: e.message || String(e), parou: e.status === 429 };
+      return { a, q: q.q, i: q.i, erro: e.message || String(e), parou: e.status === 429, bloq: api.estadoBloqueio() };
     }
   }
   if (a === 'dono') {
@@ -559,8 +577,9 @@ async function responderInterno(store, cfg, q) {
       }
     }
     // Resposta 4xx/sem dados (não é rede nem 429): guardada 6 h como reprovada.
-    if (!ri.mapa[u] && !parou && !rede && ri.erro) guardarNeg(store, u, ri.erro);
-    return { a, q: q.q, i: q.i, u, info: ri.mapa[u] || null, inv, falhaInv, parou, erro, rede };
+    // v8.5.3: só 400/404/"sem dados" ficam guardados como reprovados (403/429/5xx nunca).
+    if (!ri.mapa[u] && !parou && !rede && ri.neg && ri.erro) guardarNeg(store, u, ri.erro);
+    return { a, q: q.q, i: q.i, u, info: ri.mapa[u] || null, inv, falhaInv, parou, erro, rede, bloq: api.estadoBloqueio(), ritmo: api.ritmoPorMin() };
   }
   if (a === 'avatar') {
     return { a, q: q.q, mapa: await buscarAvatares(store, lista(q.ids).slice(0, 30)) };
@@ -1020,14 +1039,27 @@ function paginaSpam(D, P, PS) {
     if (e) e.textContent = 'achados ' + achados() + '/' + FILTROS.alvoAprovados;
   }
   // Pausa do Rolimon's: tenta de novo sozinho depois de um tempo (o botão manual continua).
-  function agendarRetomada() {
-    if (S.retomar) return;
+  // v8.5.3: no bloqueio (S.bloq) a volta é no fim da pausa (5/15/30 min); senão em 90 s.
+  function agendarRetomada(espera) {
+    if (S.retomar) { if (!espera) return; clearTimeout(S.retomar); }
     var meu = SESSAO;
     S.retomar = setTimeout(function () {
       if (SESSAO !== meu) return;
       S.retomar = 0;
       if (S.pausa) tentar();
-    }, 90000);
+    }, espera || 90000);
+  }
+  // Resposta com parou: guarda o bloqueio (se houve) e agenda a volta.
+  function marcarPausa(r) {
+    S.pausa = true;
+    S.avisoRede = false;
+    S.bloq = r && r.bloq ? r.bloq : null;
+    if (r && r.ritmo != null) S.ritmo = r.ritmo;
+    agendarRetomada(S.bloq ? Math.max(1000, S.bloq.ate - Date.now() + 1000) : 0);
+  }
+  function faltaTxt() {
+    var s = Math.max(0, Math.round(((S.bloq ? S.bloq.ate : 0) - Date.now()) / 1000));
+    return s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' s';
   }
   // Cada pedido tem um id; o timer de 120 s é cancelado quando o dono responde/falha e só vale
   // se ainda for o mesmo pedido (nunca gera falha falsa nem pedido duplicado).
@@ -1107,7 +1139,7 @@ function paginaSpam(D, P, PS) {
     if (Number(r.q) !== SESSAO || S.tela === 0) return;
     if (r.a === 'pagina') {
       if (r.erro) {
-        if (r.parou) { S.pausa = true; agendarRetomada(); } else S.erro = r.erro;
+        if (r.parou) marcarPausa(r); else S.erro = r.erro;
         desenhar();
         return;
       }
@@ -1128,9 +1160,9 @@ function paginaSpam(D, P, PS) {
       if (S.pedidoT0) delete S.pedidoT0[r.u];
       if (S.refeito) delete S.refeito[r.u];
       S.tProg = Date.now();
+      if (r.ritmo != null) S.ritmo = r.ritmo;
       if (r.parou) {
-        S.pausa = true;
-        agendarRetomada();
+        marcarPausa(r);
         desenhar();
         return;
       }
@@ -1158,7 +1190,7 @@ function paginaSpam(D, P, PS) {
 
   // ---------- Diagnóstico ao vivo + vigia (v8.5.2) ----------
   // Linha pequena no fim da tela: fila, conferidos, motivos de reprovação, o pedido em voo e o
-  // último erro. O vigia (a cada 3 s) refaz o pedido parado há 20 s e pula o dono com 40 s.
+  // último erro. O vigia (a cada 3 s) pula o dono parado há 90 s (sem refazer, por causa do ritmo).
   function diagTexto() {
     var conf = 0, semTrade = 0, offl = 0, falha = 0, enc = 0;
     S.fila.forEach(function (u) {
@@ -1174,8 +1206,18 @@ function paginaSpam(D, P, PS) {
     var voo = Object.keys(S.pedido)[0], vt = '';
     if (voo) vt = ' · em voo: ' + (dono(voo).n || voo) + ' ' + Math.round((Date.now() - (S.pedidoT && S.pedidoT[voo] || Date.now())) / 1000) + 's';
     var ult = S.ultErro ? ' · erro: ' + S.ultErro : '';
-    return 'fila ' + S.fila.length + ' · conferidos ' + conf + ' · reprovados: sem trade ' + semTrade + ', offline ' + offl + (enc ? ', encerrada ' + enc : '') + ', hold ' + S.hold.length + ', falha ' + falha + vt + ult;
+    // hold = donos em hold (pegaram há < 2 dias): ficam FORA da fila e não contam como conferidos.
+    var rit = S.ritmo != null ? ' · ritmo ' + S.ritmo + '/min' : '';
+    var blq = S.bloq && S.bloq.ate > Date.now() ? ' · bloqueado ' + faltaTxt() : '';
+    return 'fila ' + S.fila.length + ' · conferidos ' + conf + ' · reprovados: sem trade ' + semTrade + ', offline ' + offl + (enc ? ', encerrada ' + enc : '') + ', falha ' + falha + ' · hold (fora) ' + S.hold.length + rit + blq + vt + ult;
   }
+  // Contagem regressiva do bloqueio (1 s), sem redesenhar a tela.
+  setInterval(function () {
+    try {
+      var cd = raiz.querySelector('#sp-cd');
+      if (cd) cd.textContent = faltaTxt();
+    } catch (e) {}
+  }, 1000);
   function diagHtml() {
     return '<p class="sp-k cen" id="sp-dg" style="font-size:11px;opacity:.7;word-break:break-word">' + esc(diagTexto()) + '</p>';
   }
@@ -1195,19 +1237,14 @@ function paginaSpam(D, P, PS) {
       var tIni = atual && S.pedidoT0 && S.pedidoT0[atual];
       if (atual && !pronto(atual)) {
         if (!S.pedido[atual]) { garantir(); }
-        else if (tIni && agora - tIni > 40000) {
-          // 2ª tentativa também parada: pula o dono e mostra o motivo.
-          S.ultErro = 'sem resposta em 40 s: ' + (dono(atual).n || atual);
+        else if (tIni && agora - tIni > 90000) {
+          // v8.5.3: com o ritmo global (3 s por pedido) não refaz pedido (duplicaria o tráfego);
+          // só pula o dono parado há 90 s e mostra o motivo.
+          S.ultErro = 'sem resposta em 90 s: ' + (dono(atual).n || atual);
           soltarPedido(atual);
           DET[chaveDet(atual)] = { falha: true, erro: S.ultErro };
           aposDet(atual);
           return;
-        } else if (t0 && agora - t0 > 20000 && !(S.refeito && S.refeito[atual])) {
-          S.refeito = S.refeito || {};
-          S.refeito[atual] = 1;
-          S.ultErro = 'sem resposta em 20 s, refiz: ' + (dono(atual).n || atual);
-          soltarPedido(atual);
-          pedirDono(atual);
         }
       } else if (S.tela === 2 && !Object.keys(S.pedido).length) {
         garantir();
@@ -1296,6 +1333,11 @@ function paginaSpam(D, P, PS) {
       return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Sem resposta da rede</div>' +
         '<p class="sp-msg" style="padding:8px 0 0">Vários pedidos falharam seguidos (' + esc(S.motivoRede || 'sem resposta') + '). Tento de novo em 90 s. A fila não se perde.</p></div>' +
         '<button type="button" class="sp-btn" data-sp="tentar">Tentar de novo</button>';
+    }
+    if (S.bloq && S.bloq.ate > Date.now()) {
+      return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Rolimon\'s bloqueou</div>' +
+        '<p class="sp-msg" style="padding:8px 0 0">O Rolimon\'s bloqueou por excesso de pedidos. Volto em <b id="sp-cd">' + esc(faltaTxt()) + '</b>. A fila não se perde.</p></div>' +
+        '<button type="button" class="sp-btn" data-sp="tentar">Tentar agora</button>';
     }
     return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Rolimon\'s pediu uma pausa</div>' +
       '<p class="sp-msg" style="padding:8px 0 0">Rolimon\'s pediu uma pausa, tente em alguns minutos. A fila não se perde.</p></div>' +
