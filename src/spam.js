@@ -512,7 +512,17 @@ function lerQuery(url) {
 
 // Atende um pedido da página (PONTE + 'spam?a=...'). Devolve o que a página
 // recebe em window.receberSpam, ou null (pedidos que só gravam).
+// v8.5.2: nenhuma exceção do Scriptable some em silêncio: vira resposta com o dono (u) e o motivo,
+// para a página mostrar e seguir (antes a resposta vinha sem u e o pedido ficava "em voo").
 async function responder(store, cfg, q) {
+  try {
+    return await responderInterno(store, cfg, q);
+  } catch (e) {
+    return { a: q.a, q: q.q, i: q.i, u: q.u, erro: 'Scriptable: ' + ((e && e.message) || String(e)), excecao: true, parou: !!(e && e.status === 429) };
+  }
+}
+
+async function responderInterno(store, cfg, q) {
   const a = q.a;
   if (a !== 'dono') gravarPendente(store);
   const lista = (s) => String(s || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 400);
@@ -933,7 +943,7 @@ function paginaSpam(D, P, PS) {
     else {
       if (S.plano.precisaInv && !c.v && !reprovaInfo(c.i)) return undefined;
       d = { info: c.i, inv: c.v || null, falhaInv: false, erro: null };
-      d.trade = resolverTrade(d);
+      try { d.trade = resolverTrade(d); } catch (e) { d.falha = true; d.erro = 'montar trade: ' + (e && e.message || e); S.ultErro = d.erro; }
     }
     DET[k] = d;
     return d;
@@ -1029,6 +1039,8 @@ function paginaSpam(D, P, PS) {
   function pedirDono(u) {
     var id = ++PEDID;
     S.pedido[u] = id;
+    S.pedidoT = S.pedidoT || {};
+    S.pedidoT[u] = Date.now();
     var meu = SESSAO, it = S.item;
     pedir('dono', 'i=' + S.item + '&u=' + u + '&inv=' + (S.plano && S.plano.precisaInv ? 1 : 0));
     S.tmr = S.tmr || {};
@@ -1056,7 +1068,7 @@ function paginaSpam(D, P, PS) {
       var u = S.fila[k];
       if (u && !AV[u] && !AVPED[u]) { ids.push(u); AVPED[u] = 1; }
       var dm = u && detDe(u);
-      if (dm && dm.trade) pedirMiniTrade(dm.trade);
+      if (dm && dm.trade) { try { pedirMiniTrade(dm.trade); } catch (e) { S.ultErro = 'miniaturas: ' + (e && e.message || e); } }
     }
     if (ids.length) pedir('avatar', 'ids=' + ids.join(','));
   }
@@ -1067,7 +1079,20 @@ function paginaSpam(D, P, PS) {
     pedirMini(ids);
   }
 
+  // v8.5.2: toda exceção da página vira aviso na tela (S.ultErro + linha de diagnóstico), nunca silêncio.
+  function erroPagina(onde, e) {
+    var m = onde + ': ' + (e && e.message || e);
+    try { S.ultErro = m; } catch (x) {}
+    try {
+      var el = raiz.querySelector('#sp-dg');
+      if (el) el.textContent = diagTexto();
+      else desenhar();
+    } catch (x) {}
+  }
   window.receberSpam = function (r) {
+    try { receberInterno(r); } catch (e) { erroPagina('resposta', e); }
+  };
+  function receberInterno(r) {
     if (!r || !r.a) return;
     if (r.a === 'avatar') {
       for (var u in r.mapa || {}) AV[u] = r.mapa[u];
@@ -1095,24 +1120,95 @@ function paginaSpam(D, P, PS) {
     }
     if (r.a === 'dono') {
       soltarPedido(r.u);
+      S.tProg = Date.now();
       if (r.parou) {
         S.pausa = true;
         agendarRetomada();
         desenhar();
         return;
       }
+      // Exceção no Scriptable: o dono é pulado com o motivo (nunca fica "em voo").
+      if (r.excecao) {
+        S.ultErro = r.erro || 'erro no Scriptable';
+        DET[S.item + '|' + r.u] = { falha: true, erro: S.ultErro };
+        aposDet(r.u);
+        return;
+      }
       var det = { info: r.info || null, inv: r.inv || null, falhaInv: !!r.falhaInv, erro: r.erro || null };
       // v8.4.4: só "sem resposta"/5xx conta como falha de rede; 4xx e success:false = dono ruim.
       if (!det.info && !det.inv && r.rede) { falhouDono(r.u, r.erro || 'sem resposta'); return; }
       S.falhas = 0;
-      if (!det.info && !det.inv) det.falha = true;
-      else det.trade = resolverTrade(det);
+      if (!det.info && !det.inv) { det.falha = true; if (r.erro) S.ultErro = r.erro; }
+      else {
+        try { det.trade = resolverTrade(det); } catch (e) { det.falha = true; det.erro = 'montar trade: ' + (e && e.message || e); S.ultErro = det.erro; }
+      }
       DET[S.item + '|' + r.u] = det;
-      pedirMiniTrade(det.trade);
+      try { pedirMiniTrade(det.trade); } catch (e) { S.ultErro = 'miniaturas: ' + (e && e.message || e); }
       aposDet(r.u);
       return;
     }
-  };
+  }
+
+  // ---------- Diagnóstico ao vivo + vigia (v8.5.2) ----------
+  // Linha pequena no fim da tela: fila, conferidos, motivos de reprovação, o pedido em voo e o
+  // último erro. O vigia (a cada 3 s) refaz o pedido parado há 20 s e pula o dono com 40 s.
+  function diagTexto() {
+    var conf = 0, semTrade = 0, offl = 0, falha = 0, enc = 0;
+    S.fila.forEach(function (u) {
+      var d = detDe(u);
+      if (!d) return;
+      conf++;
+      if (d.falha) { falha++; return; }
+      var i = d.info;
+      if (i && i.m) enc++;
+      else if (i && i.l > 0 && Date.now() - ms(i.l) > ONLINE_MAX_DIAS * DIA) offl++;
+      else if (d.trade && d.trade.vazio) semTrade++;
+    });
+    var voo = Object.keys(S.pedido)[0], vt = '';
+    if (voo) vt = ' · em voo: ' + (dono(voo).n || voo) + ' ' + Math.round((Date.now() - (S.pedidoT && S.pedidoT[voo] || Date.now())) / 1000) + 's';
+    var ult = S.ultErro ? ' · erro: ' + S.ultErro : '';
+    return 'fila ' + S.fila.length + ' · conferidos ' + conf + ' · reprovados: sem trade ' + semTrade + ', offline ' + offl + (enc ? ', encerrada ' + enc : '') + ', hold ' + S.hold.length + ', falha ' + falha + vt + ult;
+  }
+  function diagHtml() {
+    return '<p class="sp-k cen" id="sp-dg" style="font-size:11px;opacity:.7;word-break:break-word">' + esc(diagTexto()) + '</p>';
+  }
+  function vigiar() {
+    if (S.tela === 0) return;
+    var agora = Date.now();
+    if (S.tela === 1 && !S.erro && !S.pausa && agora - (S.tAbriu || agora) > 40000) {
+      S.erro = 'sem resposta do Scriptable (40 s)';
+      S.ultErro = S.erro;
+      desenhar();
+      return;
+    }
+    if ((S.tela === 2 || S.tela === 3) && !S.pausa) {
+      var desl = S.tela === 3 ? 1 : 0;
+      var atual = S.fila[S.pos + desl];
+      var t0 = atual && S.pedidoT && S.pedidoT[atual];
+      if (atual && !pronto(atual)) {
+        if (!S.pedido[atual]) { garantir(); }
+        else if (t0 && agora - t0 > 40000) {
+          // 2ª tentativa também parada: pula o dono e mostra o motivo.
+          S.ultErro = 'sem resposta em 40 s: ' + (dono(atual).n || atual);
+          soltarPedido(atual);
+          DET[chaveDet(atual)] = { falha: true, erro: S.ultErro };
+          aposDet(atual);
+          return;
+        } else if (t0 && agora - t0 > 20000 && !(S.refeito && S.refeito[atual])) {
+          S.refeito = S.refeito || {};
+          S.refeito[atual] = 1;
+          S.ultErro = 'sem resposta em 20 s, refiz: ' + (dono(atual).n || atual);
+          soltarPedido(atual);
+          pedirDono(atual);
+        }
+      } else if (S.tela === 2 && !Object.keys(S.pedido).length) {
+        garantir();
+      }
+    }
+    var el = raiz.querySelector('#sp-dg');
+    if (el) el.textContent = diagTexto();
+  }
+  setInterval(function () { try { vigiar(); } catch (e) { erroPagina('vigia', e); } }, 3000);
 
   // v8.4.1: dono sem trade boa (ou parado há mais de 30 dias, ou sem resposta) nunca vira
   // cartão: o app passa sozinho para o próximo, um por vez, até achar um com trade boa.
@@ -1316,8 +1412,10 @@ function paginaSpam(D, P, PS) {
     if (S.tela === 0) return;
     try {
       var h = S.tela === 1 ? telaCarregando() : (S.tela === 2 ? telaDono() : (S.tela === 3 ? telaDepois() : telaFim()));
+      if (S.tela >= 1) h += diagHtml();
       raiz.innerHTML = h;
     } catch (e) {
+      S.ultErro = 'tela: ' + (e && e.message || e);
       raiz.innerHTML = '<p class="sp-msg">Erro ao desenhar a tela: ' + esc(e && e.message || e) + '</p><button type="button" class="sp-btn" data-sp="sair">Fechar</button>';
     }
   }
@@ -1342,6 +1440,7 @@ function paginaSpam(D, P, PS) {
     S.item = String(id);
     S.vistos = vistos;
     S.tela = 1;
+    S.tAbriu = Date.now();
     DET = {};
     try { S.plano = planejar(S.item); } catch (e) { S.plano = { vL: 0, cand: [], up: null, precisaInv: false, semPreco: true, semItens: false }; }
     tela.classList.remove('oculto');
@@ -1449,6 +1548,9 @@ function paginaSpam(D, P, PS) {
   }
 
   tela.addEventListener('click', function (ev) {
+    try { cliqueTela(ev); } catch (e) { erroPagina('clique', e); }
+  });
+  function cliqueTela(ev) {
     var el = ev.target;
     while (el && el !== tela && !(el.getAttribute && el.getAttribute('data-sp'))) el = el.parentNode;
     if (!el || el === tela) return;
@@ -1461,7 +1563,7 @@ function paginaSpam(D, P, PS) {
     else if (a === 'recomecar') recomecar();
     else if (a === 'tentar') tentar();
     else if (a === 'refazer') refazer();
-  });
+  }
 
   var antes = window.thAoReceberMiniaturas;
   window.thAoReceberMiniaturas = function () {
@@ -1471,7 +1573,7 @@ function paginaSpam(D, P, PS) {
   // Usado pelo botão "Caçar donos" da tela do item (cartao.js).
   window.thCacar = function (id) {
     if (!id || !/^\d+$/.test(String(id))) return;
-    abrirFila(String(id));
+    try { abrirFila(String(id)); } catch (e) { erroPagina('abrir', e); }
   };
 
   // ---------- Perfil: cartão "Robux para trade" ----------
