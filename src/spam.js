@@ -900,7 +900,7 @@ function paginaSpam(D, P, PS) {
       var d = detDe(u);
       if (d && !ruim(d, u)) n++;
     });
-    return n;
+    return Math.min(n, FILTROS.alvoAprovados);
   }
   function atualizarContador() {
     var e = raiz.querySelector('#sp-ach');
@@ -916,12 +916,21 @@ function paginaSpam(D, P, PS) {
       if (S.pausa) tentar();
     }, 90000);
   }
+  // Cada pedido tem um id; o timer de 120 s é cancelado quando o dono responde/falha e só vale
+  // se ainda for o mesmo pedido (nunca gera falha falsa nem pedido duplicado).
+  var PEDID = 0;
+  function soltarPedido(u) {
+    delete S.pedido[u];
+    if (S.tmr && S.tmr[u]) { clearTimeout(S.tmr[u]); delete S.tmr[u]; }
+  }
   function pedirDono(u) {
-    S.pedido[u] = 1;
+    var id = ++PEDID;
+    S.pedido[u] = id;
     var meu = SESSAO, it = S.item;
     pedir('dono', 'i=' + S.item + '&u=' + u + '&inv=' + (S.plano && S.plano.precisaInv ? 1 : 0));
-    setTimeout(function () {
-      if (SESSAO === meu && S.item === it && S.pedido[u]) {
+    S.tmr = S.tmr || {};
+    S.tmr[u] = setTimeout(function () {
+      if (SESSAO === meu && S.item === it && S.pedido[u] === id) {
         falhouDono(u);
       }
     }, 120000);
@@ -929,7 +938,7 @@ function paginaSpam(D, P, PS) {
   // v8.4.3: erro que não é 429 (rede, 5xx, sem resposta) NÃO marca o dono como ruim: ele sai do
   // cache e volta a ser tentado. Depois de 3 falhas seguidas a busca para, avisa e tenta em 90 s.
   function falhouDono(u) {
-    delete S.pedido[u];
+    soltarPedido(u);
     delete DET[chaveDet(u)];
     S.falhas = (S.falhas || 0) + 1;
     if (S.falhas >= 3) { S.pausa = true; S.avisoRede = true; agendarRetomada(); }
@@ -975,7 +984,7 @@ function paginaSpam(D, P, PS) {
       return;
     }
     if (r.a === 'dono') {
-      delete S.pedido[r.u];
+      soltarPedido(r.u);
       if (r.parou) {
         S.pausa = true;
         agendarRetomada();
@@ -1342,7 +1351,7 @@ function paginaSpam(D, P, PS) {
     var u = S.fila[S.pos];
     if (!u) return;
     delete DET[chaveDet(u)];
-    delete S.pedido[u];
+    soltarPedido(u);
     desenhar();
     garantir();
   }
