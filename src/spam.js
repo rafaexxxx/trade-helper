@@ -9,10 +9,12 @@
 //    dela na hora, sem filtro que exclua, exceto: "já mandei" (4 dias) e item ainda
 //    em hold (pegou há menos de 2 dias). Ordem: quem não aparece nos anúncios
 //    guardados primeiro, depois quem tem o item há mais tempo.
-//  - Só o dono da vez é conferido (preguiçoso): 1 playerinfo e, se a trade sugerida
-//    for downgrade, 1 playerassets (o inventário dele). O PRÓXIMO dono é preparado
-//    enquanto você olha o atual. Pausa de 700 ms entre pedidos (api.pausarRede).
-//  - 429: para de pedir, mostra a pausa e mantém a fila.
+//  - v8.4.3: o dono da vez é conferido na hora (1 playerinfo e, se a trade sugerida
+//    for downgrade, 1 playerassets) e a busca segue por trás, um pedido por vez, até
+//    juntar 30 aprovados (contador "achados X/30"). Se a fila acabar antes, afrouxa
+//    sozinha o filtro "usou o Rolimon's". Pausa de 700 ms entre pedidos (api.pausarRede).
+//  - 429 ou 3 falhas de rede seguidas: para de pedir, mostra o aviso, mantém a fila e
+//    tenta de novo sozinha em 90 s.
 //
 // Dois lados neste arquivo:
 //  - Scriptable (responder, paraPagina...): busca a página, o playerinfo/inventário
@@ -594,7 +596,7 @@ function paginaSpam(D, P, PS) {
   function novoEstado() {
     return {
       tela: 0, item: null, plano: null, donos: [], mapa: {}, an: {}, fila: [], pos: 0, vistos: {}, base: 0,
-      nEnv: 0, nAuto: 0, achou: 0, afrouxar: false, filaTodos: [], hold: [], pedido: {}, pausa: false, retomar: 0, erro: null, depois: null
+      nEnv: 0, nAuto: 0, achou: 0, afrouxar: false, filaTodos: [], hold: [], pedido: {}, pausa: false, retomar: 0, falhas: 0, avisoRede: false, erro: null, depois: null
     };
   }
   S = novoEstado();
@@ -880,7 +882,7 @@ function paginaSpam(D, P, PS) {
     for (var j = ini + 1; j < S.fila.length; j++) {
       var u = S.fila[j];
       if (pronto(u)) continue;
-      if (j === ini + 1 || ac < FILTROS.alvoAprovados) pedirDono(u);
+      if (ac < FILTROS.alvoAprovados) pedirDono(u);
       return;
     }
     // Fila toda conferida sem chegar à meta: afrouxa sozinho (uma vez) e segue.
@@ -920,11 +922,19 @@ function paginaSpam(D, P, PS) {
     pedir('dono', 'i=' + S.item + '&u=' + u + '&inv=' + (S.plano && S.plano.precisaInv ? 1 : 0));
     setTimeout(function () {
       if (SESSAO === meu && S.item === it && S.pedido[u]) {
-        delete S.pedido[u];
-        DET[chaveDet(u)] = { falha: true, erro: 'sem resposta do Scriptable' };
-        aposDet(u);
+        falhouDono(u);
       }
     }, 120000);
+  }
+  // v8.4.3: erro que não é 429 (rede, 5xx, sem resposta) NÃO marca o dono como ruim: ele sai do
+  // cache e volta a ser tentado. Depois de 3 falhas seguidas a busca para, avisa e tenta em 90 s.
+  function falhouDono(u) {
+    delete S.pedido[u];
+    delete DET[chaveDet(u)];
+    S.falhas = (S.falhas || 0) + 1;
+    if (S.falhas >= 3) { S.pausa = true; S.avisoRede = true; agendarRetomada(); }
+    desenhar();
+    garantir();
   }
   function pedirAvatares() {
     var ids = [];
@@ -973,8 +983,9 @@ function paginaSpam(D, P, PS) {
         return;
       }
       var det = { info: r.info || null, inv: r.inv || null, falhaInv: !!r.falhaInv, erro: r.erro || null };
-      if (!det.info && !det.inv) det.falha = true;
-      else det.trade = resolverTrade(det);
+      if (!det.info && !det.inv) { falhouDono(r.u); return; }
+      S.falhas = 0;
+      det.trade = resolverTrade(det);
       DET[S.item + '|' + r.u] = det;
       pedirMiniTrade(det.trade);
       aposDet(r.u);
@@ -1082,6 +1093,11 @@ function paginaSpam(D, P, PS) {
     return '<div class="sp-tags">' + tagsDe(u).map(function (g) { return '<span class="sp-tag">' + esc(g) + '</span>'; }).join('') + '</div>';
   }
   function pausaHtml() {
+    if (S.avisoRede) {
+      return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Sem resposta da rede</div>' +
+        '<p class="sp-msg" style="padding:8px 0 0">Vários pedidos falharam seguidos. Tento de novo em 90 s. A fila não se perde.</p></div>' +
+        '<button type="button" class="sp-btn" data-sp="tentar">Tentar de novo</button>';
+    }
     return '<div class="sp-pc"><div class="sp-gx" style="font-size:20px">Rolimon\'s pediu uma pausa</div>' +
       '<p class="sp-msg" style="padding:8px 0 0">Rolimon\'s pediu uma pausa, tente em alguns minutos. A fila não se perde.</p></div>' +
       '<button type="button" class="sp-btn" data-sp="tentar">Tentar de novo</button>';
@@ -1122,7 +1138,7 @@ function paginaSpam(D, P, PS) {
     var meta = FILTROS.alvoAprovados;
     var titulo = vazio ? 'Nenhum dono Premium' : (S.achou ? 'Fim da busca' : (S.nAuto ? 'Nenhum dono com trade boa agora' : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora')));
     var txt = vazio ? 'A página do item não listou donos Premium.' : (S.achou
-      ? 'Conferi todos os donos da fila e achei ' + S.achou + ' de ' + meta + ' com trade boa (filtros afrouxados: pegaram o item há até ' + FILTROS.recenteDias + ' dias e são Premium).'
+      ? 'Conferi todos os donos da fila e achei ' + S.achou + ' de ' + meta + ' com trade boa' + (S.afrouxar ? ' (filtros afrouxados: pegaram o item há até ' + FILTROS.recenteDias + ' dias e são Premium).' : '.')
       : (S.nAuto
         ? 'Conferi todos os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias) e nenhum fecha uma trade boa com seus itens.'
         : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.')));
@@ -1311,6 +1327,8 @@ function paginaSpam(D, P, PS) {
   function tentar() {
     if (S.retomar) { clearTimeout(S.retomar); S.retomar = 0; }
     S.pausa = false;
+    S.avisoRede = false;
+    S.falhas = 0;
     S.erro = null;
     if (S.tela === 1) {
       desenhar();
