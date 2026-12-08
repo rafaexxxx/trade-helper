@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.7.1)
+# MAPA do Trade Helper (v8.7.2)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -20,6 +20,7 @@
 - **Widget**: `widget.js` (`montar` ~744; `grande` ~293, `medio` ~503, `pequeno` ~600). Só lê dados guardados.
 - **Notificações**: `notificacoes.js` (`verificar` ~258, `analisarNovos` ~99, `montarTexto` ~224); roda em segundo plano.
 - **Aviso de item disparando** (v8.7.0): `disparos.js` (`atualizar` detecta nos itens do SEU inventário sem os desmarcados: RAP +40% em 24 h via `historico.baseCatalogo24h`, value subiu, virou projected, demanda subiu de nível; só registra na 1ª leitura; cada disparo vale 24 h; `paraPagina` → `r.disparos = { n, por: { assetId: selo } }`; `separarParaAviso` → linhas "🚀 Nome: ..." no resumo de `notificacoes.js`, sem repetir e sem duplicar o "⚠️ virou projected"). Roda em `notificacoes.verificar` (widget) e no `painel.js` ao abrir. Na tela: faixa `.inv-sobe` em `html-inventario.js`, cartão `.up` + selo `.vit-up` em `html-item.js` (`linhaItem`), CSS em `html-css.js`.
+- **v8.7.2**: `agrupar` (`anuncios-pagina.js`): a mesma pessoa entra UMA vez só na linha de cada trade, com o anúncio mais recente dela (antes sobrava cartão avulso repetido ao lado do grupo); os ids dos outros anúncios dela ficam em `r.irmas` e `jaAbri` conta "já abri" se ela abriu qualquer um.
 - **Mudanças de hoje (v8.7.0)**: Anúncios — dentro do grupo (`sublista` em `anuncios-pagina.js`) quem já foi aberto vai para o fim e as pessoas novas ficam em cima; `pedirVendasAn` busca as vendas/dia na ordem da tela (o 1º pacote sai primeiro, os outros do último ao 2º, porque cada pedido entra na frente da fila). Ajuda atualizada. Diagnóstico do Sniper removido.
 
 - **↻ do Perfil e ↻ dos Anúncios** (v8.7.1): o botão é `button.mais` (Perfil: `.pf-atualizar` dentro de `.pf-linha`, ao lado do nome, em `html-inventario.js`; Anúncios: `#an-atualizar` em `anuncios.js`). A regra que o deixa num quadrado fixo de 34 px, com o ↻ centralizado em todos os temas, fica em `html-css.js` (`button.mais`, com `!important`; a base `.mais` não existia e os temas/botão padrão deixavam torto). Clique do Perfil em `html-script.js` (`receberRecarga`, `contaInicial`); no Scriptable, `painel.js`: `montarTudo(forcar, inicio)` (carga de dados reaproveitável; `dados/itens/guardados/baseCatalogo` ficam fora dela) e `atenderRecarregar` (ponte `recarregar`); `api.carregarTudo` aceita `opcoes.forcar` (ignora os caches).

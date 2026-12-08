@@ -226,7 +226,9 @@ function paginaAnuncios(D, P, PA) {
     return primeiro(r).rec.some(function (i) { return ehAlvo(i.id); });
   }
   function jaAbri(r) {
-    return !!ABERTOS[estado.chaves[r.ad[0]] || chaveAnuncio(r.ad)];
+    if (ABERTOS[estado.chaves[r.ad[0]] || chaveAnuncio(r.ad)]) return true;
+    // v8.7.2: a pessoa também conta como aberta se abriu outro anúncio dela que virou a mesma trade.
+    return (r.irmas || []).some(function (id) { return !!(estado.chaves[id] && ABERTOS[estado.chaves[id]]); });
   }
   function miraHtml(classe) {
     return '<span class="an-mira' + (classe ? ' ' + classe : '') + '" aria-label="alvo">' + MIRA + '</span>';
@@ -305,15 +307,29 @@ function paginaAnuncios(D, P, PA) {
   function agrupar(lista) {
     var porChave = {};
     var linhas = [];
+    lista.forEach(function (r) { r.irmas = null; });
     lista.forEach(function (r) {
       var k = chaveTrade(r);
       var L = porChave[k];
-      if (L && !L.rs.some(function (x) { return pessoa(x.ad) === pessoa(r.ad); })) {
-        L.rs.push(r);
+      if (L) {
+        // v8.7.2: a mesma pessoa entra UMA vez só na linha da trade, com o anúncio
+        // mais recente dela (antes, o outro anúncio virava um cartão avulso repetido).
+        var j = -1;
+        L.rs.forEach(function (x, n) { if (pessoa(x.ad) === pessoa(r.ad)) j = n; });
+        if (j < 0) {
+          L.rs.push(r);
+        } else {
+          var x = L.rs[j];
+          var fica = (r.ad[1] || 0) > (x.ad[1] || 0) ? r : x;
+          var sai = fica === r ? x : r;
+          fica.irmas = (fica.irmas || []).concat(sai.irmas || [], [sai.ad[0]]);
+          L.rs[j] = fica;
+          if (L.rs.length === 1) L.id = fica.ad[0];
+        }
         return;
       }
       L = { id: r.ad[0], rs: [r], grupo: false };
-      if (!porChave[k]) porChave[k] = L;
+      porChave[k] = L;
       linhas.push(L);
     });
     linhas.forEach(function (L) {
