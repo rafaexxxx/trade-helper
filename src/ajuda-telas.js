@@ -13,7 +13,7 @@ function sinais(cfg) {
   const giro = (c, t) => '<span class="an-gv ' + c + '">' + t + '</span>';
   return `<section class="aj-cap" id="aj-sinais">
   <div class="aj-cab"><span class="aj-eb">Legenda</span><h2>Cores e sinais</h2></div>
-  <p>A cor diz se é <b>bom</b> ou <b>ruim para você</b>; a seta diz para onde o número vai. O laranja é só para <b>risco</b> e <b>hold</b>.</p>
+  <p>A cor diz se é <b>bom</b> ou <b>ruim para você</b>; a seta diz para onde o número vai. O laranja é só para <b>risco</b>; o <b>hold</b> é sempre lilás.</p>
   <ul class="aj-sl">
     ${lin(giro('pos', '3,8/d') + giro('cin', '1,2/d') + giro('neg', '0,4/d'), '<b>Vendas por dia</b>, em todas as telas: verde gira bem, cinza é o meio, vermelho trava. A régua junta as vendas com o value: até ' + num(gv[0]) + ' pede ' + vv[0] + '/dia; até ' + num(gv[1]) + ', ' + vv[1] + '/dia; acima, ' + vv[2] + '/dia.')}
     ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre lilás e sempre antes do Value. "—" no Value = item sem value.')}
@@ -65,12 +65,12 @@ function telas(cfg, icBarra) {
     r(1, ch('◎ obsory ⇄') + '<span class="aj-mk-sp"></span><b>Busca das 14:30</b> <small class="sub">· 54 anúncios</small><span class="aj-mk-ref">↻</span>') +
     r(2, '<span class="aj-mk-seg"><span class="on">Todos 8</span><span>Seu upgrade 6</span><span>Seu downgrade 2</span></span>') +
     r(3, '<span>Ordem: <b>Maior ganho ▾</b></span><span class="aj-mk-sp"></span>' + ch(cartao.ic('cubo', '', 16, '') + 'Filtrar ▾')) +
-    r(4, '<span class="aj-mk-box"><span class="aj-mk-r0"><b>luhzinx</b><span class="aj-mk-sp"></span><b class="pos">−3,0%</b></span>' +
-      '<span class="aj-mk-lados"><span><small>Recebo</small>' + mini('dc') + '</span><span class="trac"><small>Dou</small>' + mini('vh') + mini('ch') + '</span></span></span>'),
+    r(4, '<span class="aj-mk-box"><span class="aj-mk-r0"><b>luhzinx</b><span class="aj-mk-sp"></span><b class="pos">pago 3,0%</b></span>' +
+      '<span class="aj-mk-lados"><span class="trac"><small>Dou</small>' + mini('vh') + mini('ch') + '</span><span><small>Recebo</small>' + mini('dc') + '</span></span></span>'),
     ['A conta que você está vendo (toque para trocar, se tiver duas), a hora da busca com quantos anúncios entraram e o <b>↻</b>, que busca de novo.',
       'A forma da trade do seu lado, com quantos anúncios cada uma tem.',
       'A <b>Ordem</b> muda a ordem. <b>Filtrar</b> junta <b>Filtrar por item</b> (só os anúncios com um item seu) e <b>Itens para dar</b> (o que pode ir no seu Dou; fica salvo) e mostra o que está ativo.',
-      'Cada linha: Recebo à esquerda, Dou à direita, a % e o veredito. O toque abre o cartão com <b>Abrir trade</b>. Dou tracejado = sugerido pelo app.'],
+      'Cada linha: Dou à esquerda, Recebo à direita, a % do seu ponto de vista ("pago 2,1%" num upgrade, "ganho 9%", "perco 3%") e o veredito. O toque abre o cartão com <b>Abrir trade</b>. Dou tracejado = sugerido pelo app.'],
     'aj-anuncios', 'Ver tudo sobre os Anúncios');
 
   const avaliar = card(ib('avaliar'), 'Avaliar', 'Monte uma trade e veja se vale',

@@ -221,13 +221,13 @@ function capitulo2(cfg) {
           <span class="an-pct" data-cor="${vUp[1]}"><b>${pctS(pUp)}</b></span><span class="an-chev">›</span></span>
         <span class="an-vband" data-cor="${vUp[1]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/></svg>${vUp[0]}</span>
         <span class="an-l3">
-          <span class="an-l3-c rec"><span class="an-l3-h"><small>Recebo</small><b>27.500</b></span><span class="an-l3-f">${l3It('vh', 'pos', '1,2/d')}</span></span>
           <span class="an-l3-c dou sug"><span class="an-l3-h"><small>Dou</small><b>28.500</b></span><span class="an-l3-f">${l3It('sf', 'pos', '2,4/d', '↑')}${l3It('ch', 'cin', '1,5/d')}${l3It('bh', 'neg', '0,6/d')}</span></span>
+          <span class="an-l3-c rec"><span class="an-l3-h"><small>Recebo</small><b>27.500</b></span><span class="an-l3-f">${l3It('vh', 'pos', '1,2/d')}</span></span>
         </span>
       </div>
       <div class="an-cd">
-        <div class="an-cl"><div class="an-cl-h">Recebo</div>${ciIt('vh', 'pos', '1,2/dia', alta, 27000, 27500, 26800)}</div>
         <div class="an-cl"><div class="an-cl-h">Dou</div>${ciIt('sf', 'pos', '2,4/dia', alta, 11800, 12000, 12500, '↑')}${ciIt('ch', 'cin', '1,5/dia', normal, 9300, 9500, 9200)}${ciIt('bh', 'neg', '0,6/dia', normal, 6900, 7000, 6800)}</div>
+        <div class="an-cl"><div class="an-cl-h">Recebo</div>${ciIt('vh', 'pos', '1,2/dia', alta, 27000, 27500, 26800)}</div>
         <div class="an-of" data-cor="${vUp[1]}"><small>Oferta</small><span class="l"><b>${pctS(pUp)}</b><em>−1.000 R$</em></span><span class="vd">${vUp[0]}</span></div>
         <span class="btn an-trade">Abrir trade</span>
       </div>

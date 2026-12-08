@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.7.2)
+# MAPA do Trade Helper (v8.8.0)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -24,6 +24,8 @@
 - **Mudanças de hoje (v8.7.0)**: Anúncios — dentro do grupo (`sublista` em `anuncios-pagina.js`) quem já foi aberto vai para o fim e as pessoas novas ficam em cima; `pedirVendasAn` busca as vendas/dia na ordem da tela (o 1º pacote sai primeiro, os outros do último ao 2º, porque cada pedido entra na frente da fila). Ajuda atualizada. Diagnóstico do Sniper removido.
 
 - **↻ do Perfil e ↻ dos Anúncios** (v8.7.1): o botão é `button.mais` (Perfil: `.pf-atualizar` dentro de `.pf-linha`, ao lado do nome, em `html-inventario.js`; Anúncios: `#an-atualizar` em `anuncios.js`). A regra que o deixa num quadrado fixo de 34 px, com o ↻ centralizado em todos os temas, fica em `html-css.js` (`button.mais`, com `!important`; a base `.mais` não existia e os temas/botão padrão deixavam torto). Clique do Perfil em `html-script.js` (`receberRecarga`, `contaInicial`); no Scriptable, `painel.js`: `montarTudo(forcar, inicio)` (carga de dados reaproveitável; `dados/itens/guardados/baseCatalogo` ficam fora dela) e `atenderRecarregar` (ponte `recarregar`); `api.carregarTudo` aceita `opcoes.forcar` (ignora os caches).
+
+- **Faxina de UI/UX (v8.8.0)**: (1) faixa fixa no topo = `body::before` em `html-css.js` (altura `--topo-h` = safe-area + 60 px, z-index 29, fundo `--bg`); o corpo e as telas cheias (`.ti` em `cartao.js`, `.aj-tela` em `ajuda-css.js`) começam abaixo dela (`top:var(--topo-h)`). (2) `analise.calcularTotais` ganhou `valueReal` (soma só dos itens com value; o Perfil esconde o Value sem nenhum); o Best da tela do item vem de `guardados.itens[id].b` (`atenderCartao` em `painel.js`); variação 24 h sempre ▲/▼. (3) hold lilás (`--rap`), `--heroi-aviso` sem amarelo, widget sem caixa alta. (4) % do ponto de vista dele: `pctTxt(p, tipo)` em `anuncios-pagina.js`, `pctTxt` em `spam.js`, `pctPov` em `notificacoes.js` ("pago/ganho/perco"). (5) Dou antes de Recebo em tudo (Diário agora diz Dou/Recebo); botões `.sp-btn`, `.rb-card button` e `.ti-acao` usam as classes `.btn`/`.btn.sec`; Sniper tem o "‹ Voltar" fixo embaixo (`.ti-pe` em `spam.js`); toques de 44 px.
 
 ## dados/*.json (pasta interna do Scriptable, `store.ler/gravar`)
 - `ajustes`: contas, tema, config do usuário (painel, api, html). `snapshot`, `historico_horario`: historico.js (painel/widget).
