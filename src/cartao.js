@@ -498,16 +498,16 @@ function tela() {
 
 function css() {
   return `
-.ti{position:fixed;top:0;left:0;right:0;bottom:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);color:var(--fg)}
+.ti{position:fixed;top:var(--topo-h);left:0;right:0;bottom:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none;background:var(--bg);color:var(--fg)}
 html.ti-aberta,html.ti-aberta body{overflow:hidden}
-.ti-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 16px 12px;background:var(--bg);border-bottom:1px solid var(--borda)}
+.ti-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 16px 12px;background:var(--bg);border-bottom:1px solid var(--borda)}
 .ti-titulo{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .ti-pe{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--borda)}
 .ti-voltar{display:block;width:100%;max-width:640px;margin:0 auto;padding:14px 16px;border-radius:14px;border:1px solid var(--card-borda);background:var(--card2);font:inherit;font-size:17px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
 .ti-voltar:active{opacity:.7}
 .ti-titulo .thumb{flex:none;width:34px;height:34px;border-radius:9px}
 .ti-titulo b{min-width:0;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ti-corpo{display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.ti-corpo{display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
 /* v7.0: topo (foto 64px + nome no título do tema) e a lista grande de números. */
 .ti-topo{display:flex;align-items:center;gap:12px}
 .ti-topo .thumb{flex:none;width:64px;height:64px;padding:5px;border-radius:var(--r-thumb,12px);background:var(--card2);object-fit:contain}

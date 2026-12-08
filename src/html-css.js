@@ -9,10 +9,17 @@ const temasEscuros = temas.TEMAS.filter((t) => t.e === 'dark').map((t) => '[data
 const CSS_BASE = `
 ${temas.css()}
 *{box-sizing:border-box}
+/* v8.8.0: faixa fixa no topo (safe-area + 60 px, a zona do X e do compartilhar do
+   Scriptable): fundo sólido do tema, acima do que rola (barra 20, Anúncios 44-47)
+   e abaixo das folhas (fundo 30, folhas 31). As telas cheias (.ti, .aj-tela)
+   começam logo abaixo dela (top:var(--topo-h)), então nada aparece atrás dos botões. */
+:root{--topo-h:calc(env(safe-area-inset-top) + 60px)}
+html,body{overscroll-behavior:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--topo-h);background:var(--bg);z-index:29;pointer-events:none}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:var(--fg);font:16px/1.4 var(--f-ui);font-variant-numeric:tabular-nums;
   background:var(--body-fundo);
-  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  padding:calc(var(--topo-h) + 4px) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 button{font:inherit;color:inherit}
 .app{display:flex;flex-direction:column;gap:22px}
 .aba{display:flex;flex-direction:column;gap:22px}
