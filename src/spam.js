@@ -43,6 +43,7 @@ function diasEnviado(cfg) {
 }
 
 function lerArq(store) {
+  if (MEM) return MEM;
   let d = null;
   try {
     d = store.ler(ARQ);
@@ -54,7 +55,19 @@ function lerArq(store) {
 
 // Lê, muda e grava na mesma hora (síncrono): as marcas "já mandei" gravadas
 // enquanto uma busca esperava a rede não se perdem.
-function mudar(store, fn) {
+// v8.5.0: o conteúdo fica em memória (MEM). Gravações "adiáveis" (cache de playerinfo/inventário/
+// falhas) só vão ao disco a cada 5 mudanças ou 10 s; as demais (já mandei, fila, página, robux)
+// gravam na hora, e qualquer outro pedido da página grava o que estiver pendente (gravarPendente).
+let MEM = null;
+let SUJO = 0;
+let ULT_GRAV = 0;
+function gravarPendente(store) {
+  if (!MEM || !SUJO) return;
+  store.gravar(ARQ, MEM);
+  SUJO = 0;
+  ULT_GRAV = Date.now();
+}
+function mudar(store, fn, adiar) {
   const d = lerArq(store);
   const n = {
     v: 1,
@@ -67,7 +80,13 @@ function mudar(store, fn) {
     diag: objeto(d.diag),
   };
   fn(n);
-  store.gravar(ARQ, n);
+  MEM = n;
+  SUJO++;
+  if (!adiar || SUJO >= 5 || Date.now() - ULT_GRAV >= 10000) {
+    store.gravar(ARQ, n);
+    SUJO = 0;
+    ULT_GRAV = Date.now();
+  }
 }
 
 // ---------- "já mandei" e fila parada (dados/spam.json) ----------
@@ -240,18 +259,25 @@ async function carregarPagina(store, assetId, forcar) {
 
 // v8.5.0: o que já foi conferido (6 h) dos donos pedidos: { u: { i: playerinfo, v: inventário|null } }
 // ou { u: { f: 1, e: motivo } } para quem respondeu 4xx/sem dados. A página monta tudo sem pedido.
-function lerConf(store, uids) {
+// Só os donos que entram na fila (pegaram o item há ≤ 90 dias, sem "já mandei"), só os campos que a
+// página usa e o inventário só se a trade precisa dele (comInv) e o dono não reprovou pelo playerinfo.
+function lerConf(store, donos, assetId, comInv) {
   const d = lerArq(store);
   const info = objeto(d.info);
   const invs = objeto(d.invs);
   const neg = objeto(d.neg);
-  const lim = Date.now() - INFO_MIN * 60000;
+  const env = objeto(d.enviados);
+  const agora = Date.now();
+  const lim = agora - INFO_MIN * 60000;
   const r = {};
-  for (const u of uids) {
+  for (const dn of donos) {
+    const u = dn.u;
+    if (!(dn.b > 0) || agora - dn.b > 90 * 86400000 || env[u + '|' + assetId]) continue;
     const i = info[u];
     if (i && Number(i.em) > lim) {
       const v = objeto(invs[u]);
-      r[u] = { i, v: v.a && Number(v.em) > lim ? v.a : null };
+      const ic = { v: i.v, l: i.l, m: i.m, a: i.a, ve: i.ve, rb: i.rb };
+      r[u] = { i: ic, v: comInv && !reprovaInfo(i) && v.a && Number(v.em) > lim ? v.a : null };
     } else if (neg[u] && Number(neg[u].em) > lim) {
       r[u] = { f: 1, e: String(neg[u].m || 'sem dados') };
     }
@@ -264,7 +290,7 @@ function guardarNeg(store, u, msg) {
     n.neg[u] = { em: Date.now(), m: String(msg || 'sem dados').slice(0, 80) };
     const ks = Object.keys(n.neg).sort((a, b) => n.neg[b].em - n.neg[a].em);
     for (const k of ks.slice(1200)) delete n.neg[k];
-  });
+  }, true);
 }
 
 // Dono que já reprova só pelo playerinfo (conta encerrada ou parado há mais de 30 dias): não
@@ -373,7 +399,7 @@ async function buscarInfo(store, ids) {
       for (const u of Object.keys(novos)) n.info[u] = novos[u];
       const ks = Object.keys(n.info).sort((a, b) => n.info[b].em - n.info[a].em);
       for (const k of ks.slice(1200)) delete n.info[k];
-    });
+    }, true);
   }
   return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede) };
 }
@@ -420,8 +446,8 @@ async function buscarInventarios(store, ids) {
     mudar(store, (n) => {
       for (const u of Object.keys(novos)) n.invs[u] = novos[u];
       const ks = Object.keys(n.invs).sort((x, y) => n.invs[y].em - n.invs[x].em);
-      for (const k of ks.slice(300)) delete n.invs[k];
-    });
+      for (const k of ks.slice(150)) delete n.invs[k];
+    }, true);
   }
   return { mapa, falhou, pedidos, erro: erro ? erro.msg : null, parou: !!(erro && erro.parar), rede: !!(erro && erro.rede) };
 }
@@ -486,12 +512,13 @@ function lerQuery(url) {
 // recebe em window.receberSpam, ou null (pedidos que só gravam).
 async function responder(store, cfg, q) {
   const a = q.a;
-  const lista = (s) => String(s || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 400);
+  if (a !== 'dono') gravarPendente(store);
+  const lista =(s) => String(s || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 400);
   if (a === 'pagina') {
     if (!/^\d+$/.test(q.i || '')) throw new Error('item inválido');
     try {
       const r = await carregarPagina(store, q.i, q.forcar === '1');
-      return { a, q: q.q, i: q.i, donos: r.donos, an: contarAnuncios(store, r.donos.map((d) => d.u)), conf: lerConf(store, r.donos.map((d) => d.u)), origem: r.origem, pedidos: r.pedidos };
+      return { a, q: q.q, i: q.i, donos: r.donos, an: contarAnuncios(store, r.donos.map((d) => d.u)), conf: lerConf(store, r.donos, q.i, q.inv === '1'), origem: r.origem, pedidos: r.pedidos };
     } catch (e) {
       return { a, q: q.q, i: q.i, erro: e.message || String(e), parou: e.status === 429 };
     }
@@ -1058,6 +1085,8 @@ function paginaSpam(D, P, PS) {
       montarFila();
       S.tela = S.fila.length ? 2 : 4;
       if (S.tela === 4) apagarFilaSalva();
+      // v8.5.0: com o cache de 6 h, o 1º dono pode já estar reprovado: pula antes de desenhar.
+      else if (!pularRuins()) encerrar();
       desenhar();
       if (S.tela === 2) { garantir(); pedirAvatares(); }
       return;
@@ -1239,7 +1268,7 @@ function paginaSpam(D, P, PS) {
       return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen">Procurando dono com trade… <span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span></p>');
     }
     var h = topoBase() + '</div>';
-    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · quem mexeu no item mais recente primeiro · <span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span>' +
+    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · anunciantes primeiro · <span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span>' +
       (S.base ? ' · ' + S.base + ' já vistos <button type="button" class="sp-x" data-sp="recomecar">Recomeçar</button>' : '') + '</div>';
     var podeAbrir = !det.falha && !!det.trade && !det.trade.vazio;
     h += cartaoTrade(u, det);
@@ -1318,7 +1347,7 @@ function paginaSpam(D, P, PS) {
     desenhar();
     rolarTopo();
     pedirMini([S.item].filter(function (x) { return !THUMBS[x]; }));
-    pedir('pagina', 'i=' + S.item);
+    pedir('pagina', 'i=' + S.item + '&inv=' + (S.plano && S.plano.precisaInv ? 1 : 0));
   }
   function sair() {
     SESSAO++;
@@ -1388,6 +1417,7 @@ function paginaSpam(D, P, PS) {
     S.achou = 0;
     montarFila();
     S.tela = S.fila.length ? 2 : 4;
+    if (S.tela === 2 && !pularRuins()) encerrar();
     desenhar();
     rolarTopo();
     if (S.tela === 2) { garantir(); pedirAvatares(); }
@@ -1400,7 +1430,7 @@ function paginaSpam(D, P, PS) {
     S.erro = null;
     if (S.tela === 1) {
       desenhar();
-      pedir('pagina', 'i=' + S.item + '&forcar=1');
+      pedir('pagina', 'i=' + S.item + '&inv=' + (S.plano && S.plano.precisaInv ? 1 : 0) + '&forcar=1');
       return;
     }
     desenhar();
