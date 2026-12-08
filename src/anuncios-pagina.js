@@ -947,7 +947,7 @@ function paginaAnuncios(D, P, PA) {
   // v8.0.1: o "postou N×" saiu (a repostagem continua juntada numa linha só).
   // v7.9.4: faixa do veredito (ícone de selo) e bonequinhos do grupo (até 4,
   // cores diferentes, sobrepostos, sem contador).
-  var CORES_AV = [['#3ff2e0', '#0b3b40'], ['#9cc8ff', '#14315c'], ['#ff9cc6', '#5a1734'], ['#ffd27a', '#4a3410']];
+  var CORES_AV = [['#3ff2e0', '#0b3b40'], ['#9cc8ff', '#14315c'], ['#ff9cc6', '#5a1734'], ['#c9a8ff', '#2e1a5c']];
   function bonequinhos(n) {
     var h = '';
     for (var k = 0; k < Math.min(4, n); k++) {

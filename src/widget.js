@@ -21,7 +21,7 @@ const P = {
   apagado: '#8e8e93',
   pos: '#7ee0ae',
   neg: '#ff8fa3',
-  warn: '#f5c98a',
+  warn: '#ff9f5a', // v8.8.0: laranja do app (era creme/amarelo); hold agora é lilás (rap)
 };
 
 const CORES = {
@@ -150,7 +150,7 @@ function texto(pilha, conteudo, fonte, cor, escala) {
 }
 
 function rotulo(pilha, conteudo, cor) {
-  return texto(pilha, conteudo.toUpperCase(), Font.semiboldSystemFont(9), cor || CORES.rotulo);
+  return texto(pilha, conteudo, Font.semiboldSystemFont(9), cor || CORES.rotulo);
 }
 
 function corVar(p) {
@@ -211,7 +211,8 @@ function detalhe(i) {
   const partes = [];
   if (i.demanda >= 0) partes.push(a.demandaCurta(i.demanda));
   if (i.tendencia >= 0) partes.push(a.tendenciaCurta(i.tendencia));
-  const cor = i.demanda === 0 || i.tendencia === 0 ? CORES.warn : CORES.apagado;
+  // v8.8.0: demanda ruim em vermelho (igual ao app).
+  const cor = i.demanda === 0 || i.tendencia === 0 ? CORES.neg : CORES.apagado;
   return { t: partes.join(' · '), cor };
 }
 
@@ -251,8 +252,8 @@ function linhaItem(pilha, i, img, op) {
     const linhaDet = meio.addStack();
     linhaDet.layoutHorizontally();
     linhaDet.spacing = 4;
-    // v6.2.3: item em hold ganha a etiqueta amarela antes dos detalhes.
-    if (i.hold) texto(linhaDet, 'HOLD', Font.boldSystemFont(10), CORES.warn, 0.8);
+    // v6.2.3: item em hold ganha a etiqueta antes dos detalhes (v8.8.0: lilás, sem caixa alta).
+    if (i.hold) texto(linhaDet, 'hold', Font.boldSystemFont(10), CORES.rap, 0.8);
     if (d.t) texto(linhaDet, d.t, Font.systemFont(10), d.cor, 0.8);
     if (vr != null) texto(linhaDet, 'RAP ' + a.fmtPctSinal(vr), Font.semiboldSystemFont(10), corVar(vr), 0.8);
   }
@@ -484,7 +485,7 @@ function etiqueta(pilha, txt, fundo, cor) {
   s.backgroundColor = fundo;
   s.cornerRadius = 4;
   s.setPadding(1, 4, 1, 4);
-  texto(s, txt.toUpperCase(), Font.heavySystemFont(8), cor, 0.8);
+  texto(s, txt, Font.heavySystemFont(8), cor, 0.8);
 }
 
 // Alertas que não aparecem em outro lugar da ficha (v6.3: só os "pilula").

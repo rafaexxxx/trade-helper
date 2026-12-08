@@ -157,12 +157,12 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 .pf .f-num{font-size:28px;overflow-wrap:anywhere}
 .pf .f-num.pf-val{font-size:21px}
 .pf-pe{padding-top:9px;border-top:1px solid var(--heroi-linha);font-size:12.5px;font-weight:600;opacity:.92}
-.pf-hold{color:var(--heroi-aviso)}
+/* v8.8.0: hold é sempre lilás (--rap, a cor do cadeado), sem amarelo. */
+.pf-hold{color:var(--rap)}
 /* OLED (o tema do Rafael, igual ao protótipo): RAP lilás, 24h verde/rosa. */
 [data-tema=oled] .pf .pf-rap{color:var(--rap)}
 [data-tema=oled] .pf .f-sobe{color:var(--pos);opacity:1}
 [data-tema=oled] .pf .f-desce{color:var(--neg);opacity:1}
-[data-tema=oled] .pf-hold{color:var(--warn)}
 [data-tema=oled] .pf-palco::before{background:radial-gradient(closest-side,rgba(255,255,255,.2),transparent)}
 /* No Perfil o "Trocar conta" fica no cartão: o chip do cabeçalho some só aqui. */
 body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{display:none}
@@ -404,7 +404,7 @@ const CSS_G1 = `
    a variação de 24h e o risco. Travado = hold (laranja, como o cadeado). */
 .vit-cs{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;width:calc(100% + 20px);margin:0 -10px;padding:7px 10px 5px;border-top:1px solid var(--borda);font-size:12px;font-weight:700;line-height:1.25}
 .mk.cs{padding:1px 6px;font-size:12.5px;font-weight:800;white-space:nowrap}
-.mk.cs.cs-trav{--mk:var(--warn);--mk-fg:var(--on-status)}
+.mk.cs.cs-trav{--mk:var(--rap);--mk-fg:var(--on-status)}
 .mk.cs.cs-pass{--mk:var(--neg);--mk-fg:var(--on-status)}
 .mk.cs.cs-desc{--mk:var(--c2-t);--mk-fg:var(--on-status)}
 .mk.cs.cs-junt{--mk:var(--pos);--mk-fg:var(--on-status)}
