@@ -899,7 +899,6 @@ function paginaSpam(D, P, PS) {
     S.pausa = true;
     S.avisoRede = false;
     S.bloq = r && r.bloq ? r.bloq : null;
-    if (r && r.ritmo != null) S.ritmo = r.ritmo;
     agendarRetomada(S.bloq ? Math.max(1000, S.bloq.ate - Date.now() + 1000) : 0);
   }
   function faltaTxt() {
@@ -969,11 +968,7 @@ function paginaSpam(D, P, PS) {
   function erroPagina(onde, e) {
     var m = onde + ': ' + (e && e.message || e);
     try { S.ultErro = m; } catch (x) {}
-    try {
-      var el = raiz.querySelector('#sp-dg');
-      if (el) el.textContent = diagTexto();
-      else desenhar();
-    } catch (x) {}
+    try { desenhar(); } catch (x) {}
   }
   window.receberSpam = function (r) {
     try { receberInterno(r); } catch (e) { erroPagina('resposta', e); }
@@ -994,7 +989,6 @@ function paginaSpam(D, P, PS) {
       }
       S.donos = r.donos || [];
       S.an = r.an || {};
-      if (r.ritmo != null) S.ritmo = r.ritmo;
       montarFila();
       S.tela = S.fila.length ? 2 : 4;
       if (S.tela === 4) apagarFilaSalva();
@@ -1009,7 +1003,6 @@ function paginaSpam(D, P, PS) {
       if (S.pedidoT0) delete S.pedidoT0[r.u];
       if (S.refeito) delete S.refeito[r.u];
       S.tProg = Date.now();
-      if (r.ritmo != null) S.ritmo = r.ritmo;
       if (r.parou) {
         marcarPausa(r);
         desenhar();
@@ -1036,27 +1029,8 @@ function paginaSpam(D, P, PS) {
     }
   }
 
-  // ---------- Diagnóstico ao vivo + vigia (v8.5.2) ----------
-  // Linha pequena no fim da tela: fila, conferidos, motivos de reprovação, o pedido em voo e o
-  // último erro. O vigia (a cada 3 s) pula o dono parado há 90 s (sem refazer, por causa do ritmo).
-  function diagTexto() {
-    var semTrade = 0, falha = 0, semInv = 0;
-    S.fila.forEach(function (u) {
-      var d = detDe(u);
-      if (!d) return;
-      if (d.falha) { falha++; return; }
-      if (d.trade && d.trade.vazio) semTrade++;
-      else if (d.falhaInv) semInv++;
-    });
-    var voo = Object.keys(S.pedido)[0], vt = '';
-    if (voo) vt = ' · em voo: ' + (dono(voo).n || voo) + ' ' + Math.round((Date.now() - (S.pedidoT && S.pedidoT[voo] || Date.now())) / 1000) + 's';
-    var ult = S.ultErro ? ' · erro: ' + S.ultErro : '';
-    // hold = donos em hold (pegaram há < 2 dias) e parado = 31–90 dias sem anúncio: ficam FORA da fila.
-    // banido: o app NÃO filtra conta banida (o lote do Roblox não traz esse campo de forma confiável).
-    var rit = S.ritmo != null ? ' · pedidos ' + S.ritmo + '/min' : '';
-    var blq = S.bloq && S.bloq.ate > Date.now() ? ' · bloqueado ' + faltaTxt() : '';
-    return 'fila ' + S.fila.length + ' · aprovados ' + achados() + ' · reprovados: parado ' + (S.nParado || 0) + ', hold ' + S.hold.length + ', sem trade ' + semTrade + ', banido (não filtrado)' + (falha ? ', erro ' + falha : '') + (semInv ? ' · só upgrade ' + semInv : '') + rit + blq + vt + ult;
-  }
+  // ---------- Vigia (v8.5.2) ----------
+  // O vigia (a cada 3 s) pula o dono parado há 90 s (sem refazer, por causa do ritmo).
   // Contagem regressiva do bloqueio (1 s), sem redesenhar a tela.
   setInterval(function () {
     try {
@@ -1064,9 +1038,6 @@ function paginaSpam(D, P, PS) {
       if (cd) cd.textContent = faltaTxt();
     } catch (e) {}
   }, 1000);
-  function diagHtml() {
-    return '<p class="sp-k cen" id="sp-dg" style="font-size:11px;opacity:.7;word-break:break-word">' + esc(diagTexto()) + '</p>';
-  }
   function vigiar() {
     if (S.tela === 0) return;
     var agora = Date.now();
@@ -1096,8 +1067,6 @@ function paginaSpam(D, P, PS) {
         garantir();
       }
     }
-    var el = raiz.querySelector('#sp-dg');
-    if (el) el.textContent = diagTexto();
   }
   setInterval(function () { try { vigiar(); } catch (e) { erroPagina('vigia', e); } }, 3000);
 
@@ -1301,7 +1270,6 @@ function paginaSpam(D, P, PS) {
     if (S.tela === 0) return;
     try {
       var h = S.tela === 1 ? telaCarregando() : (S.tela === 2 ? telaDono() : (S.tela === 3 ? telaDepois() : telaFim()));
-      if (S.tela >= 1) h += diagHtml();
       raiz.innerHTML = h;
     } catch (e) {
       S.ultErro = 'tela: ' + (e && e.message || e);
