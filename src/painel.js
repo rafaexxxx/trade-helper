@@ -854,6 +854,14 @@ async function executar(ctx) {
           cartao.guardarBest(guardados, id, res.best, 'Roblox');
           gravarGuardados();
         }
+        // v8.8.0: o Best da tela do item é o MESMO dos Anúncios e do Perfil: o mais
+        // recente guardado (e.b), e não o da página guardada, que pode ser mais velha.
+        const gb = guardados.itens[id] && guardados.itens[id].b;
+        if (gb && gb.preco > 0 && gb.preco !== res.best) {
+          res.best = gb.preco;
+          res.bestFonte = gb.fonte;
+          if (res.rap != null) res.depois = Math.round(res.rap + (res.best - res.rap) / 10);
+        }
       } catch (e) {
         res = { id, em: Date.now(), erro: e.message || String(e) };
       }

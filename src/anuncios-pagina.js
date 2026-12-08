@@ -1047,7 +1047,8 @@ function paginaAnuncios(D, P, PA) {
   }
   // Variação de 24h com a seta (↗ sobe, ↘ cai) e a classe da cor (Perfil, v8.0).
   function movTxt(p) {
-    return (p > 0 ? '↗ ' : p < 0 ? '↘ ' : '') + fmtPctSinal(p);
+    // v8.8.0: o mesmo símbolo do topo do Perfil (▲/▼).
+    return (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + fmtPctSinal(p);
   }
   function movCls(p) {
     return p > 0 ? 'pos' : p < 0 ? 'neg' : '';

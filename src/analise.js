@@ -137,10 +137,15 @@ function calcularTotais(itens) {
       t.value += i.valorEfetivo;
       t.rap += i.rap;
       t.qtd++;
-      if (i.value != null) t.comValue++;
+      // v8.8.0: valueReal = soma só dos itens que TÊM value (o Perfil mostra este;
+      // value continua com o RAP no lugar, como o widget e o resto usam).
+      if (i.value != null) {
+        t.comValue++;
+        t.valueReal += i.value;
+      }
       return t;
     },
-    { value: 0, rap: 0, qtd: 0, comValue: 0 }
+    { value: 0, rap: 0, qtd: 0, comValue: 0, valueReal: 0 }
   );
 }
 

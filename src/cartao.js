@@ -641,7 +641,6 @@ function paginaItem(PONTE, G) {
     return '<div class="ti-leg">' +
       '<span><small>Maior</small><b>' + num(max) + '</b></span>' +
       '<span><small>Menor</small><b>' + num(min) + '</b></span>' +
-      '<span><small>Hoje</small><b>' + num(hoje) + '</b></span>' +
       '<span><small>Em ' + dias + ' dias</small><b class="' + cv + '">' + sv + pct(Math.abs(v)) + '%</b></span>' +
       '</div>';
   }
