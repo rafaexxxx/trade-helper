@@ -1022,8 +1022,20 @@ async function executar(ctx) {
   // mesma aba e conta. Um pedido por vez. Se der erro, a tela antiga fica e a
   // página recebe receberRecarga({ erro }).
   let recarregando = false;
+  let ultimaRecarga = 0;
+  function avisarRecarga(erro) {
+    wv.evaluateJavaScript('window.receberRecarga && window.receberRecarga(' + JSON.stringify({ erro }) + ')', false).catch(() => {});
+  }
   function atenderRecarregar(url) {
-    if (recarregando) return;
+    if (recarregando) {
+      avisarRecarga('Já está atualizando');
+      return;
+    }
+    // Pelo menos 60 s entre duas recargas forçadas (poupa o Rolimon's).
+    if (Date.now() - ultimaRecarga < 60000) {
+      avisarRecarga('Espere um pouco para atualizar de novo');
+      return;
+    }
     recarregando = true;
     const conta = /[?&]conta=2/.test(url) ? 2 : 1;
     const ma = /[?&]aba=([a-z]+)/.exec(url);
@@ -1037,13 +1049,14 @@ async function executar(ctx) {
           const hh = String(ate.getHours()).padStart(2, '0') + ':' + String(ate.getMinutes()).padStart(2, '0');
           throw new Error("O Rolimon's está em pausa até " + hh);
         }
+        ultimaRecarga = Date.now();
+        const novo = await montarTudo(true, { aba, conta });
+        if (!novo) throw new Error('sem resultado');
         // A conta 2 é buscada de novo pela página (ponte conta2/carregar) depois
-        // da troca de tela: apaga só o cache dela para vir da rede.
+        // da troca de tela: apaga só o cache dela (agora que deu certo) para vir da rede.
         if (conta === 2 && ajustes.conta2 && ajustes.conta2.userId) {
           store.apagar('cache_jogador_' + ajustes.conta2.userId);
         }
-        const novo = await montarTudo(true, { aba, conta });
-        if (!novo) throw new Error('sem resultado');
         itensConta2 = null;
         fila.ids = [];
         fila.vistos = {};

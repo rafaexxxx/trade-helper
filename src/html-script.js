@@ -439,7 +439,7 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
       if (!recarregando) return;
       marcarRecarga(false);
       avisoRecarga('Sem resposta do Scriptable. A tela continua como estava.');
-    }, 180000);
+    }, 300000);
   });
   // Depois do ↻ na conta 2, a tela nova volta nela (ela é buscada pela ponte).
   if (${avaliador.serializar(r.contaInicial || null)} === 2 && c2.nome) mostrarConta(2);

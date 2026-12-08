@@ -395,7 +395,11 @@ async function carregarTudo(store, ajustes, opcoes) {
   try {
     jogador = await comCache(
       store, 'cache_jogador_' + usuario.id, minInv,
-      () => buscarJogadorRolimons(usuario.id), avisos, "o inventário no Rolimon's"
+      async () => {
+        // v8.7.1: recarga forçada segue o ritmo global do Rolimon's.
+        if (forcar) await pausarRede('rolimons');
+        return buscarJogadorRolimons(usuario.id);
+      }, avisos, "o inventário no Rolimon's"
     );
   } catch (e) {
     erroJogador = e;
@@ -423,7 +427,10 @@ async function carregarTudo(store, ajustes, opcoes) {
 
   const rol = await comCache(
     store, 'cache_catalogo', minRol,
-    buscarItensRolimons, avisos, "os values do Rolimon's"
+    async () => {
+      if (forcar) await pausarRede('rolimons');
+      return buscarItensRolimons();
+    }, avisos, "os values do Rolimon's"
   );
   if (rol.dados.versao !== 'v2') {
     avisos.push("Catálogo novo do Rolimon's indisponível, usando o antigo. Itens recentes podem ficar sem dados.");
