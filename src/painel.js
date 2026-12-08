@@ -9,6 +9,7 @@ const avaliador = require('avaliador');
 const anuncios = require('anuncios');
 const diario = require('diario');
 const notificacoes = require('notificacoes');
+const disparos = require('disparos');
 const cartao = require('cartao');
 const spam = require('spam');
 const chegada = require('chegada');
@@ -273,6 +274,15 @@ async function executar(ctx) {
     resultado.alvos = [];
     resultado.abertos = {};
     resultado.diag.alvos = 'erro: ' + (e.message || String(e));
+  }
+
+  // v8.7.0: itens seus disparando (faixa verde e selos no Perfil; o aviso na
+  // notificação sai pelo widget). O painel também detecta ao abrir.
+  try {
+    resultado.disparos = disparos.paraPagina(disparos.atualizar({ store, dados, itens, dirDados: ctx.dirDados, agora }));
+  } catch (e) {
+    resultado.disparos = null;
+    resultado.diag.disparos = 'erro: ' + (e.message || String(e));
   }
 
   // v8.1: aba Spam trade (Sniper; dados/spam.json: já mandei, fila parada, robux).

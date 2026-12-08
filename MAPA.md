@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.6.1)
+# MAPA do Trade Helper (v8.7.0)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -19,13 +19,15 @@
 - **Diagnóstico**: montado em `painel.js` (`resultado.diag` ~254, teste de hold via ponte `holdteste`, `copiardiag`); desenhado no script de `html-script.js`.
 - **Widget**: `widget.js` (`montar` ~744; `grande` ~293, `medio` ~503, `pequeno` ~600). Só lê dados guardados.
 - **Notificações**: `notificacoes.js` (`verificar` ~258, `analisarNovos` ~99, `montarTexto` ~224); roda em segundo plano.
+- **Aviso de item disparando** (v8.7.0): `disparos.js` (`atualizar` detecta nos itens do SEU inventário sem os desmarcados: RAP +40% em 24 h via `historico.baseCatalogo24h`, value subiu, virou projected, demanda subiu de nível; só registra na 1ª leitura; cada disparo vale 24 h; `paraPagina` → `r.disparos = { n, por: { assetId: selo } }`; `separarParaAviso` → linhas "🚀 Nome: ..." no resumo de `notificacoes.js`, sem repetir e sem duplicar o "⚠️ virou projected"). Roda em `notificacoes.verificar` (widget) e no `painel.js` ao abrir. Na tela: faixa `.inv-sobe` em `html-inventario.js`, cartão `.up` + selo `.vit-up` em `html-item.js` (`linhaItem`), CSS em `html-css.js`.
+- **Mudanças de hoje (v8.7.0)**: Anúncios — dentro do grupo (`sublista` em `anuncios-pagina.js`) quem já foi aberto vai para o fim e as pessoas novas ficam em cima; `pedirVendasAn` busca as vendas/dia na ordem da tela (o 1º pacote sai primeiro, os outros do último ao 2º, porque cada pedido entra na frente da fila). Ajuda atualizada. Diagnóstico do Sniper removido.
 
 ## dados/*.json (pasta interna do Scriptable, `store.ler/gravar`)
 - `ajustes`: contas, tema, config do usuário (painel, api, html). `snapshot`, `historico_horario`: historico.js (painel/widget).
 - `cache_inventario_*`, `miniaturas`, `avatares`: api.js (avatares também spam.js).
 - `cartoes`: cartao.js (vendas/preço do item). `chegadas`: chegada.js. `velhos`: velho.js. `diario`: diario.js.
 - `anuncios`, `meusitens`, `alvos`, `abertos`: anuncios.js (anuncios também lido por spam.js). `spam`, `robux`: spam.js.
-- `notificacoes`: notificacoes.js. Pasta `catalogo/`: retratos diários do catálogo (historico.js).
+- `disparos`: disparos.js (últimos valores vistos e disparos ativos). `notificacoes`: notificacoes.js. Pasta `catalogo/`: retratos diários do catálogo (historico.js).
 
 ## Pontes página → Scriptable (`avaliador.PONTE + ...`, roteadas em `painel.js` ~992-1060)
 - `anuncios`: devolve a lista de anúncios (carregar). `linhas?conta=1|2` / `linhas?ids=`: itens da conta / da proposta. `cartao?id=`: card do item.

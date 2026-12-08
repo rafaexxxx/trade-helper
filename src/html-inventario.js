@@ -22,10 +22,16 @@ function inventario(r, cfg) {
 
   const alertas = alertasPorUaid(r.riscos, per);
   const lns = r.linhas || {};
+  const disp = r.disparos && r.disparos.por ? r.disparos : { n: 0, por: {} };
   const G = cartao.parametrosGiro(cfg);
   const linhas = r.itens
-    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G))
+    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G, disp.por[String(i.assetId)] || ''))
     .join('');
+  // v8.7.0: itens seus que dispararam nas últimas 24 h (disparos.js): faixa verde no topo.
+  const nDisp = disp.n;
+  const faixaDisp = nDisp
+    ? '<div class="inv-sobe">▲ ' + nDisp + (nDisp === 1 ? ' item subiu' : ' itens subiram') + ' em 24 h</div>'
+    : '';
 
   // v7.5 (Perfil, protótipo A1): a skin de corpo inteiro à esquerda; à direita,
   // o nome, "Trocar conta" (só com conta 2), RAP (grande, v7.5.1, com a variação
@@ -38,7 +44,7 @@ function inventario(r, cfg) {
     ? '<img class="pf-skin" src="' + esc(r.avatar) + '" alt="">'
     : '<span class="pf-sem">' + esc(String(nome || '?').charAt(0).toUpperCase()) + '</span>';
   const holdTxt = emHold ? ' · <span class="pf-hold">' + emHold + ' em hold</span>' : '';
-  const html = `<div class="faixa pf">
+  const html = `${faixaDisp}<div class="faixa pf">
   <div class="pf-palco">${skin}</div>
   <div class="pf-info">
     <div class="pf-quem"><span class="pf-nome">${esc(nome)}</span><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}"><span class="av">⇄</span>Trocar conta</button></div>

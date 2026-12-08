@@ -114,7 +114,9 @@ function bestHtml(b, tb, rap) {
 // vendas/dia e o Best Price guardados (cartao.linha) ou null.
 // v7.9: G = régua de giro (cartao.parametrosGiro): as vendas/dia ganham a
 // mesma cor dos Anúncios (verde gira, vermelho trava, cinza o meio).
-function linhaItem(i, miniatura, motivos, ln, G) {
+// v8.7.0: "selo" = texto do disparo ("▲ 52% RAP") ou vazio; o cartão fica
+// levemente verde e o selo vai embaixo do número do RAP.
+function linhaItem(i, miniatura, motivos, ln, G, selo) {
   const demT = i.demanda >= 0 ? a.demandaCurta(i.demanda) : '';
   const demC = i.demanda >= 0 ? corDemanda(i.demanda) : '';
   const vt = ln && ln.tv ? ln.tv : '';
@@ -128,7 +130,7 @@ function linhaItem(i, miniatura, motivos, ln, G) {
   // v7.9 (PF-3): hold = cadeado laranja no canto (a foto já fica apagada).
   const tags = (i.hold ? cartao.ic('cadeado', 'rap', 20, 'Em hold') : '') + tag;
   return (
-    '<div class="item grupo vit' + (i.hold ? ' h' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
+    '<div class="item grupo vit' + (i.hold ? ' h' : '') + (selo ? ' up' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
     '" data-vendas="' + (ln && ln.v != null ? ln.v : -1) +
     // v7.5.4 (Ordem): data-v é o value real (vazio = sem value; o data-value
@@ -146,6 +148,7 @@ function linhaItem(i, miniatura, motivos, ln, G) {
     // v7.5.3: a seta com a % de 24h vem no fim do número.
     // v8.3: só o número do RAP; a variação fica na linha "em 24h" do cartão.
     faixa('li-r', 'RAP', a.fmtNum(i.rap)) +
+    (selo ? '<span class="vit-up">' + esc(selo) + '</span>' : '') +
     // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
     (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value)) : faixa('li-v sem', 'Value', '—')) +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +

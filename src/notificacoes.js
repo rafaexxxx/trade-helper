@@ -16,6 +16,8 @@
 //    guardadas (dados/cartoes.json) a partir de 1/dia; sem elas, demanda do
 //    Rolimon's Normal ou melhor; sem nenhum dado, não avisa. O widget não busca
 //    página nenhuma: só lê o que o painel já guardou.
+// v8.7.0: itens seus que dispararam (disparos.js) entram no mesmo resumo, uma
+// linha "🚀 Nome: RAP +52% em 24 h" por item; se virou projected, só essa linha.
 // Nada se repete: o que já foi visto fica em dados/notificacoes.json.
 // Silêncio (config.js): anúncios desse horário são descartados; os alertas de
 // risco esperam o silêncio acabar.
@@ -26,6 +28,7 @@ const analise = require('analise');
 const hist = require('historico');
 const cartao = require('cartao');
 const velho = require('velho');
+const disparos = require('disparos');
 
 const ARQ = 'notificacoes';
 
@@ -62,7 +65,7 @@ function riscosAtuais(itens) {
   function add(i, motivo) {
     const k = i.assetId + '|' + motivo;
     if (r[k]) r[k].n++;
-    else r[k] = { nome: i.nome, motivo, n: 1 };
+    else r[k] = { id: String(i.assetId), nome: i.nome, motivo, n: 1 };
   }
   for (const i of itens) {
     if (i.projected) add(i, 'projected');
@@ -221,7 +224,17 @@ function linhaRisco(x) {
     (x.motivo === 'projected' ? ' virou projected' : ' está com demanda terrível');
 }
 
-function montarTexto(bons, riscos) {
+// v8.7.0: "🚀 Tixplosion: RAP +52% em 24 h" (uma linha por item; até 3, o resto vira "+N").
+function linhasDisparo(disp) {
+  const linhas = disp.slice(0, 3).map((x) => '🚀 ' + x.nome + ': ' + x.texto);
+  if (disp.length > 3) {
+    const n = disp.length - 3;
+    linhas.push('+' + n + (n === 1 ? ' outro item disparando' : ' outros itens disparando'));
+  }
+  return linhas;
+}
+
+function montarTexto(bons, riscos, disp) {
   const linhas = [];
   if (bons.length) {
     // Pedidos primeiro (o dono já quer os seus itens); depois, o maior ganho.
@@ -230,12 +243,13 @@ function montarTexto(bons, riscos) {
     const resto = bons.length - 1;
     if (resto) linhas.push('+' + resto + (resto === 1 ? ' outro anúncio bom' : ' outros anúncios bons'));
   }
+  linhasDisparo(disp || []).forEach((x) => linhas.push(x));
   riscos.slice(0, 2).forEach((x) => linhas.push(linhaRisco(x)));
   if (riscos.length > 2) {
     const n = riscos.length - 2;
     linhas.push('+' + n + (n === 1 ? ' outro alerta de risco' : ' outros alertas de risco'));
   }
-  const total = bons.length + riscos.length;
+  const total = bons.length + riscos.length + (disp ? disp.length : 0);
   return { titulo: 'Trade Helper · ' + total + (total === 1 ? ' aviso' : ' avisos'), corpo: linhas.join('\n') };
 }
 
@@ -259,6 +273,15 @@ async function verificar(o) {
   const cfg = o.cfg;
   const store = o.store;
   const t0 = Date.now();
+  // v8.7.0: itens disparando (a marca na aba Perfil vale mesmo com as notificações
+  // desligadas; o aviso na notificação vem mais abaixo).
+  let ativosDisparo = {};
+  let erroDisparo = null;
+  try {
+    ativosDisparo = disparos.atualizar(o);
+  } catch (e) {
+    erroDisparo = e.message || String(e);
+  }
   if (!cfg.NOTIFICACOES_LIGADAS) return 'desligadas no config.js';
   if (typeof Notification === 'undefined') return 'Notification indisponível neste contexto';
   // Com os values de um cache antigo, a análise poderia avisar coisa errada.
@@ -282,6 +305,20 @@ async function verificar(o) {
       riscos.push(atuais[k]);
     }
   }
+
+  // 1b. v8.7.0: itens disparando ainda não avisados (esperam o silêncio acabar,
+  // como os riscos). Item que virou projected: só a linha do disparo, sem o "⚠️".
+  let disp = [];
+  if (!silencio) {
+    try {
+      disp = disparos.separarParaAviso(store, ativosDisparo);
+    } catch (e) {
+      erroDisparo = e.message || String(e);
+    }
+  }
+  const idsProjected = {};
+  disp.forEach((x) => { if (x.motivo === 'projected') idsProjected[x.id] = 1; });
+  const riscosTexto = riscos.filter((x) => !(x.motivo === 'projected' && idsProjected[x.id]));
 
   // 2. Anúncios novos (mesmo arquivo e cache da aba Anúncios).
   let bons = [];
@@ -314,6 +351,7 @@ async function verificar(o) {
     (pendentes.length - faltaram) + ' analisados agora, ' + bons.length + ' bons que giram' +
     (faltaram ? ', ' + faltaram + ' ficaram para a próxima' : '') + ', ' + descartados + ' descartados (velhos/silêncio)');
   L.push('riscos: ' + Object.keys(atuais).length + ' agora, ' + riscos.length + ' novos' + (primeira ? ' (primeira vez: só registrou)' : ''));
+  L.push('disparos: ' + Object.keys(ativosDisparo).length + ' ativos, ' + disp.length + ' novos' + (erroDisparo ? ' (erro: ' + erroDisparo + ')' : ''));
   if (silencio) L.push('em silêncio');
 
   // v6.21: limite de notificações de anúncio por dia (zera à meia-noite). O que
@@ -333,12 +371,12 @@ async function verificar(o) {
   est.iniciado = est.iniciado || o.agora;
   let enviada = null;
   let erroEnvio = null;
-  const tem = bons.length || riscos.length;
+  const tem = bons.length || riscosTexto.length || disp.length;
   est.ultima = { em: o.agora, ms: Date.now() - t0, resumo: L.join(' · '), enviada: tem ? 'enviando' : 'nada novo' };
   store.gravar(ARQ, est);
 
   if (tem) {
-    const texto = montarTexto(bons, riscos);
+    const texto = montarTexto(bons, riscosTexto, disp);
     try {
       await enviar(texto, bons.length ? 'anuncios' : null);
       enviada = texto.titulo;

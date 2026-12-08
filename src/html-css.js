@@ -187,6 +187,11 @@ body.an-h3 .cab{display:none}
 .vit .nome{max-width:100%;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vit .dt{padding-top:2px;font-size:11.5px;color:var(--sub);line-height:1.35}
 .vit-in>.li-vd{margin-top:6px}
+/* v8.7.0 (D2): item seu disparando. Faixa verde no topo do Perfil, cartão
+   levemente verde e selo embaixo do número do RAP (cores do tema: --pos). */
+.inv-sobe{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--pos-bg);color:var(--pos);font-weight:700;font-size:14px}
+.inv-lista .item.vit.up{background-color:var(--pos-bg)}
+.vit-up{display:inline-block;margin:2px 0 4px;padding:2px 8px;border-radius:999px;background:var(--pos-bg);color:var(--pos);font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--pos)}
 .vit-in>.tf{display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:calc(100% + 20px);margin-left:-10px;margin-right:-10px;padding:6px 10px;border-top:1px solid var(--borda);font-size:13px;font-weight:700;line-height:1.2}
 .tf .num{display:flex;align-items:center;gap:4px;white-space:nowrap}
 /* v7.9 (auditoria GL-8): nada abaixo de 11px. */

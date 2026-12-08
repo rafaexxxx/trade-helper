@@ -1,5 +1,5 @@
 {
-  "versao": "8.6.1",
+  "versao": "8.7.0",
   "arquivos": [
     "src/config.js",
     "src/historico.js",
@@ -35,6 +35,7 @@
     "src/html-script.js",
     "src/html.js",
     "src/widget.js",
+    "src/disparos.js",
     "src/notificacoes.js",
     "src/painel.js"
   ]
