@@ -101,7 +101,7 @@ function atualizar(o) {
         a.motivos[m] = { em: o.agora, pct: pct, av: 0 };
       }
     }
-    vistosNovo[id] = { v: i.value != null ? i.value : null, d: i.demanda, p: !!i.projected, r: subiuRap };
+    vistosNovo[id] = { v: i.value != null ? i.value : null, d: i.demanda, p: !!i.projected, r: rap24 == null ? !!(antes && antes.r) : subiuRap };
   }
   est.vistos = vistosNovo;
   store.gravar(ARQ, est);
