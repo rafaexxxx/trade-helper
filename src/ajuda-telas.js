@@ -58,7 +58,7 @@ function telas(cfg, icBarra) {
       '<span>RAP <b class="aj-rap">27.400</b> · Value 28.000</span><span>Best <b class="aj-best">28.900 ▲</b></span></span></span>'),
     ['O seu <b>RAP total</b> (grande, com quanto mudou em 24h) e, embaixo, o value total e quantos itens você tem.',
       '<b>Por RAP</b> ou <b>Por value</b>: tocar de novo inverte (↓ maior primeiro). <b>1 aviso</b> só aparece quando há algo a dizer (dados guardados, site fora).',
-      'Cada item: vendas por dia (cor do giro), RAP, Value e Best; embaixo, o conselho grifado (Travado, Segurar, Passar adiante, Descer ou Juntar), a variação de 24h e o risco. Toque para abrir a tela do item.'],
+      'Cada item: vendas por dia (cor do giro), RAP, Value e Best; embaixo, a variação de 24h e o risco. Toque para abrir a tela do item, que mostra o conselho (Travado, Segurar, Passar adiante, Descer ou Juntar) com o motivo.'],
     'aj-inv', 'Ver tudo sobre o Perfil');
 
   const anuncios = card(ib('anuncios'), 'Anúncios', 'Trades que outros jogadores postaram',

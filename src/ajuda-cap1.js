@@ -236,14 +236,13 @@ function capitulo2(cfg) {
   <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item do cartão para abrir a tela dele. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Itens bons". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
 
   <h3 id="aj-plano">O conselho de cada item (Perfil)</h3>
-  <p>A aba Plano saiu na versão 8.0: as melhores trades e os seus alvos já estão na aba <b>Anúncios</b> (a parte <b>Alvos</b> fica no topo). O que o Plano dizia de cada item agora fica no fim do cartão do item, no <b>Perfil</b>, e funciona mesmo sem anúncio.</p>
+  <p>A aba Plano saiu na versão 8.0: as melhores trades e os seus alvos já estão na aba <b>Anúncios</b> (a parte <b>Alvos</b> fica no topo). O que o Plano dizia de cada item agora fica no <b>Perfil</b> e funciona mesmo sem anúncio.</p>
   <ul class="aj-lista">
-    <li><b>O conselho</b>, grifado na cor dele: <b>Travado</b> (laranja, em hold), <b>Segurar</b> (na cor do texto), <b>Passar adiante</b> (vermelho), <b>Descer</b> (a 2ª cor do tema) e <b>Juntar</b> (verde).</li>
-    <li><b>24h:</b> quanto o item mudou em 24h (o value; sem value, o RAP), com ↗ ou ↘.</li>
+    <li><b>O conselho</b> não aparece mais escrito no cartão do item. Ele fica na <b>tela do item</b> (toque no item), em primeiro nos alertas, com o motivo: <b>Travado</b> (em hold), <b>Segurar</b>, <b>Passar adiante</b>, <b>Descer</b> ou <b>Juntar</b>.</li>
+    <li><b>24h</b> (no cartão): quanto o item mudou em 24h (o value; sem value, o RAP), com ↗ ou ↘.</li>
     <li><b>Risco</b>, em laranja: projected, giro vermelho ou "pode cair" (value bem acima do RAP e do Best). Itens abaixo de 500 de value (ou de RAP, sem value) ficam sem esse aviso: eles sobem e descem o tempo todo.</li>
-    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto e o conselho <b>Travado</b>. Embaixo, em lilás, a linha diz <b>"libera em 1d 4h"</b> (contagem regressiva: chegada + 2 dias; se o item veio de compra no catálogo, o hold é de 7 dias e a hora real é mais tarde) ou, sem hold, <b>"tem há N dias"</b>. A hora da chegada vem do inventário do Roblox e fica guardada no iPhone; se não der para buscar, a linha não aparece.</li>
-    <li>Toque no item: a tela dele mostra o conselho com o motivo, em primeiro.</li>
-    <li><b>O conselho</b> segue esta ordem: em hold, <b>Travado</b>. Best 15% ou mais acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
+    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto (e o conselho <b>Travado</b> na tela do item). Embaixo, em lilás, a linha diz <b>"libera em 1d 4h"</b> (contagem regressiva: chegada + 2 dias; se o item veio de compra no catálogo, o hold é de 7 dias e a hora real é mais tarde) ou, sem hold, <b>"tem há N dias"</b>. A hora da chegada vem do inventário do Roblox e fica guardada no iPhone; se não der para buscar, a linha não aparece.</li>
+    <li><b>A ordem do conselho:</b> em hold, <b>Travado</b>. Best 15% ou mais acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
   </ul>
   ${subir()}
 </section>`;
