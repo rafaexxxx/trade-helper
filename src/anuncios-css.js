@@ -93,7 +93,7 @@ function css() {
 .an-r4[aria-expanded="true"] .an-chev{transform:rotate(90deg)}
 .an-r4-l .an-it:first-child{border-top:1px solid var(--borda)}
 /* Linha fechada L3: topo (jogador; etiqueta e tempo; a % e o veredito) e
-   Recebo | Dou lado a lado, com o total no topo de cada lado. */
+   Dou | Recebo lado a lado, com o total no topo de cada lado. */
 .an-lx{display:flex;flex-direction:column;gap:10px;width:100%;margin:0;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 .an-lx:active,.an-it.aberto>.an-lx{background:var(--card2)}
 .an-lx-top{display:flex;align-items:center;gap:10px}
@@ -167,7 +167,7 @@ button.an-ci:active{background:var(--card2)}
 .an-pct{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
 .an-pct b{font-size:20px;font-weight:700;line-height:1;letter-spacing:-.01em;color:var(--c)}
 .an-pct small{font-size:11px;font-weight:600;color:var(--c);white-space:nowrap}
-/* v7.9.4 (T3): no topo da linha, à direita só o %; o veredito vira faixa de largura total acima do Recebo/Dou. */
+/* v7.9.4 (T3): no topo da linha, à direita só o %; o veredito vira faixa de largura total acima do Dou/Recebo. */
 .an-lx-s{flex-wrap:wrap;gap:4px 8px}
 .an-lx-s .an-tempo{flex:0 1 auto}
 .an-vband{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);font-size:13px;font-weight:800}
@@ -300,7 +300,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-g1 .an-pct{display:inline;font-size:26px}
 .an-g1 .an-pct b{font-size:inherit;font-weight:800;color:var(--mk-fg)}
 .an-vd{font-size:14px;font-weight:700;color:var(--c)}
-/* Recebo | Dou: sem fundo colorido, separados por uma linha fina. */
+/* Dou | Recebo: sem fundo colorido, separados por uma linha fina. */
 .an-l3{gap:12px;border-radius:0;overflow:visible}
 .an-l3-c,.an-l3-c.rec,.an-l3-c.dou{padding:0;background:none}
 .an-l3-c.rec{padding-left:12px;border-left:1px solid var(--borda)}

@@ -547,7 +547,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ct-c .sem{font-size:15px;font-weight:600;color:var(--sub)}
 .ct-nota{font-size:12px;line-height:1.4;color:var(--sub)}
 .ct-nota b{font-weight:700}
-.ti-leg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:8px;border-top:1px solid var(--borda)}
+.ti-leg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:8px;border-top:1px solid var(--borda)}
 .ti-leg span{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ti-leg small{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
 .ti-leg b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -558,7 +558,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 /* v8.8.0: o visual dos botões vem da classe .btn (um estilo só em todos os temas);
    aqui só o tamanho (44 px) e o encaixe. */
 .ti-acao{display:block;width:100%;min-height:44px;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.btn.sec.ti-perigo{color:var(--neg)}
+.ti-acao.btn.sec.ti-perigo{color:var(--neg)}
 /* v7.8: botão de alvo (cheio quando o item é alvo). v7.9 (IT-3): compacto,
    embaixo do nome, mira + palavra curta. */
 .ti-alvo{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font:inherit;font-size:13.5px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}

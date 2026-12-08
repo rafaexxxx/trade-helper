@@ -807,7 +807,7 @@ function paginaAnuncios(D, P, PA) {
       tituloMud: 'Mudanças em 24h',
     });
   }
-  // v7.7: um lado do cartão aberto (Recebo ou Dou), sem a linha Total (o total
+  // v7.7: um lado do cartão aberto (Dou ou Recebo), sem a linha Total (o total
   // já está na linha). Robux recebidos entram como uma linha, já sem a taxa.
   // v7.9 (AN-4): sug = Dou montado pelo app: o cabeçalho ganha "sugerido" (com o
   // mesmo tracejado do Dou da lista).
@@ -845,7 +845,7 @@ function paginaAnuncios(D, P, PA) {
     return null;
   }
   // v7.7 (protótipo final C1 + D3): cartão aberto da aba Anúncios. Mostra SÓ a
-  // Abertura (o 1º degrau ou a oferta): aviso curto do mesmo item, Recebo e Dou
+  // Abertura (o 1º degrau ou a oferta): aviso curto do mesmo item, Dou e Recebo
   // com um item por linha, a caixa da Abertura (%, R$ e veredito) e o botão
   // largo "Abrir trade". Saíram: a nota, o OP de cada item, "Ver jogador", a
   // dica em texto, as linhas de Total e o Teto/Mínimo (continua calculado, mas
@@ -887,7 +887,7 @@ function paginaAnuncios(D, P, PA) {
   }
   // v7.8 (G1): sublista do grupo, no lugar do cartão: cada pessoa (nome e há
   // quanto tempo, com "já abri" se já abriu) e o próprio "Abrir trade".
-  // v7.9.4 (G1): antes das pessoas, a tabela dos itens (Recebo e Dou, uma linha
+  // v7.9.4 (G1): antes das pessoas, a tabela dos itens (Dou e Recebo, uma linha
   // por item, o toque abre a tela do item); o bloquinho da linha some ao abrir.
   function sublista(L) {
     var r0 = L.rs[0];
@@ -934,7 +934,7 @@ function paginaAnuncios(D, P, PA) {
   }
   // v7.7 (protótipo final L3 + D3): linha fechada. Em cima, o jogador (com a
   // etiqueta da forma e o tempo embaixo), a % e o veredito da ABERTURA e o ›.
-  // Embaixo, Recebo | Dou lado a lado, cada um com o total no topo e as fotos
+  // Embaixo, Dou | Recebo lado a lado, cada um com o total no topo e as fotos
   // de 34 px com as vendas/dia embaixo (cor da régua) e o sinal de risco.
   // O Dou da sugestão continua tracejado. O toque abre o cartão logo abaixo.
   function ladoL3(lado, rotulo, itens, robux, total, sug) {

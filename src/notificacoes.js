@@ -208,7 +208,7 @@ function linhaSugestao(r) {
   const min = r.degraus.length > 1 ? r.degraus[r.degraus.length - 1] : null;
   return '💡 ' + (ab.dou.length === 1 ? 'Seu ' : 'Seus ') + nomesLado(ab.dou) + ' → ' + nomesLado(ab.rec) +
     '\n' + pctPov(ab.pct, r.tipo) +
-    (min && min.pct != null ? ' · mínimo ' + pctPov(min.pct, r.tipo) : '') +
+    (min && min.pct != null ? ' · mínimo ' + analise.fmtPct(Math.abs(min.pct)) : '') +
     ' · gira (' + r.giro.texto + ')';
 }
 

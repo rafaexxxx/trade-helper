@@ -300,8 +300,10 @@ function grande(w, r, cfg) {
   const tot = cartao(w, 10);
   const totLinha = tot.addStack();
   totLinha.layoutHorizontally();
-  bloco(totLinha, 'Value', a.fmtNum(r.totais.value), c.var && c.var.value, 22, CORES.branco, CORES.brancoSuave);
-  totLinha.addSpacer();
+  if (r.totais.comValue) {
+    bloco(totLinha, 'Value', a.fmtNum(valorTotal(r)), c.var && c.var.value, 22, CORES.branco, CORES.brancoSuave);
+    totLinha.addSpacer();
+  }
   bloco(totLinha, 'RAP', a.fmtNum(r.totais.rap), c.var && c.var.rap, 17, CORES.branco, CORES.brancoSuave);
 
   w.addSpacer(9);
@@ -463,7 +465,13 @@ function somaHold(r) {
 
 // Value total igual ao RAP total (ex.: nenhum item com value): mostra um número só.
 function valueIgualRap(r) {
-  return Math.round(r.totais.value) === Math.round(r.totais.rap);
+  return !r.totais.comValue || Math.round(valorTotal(r)) === Math.round(r.totais.rap);
+}
+
+// v8.8.0: Value total = soma só dos itens que têm value (igual ao Perfil). Sem nenhum
+// item com value, o número grande cai para o RAP e o "Value" não é mostrado.
+function valorTotal(r) {
+  return r.totais.comValue ? r.totais.valueReal : r.totais.rap;
 }
 
 // "▲ 0,9% em 24h"; com value diferente do RAP, "▲ 0,9% · RAP 5.465".
@@ -511,7 +519,7 @@ function medio(w, r, k) {
   const cab = w.addStack();
   cab.layoutHorizontally();
   cab.bottomAlignContent();
-  texto(cab, a.fmtNum(r.totais.value), Font.heavySystemFont(30), k.fg, 0.6);
+  texto(cab, a.fmtNum(valorTotal(r)), Font.heavySystemFont(30), k.fg, 0.6);
   cab.addSpacer(7);
   const v = cab.addStack();
   v.setPadding(0, 0, 4, 0);
@@ -673,7 +681,7 @@ function pequeno(w, r, k) {
   }
 
   w.addSpacer();
-  texto(w, a.abreviar(r.totais.value), Font.heavySystemFont(34), k.fg, 0.6);
+  texto(w, a.abreviar(valorTotal(r)), Font.heavySystemFont(34), k.fg, 0.6);
   w.addSpacer(3);
   linha24h(w, r, c, k, 11);
   w.addSpacer();
@@ -730,14 +738,14 @@ function bloqueio(w, r, familia) {
   const pv = c.var && c.var.value && c.var.value.pct != null ? ' ' + a.fmtPctSinal(c.var.value.pct) : '';
   const pr = c.var && c.var.rap && c.var.rap.pct != null ? ' ' + a.fmtPctSinal(c.var.rap.pct) : '';
   if (familia === 'accessoryInline') {
-    texto(w, 'Value ' + a.abreviar(r.totais.value) + pv, Font.systemFont(12), Color.white());
+    texto(w, (r.totais.comValue ? 'Value ' + a.abreviar(valorTotal(r)) + pv : 'RAP ' + a.abreviar(r.totais.rap) + pr), Font.systemFont(12), Color.white());
     return;
   }
   if (familia === 'accessoryCircular') {
-    texto(w, a.abreviar(r.totais.value), Font.semiboldSystemFont(14), Color.white());
+    texto(w, a.abreviar(valorTotal(r)), Font.semiboldSystemFont(14), Color.white());
     return;
   }
-  texto(w, 'Value ' + a.fmtNum(r.totais.value) + pv, Font.semiboldSystemFont(14), Color.white());
+  if (r.totais.comValue) texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.semiboldSystemFont(14), Color.white());
   texto(w, 'RAP ' + a.fmtNum(r.totais.rap) + pr, Font.systemFont(12), Color.white());
   texto(w, rodapeContagem(r) + ' · ' + hora(r.agora), Font.systemFont(11), Color.white());
 }

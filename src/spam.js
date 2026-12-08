@@ -513,7 +513,9 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .sp-av img{display:block;width:92px;height:92px;max-width:none;margin:-4px 0 0 -26px}
 .sp-msg{margin:0;padding:0 8px;color:var(--sub);font-size:13.5px;line-height:1.4}
 .sp-msg.cen{text-align:center}
-.sp-x{flex:none;border:0;background:var(--card2);color:var(--sub);border-radius:6px;font-size:12.5px;font-weight:700;padding:6px 10px;min-height:44px}
+.sp-x{flex:none;border:0;background:var(--card2);color:var(--sub);border-radius:6px;font-size:12.5px;font-weight:700;padding:6px 10px;align-self:center;position:relative;vertical-align:middle}
+/* v8.8.0: área de toque de 44 px sem esticar a linha (a caixa invisível passa do botão). */
+.sp-x::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 /* Perfil: Robux para trade (v8.3.0) */
 .rb-card{display:flex;align-items:center;gap:12px;margin:10px 0}
 .rb-card .rb-t{flex:1;min-width:0}
@@ -556,7 +558,6 @@ function paginaSpam(D, P, PS) {
     for (var k in PS.enviados || {}) if (Number(PS.enviados[k]) >= lim) ENV[k] = Number(PS.enviados[k]);
   })();
   var ICONES = {
-    volta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     certo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
   };
 

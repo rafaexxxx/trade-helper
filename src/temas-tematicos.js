@@ -37,7 +37,7 @@ const CSS_TEMATICOS = `
   --on-status:#070707;--dou-bg:rgba(255,255,255,.06);--rec-bg:rgba(207,232,214,.07);
   --sombra:0 14px 34px rgba(0,0,0,.6);--vidro:none;--folha:#101010;
   --r-btn:0;--r-chip:0;--r-card:0;--r-heroi:0;--r-thumb:0;--r-seg:0;--r-seg-b:0;--r-campo:0;--r-mais:0;
-  --btn-caixa:uppercase;--btn-esp:.18em;--chip-caixa:uppercase;--chip-esp:.12em;
+  --btn-caixa:none;--btn-esp:.18em;--chip-caixa:uppercase;--chip-esp:.12em;
   --f-titulo:"Bodoni Moda",Didot,Georgia,serif;--t-estilo:italic;--t-peso:700;--t-tam:40px;--t-esp:-.01em;--t-cor:#ffffff;
   --ceu:radial-gradient(ellipse 70% 45% at 18% -5%,rgba(255,255,255,.15),transparent 70%),linear-gradient(180deg,#1a1a1a,#0a0a0a 60%,#050505);
   --c2:#d9b27a;--c2-fundo:#d9b27a;--c2-press:#b08a55;--c2-on:#1a120a;--c2-t:#e6c79a;--c2-bg:rgba(217,178,122,.12);

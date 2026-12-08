@@ -15,7 +15,7 @@ ${temas.css()}
    começam logo abaixo dela (top:var(--topo-h)), então nada aparece atrás dos botões. */
 :root{--topo-h:calc(env(safe-area-inset-top) + 60px)}
 html,body{overscroll-behavior:none}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--topo-h);background:var(--bg);z-index:29;pointer-events:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--topo-h);background:var(--bg);z-index:29;pointer-events:auto}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:var(--fg);font:16px/1.4 var(--f-ui);font-variant-numeric:tabular-nums;
   background:var(--body-fundo);
