@@ -374,8 +374,14 @@ async function carregarJogador(store, conta, minutos) {
 }
 
 // opcoes.widget = true quando roda no widget (v6.13.1: widget mais leve).
+// v8.7.1: opcoes.forcar = true (↻ do Perfil) ignora os caches (minutos 0): busca
+// de novo o inventário, o do Roblox e os values; se a rede falhar, o comCache
+// ainda cai no salvo, com aviso. O bloqueio do Rolimon's continua valendo.
 async function carregarTudo(store, ajustes, opcoes) {
   const noWidget = !!(opcoes && opcoes.widget);
+  const forcar = !!(opcoes && opcoes.forcar);
+  const minInv = forcar ? 0 : cfg.CACHE_INVENTARIO_MIN;
+  const minRol = forcar ? 0 : cfg.CACHE_ROLIMONS_MIN;
   const avisos = [];
 
   if (await garantirId(ajustes)) store.gravar('ajustes', ajustes);
@@ -388,7 +394,7 @@ async function carregarTudo(store, ajustes, opcoes) {
   let erroRoblox = null;
   try {
     jogador = await comCache(
-      store, 'cache_jogador_' + usuario.id, cfg.CACHE_INVENTARIO_MIN,
+      store, 'cache_jogador_' + usuario.id, minInv,
       () => buscarJogadorRolimons(usuario.id), avisos, "o inventário no Rolimon's"
     );
   } catch (e) {
@@ -403,7 +409,7 @@ async function carregarTudo(store, ajustes, opcoes) {
   } else {
     try {
       roblox = await comCache(
-        store, 'cache_inventario_' + usuario.id, cfg.CACHE_INVENTARIO_MIN,
+        store, 'cache_inventario_' + usuario.id, minInv,
         () => buscarInventario(usuario.id), avisos, 'o inventário no Roblox'
       );
     } catch (e) {
@@ -416,7 +422,7 @@ async function carregarTudo(store, ajustes, opcoes) {
   if (jogador && jogador.dados.privado) avisos.push("O Rolimon's marca o inventário como privado. A lista pode estar incompleta.");
 
   const rol = await comCache(
-    store, 'cache_catalogo', cfg.CACHE_ROLIMONS_MIN,
+    store, 'cache_catalogo', minRol,
     buscarItensRolimons, avisos, "os values do Rolimon's"
   );
   if (rol.dados.versao !== 'v2') {

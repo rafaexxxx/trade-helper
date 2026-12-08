@@ -396,6 +396,54 @@ var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
     window.scrollTo(0, 0);
   });
 
+  // ---------- v8.7.1: ↻ do Perfil (busca tudo de novo) ----------
+  // Pede à ponte 'recarregar'; o Scriptable monta a tela de novo e troca a página
+  // inteira (loadHTML), voltando na mesma aba e conta. Aqui o ↻ gira e não aceita
+  // toque duplo; se der erro, a tela antiga fica e sai um aviso curto.
+  var recarregando = false;
+  var recarregarTimer = null;
+  function marcarRecarga(on){
+    recarregando = on;
+    var bs = document.querySelectorAll('.pf-atualizar');
+    for (var q = 0; q < bs.length; q++) {
+      bs[q].disabled = on;
+      bs[q].classList.toggle('buscando', on);
+    }
+  }
+  function avisoRecarga(txt){
+    var raiz = $(conta === 2 ? 'inv-2' : 'inv-1');
+    if (!raiz) return;
+    var p = document.createElement('p');
+    p.className = 'aviso pf-aviso';
+    p.textContent = txt;
+    raiz.insertBefore(p, raiz.firstChild);
+    setTimeout(function(){ if (p.parentNode) p.parentNode.removeChild(p); }, 7000);
+  }
+  window.receberRecarga = function(res){
+    clearTimeout(recarregarTimer);
+    marcarRecarga(false);
+    var m = res && res.erro ? String(res.erro).slice(0, 90) : '';
+    avisoRecarga('Não deu para atualizar agora' + (m ? ' (' + m + ')' : '') + '. A tela continua como estava.');
+  };
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('.pf-atualizar') : null;
+    if (!b || recarregando) return;
+    marcarRecarga(true);
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = PONTE + 'recarregar?conta=' + conta + '&aba=' + encodeURIComponent(abaAtual) + '&t=' + Date.now();
+    document.body.appendChild(f);
+    setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+    clearTimeout(recarregarTimer);
+    recarregarTimer = setTimeout(function(){
+      if (!recarregando) return;
+      marcarRecarga(false);
+      avisoRecarga('Sem resposta do Scriptable. A tela continua como estava.');
+    }, 180000);
+  });
+  // Depois do ↻ na conta 2, a tela nova volta nela (ela é buscada pela ponte).
+  if (${avaliador.serializar(r.contaInicial || null)} === 2 && c2.nome) mostrarConta(2);
+
   // ---------- Menu "Mais" (v7.0: blocos) e formulário da conta 2 ----------
   var removerArmado = null;
   function subtituloTema(){

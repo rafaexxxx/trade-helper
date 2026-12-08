@@ -130,6 +130,19 @@ input[type=search]::placeholder{color:var(--sub)}
 .pf-info{display:flex;flex-direction:column;gap:9px;min-width:0}
 .pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .pf-nome{max-width:100%;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v8.7.1: o ↻ (Perfil e Anúncios, classe .mais) é um quadrado/círculo fixo com o
+   símbolo bem no centro em TODOS os temas. O visual (borda, fundo, cantos) é só um
+   ponto de partida que cada tema troca; a geometria usa !important para vencer o
+   padding/line-height/fonte que alguns temas e o botão padrão do iPhone põem. */
+.mais{border:1px solid var(--borda);border-radius:50%;background:var(--card);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:none!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;margin:0!important;padding:0!important;font-family:inherit!important;font-size:17px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;-webkit-appearance:none;appearance:none}
+.mais:disabled{opacity:.6}
+.mais.buscando{animation:maisGira .9s linear infinite}
+@keyframes maisGira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.mais.buscando{animation:none}}
+.pf-linha{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0}
+.pf-linha .pf-nome{flex:0 1 auto;min-width:0}
+.pf-aviso{margin:0 0 8px}
 .pf-trocar{font-size:12.5px}
 .pf-trocar .av{width:20px;height:20px;font-size:11px}
 .pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}

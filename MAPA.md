@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.7.0)
+# MAPA do Trade Helper (v8.7.1)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -22,6 +22,8 @@
 - **Aviso de item disparando** (v8.7.0): `disparos.js` (`atualizar` detecta nos itens do SEU inventário sem os desmarcados: RAP +40% em 24 h via `historico.baseCatalogo24h`, value subiu, virou projected, demanda subiu de nível; só registra na 1ª leitura; cada disparo vale 24 h; `paraPagina` → `r.disparos = { n, por: { assetId: selo } }`; `separarParaAviso` → linhas "🚀 Nome: ..." no resumo de `notificacoes.js`, sem repetir e sem duplicar o "⚠️ virou projected"). Roda em `notificacoes.verificar` (widget) e no `painel.js` ao abrir. Na tela: faixa `.inv-sobe` em `html-inventario.js`, cartão `.up` + selo `.vit-up` em `html-item.js` (`linhaItem`), CSS em `html-css.js`.
 - **Mudanças de hoje (v8.7.0)**: Anúncios — dentro do grupo (`sublista` em `anuncios-pagina.js`) quem já foi aberto vai para o fim e as pessoas novas ficam em cima; `pedirVendasAn` busca as vendas/dia na ordem da tela (o 1º pacote sai primeiro, os outros do último ao 2º, porque cada pedido entra na frente da fila). Ajuda atualizada. Diagnóstico do Sniper removido.
 
+- **↻ do Perfil e ↻ dos Anúncios** (v8.7.1): o botão é `button.mais` (Perfil: `.pf-atualizar` dentro de `.pf-linha`, ao lado do nome, em `html-inventario.js`; Anúncios: `#an-atualizar` em `anuncios.js`). A regra que o deixa num quadrado fixo de 34 px, com o ↻ centralizado em todos os temas, fica em `html-css.js` (`button.mais`, com `!important`; a base `.mais` não existia e os temas/botão padrão deixavam torto). Clique do Perfil em `html-script.js` (`receberRecarga`, `contaInicial`); no Scriptable, `painel.js`: `montarTudo(forcar, inicio)` (carga de dados reaproveitável; `dados/itens/guardados/baseCatalogo` ficam fora dela) e `atenderRecarregar` (ponte `recarregar`); `api.carregarTudo` aceita `opcoes.forcar` (ignora os caches).
+
 ## dados/*.json (pasta interna do Scriptable, `store.ler/gravar`)
 - `ajustes`: contas, tema, config do usuário (painel, api, html). `snapshot`, `historico_horario`: historico.js (painel/widget).
 - `cache_inventario_*`, `miniaturas`, `avatares`: api.js (avatares também spam.js).
@@ -31,6 +33,7 @@
 
 ## Pontes página → Scriptable (`avaliador.PONTE + ...`, roteadas em `painel.js` ~992-1060)
 - `anuncios`: devolve a lista de anúncios (carregar). `linhas?conta=1|2` / `linhas?ids=`: itens da conta / da proposta. `cartao?id=`: card do item.
+- `recarregar?conta=1|2&aba=inv&t=` (v8.7.1): ↻ do Perfil; busca tudo de novo (sem cache; respeita o bloqueio do Rolimon's), refaz a tela com `wv.loadHTML` na mesma aba/conta. Erro → `window.receberRecarga({erro})`, tela antiga fica.
 - `tema?t=`: grava tema. `conta2/carregar|salvar?u=|remover`: conta 2. `meusitens?u=&ids=&t=`: grava itens ocultos. `alvos?ids=&t=`: grava alvos.
 - `abrirtrade?u=&k=&t=` / `desmarcartrade?k=&t=`: marca/desmarca "já abri". `chegada?t=`: busca chegadas do Perfil. `velho?p=user:asset,...`: anúncio velho.
 - `spam?a=pagina|dono|avatar|fila|robux&q=...`: fila "Caçar donos" (resposta em `window.receberSpam`). `holdteste?t=`: teste de hold do Diagnóstico. `copiardiag`: copia o texto do Diagnóstico.

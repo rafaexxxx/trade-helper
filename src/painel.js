@@ -134,8 +134,19 @@ async function executar(ctx) {
     store.gravar('ajustes', ajustes);
   }
 
-  const dados = await api.carregarTudo(store, ajustes, { widget: noWidget });
-  const { itens, fonte, divergencia } = analise.montarItens(dados);
+  // v8.7.1: a carga de dados virou montarTudo(), para o ↻ do Perfil rodar tudo de
+  // novo (ponte 'recarregar'). dados/itens/guardados/baseCatalogo ficam aqui fora
+  // porque as pontes abaixo leem sempre o valor mais novo. O corpo não foi
+  // reindentado de propósito (diff pequeno).
+  let dados;
+  let itens;
+  let guardados;
+  let baseCatalogo = null;
+  async function montarTudo(forcar, inicio) {
+  dados = await api.carregarTudo(store, ajustes, { widget: noWidget, forcar: !!forcar });
+  const montado0 = analise.montarItens(dados);
+  itens = montado0.itens;
+  const { fonte, divergencia } = montado0;
   const totais = analise.calcularTotais(itens);
   const agora = Date.now();
 
@@ -252,10 +263,12 @@ async function executar(ctx) {
 
   // v6.2: aberto pelo toque na notificação -> começa na aba pedida; e o
   // Diagnóstico mostra o que o widget fez na última verificação.
-  resultado.abaInicial = abaPedida();
+  // v8.7.1: no ↻ do Perfil (inicio = { aba, conta }) volta para a mesma aba e conta.
+  resultado.abaInicial = inicio ? inicio.aba : abaPedida();
+  resultado.contaInicial = inicio ? inicio.conta : null;
   try {
     resultado.diag.notificacoes = notificacoes.ultimaVerificacao(store) +
-      (resultado.abaInicial ? ' · aberto pela notificação (' + resultado.abaInicial + ')' : '');
+      (resultado.abaInicial && !inicio ? ' · aberto pela notificação (' + resultado.abaInicial + ')' : '');
   } catch (e) {
     resultado.diag.notificacoes = 'erro: ' + (e.message || String(e));
   }
@@ -304,7 +317,6 @@ async function executar(ctx) {
 
   // v6.11: vendas/dia e Best Price na linha do item, do que ficou guardado no
   // iPhone (nada de rede aqui). A fila por trás atualiza depois que a tela abre.
-  let guardados;
   try {
     guardados = cartao.lerGuardados(store);
   } catch (e) {
@@ -324,7 +336,7 @@ async function executar(ctx) {
 
   // Avaliador de trade: catálogo enxuto + variação de 24h + miniaturas conhecidas.
   // Se algo falhar aqui, só a aba do avaliador mostra o erro; o inventário segue.
-  let baseCatalogo = null;
+  baseCatalogo = null;
   try {
     baseCatalogo = hist.baseCatalogo24h(ctx.dirDados, agora);
     const thumbs = Object.assign({}, api.miniaturasEmCache(store), miniaturas);
@@ -361,6 +373,12 @@ async function executar(ctx) {
   } catch (e) {
     resultado.diario = { dados: null, miniaturas: {}, erro: e.message || String(e) };
   }
+  return resultado;
+  }
+
+  // Primeira carga (igual a antes). O widget termina dentro de montarTudo (sem resultado).
+  const resultado = await montarTudo(false, null);
+  if (!resultado) return;
 
   const wv = new WebView();
 
@@ -998,9 +1016,59 @@ async function executar(ctx) {
     rodarFila();
   }
 
+  // v8.7.1: ponte do ↻ do Perfil: PONTE + 'recarregar?conta=1|2&aba=inv&t=<ms>'.
+  // Busca tudo de novo (sem usar cache; o bloqueio e o ritmo do Rolimon's em
+  // api.js seguem valendo), monta a tela outra vez e a troca com loadHTML, na
+  // mesma aba e conta. Um pedido por vez. Se der erro, a tela antiga fica e a
+  // página recebe receberRecarga({ erro }).
+  let recarregando = false;
+  function atenderRecarregar(url) {
+    if (recarregando) return;
+    recarregando = true;
+    const conta = /[?&]conta=2/.test(url) ? 2 : 1;
+    const ma = /[?&]aba=([a-z]+)/.exec(url);
+    const aba = ma ? ma[1] : 'inv';
+    filaPonte = filaPonte.then(async () => {
+      let erro = null;
+      try {
+        const bloq = api.estadoBloqueio();
+        if (bloq) {
+          const ate = new Date(bloq.ate);
+          const hh = String(ate.getHours()).padStart(2, '0') + ':' + String(ate.getMinutes()).padStart(2, '0');
+          throw new Error("O Rolimon's está em pausa até " + hh);
+        }
+        // A conta 2 é buscada de novo pela página (ponte conta2/carregar) depois
+        // da troca de tela: apaga só o cache dela para vir da rede.
+        if (conta === 2 && ajustes.conta2 && ajustes.conta2.userId) {
+          store.apagar('cache_jogador_' + ajustes.conta2.userId);
+        }
+        const novo = await montarTudo(true, { aba, conta });
+        if (!novo) throw new Error('sem resultado');
+        itensConta2 = null;
+        fila.ids = [];
+        fila.vistos = {};
+        await wv.loadHTML(html.gerar(novo, cfg));
+      } catch (e) {
+        erro = e.message || String(e);
+      }
+      recarregando = false;
+      if (erro) {
+        try {
+          await wv.evaluateJavaScript('window.receberRecarga && window.receberRecarga(' + JSON.stringify({ erro }) + ')', false);
+        } catch (e) {
+          // página fechada ou sem a função: ignora
+        }
+      }
+    });
+  }
+
   // Links do menu de toque abrem fora do painel (Safari ou app do Roblox).
   wv.shouldAllowRequest = (req) => {
     const url = (req && req.url) || '';
+    if (url.indexOf(avaliador.PONTE + 'recarregar') === 0) {
+      atenderRecarregar(url);
+      return false;
+    }
     if (url.indexOf(avaliador.PONTE + 'cartao') === 0) {
       atenderCartao(url);
       return false;
