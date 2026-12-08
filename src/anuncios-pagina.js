@@ -542,8 +542,11 @@ function paginaAnuncios(D, P, PA) {
       var it = its[k];
       var i = por[it.getAttribute('data-uaid')];
       var cs = it.querySelector('.vit-cs');
+      // v8.9.0 (M1): a variação de 24 h fica num selo na foto (.vit-24).
+      var v24 = it.querySelector('.vit-24');
       if (!i) {
-        if (cs) cs.parentNode.removeChild(cs);
+        if (cs) cs.innerHTML = '';
+        if (v24) { v24.textContent = ''; v24.className = 'vit-24'; }
         it.removeAttribute('data-cs');
         continue;
       }
@@ -562,7 +565,12 @@ function paginaAnuncios(D, P, PA) {
       // A classe do Segurar é "sg" ("seg" é a classe das abas, pintada pelos temas).
       // v8.0.3: o conselho grifado (Descer, Juntar...) saiu da linha por enquanto
       // ("ficou solto"); o motivo continua no data-cs, para a tela do item.
-      cs.innerHTML = (p != null ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
+      // v8.9.0: a variação vai para o selo da foto; na linha fica só o risco.
+      if (v24) {
+        v24.textContent = p != null ? movTxt(p) : '';
+        v24.className = 'vit-24' + (p != null && movCls(p) ? ' ' + movCls(p) : '');
+      }
+      cs.innerHTML = (p != null && !v24 && !it.classList.contains('up-rap') ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
         (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
       it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
     }

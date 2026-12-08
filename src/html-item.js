@@ -115,7 +115,10 @@ function bestHtml(b, tb, rap) {
 // v7.9: G = régua de giro (cartao.parametrosGiro): as vendas/dia ganham a
 // mesma cor dos Anúncios (verde gira, vermelho trava, cinza o meio).
 // v8.7.0: "selo" = texto do disparo ("▲ 52% RAP") ou vazio; o cartão fica
-// levemente verde e o selo vai embaixo do número do RAP.
+// levemente verde.
+// v8.9.0 (protótipo M1): grade de 3 colunas. Foto quadrada com o cadeado e a
+// variação de 24 h por cima; nome; RAP grande; Vendas | Best em duas
+// mini-colunas; Value só se existir; linha "libera em"/"tem há".
 function linhaItem(i, miniatura, motivos, ln, G, selo) {
   const demT = i.demanda >= 0 ? a.demandaCurta(i.demanda) : '';
   const demC = i.demanda >= 0 ? corDemanda(i.demanda) : '';
@@ -127,31 +130,43 @@ function linhaItem(i, miniatura, motivos, ln, G, selo) {
   const img = miniatura
     ? '<img class="thumb" src="' + esc(miniatura) + '" alt="">'
     : '<span class="thumb"></span>';
-  // v7.9 (PF-3): hold = cadeado laranja no canto (a foto já fica apagada).
+  // v7.9 (PF-3): hold = cadeado no canto (a foto já fica apagada). v8.8.0: lilás.
   const tags = (i.hold ? cartao.ic('cadeado', 'rap', 20, 'Em hold') : '') + tag;
+  // v8.9.0 (protótipo M1): o selo do disparo de RAP fica no lugar da variação
+  // de 24 h, no canto de baixo da foto (são a mesma subida: não repete o ▲);
+  // os outros disparos (value, projected, demanda) ficam embaixo do RAP.
+  const seloRap = selo && /RAP/.test(selo);
+  const seloHtml = selo ? '<span class="vit-up">' + esc(selo) + '</span>' : '';
   return (
-    '<div class="item grupo vit' + (i.hold ? ' h' : '') + (selo ? ' up' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
+    '<div class="item grupo vit' + (i.hold ? ' h' : '') + (selo ? ' up' : '') + (seloRap ? ' up-rap' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
     '" data-vendas="' + (ln && ln.v != null ? ln.v : -1) +
     // v7.5.4 (Ordem): data-v é o value real (vazio = sem value; o data-value
     // usa o RAP no lugar, e o item sem value precisa ir para o fim).
     '" data-v="' + (i.value != null ? i.value : '') +
     '" data-dt-dem="' + esc(demT) + '" data-dt-dc="' + esc(demC) + '" data-dt-ex="' + esc(ex) + '">' +
+    // v8.9.0 (M1): foto quadrada; cadeado/alerta em cima à esquerda e a
+    // variação de 24 h (.vit-24, preenchida pelos Anúncios na página) embaixo à direita.
     '<span class="vit-ft">' + img +
     (tags ? '<span class="vit-tags">' + tags + '</span>' : '') +
+    (seloRap ? seloHtml : '<span class="vit-24"></span>') +
     '</span>' +
     '<span class="vit-in"><span class="nome">' + esc(i.nome) + '</span>' +
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
-    // Vendas/dia sem rótulo, na cor de hoje (escala da demanda); "—" até chegar pela fila.
-    // v8.0 (G1): com o rótulo "Vendas", como as outras linhas.
+    // RAP grande, sem rótulo (é sempre o primeiro número do cartão).
+    '<span class="li-r vit-rap">' + a.fmtNum(i.rap) + '</span>' +
+    (selo && !seloRap ? seloHtml : '') +
+    // Mini-tabela: Vendas (com /dia e a cor da régua de giro) | Best, com
+    // linha fina. "—" até os números chegarem pela fila (montarDt na página).
+    '<span class="vit-tb">' +
     (vt ? faixa('li-vd', 'Vendas', esc(vt), esc(vc)) : faixa('li-vd', 'Vendas', '—', 'sem')) +
-    // v7.5.3: a seta com a % de 24h vem no fim do número.
-    // v8.3: só o número do RAP; a variação fica na linha "em 24h" do cartão.
-    faixa('li-r', 'RAP', a.fmtNum(i.rap)) +
-    (selo ? '<span class="vit-up">' + esc(selo) + '</span>' : '') +
-    // v7.5.2: "sem" (e não "vazio", que é a caixa cinza global de "Nenhum item.").
-    (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value)) : faixa('li-v sem', 'Value', '—')) +
     bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
+    '</span>' +
+    // Value só quando o item tem value.
+    (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value)) : '') +
+    // Lugares fixos (vazios até a página preencher): "libera em"/"tem há"
+    // (chegada.js) e o risco (Anúncios). Vazios não aparecem (CSS :empty).
+    '<span class="vit-ch"></span><span class="vit-cs"></span>' +
     '</span></div>'
   );
 }

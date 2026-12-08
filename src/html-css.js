@@ -185,54 +185,63 @@ body.an-h3 .cab{display:none}
 .inv-avisos{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--card2);color:var(--fg);font-size:13px;line-height:1.35}
 .inv-avisos p{margin:0}
 
-/* v7.5.2 (I1): a Vitrine de 2 colunas da v7.2 de volta. Foto em cima (com as
-   etiquetas sobre ela); embaixo, nome, demanda · vendas e RAP, Value e Best. */
-.inv-lista{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.inv-lista .item.vit{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;text-align:left;min-width:0}
+/* v8.9.0 (protótipo M1): grade de 3 colunas (~114 px no iPhone). Foto
+   quadrada com o cadeado/alerta em cima à esquerda e a variação de 24 h embaixo
+   à direita; nome; RAP grande; Vendas | Best em duas mini-colunas com linha
+   fina; Value só quando existe; "libera em"/"tem há"; risco. Números tabulares. */
+.inv-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums}
+.inv-lista .item.vit{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;text-align:left;min-width:0;min-height:44px}
 .inv-lista .item.vit:active{background:var(--card)}
-/* v7.2: quadro da foto baixo; a foto do Roblox é ampliada para a sobra em
-   volta sumir (o item fica do mesmo tamanho). */
-.vit-ft{position:relative;display:block;aspect-ratio:1.6;padding:0;overflow:hidden;background:radial-gradient(75% 70% at 50% 45%,rgba(255,255,255,.16),transparent 72%),var(--card2)}
-.vit-ft .thumb{width:100%;height:100%;border-radius:0;background:none;object-fit:contain;transform:scale(1.42)}
+/* A foto do Roblox tem sobra em volta: um pouco de zoom para o item encher o quadro. */
+.vit-ft{position:relative;display:block;aspect-ratio:1;padding:0;overflow:hidden;background:radial-gradient(75% 70% at 50% 45%,rgba(255,255,255,.16),transparent 72%),var(--card2)}
+.vit-ft .thumb{width:100%;height:100%;border-radius:0;background:none;object-fit:contain;transform:scale(1.12)}
 .vit.h .vit-ft .thumb{opacity:.5;filter:saturate(.45)}
-.vit-tags{position:absolute;left:8px;top:8px;right:8px;z-index:1;display:flex;flex-wrap:wrap;gap:4px}
+.vit-tags{position:absolute;left:4px;top:4px;right:4px;z-index:1;display:flex;flex-wrap:wrap;gap:4px}
 .vit-tags .tags{display:contents}
 .vit-tags .tag{white-space:normal;border-radius:10px}
 /* v7.9 (PF-3): selos S1 no canto da foto (cadeado do hold, "!" do alerta). */
 .vit-tags .s1{box-shadow:0 0 0 2px var(--card)}
-/* v7.5.8 (protótipo V2, linhas finas): cada informação numa linha da largura
-   toda do cartão, com uma linha fina em cima; tudo alinhado à esquerda. */
-/* v7.5.9: o nome e a linha cinza ficam no meio do espaço deles (6px em cima e
-   embaixo); em cada linha, rótulo, número e seta ficam centralizados na altura,
-   com o mesmo espaço em cima e embaixo. */
-.vit-in{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:6px 10px 4px;min-width:0}
-.vit .nome{max-width:100%;font-size:13.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vit .dt{padding-top:2px;font-size:11.5px;color:var(--sub);line-height:1.35}
-.vit-in>.li-vd{margin-top:6px}
+/* Variação de 24 h na foto (preenchida pelos Anúncios na página). */
+.vit-24{position:absolute;right:4px;bottom:4px;z-index:1;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--borda);color:var(--sub);font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.vit-24.pos{color:var(--pos)}.vit-24.neg{color:var(--neg)}
+.vit-24:empty,.vit-ch:empty,.vit-cs:empty{display:none}
+.vit-in{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:8px 6px 6px;min-width:0}
+.vit .nome{max-width:100%;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vit .dt{padding-top:2px;font-size:11px;color:var(--sub);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vit-rap{align-self:flex-start;max-width:100%;margin-top:4px;padding:0 2px;margin-left:-2px;border-radius:3px;font-family:var(--f-grifo);font-stretch:110%;font-size:18px;font-weight:800;line-height:1.15;color:var(--rap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Mini-tabela: a coluna das vendas tem a largura do texto; o Best fica com o resto. */
+.vit-tb{display:grid;grid-template-columns:auto minmax(0,1fr);margin-top:6px;border-top:1px solid var(--borda)}
+.vit-in .tf{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:4px 0;line-height:1.2}
+.vit-tb .li-vd{padding-right:6px;border-right:1px solid var(--borda)}
+.vit-tb .li-b{padding-left:6px}
+.vit-in .tf .rp{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--sub);white-space:nowrap}
+.vit-in .tf .num{font-size:11.5px;font-weight:800;color:var(--fg);white-space:nowrap}
+.vit-in .tf .num.sem{color:var(--sub);font-weight:600}
+.vit-in .tf .num.pos{color:var(--pos)}.vit-in .tf .num.neg{color:var(--neg)}
+/* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza.
+   Número grande (123.456 ▲): a seta pode descer para a linha de baixo. */
+.vit-tb .li-b .num{color:var(--sub);white-space:normal}
+.vit-tb .li-b.on .num{color:var(--best)}
+/* Value (só quando existe): rótulo e número na mesma linha. */
+.vit-in>.li-v{flex-direction:row;justify-content:space-between;align-items:baseline;gap:4px;border-top:1px solid var(--borda)}
+/* "libera em"/"tem há" (chegada.js) e o risco (Anúncios), com linha fina. */
+.vit-in>.vit-ch,.vit-in>.vit-cs{display:block;width:auto;margin:0;padding:4px 0 0;border-top:1px solid var(--borda);font-size:11px;font-weight:600;line-height:1.3;color:var(--sub)}
+.vit.h .vit-ch{color:var(--rap)}
 /* v8.7.0 (D2): item seu disparando. Faixa verde no topo do Perfil, cartão
-   levemente verde e selo embaixo do número do RAP (cores do tema: --pos). */
+   levemente verde e selo (cores do tema: --pos). v8.9.0: o selo de RAP fica
+   na foto no lugar da variação de 24 h; os outros, embaixo do RAP. */
 .inv-sobe{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--pos-bg);color:var(--pos);font-weight:700;font-size:14px}
 .inv-lista .item.vit.up{background-color:var(--pos-bg)}
-.vit-up{display:inline-block;margin:2px 0 4px;padding:2px 8px;border-radius:999px;background:var(--pos-bg);color:var(--pos);font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--pos)}
-.vit-in>.tf{display:flex;align-items:center;gap:4px;flex-wrap:wrap;width:calc(100% + 20px);margin-left:-10px;margin-right:-10px;padding:6px 10px;border-top:1px solid var(--borda);font-size:13px;font-weight:700;line-height:1.2}
-.tf .num{display:flex;align-items:center;gap:4px;white-space:nowrap}
-/* v7.9 (auditoria GL-8): nada abaixo de 11px. */
-.tf .rp{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
-.tf.sem,.tf .sem{color:var(--sub)}
-.tf.li-vd{font-size:11.5px;font-weight:600;color:var(--sub)}
-.tf.li-r{font-size:19px;font-weight:800;line-height:1;color:var(--rap)}
-/* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza. */
-.tf.li-b{font-size:12.5px;color:var(--sub)}
-.tf.li-b.on{color:var(--best);font-weight:800}
-.tf.li-b.on .rp{color:var(--best)}
-/* Realce da Ordem (V2): a linha do campo ativo (RAP ou Value) ganha um fundo
+.vit-up{display:inline-flex;align-items:center;align-self:flex-start;max-width:100%;height:20px;margin:4px 0 0;padding:0 6px;border-radius:999px;background:var(--pos-bg);color:var(--pos);font-size:11px;font-weight:700;line-height:1;white-space:nowrap;overflow:hidden;box-shadow:inset 0 0 0 1px var(--pos)}
+.vit-ft .vit-up{position:absolute;right:4px;bottom:4px;z-index:1;max-width:calc(100% - 8px);margin:0}
+/* Realce da Ordem (V2): o número do campo ativo (RAP ou Value) ganha um fundo
    leve neutro. v7.5.9: a seta da direção fica só nos botões "Por RAP ↓". */
 :root{--realce:rgba(0,0,0,.06)}
 @media (prefers-color-scheme: dark){:root:not([data-tema]){--realce:rgba(255,255,255,.09)}}
 ${temasEscuros}{--realce:rgba(255,255,255,.09)}
-.inv-lista[data-campo=rap] .tf.li-r,.inv-lista[data-campo=value] .tf.li-v{background:var(--realce)}
+.inv-lista[data-campo=rap] .li-r,.inv-lista[data-campo=value] .li-v{background:var(--realce)}
 @media (prefers-reduced-motion: no-preference){
-  .inv-lista.pisca[data-campo=rap] .tf.li-r,.inv-lista.pisca[data-campo=value] .tf.li-v{animation:thRealce .6s ease-out}
+  .inv-lista.pisca[data-campo=rap] .li-r,.inv-lista.pisca[data-campo=value] .li-v{animation:thRealce .6s ease-out}
 }
 @keyframes thRealce{0%{filter:brightness(1.6)}100%{filter:none}}
 :root{--best:#7c3aed}
@@ -393,18 +402,10 @@ const CSS_G1 = `
 #aba-inv .chip.inv-o{padding:0 0 3px;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub);font-size:14px;font-weight:600;text-shadow:none}
 #aba-inv .chip.inv-o::before,#aba-inv .chip.inv-o::after{content:none!important}
 #aba-inv .chip.inv-o.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg)!important}
-/* Cada item é uma peça (.grupo + degrau), com vão de 12px. */
-.inv-lista{gap:12px}
+/* Cada item é uma peça (.grupo); v8.9.0: 3 colunas com vão de 8px (M1). */
 .vit-ft{background:none}
-.vit .nome{font-size:14.5px;font-weight:600}
-.vit-in>.tf{justify-content:space-between;font-size:13px;font-weight:700}
-.tf .rp{font-size:12.5px;font-weight:500;color:var(--sub)}
-.tf.li-vd{font-size:13px;font-weight:700;color:var(--fg)}
-.tf.li-r{font-size:13.5px;font-weight:800}
-.tf.li-b,.tf.li-b.on{font-size:13px}
-/* v8.0: linha do conselho (o que era do Plano): o conselho grifado na cor dele,
-   a variação de 24h e o risco. Travado = hold (laranja, como o cadeado). */
-.vit-cs{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;width:calc(100% + 20px);margin:0 -10px;padding:7px 10px 5px;border-top:1px solid var(--borda);font-size:12px;font-weight:700;line-height:1.25}
+/* v8.0: linha do risco (o que era do Plano). v8.9.0: a variação de 24 h foi
+   para a foto (.vit-24); o estilo da linha fica na regra do cartão, acima. */
 .mk.cs{padding:1px 6px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .mk.cs.cs-trav{--mk:var(--rap);--mk-fg:var(--on-status)}
 .mk.cs.cs-pass{--mk:var(--neg);--mk-fg:var(--on-status)}

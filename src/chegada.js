@@ -156,7 +156,7 @@ async function atualizar(store, itens, robloxItens, userId) {
 function css() {
   return `
 /* ===== v8.2: chegada do item no Perfil (lilás do G1) ===== */
-.vit-ch{display:block;width:calc(100% + 20px);margin:0 -10px;padding:6px 10px 4px;border-top:1px solid var(--borda);font-size:12px;font-weight:700;line-height:1.25;color:var(--rap)}
+/* v8.9.0: o lugar (.vit-ch) já vem no cartão; o estilo fica em html-css.js (M1). */
 .s1.rap{background:var(--rap);color:var(--on-status)}
 /* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). */
 .an-velho{display:block;margin:6px 0 2px;padding:4px 8px;border-radius:4px;background:var(--rap);color:var(--on-status);font-size:12.5px;font-weight:800;line-height:1.25;text-align:left}
