@@ -689,12 +689,15 @@ function paginaAnuncios(D, P, PA) {
     }
     if (!ids.length) return;
     ids.forEach(function (id) { vendasAn.pedidosPor[id] = 1; vendasAn.pendentes[id] = 1; });
-    // Cada pedido vai para a frente da fila: manda os pacotes do último para o
-    // primeiro, para o primeiro pacote ser buscado primeiro.
+    // Cada pedido vai para a frente da fila. v8.7.0: o 1º pacote sai primeiro
+    // (começa a ser buscado na hora) e os demais vão do último para o 2º, para
+    // o 2º ficar na frente dos outros: a busca segue a ordem da tela. (Antes
+    // todos iam do último ao primeiro e o último pacote era buscado primeiro.)
     var tam = Math.max(1, (P.maxItens || 4) * 2);
     var pacotes = [];
     for (var k = 0; k < ids.length; k += tam) pacotes.push(ids.slice(k, k + tam));
-    pacotes.reverse().forEach(function (p, n) {
+    pacotes = pacotes.slice(0, 1).concat(pacotes.slice(1).reverse());
+    pacotes.forEach(function (p, n) {
       setTimeout(function () {
         var f = document.createElement('iframe');
         f.style.display = 'none';
@@ -869,7 +872,11 @@ function paginaAnuncios(D, P, PA) {
     var g = primeiro(r0);
     var robux = g === r0 ? r0.robux : 0;
     var itens = '<div class="an-gi">' + ladoCartao('rec', 'Recebo', g.rec, robux) + ladoCartao('dou', 'Dou', g.dou, 0, r0.modo === 'tag') + '</div>';
-    return '<div class="an-cd">' + itens + '<div class="an-cl">' + L.rs.map(function (r) {
+    // v8.7.0: quem já foi aberto vai para o FIM; as pessoas novas ficam em cima
+    // (dentro de cada parte, a ordem de sempre: da mais recente para a mais antiga).
+    var novas = L.rs.filter(function (r) { return !jaAbri(r); });
+    var abertas = L.rs.filter(jaAbri);
+    return '<div class="an-cd">' + itens + '<div class="an-cl">' + novas.concat(abertas).map(function (r) {
       var ad = r.ad;
       return '<div class="an-sp"><span class="t"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
         '<small>' + haQuanto(ad[1]) + (jaAbri(r) ? '<span class="an-ja">já abri</span>' + desmarcarHtml(r) : '') + '</small></span>' +
