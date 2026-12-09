@@ -652,7 +652,8 @@ function script(dadosJson, ponteJson, miniJson) {
     var chips = ['7d', '30d', 'tudo'].map(function(p){
       return '<button type="button" class="dp-chip' + (p === periodo ? ' on' : '') + '" data-periodo="' + p + '" aria-pressed="' + (p === periodo) + '">' + (p === 'tudo' ? 'Tudo' : p) + '</button>';
     }).join('');
-    return '<div class="dia-placar"><div class="dp-txt"><small>' + (n ? 'Lucro ' + seta + pct : rot === 'tudo' ? 'nenhuma trade ainda' : 'nenhuma trade em ' + rot) + '</small>' +
+    var linha = ['Lucro', seta.trim() + (pct && seta ? ' ' : '') + pct].filter(function(x){ return x; }).join(' ');
+    return '<div class="dia-placar"><div class="dp-txt"><small>' + (n ? linha : rot === 'tudo' ? 'nenhuma trade ainda' : 'nenhuma trade em ' + rot) + '</small>' +
       '<b class="' + (n ? cor(luc) : 'sub') + '">' + (n ? sinal(luc) : '—') + '</b></div>' +
       '<div class="dp-chips" role="group" aria-label="Período do lucro">' + chips + '</div></div>';
   }
@@ -924,8 +925,8 @@ function script(dadosJson, ponteJson, miniJson) {
     var data = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0).getTime();
     var r = manRobux();
     var lista = function(l){ return l.map(function(it){ return it.a + ':' + it.v; }).join(','); };
-    var t = { id: -Date.now(), data: data, manual: true, saiu: man.saiu.map(function(it){ return { a: it.a, n: it.n, v: it.v }; }),
-      entrou: man.entrou.map(function(it){ return { a: it.a, n: it.n, v: it.v }; }), robux: r };
+    var copia = function(it){ return { a: it.a, n: it.n, v: it.v, h: it.h }; };
+    var t = { id: -Date.now(), data: data, manual: true, saiu: man.saiu.map(copia), entrou: man.entrou.map(copia), robux: r };
     // A página mostra na hora (em ordem de data); a resposta da ponte traz o id de verdade.
     D.trades.push(t);
     D.trades.sort(function(x, y){ return y.data - x.data; });
@@ -952,7 +953,8 @@ function script(dadosJson, ponteJson, miniJson) {
         if (!man || man[add].length >= MAX_LADO) return;
         var v = i.value != null && i.value > 0 ? i.value : (i.rap > 0 ? i.rap : 0);
         if (i.thumb && !MINI[String(i.id)]) MINI[String(i.id)] = i.thumb;
-        man[add].push({ a: Number(i.id), n: i.nome, v: v });
+        // h = value de hoje (o mesmo do catálogo que paraPagina usa), para o placar; v pode virar o da época.
+        man[add].push({ a: Number(i.id), n: i.nome, v: v, h: v > 0 ? v : null });
         man.erro = '';
         desenharMan();
       });
