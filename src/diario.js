@@ -255,6 +255,8 @@ function adicionarManual(store, rolimons, m) {
   const saiu = limpa(m.saiu);
   const entrou = limpa(m.entrou);
   if (!saiu.length && !entrou.length) throw new Error('trade sem itens');
+  // Lista cheia e a trade nova é mais antiga que todas: ela seria cortada na hora.
+  if (d.trades.length >= MAX_TRADES && !d.trades.some((t) => t.data <= data)) throw new Error('limite de ' + MAX_TRADES + ' trades');
   let r = Math.round(Number(m.robux) || 0);
   if (Math.abs(r) > MAX_ROBUX) r = 0;
   d.seq += 1;
@@ -459,7 +461,7 @@ function css() {
 .dm-salvar{min-height:50px;font-size:17px}
 .dm-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px}
 .dm-lin label{font-size:15px;font-weight:600}
-.dm-lin input[type=date]{min-height:40px;padding:0 10px;border:1px solid var(--borda);border-radius:10px;background:var(--card2);color:var(--fg);font:inherit;font-size:16px;font-weight:700;-webkit-appearance:none}
+.dm-lin input[type=date]{min-height:44px;padding:0 10px;border:1px solid var(--borda);border-radius:10px;background:var(--card2);color:var(--fg);font:inherit;font-size:16px;font-weight:700;-webkit-appearance:none}
 .dm-lado{padding:4px 14px 12px}
 .dm-rot{display:flex;justify-content:space-between;padding:8px 0 4px;font-size:13px;font-weight:700;color:var(--sub)}
 .dm-it{display:flex;align-items:center;gap:10px;min-height:52px}
@@ -846,16 +848,23 @@ function script(dadosJson, ponteJson, miniJson) {
     man = null;
   }
   // Fecha o campo do value: vazio, zero ou letras voltam ao número de antes.
-  function fecharEdicao(){
-    if (!man || !man.editando) return;
+  // Só guarda o número (sem redesenhar): usado no pointerdown de um botão,
+  // para a tela não mudar por baixo do dedo antes do clique.
+  function confirmarEdicao(){
+    if (!man || !man.editando) return false;
     var e = man.editando;
     man.editando = null;
     var n = parseInt(e.txt, 10) || 0;
     var it = man[e.lado][e.k];
     if (it && n > 0) it.v = n;
-    desenharMan();
+    return true;
   }
+  function fecharEdicao(){
+    if (confirmarEdicao()) desenharMan();
+  }
+  var ultimaMan = null;
   function salvarMan(){
+    if (!man) return;
     fecharEdicao();
     man.erro = '';
     var falta = man.saiu.concat(man.entrou).filter(function(it){ return !(it.v > 0); })[0];
@@ -874,6 +883,8 @@ function script(dadosJson, ponteJson, miniJson) {
     // A página mostra na hora (em ordem de data); a resposta da ponte traz o id de verdade.
     D.trades.push(t);
     D.trades.sort(function(x, y){ return y.data - x.data; });
+    // Guarda o que foi digitado: se a ponte recusar, a tela reabre com tudo.
+    ultimaMan = man;
     ponte('acao=manual&d=' + data + '&r=' + r + '&s=' + lista(man.saiu) + '&e=' + lista(man.entrou));
     fecharMan();
     aberta = null;
@@ -931,6 +942,13 @@ function script(dadosJson, ponteJson, miniJson) {
     else return;
     atualizarTotaisMan();
   });
+  // Toque num botão (da tela ou do rodapé) com o campo do value aberto: guarda o
+  // número já no pointerdown, sem redesenhar; o clique do botão redesenha.
+  function pointerBotao(ev){
+    if (ev.target.closest('button')) confirmarEdicao();
+  }
+  $('dm-corpo').addEventListener('pointerdown', pointerBotao);
+  $('tela-dman').querySelector('.ti-pe').addEventListener('pointerdown', pointerBotao);
   $('dm-corpo').addEventListener('change', function(ev){
     if (man && ev.target.id === 'dm-data') man.data = ev.target.value;
   });
@@ -946,10 +964,26 @@ function script(dadosJson, ponteJson, miniJson) {
   // Resposta da ponte: o estado gravado no arquivo (confirma o que a página fez).
   window.receberDiario = function(res){
     if (!res || res.erro) {
+      var msg = res && res.erro ? res.erro : 'resposta vazia';
       var diag = $('diag-diario');
-      if (diag) diag.textContent = 'Diário: ' + (res && res.erro ? res.erro : 'resposta vazia');
+      if (diag) diag.textContent = 'Diário: ' + msg;
+      // v8.10: trade à mão recusada: sai da lista e a tela reabre com o que foi digitado.
+      var antes = D.trades.length;
+      D.trades = D.trades.filter(function(t){ return t.id > 0; });
+      if (D.trades.length !== antes) {
+        tudo();
+        if (ultimaMan) {
+          man = ultimaMan;
+          ultimaMan = null;
+          man.editando = null;
+          man.erro = 'Não salvou: ' + msg + '.';
+          desenharMan();
+          $('tela-dman').classList.remove('oculto');
+        }
+      }
       return;
     }
+    ultimaMan = null;
     // Não apaga perguntas que a pessoa já respondeu nesta tela.
     D.trades = res.trades || D.trades;
     var ids = {};
