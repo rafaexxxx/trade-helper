@@ -458,6 +458,10 @@ function ic(nome, cor, px, rotulo) {
     '><svg viewBox="0 0 24 24"><path d="' + d + '"/></svg></span>';
 }
 
+// v8.13.0 (GL-1): ícone do Robux (hexágono em traço, currentColor), no lugar de "R$".
+// UM helper só: a página lê window.TH_RBX (html-script.js) e a Ajuda usa RBX direto.
+const RBX = '<svg class="rbx" viewBox="0 0 24 24" role="img" aria-label="Robux"><path d="M12 2.8 20.2 7.4v9.2L12 21.2 3.8 16.6V7.4zM12 8.2l3.2 1.8v4L12 15.8 8.8 14v-4z"/></svg>';
+
 // ---------- Página ----------
 // v7.8: ícone de alvo (mira), usado na tela do item, nos Anúncios e no Mais.
 // currentColor: quem usa escolhe a cor.
@@ -702,9 +706,16 @@ function paginaItem(PONTE, G) {
     h += '<div class="ti-lst">';
     if (res.depois != null && res.rap != null) {
       var dif = res.depois - res.rap;
-      var cd = dif > 0 ? 'pos' : dif < 0 ? 'neg' : '';
-      h += li('RAP se vender no Best', '<span class="' + cd + '">' + num(res.depois) + '</span>',
-        (dif > 0 ? '▲ +' + num(dif) : dif < 0 ? '▼ −' + num(-dif) : '=') + ' no RAP');
+      // v8.13.0 (IT-2): só vale cor e seta se a diferença for relevante (1% ou mais do
+      // RAP, ou 10 Robux ou mais); senão fica cinza, "≈ igual ao RAP".
+      var relevante = Math.abs(dif) >= 10 || (res.rap > 0 && Math.abs(dif) / res.rap >= 0.01);
+      if (relevante) {
+        var cd = dif > 0 ? 'pos' : 'neg';
+        h += li('RAP se vender no Best', '<span class="' + cd + '">' + num(res.depois) + '</span>',
+          (dif > 0 ? '▲ +' + num(dif) : '▼ −' + num(-dif)) + ' no RAP');
+      } else {
+        h += li('RAP se vender no Best', '<span style="color:var(--sub)">' + num(res.depois) + '</span>', '≈ igual ao RAP');
+      }
     } else {
       h += li('RAP se vender no Best', S);
     }
@@ -827,7 +838,7 @@ function script(ponteJson, giroJson) {
 
 module.exports = {
   carregar, lerPagina, tela, css, script, extrairVar, serieDoHistorico, porDia, demandaPorVendas,
-  lerGuardados, gravarGuardados, entrada, guardarPagina, guardarBest, paginaGuardada, linha, linhas, MIRA,
+  lerGuardados, gravarGuardados, entrada, guardarPagina, guardarBest, paginaGuardada, linha, linhas, MIRA, RBX,
   opFaixas, reguaOp,
   giroCor, classeGiro, parametrosGiro, ICONES, ic,
 };

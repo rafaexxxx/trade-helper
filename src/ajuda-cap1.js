@@ -1,5 +1,6 @@
 // Ajuda: capitulos 1 a 3. Parte de ajuda.js (v8.3.5).
 const { IT, NIVEIS, esc, nivel, pct, pctS, num, dec, mini, linha, regua, ir, subir } = require('ajuda-base');
+const cartao = require('cartao');
 
 function capitulo1(cfg) {
   const taxa = Math.round(cfg.TAXA_ROBUX * 100);
@@ -23,7 +24,7 @@ function capitulo1(cfg) {
 
   <h3>Por que o app confia no value</h3>
   <p>O RAP só muda quando alguém compra o item, e um grupo pode vender caro entre si para inflar o número. O value é revisado por quem acompanha o mercado. Por isso o app faz todas as contas pelo value, e o RAP aparece só como informação.</p>
-  <div class="aj-dica"><b>Value base.</b> Alguns itens ainda não têm value. Nesse caso o app usa o RAP no lugar nas contas, e o Value do item aparece como "—", para você saber que é uma conta menos segura.</div>
+  <div class="aj-dica"><b>Value base.</b> Alguns itens ainda não têm value. Nesse caso o app usa o RAP no lugar nas contas, e o Value do item aparece como "—", para você saber que é uma conta menos segura. O <b>Value</b> do Perfil e do widget segue a mesma regra: soma o value dos itens que têm e o RAP dos que não têm.</div>
 
   <span class="aj-exemplo">Exemplo · item sem value no Avaliar trade</span>
   <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item recém-lançado</span></div><div class="item-num"><span class="r"><small>RAP</small>8.900</span><span class="v"><small>Value</small>—</span></div></div></div>
@@ -228,7 +229,7 @@ function capitulo2(cfg) {
       <div class="an-cd">
         <div class="an-cl"><div class="an-cl-h">Dou</div>${ciIt('sf', 'pos', '2,4/dia', alta, 11800, 12000, 12500, '↑')}${ciIt('ch', 'cin', '1,5/dia', normal, 9300, 9500, 9200)}${ciIt('bh', 'neg', '0,6/dia', normal, 6900, 7000, 6800)}</div>
         <div class="an-cl"><div class="an-cl-h">Recebo</div>${ciIt('vh', 'pos', '1,2/dia', alta, 27000, 27500, 26800)}</div>
-        <div class="an-of" data-cor="${vUp[1]}"><small>Oferta</small><span class="l"><b>${pctS(pUp)}</b><em>−1.000 R$</em></span><span class="vd">${vUp[0]}</span></div>
+        <div class="an-of" data-cor="${vUp[1]}"><small>Oferta</small><span class="l"><b>${pctS(pUp)}</b><em>−1.000 ${cartao.RBX}</em></span><span class="vd">${vUp[0]}</span></div>
         <span class="btn an-trade">Abrir trade</span>
       </div>
     </div>

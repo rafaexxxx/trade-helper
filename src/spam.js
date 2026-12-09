@@ -1113,7 +1113,7 @@ function paginaSpam(D, P, PS) {
   function tradeGrade(t) {
     return '<div class="sp-trd-g sp-big"><div class="sp-big"><div class="sp-k">dou <b>' + num(t.td) + '</b></div>' +
       t.dou.map(function (x) { return itemLinha(x); }).join('') +
-      (t.rbx ? '<div><span class="sp-rbx">+ R$ ' + num(t.rbx.r) + '</span></div>' : '') + '</div>' +
+      (t.rbx ? '<div><span class="sp-rbx">+ ' + window.TH_RBX + ' ' + num(t.rbx.r) + '</span></div>' : '') + '</div>' +
       '<div class="sp-big"><div class="sp-k">recebo <b>' + num(t.tr) + '</b></div>' + t.rec.map(function (x) { return itemLinha(x); }).join('') + '</div></div>';
   }
   function notaRobux(t) {
@@ -1121,11 +1121,11 @@ function paginaSpam(D, P, PS) {
     var txt = t.tipo === 'down'
       ? 'Com o add, sua vantagem fica <b>+' + dec1(t.rbx.com) + '%</b>.'
       : 'Com o add, você paga <b>' + dec1(t.rbx.com) + '%</b>.';
-    return '<div class="sp-nota">' + txt + ' Ele recebe ' + num(t.rbx.ele) + ' dos R$ ' + num(t.rbx.r) + '.</div>';
+    return '<div class="sp-nota">' + txt + ' Ele recebe ' + num(t.rbx.ele) + ' dos ' + num(t.rbx.r) + ' ' + window.TH_RBX + '.</div>';
   }
   function resumoTrade(t) {
     var nomes = function (l) { return l.map(function (x) { return itemDe(x.id).nome; }).join(' + '); };
-    return nomes(t.dou) + (t.rbx ? ' + R$ ' + num(t.rbx.r) : '') + ' por ' + nomes(t.rec);
+    return nomes(t.dou) + (t.rbx ? ' + ' + num(t.rbx.r) + ' Robux' : '') + ' por ' + nomes(t.rec);
   }
   function tagsDe(u) {
     var a = S.an[u], an = a ? a.n : 0, t = [];
@@ -1246,7 +1246,7 @@ function paginaSpam(D, P, PS) {
     var h = topoBase() + '</div>';
     h += '<div class="sp-pc sp-prox" style="opacity:.55"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(d.n || u) + '</div>' +
       '<div class="sp-k">' + esc(det && det.trade && det.trade.dou ? resumoTrade(det.trade) : 'trade aberta') + '</div></div></div>';
-    h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Mandei agora.</b> Fica marcado por ' + (PS.dias || 4) + ' dias e não volta para a fila.</div></div>';
+    h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Trade aberta e marcada.</b> Fica marcada por ' + (PS.dias || 4) + ' dias e não volta para a fila. Se você não chegou a mandar, toque em <b>Não mandei</b>: a marca sai e esta pessoa continua na fila.</div></div>';
     // v8.5.0: "A seguir" mostra só donos já conferidos e aprovados (nada de "conferindo…").
     var prox = [];
     for (var q = S.pos + 1; q < S.fila.length && prox.length < 2; q++) {
@@ -1263,7 +1263,7 @@ function paginaSpam(D, P, PS) {
     }
     if (S.pausa) h += pausaHtml();
     h += '<p class="sp-msg cen"><span id="sp-ach">achados ' + achados() + '/' + FILTROS.alvoAprovados + '</span></p>';
-    h += '<div class="sp-botoes"><button type="button" class="btn sec sp-btn" data-sp="desfazer">Desfazer</button><button type="button" class="btn sp-btn" data-sp="proximo">Próximo</button></div>';
+    h += '<div class="sp-botoes"><button type="button" class="btn sec sp-btn" data-sp="desfazer">Não mandei</button><button type="button" class="btn sp-btn" data-sp="proximo">Mandei, próximo</button></div>';
     return h;
   }
 
@@ -1442,7 +1442,7 @@ function paginaSpam(D, P, PS) {
       return '<div class="rb-t"><div class="sp-k">Robux para trade</div><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="0" autocomplete="off"></div>' +
         '<button type="button" class="btn sec" data-rb="cancelar">Cancelar</button><button type="button" class="btn" data-rb="salvar">Salvar</button>';
     }
-    return '<div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">R$ ' + num(ROBUX) + '</div></div><button type="button" class="btn sec" data-rb="editar">Editar</button>';
+    return '<div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">' + num(ROBUX) + ' ' + window.TH_RBX + '</div></div><button type="button" class="btn sec" data-rb="editar">Editar</button>';
   }
   function garantirRobux() {
     try {

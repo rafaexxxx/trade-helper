@@ -42,6 +42,7 @@ h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:
 .seg.abas button{font-size:14px}
 .seg.abas button.on{background:var(--acc-fundo);color:var(--on-acc);box-shadow:none}
 .seg.peq button,.seg.mini button{font-size:14px;padding:7px 4px}
+.seg.mini button{min-height:44px}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{padding:7px 13px;border:1px solid var(--borda);border-radius:999px;background:var(--card);color:var(--fg);font-size:14px;font-weight:500;-webkit-user-select:none;user-select:none}
@@ -142,6 +143,8 @@ input[type=search]::placeholder{color:var(--sub)}
    símbolo bem no centro em TODOS os temas. O visual (borda, fundo, cantos) é só um
    ponto de partida que cada tema troca; a geometria usa !important para vencer o
    padding/line-height/fonte que alguns temas e o botão padrão do iPhone põem. */
+/* v8.13.0 (GL-1): ícone do Robux (hexágono) no lugar de "R$"; acompanha a cor e o tamanho do texto. */
+.rbx{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .mais{border:1px solid var(--borda);border-radius:50%;background:var(--card);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important;padding:0!important;font-family:inherit!important;font-size:20px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;-webkit-appearance:none;appearance:none}
 .mais:disabled{opacity:.6}
@@ -186,7 +189,7 @@ body.an-h3 .cab{display:none}
 .chip.inv-o .o-seta{font-weight:800}
 /* v7.9 (auditoria PF-1): o "!" laranja virou ícone + palavra, em cinza (aviso
    informativo: dados guardados, fonte que não respondeu; não é risco). */
-.inv-barra .f-alerta{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:34px;padding:5px 12px 5px 7px;border:1px solid var(--borda);border-radius:999px;background:none;color:var(--sub);font-size:13px;font-weight:600;line-height:1.2;text-align:left}
+.inv-barra .f-alerta{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:44px;padding:5px 12px 5px 7px;border:1px solid var(--borda);border-radius:999px;background:none;color:var(--sub);font-size:13px;font-weight:600;line-height:1.2;text-align:left}
 .inv-avisos{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--card2);color:var(--fg);font-size:13px;line-height:1.35}
 .inv-avisos p{margin:0}
 
@@ -212,7 +215,8 @@ body.an-h3 .cab{display:none}
 .vit-24:empty,.vit-ch:empty,.vit-cs:empty{display:none}
 .vit-in{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:8px 6px 6px;min-width:0}
 .vit .nome{max-width:100%;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vit .dt{padding-top:2px;font-size:11px;color:var(--sub);line-height:1.3;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.vit .dt.oculto{display:block!important;visibility:hidden}
+.vit .dt{min-height:15.3px;padding-top:2px;font-size:11px;color:var(--sub);line-height:1.3;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .vit-rap{align-self:flex-start;max-width:100%;margin-top:4px;padding:0 2px;margin-left:-2px;border-radius:3px;font-family:var(--f-grifo);font-stretch:110%;font-size:18px;font-weight:800;line-height:1.15;color:var(--rap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Mini-tabela: a coluna das vendas tem a largura do texto; o Best fica com o resto. */
 .vit-tb{display:grid;grid-template-columns:auto minmax(0,1fr);margin-top:6px;border-top:1px solid var(--borda)}
@@ -255,7 +259,7 @@ ${temasEscuros}{--best:#c084fc}
 
 /* v7.0: barra de navegação presa embaixo. O .seg.abas de dentro é o mesmo de
    antes, então cada tema continua pintando o botão da tela atual. */
-.barra{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--folha);border-top:1px solid var(--borda);box-shadow:0 -4px 18px rgba(0,0,0,.12)}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background-color:var(--bg);background-image:linear-gradient(var(--folha),var(--folha));border-top:1px solid var(--borda);box-shadow:0 -4px 18px rgba(0,0,0,.12)}
 .barra .seg.abas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px}
 .barra .seg.abas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 2px 6px;font-size:11.5px;font-weight:700;line-height:1.1;letter-spacing:0;color:var(--sub);-webkit-tap-highlight-color:transparent}
 .barra .seg.abas button svg{display:block;width:24px;height:24px;fill:currentColor}

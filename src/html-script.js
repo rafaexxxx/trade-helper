@@ -8,7 +8,9 @@ function scriptPrincipal(r, cfg, menu, tituloMud) {
   return `<script>
 // v7.9: régua de giro (a mesma dos Anúncios) para pintar as vendas/dia do Perfil.
 ${cartao.giroCor.toString()}
-var TH_GIRO = ${avaliador.serializar(cartao.parametrosGiro(cfg))};
+// v8.13.0 (GL-1): o ícone do Robux, um só para todas as telas (no lugar de "R$").
+window.TH_RBX = ${avaliador.serializar(cartao.RBX)};
+var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
 (function(){
   var PONTE = ${avaliador.serializar(avaliador.PONTE)};
   // v7.5.4–v7.5.6: campos da Ordem e o atributo de cada um no .item. O Value

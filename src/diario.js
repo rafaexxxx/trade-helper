@@ -379,7 +379,7 @@ function css() {
 .dia-rbx label small{font-size:13px;font-weight:500;color:var(--sub)}
 .dia-rbx-lin{display:flex;gap:8px}
 .dia-rbx .seg{flex:none}
-.dia-rbx .seg button{flex:none;padding:7px 10px;font-size:13px}
+.dia-rbx .seg button{flex:none;min-height:44px;padding:7px 10px;font-size:13px}
 .dia-rbx input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--borda);border-radius:10px;background:var(--card);color:var(--fg);-webkit-appearance:none}
 .dia-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 14px 14px}
 .dia-bts .btn{padding:10px 8px;font-size:14px}
@@ -401,7 +401,7 @@ function css() {
 .dia-card.aberta .dia-bts{padding-top:12px}
 /* v6.13: tela do Diário */
 .dt-pend{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
-.dt-pend button{margin-left:auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline}
+.dt-pend button{margin-left:auto;min-height:44px;margin-top:-10px;margin-bottom:-10px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline}
 .dia-lucro{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 .dia-lucro .rot{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dia-lucro .rot b{font-size:15px}
@@ -419,7 +419,7 @@ function css() {
 .dia-det .dia-rot{padding:2px 0}
 .dia-det .dia-it{padding:3px 0}
 .dia-det .dia-it .nome,.dia-det .dia-it .v{font-size:14px}
-.dia-apagar{align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--neg);font-size:14px;font-weight:600}
+.dia-apagar{align-self:flex-start;min-height:44px;padding:2px 0;border:0;background:none;color:var(--neg);font-size:14px;font-weight:600}
 /* v7.0 (protótipo A · Frente a frente): na tela do Diário, a pergunta é um
    duelo Saiu | Entrou; o lucro fica no bloco herói; cada trade é um mini duelo. */
 #dia-secao{gap:14px}

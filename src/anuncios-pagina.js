@@ -627,7 +627,10 @@ function paginaAnuncios(D, P, PA) {
       }
       cs.innerHTML = (p != null && !v24 && !it.classList.contains('up-rap') ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
         (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
-      it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
+      // v8.13.0 (IT-1): "Travado" não vai para a tela do item: o alerta "está em hold e
+      // não pode ser trocado agora" (avaliador.js) já diz a mesma coisa.
+      if (i.cons.k === 'trav') it.removeAttribute('data-cs');
+      else it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
     }
   }
   window.thPerfilConselhos = desenharConselhos;
@@ -879,7 +882,7 @@ function paginaAnuncios(D, P, PA) {
     h += itens.map(function (i) { return itemCartao(i, lado); }).join('');
     if (robux) {
       var liquido = Math.floor(robux * (1 - P.taxaRobux));
-      h += '<div class="an-ci"><span class="an-ft"><span class="thumb an-rbx2">R$</span></span>' +
+      h += '<div class="an-ci"><span class="an-ft"><span class="thumb an-rbx2">' + window.TH_RBX + '</span></span>' +
         '<span class="t"><span class="nm">+ ' + fmtNum(robux) + ' Robux</span><small>já sem a taxa de ' + Math.round(P.taxaRobux * 100) + '%</small></span>' +
         '<span class="n"><span><i>Líquido</i><b>' + fmtNum(liquido) + '</b></span></span></div>';
     }
@@ -890,7 +893,7 @@ function paginaAnuncios(D, P, PA) {
     return (
       '<span class="an-grp ' + classe + '">' +
       itens.map(function (i) { return miniatura(i.id); }).join('') +
-      (robux ? '<span class="an-rbx">R$</span>' : '') + '</span>'
+      (robux ? '<span class="an-rbx">' + window.TH_RBX + '</span>' : '') + '</span>'
     );
   }
   // v6.16.1: sugestão com uma combinação só: o 2º degrau vira o LIMITE em
@@ -1023,7 +1026,7 @@ function paginaAnuncios(D, P, PA) {
       return '<span class="an-l3-it">' + fotoRisco(i, lado) +
         '<span class="an-gv ' + (corGiro(i) || 'sem') + '">' + esc(giroCurto(i)) + '</span></span>';
     }).join('');
-    if (robux) fotos += '<span class="an-l3-it"><span class="an-ft"><span class="thumb an-rbx2">R$</span></span></span>';
+    if (robux) fotos += '<span class="an-l3-it"><span class="an-ft"><span class="thumb an-rbx2">' + window.TH_RBX + '</span></span></span>';
     return '<span class="an-l3-c ' + lado + (sug ? ' sug' : '') + '"><span class="an-l3-h"><small>' + rotulo + '</small>' +
       '<b>' + fmtNum(total.value) + '</b></span><span class="an-l3-f">' + fotos + '</span></span>';
   }

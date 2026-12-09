@@ -111,6 +111,7 @@ function css() {
 .an-ft{position:relative;flex:none;display:block}
 .an-l3 .an-ft .thumb{width:34px;height:34px;border-radius:8px}
 .an-rbx2{display:grid;place-items:center;color:var(--pos);font-size:12px;font-weight:800}
+.an-rbx2 .rbx{width:20px;height:20px;vertical-align:0}
 /* Sinal de risco: ↑ (Dou: Best acima do RAP) e ↓ (Recebo: value bem acima). */
 .an-rk{position:absolute;top:-4px;right:-4px;z-index:1;width:15px;height:15px;border-radius:50%;background:var(--warn);color:var(--on-status);font-style:normal;font-size:10px;font-weight:800;line-height:15px;text-align:center;box-shadow:0 0 0 2px var(--card)}
 /* Giro embaixo da foto: verde, cinza ou vermelho pela régua; "…" buscando. */
@@ -193,7 +194,7 @@ button.an-ci:active{background:var(--card2)}
 .an-fl{position:fixed;left:0;right:0;bottom:0;max-height:75vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:var(--bg);box-shadow:0 -6px 24px rgba(0,0,0,.25);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .an-fl-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
 .an-fl-topo b{font-size:19px;font-weight:700}
-.an-fl-topo button{border:0;background:none;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
+.an-fl-topo button{border:0;background:none;min-width:44px;min-height:44px;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
 .an-fl-info{margin:0 16px 10px;font-size:13px;color:var(--sub)}
 .an-fl-lista{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 12px;border-radius:16px;background:var(--card)}
 .an-fl-op{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--borda);background:none;text-align:left;-webkit-tap-highlight-color:transparent}
@@ -228,7 +229,7 @@ button.an-ci:active{background:var(--card2)}
 .an-sp .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .an-sp .t b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-sp .t small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
-.an-trade.an-mini{flex:none;padding:8px 14px;font-size:13px}
+.an-trade.an-mini{flex:none;min-height:44px;padding:8px 14px;font-size:13px}
 /* v8.10.1 (A2/E2): pessoa já aberta. Nome e hora apagados; o botão vira "✓ Aberta" só
    com contorno fino cinza (mesma altura, 44 px) e o toque abre o mini-menu. */
 .an-sp.an-ab .t{opacity:.55}
@@ -249,7 +250,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .al-l{display:flex;align-items:center}
 .al-l+.al-l{border-top:1px solid var(--borda)}
 .al-l .an-ci{flex:1;min-width:0}
-.al-x{flex:none;width:40px;height:40px;margin-right:4px;border:0;border-radius:50%;background:none;font:inherit;font-size:16px;color:var(--sub);-webkit-tap-highlight-color:transparent}
+.al-x{flex:none;width:44px;height:44px;margin-right:4px;border:0;border-radius:50%;background:none;font:inherit;font-size:16px;color:var(--sub);-webkit-tap-highlight-color:transparent}
 .al-x:active{background:var(--card2)}
 #al-lista .vazio{margin:0;padding:16px}
 #alb-fundo{z-index:46}
@@ -261,7 +262,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
    numa caixa; o ativo fica cheio (texto sobre --fg). A moldura dos temas sai. */
 #an-forma{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;background:var(--card)!important;border:1px solid var(--borda)!important;border-radius:10px!important;box-shadow:none!important;clip-path:none!important}
 #an-forma::before,#an-forma::after,#an-forma button::before,#an-forma button::after{content:none!important}
-#an-forma button{min-width:0;padding:7px 2px;border:0!important;border-radius:7px!important;background:none!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub)!important;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#an-forma button{min-width:0;min-height:44px;padding:7px 2px;border:0!important;border-radius:7px!important;background:none!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub)!important;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #an-forma button.on{background:var(--fg)!important;color:var(--bg)!important}
 /* v8.0.2 (H3): linha de cima (conta, hora, total, ↻) e linha Ordem + Filtrar. */
 #an-conta-slot{flex:1 1 auto;min-width:0;display:flex}
@@ -328,7 +329,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-cl{background:none;border:1px solid var(--borda);border-radius:10px}
 .an-cl-h{padding:9px 12px 4px;color:var(--sub)}
 .an-trade{padding:16px;font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
-.an-trade.an-mini{padding:8px 14px;font-size:13px}
+.an-trade.an-mini{min-height:44px;padding:8px 14px;font-size:13px}
 .an-vermais p{font-size:12.5px}
 `;
 }

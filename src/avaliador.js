@@ -415,7 +415,7 @@ function css() {
 .av-tile .av-x:active{background:var(--card2);color:var(--fg)}
 .av-desf{display:flex;align-items:center;gap:10px;margin:0 max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding:10px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);box-shadow:var(--sombra);font-size:13.5px;font-weight:600;color:var(--fg)}
 .av-desf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.av-desf button{flex:none;padding:0;border:0;background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800}
+.av-desf button{flex:none;min-height:44px;margin:-10px 0;padding:0 4px;border:0;background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800}
 .av-acoes{display:grid;grid-template-columns:1fr 128px;gap:8px}
 .av-add{padding:11px 4px;border-radius:calc(var(--r-card,16px) * .6);border:1.5px dashed var(--borda);background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800;text-align:center;-webkit-tap-highlight-color:transparent}
 .av-add:disabled{display:none}
@@ -469,7 +469,7 @@ body.digitando .barra,body.digitando .av-fixo{display:none}
 .folha-busca{position:fixed;left:0;right:0;bottom:0;top:max(44px,calc(env(safe-area-inset-top) + 28px));background:var(--bg);border-radius:18px 18px 0 0;display:flex;flex-direction:column;gap:10px;padding:14px 16px 0;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 .fb-topo{display:flex;justify-content:space-between;align-items:center}
 .fb-topo b{font-size:19px;font-weight:700}
-.fb-topo button{font:inherit;font-size:16px;font-weight:600;color:var(--acc-t);background:none;border:0;padding:4px 0}
+.fb-topo button{font:inherit;font-size:16px;font-weight:600;color:var(--acc-t);background:none;border:0;min-width:44px;min-height:44px;padding:4px 0}
 .fb-info{color:var(--sub);font-size:14px;margin:0}
 .fb-info:empty{display:none}
 .fb-lista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px 16px 0 0;background:var(--card);padding-bottom:max(16px,env(safe-area-inset-bottom))}

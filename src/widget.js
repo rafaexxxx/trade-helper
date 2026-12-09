@@ -300,10 +300,8 @@ function grande(w, r, cfg) {
   const tot = cartao(w, 10);
   const totLinha = tot.addStack();
   totLinha.layoutHorizontally();
-  if (r.totais.comValue) {
-    bloco(totLinha, 'Value', a.fmtNum(valorTotal(r)), c.var && c.var.value, 22, CORES.branco, CORES.brancoSuave);
-    totLinha.addSpacer();
-  }
+  bloco(totLinha, 'Value', a.fmtNum(valorTotal(r)), c.var && c.var.value, 22, CORES.branco, CORES.brancoSuave);
+  totLinha.addSpacer();
   bloco(totLinha, 'RAP', a.fmtNum(r.totais.rap), c.var && c.var.rap, 17, CORES.branco, CORES.brancoSuave);
 
   w.addSpacer(9);
@@ -465,13 +463,12 @@ function somaHold(r) {
 
 // Value total igual ao RAP total (ex.: nenhum item com value): mostra um número só.
 function valueIgualRap(r) {
-  return !r.totais.comValue || Math.round(valorTotal(r)) === Math.round(r.totais.rap);
+  return Math.round(valorTotal(r)) === Math.round(r.totais.rap);
 }
 
-// v8.8.0: Value total = soma só dos itens que têm value (igual ao Perfil). Sem nenhum
-// item com value, o número grande cai para o RAP e o "Value" não é mostrado.
+// v8.13.0 (PF-1): Value total = value dos itens com value + RAP dos sem value (igual ao Perfil).
 function valorTotal(r) {
-  return r.totais.comValue ? r.totais.valueReal : r.totais.rap;
+  return r.totais.value;
 }
 
 // "▲ 0,9% em 24h"; com value diferente do RAP, "▲ 0,9% · RAP 5.465".
@@ -738,14 +735,14 @@ function bloqueio(w, r, familia) {
   const pv = c.var && c.var.value && c.var.value.pct != null ? ' ' + a.fmtPctSinal(c.var.value.pct) : '';
   const pr = c.var && c.var.rap && c.var.rap.pct != null ? ' ' + a.fmtPctSinal(c.var.rap.pct) : '';
   if (familia === 'accessoryInline') {
-    texto(w, (r.totais.comValue ? 'Value ' + a.abreviar(valorTotal(r)) + pv : 'RAP ' + a.abreviar(r.totais.rap) + pr), Font.systemFont(12), Color.white());
+    texto(w, 'Value ' + a.abreviar(valorTotal(r)) + pv, Font.systemFont(12), Color.white());
     return;
   }
   if (familia === 'accessoryCircular') {
     texto(w, a.abreviar(valorTotal(r)), Font.semiboldSystemFont(14), Color.white());
     return;
   }
-  if (r.totais.comValue) texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.semiboldSystemFont(14), Color.white());
+  texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.semiboldSystemFont(14), Color.white());
   texto(w, 'RAP ' + a.fmtNum(r.totais.rap) + pr, Font.systemFont(12), Color.white());
   texto(w, rodapeContagem(r) + ' · ' + hora(r.agora), Font.systemFont(11), Color.white());
 }
