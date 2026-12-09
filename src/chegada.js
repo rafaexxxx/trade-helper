@@ -20,10 +20,13 @@ function objeto(x) {
   return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 }
 
-function lerArq(store) {
+// v8.10.1: a conta 2 guarda em arquivo próprio (não apaga os uaids da conta 1).
+const ARQ2 = 'chegadas2';
+
+function lerArq(store, arq) {
   let d = null;
   try {
-    d = store.ler(ARQ);
+    d = store.ler(arq || ARQ);
   } catch (e) {
     d = null;
   }
@@ -36,8 +39,8 @@ async function pausa() {
 }
 
 // { uaid: ms da chegada } do que está guardado, só dos itens atuais.
-function ler(store, itens) {
-  const c = objeto(lerArq(store).itens);
+function ler(store, itens, arq) {
+  const c = objeto(lerArq(store, arq).itens);
   const r = {};
   for (const i of itens || []) {
     const t = Number(c[String(i.uaid)]);
@@ -46,11 +49,12 @@ function ler(store, itens) {
   return r;
 }
 
-async function atualizar(store, itens, robloxItens, userId) {
-  const d = lerArq(store);
+async function atualizar(store, itens, robloxItens, userId, arq) {
+  const ARQ = arq || 'chegadas';
+  const d = lerArq(store, ARQ);
   const cache = objeto(d.itens);
   const tipos = objeto(d.tipos);
-  const atual = ler(store, itens);
+  const atual = ler(store, itens, ARQ);
   const falta = (itens || []).filter((i) => !atual[String(i.uaid)]);
   if (!falta.length || !userId) return atual;
 
@@ -160,9 +164,11 @@ async function atualizar(store, itens, robloxItens, userId) {
 // Com as notificações desligadas no config.js, tira todas as pendentes de hold.
 // Não gasta rede: usa só o que já está guardado (ler) ou o mapa recém-buscado.
 const DIA_MS = 86400000;
-const PREFIXO = 'hold-';
+// v8.10.1: a conta 2 usa outro prefixo: cada conta só mexe nas próprias pendentes.
+const PREFIXO2 = 'hold2-';
 
-async function agendarHold(cfg, itens, mapa) {
+async function agendarHold(cfg, itens, mapa, prefixo) {
+  const PREFIXO = prefixo || 'hold-';
   if (typeof Notification === 'undefined') return 'Notification indisponível';
   const ligadas = !!(cfg && cfg.NOTIFICACOES_LIGADAS);
   const agora = Date.now();
@@ -336,4 +342,4 @@ function script(mapa) {
   );
 }
 
-module.exports = { ler, atualizar, agendarHold, css, script };
+module.exports = { ler, atualizar, agendarHold, ARQ2, PREFIXO2, css, script };

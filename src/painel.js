@@ -544,6 +544,36 @@ async function executar(ctx) {
       } catch (e) {
         // página fechada ou sem a função: ignora
       }
+      if (res && res.id && itensConta2) chegadaConta2(itensConta2, res.id);
+    });
+  }
+
+  // v8.10.1: chegadas da conta 2 (selo "liberou" no #inv-2 e aviso de hold), com a
+  // mesma rotina da conta 1, guardadas à parte (dados/chegadas2.json) e com as
+  // notificações de prefixo próprio: uma conta não apaga nada da outra.
+  function chegadaConta2(itens2, userId2) {
+    filaChegada = filaChegada.then(async () => {
+      const enviar = async (m) => {
+        try {
+          await wv.evaluateJavaScript('window.receberChegadas && window.receberChegadas(' + avaliador.serializar(m) + ')', false);
+        } catch (e) {
+          // página fechada: ignora
+        }
+      };
+      let mapa = {};
+      try {
+        mapa = chegada.ler(store, itens2, chegada.ARQ2);
+        await enviar(mapa);
+        mapa = await chegada.atualizar(store, itens2, null, userId2, chegada.ARQ2);
+      } catch (e) {
+        // fica com o que já estava guardado
+      }
+      try {
+        await chegada.agendarHold(cfg, itens2, mapa, chegada.PREFIXO2);
+      } catch (e) {
+        // sem agendar: tenta na próxima vez
+      }
+      await enviar(mapa);
     });
   }
 
