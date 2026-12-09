@@ -4,8 +4,8 @@ function css() {
   return `
 .ver-ajuda{align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--sub);font-size:14px;text-align:left;-webkit-tap-highlight-color:transparent}
 .ver-ajuda b{color:var(--acc-t);font-weight:600}
-.aj-tela{position:fixed;top:var(--topo-h);left:0;right:0;bottom:0;z-index:50;overscroll-behavior:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--fg)}
-.aj-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--borda)}
+.aj-tela{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--fg)}
+.aj-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--borda)}
 .aj-barra h1{font-size:28px}
 .aj-fechar{border:0;background:none;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
 /* v7.9 (auditoria GL-6): tela cheia fecha com "‹ Voltar" fixo embaixo, como a
