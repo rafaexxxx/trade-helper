@@ -33,8 +33,8 @@ function inventario(r, cfg) {
     ? '<div class="inv-sobe">▲ ' + nDisp + (nDisp === 1 ? ' item subiu' : ' itens subiram') + ' em 24 h</div>'
     : '';
 
-  // v7.5 (Perfil, protótipo A1): a skin de corpo inteiro à esquerda; à direita,
-  // o nome, "Trocar conta" (só com conta 2), RAP (grande, v7.5.1, com a variação
+  // v7.5 (Perfil, protótipo A1): a skin à esquerda; à direita (v8.10.3: nome,
+  // "⇄ Trocar" e ↻ subiram para uma linha só, em cima), RAP (grande, v7.5.1, com a variação
   // em 24h), Value (menor; v7.5.2: sem a variação) e
   // "N itens · N em hold". É uma .faixa, para cada tema pintar como pinta o herói.
   // Embaixo, o botão "Ordem" e o "!" dos avisos gerais.
@@ -44,13 +44,17 @@ function inventario(r, cfg) {
     ? '<img class="pf-skin" src="' + esc(r.avatar) + '" alt="">'
     : '<span class="pf-sem">' + esc(String(nome || '?').charAt(0).toUpperCase()) + '</span>';
   const holdTxt = emHold ? ' · <span class="pf-hold">' + emHold + ' em hold</span>' : '';
+  // v8.10.3 (protótipo H1): topo mais baixo. Nome, "⇄ Trocar" e ↻ numa linha só,
+  // em cima; embaixo, a skin (ocupa a altura toda, sem vazio em cima) e os números.
   const html = `${faixaDisp}<div class="faixa pf">
+  <div class="pf-linha pf-topo"><span class="pf-nome">${esc(nome)}</span><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}" aria-label="Trocar conta"><span class="av">⇄</span>Trocar</button><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
+  <div class="pf-corpo">
   <div class="pf-palco">${skin}</div>
   <div class="pf-info">
-    <div class="pf-quem"><div class="pf-linha"><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}"><span class="av">⇄</span>Trocar conta</button></div>
     <div class="pf-num"><span class="f-rot">RAP</span><span class="f-num pf-rap"><span class="pf-mk">${a.fmtNum(t.rap)}</span></span>${varTotal(d.var && d.var.rap, per)}</div>
     ${t.comValue ? '<div class="pf-num"><span class="f-rot">Value</span><span class="f-num pf-val">' + a.fmtNum(t.valueReal) + '</span></div>' : ''}
     <div class="pf-pe">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}${holdTxt}</div>
+  </div>
   </div>
 </div>
 

@@ -117,20 +117,24 @@ input[type=search]::placeholder{color:var(--sub)}
    colunas, cada cartão um .grupo (cada tema pinta como pinta os cartões). */
 .inv.aba{gap:14px}
 /* v7.5.2 (protótipo T3, skin solta): sem caixa atrás da skin, só um brilho
-   leve e elíptico no chão. A skin fica inteira e de pé, com 150px. */
-.faixa.pf{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:end}
-.pf-palco{position:relative;align-self:end;display:flex;align-items:flex-end;justify-content:center;min-width:0}
+   leve e elíptico no chão. Coluna da skin com 150px. */
+/* v8.10.3 (protótipo H1): em cima a linha nome + Trocar + ↻ (largura toda);
+   embaixo a skin à esquerda e os números à direita. A altura do corpo vem dos
+   números; a skin preenche essa altura, presa embaixo, cortando só o vazio de
+   cima da imagem (18%) e um pouco das laterais. */
+.faixa.pf{gap:8px}
+.pf-corpo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:stretch}
+.pf-palco{position:relative;overflow:hidden;min-width:0;min-height:96px}
+.pf-corpo .pf-skin{position:absolute;bottom:0;left:50%;width:auto;max-width:none;height:118%;transform:translateX(-50%)}
+.pf-corpo .pf-sem{position:absolute;top:0;left:0;right:0;bottom:0;width:auto;aspect-ratio:auto}
 .pf-palco::before{content:"";position:absolute;left:8%;right:8%;bottom:2px;height:26px;border-radius:50%;pointer-events:none;
   background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}
-/* A imagem da skin é quadrada (420x420), com os acessórios largos quase nas
-   bordas: ocupa a largura da coluna, sem cortar nada. */
+/* A imagem da skin é quadrada (420x420). Base; no Perfil vale o .pf-corpo acima. */
 .pf-skin{position:relative;display:block;width:100%;height:auto;max-width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
 /* Sem skin: a inicial no meio de um quadrado do mesmo tamanho. */
 .pf-sem{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;font-size:44px;font-weight:800;opacity:.45}
-/* v8.10.2: cartão do topo mais baixo. Quem define a altura é esta coluna (a
-   skin tem 150px e fica embaixo), então os vãos dela ficaram um pouco menores. */
-.pf-info{display:flex;flex-direction:column;gap:6px;min-width:0}
-.pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+/* v8.10.2/v8.10.3: é esta coluna (RAP, Value, rodapé) que define a altura do corpo. */
+.pf-info{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0}
 .pf-nome{max-width:100%;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* v8.7.1: o ↻ (Perfil e Anúncios, classe .mais) é um quadrado/círculo fixo com o
    símbolo bem no centro em TODOS os temas. O visual (borda, fundo, cantos) é só um
@@ -144,6 +148,10 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 @media (prefers-reduced-motion: reduce){.mais.buscando{animation:none}}
 .pf-linha{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0}
 .pf-linha .pf-nome{flex:0 1 auto;min-width:0}
+/* v8.10.3: o nome ocupa o que sobra e corta com reticências; Trocar e ↻ não encolhem. */
+.pf-topo{min-height:44px}
+.pf-topo .pf-nome{flex:1 1 auto}
+.pf-topo .pf-trocar{flex:none;max-width:none}
 .pf-aviso{margin:0 0 8px}
 .pf-trocar{font-size:12.5px}
 .pf-trocar .av{width:20px;height:20px;font-size:11px}
