@@ -531,9 +531,10 @@ function paginaAnuncios(D, P, PA) {
   function degrausDe(r) {
     return r.degraus && r.degraus.length ? r.degraus : [r];
   }
-  // Variação de 24h do item: a do value (item com value) ou a do RAP.
+  // Variação de 24h do item. v8.10.2: sempre a do RAP (o value quase nunca
+  // muda e mostrava 0,0%); sem base de 24 h do RAP, null (o selo não aparece).
   function mov24(i) {
-    var p = i.value != null && i.val24 != null ? i.val24 : i.rap24;
+    var p = i.rap24;
     return typeof p === 'number' && isFinite(p) ? p : null;
   }
   function bestDe(i) {

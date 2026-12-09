@@ -127,8 +127,10 @@ input[type=search]::placeholder{color:var(--sub)}
 .pf-skin{position:relative;display:block;width:100%;height:auto;max-width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
 /* Sem skin: a inicial no meio de um quadrado do mesmo tamanho. */
 .pf-sem{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;font-size:44px;font-weight:800;opacity:.45}
-.pf-info{display:flex;flex-direction:column;gap:9px;min-width:0}
-.pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+/* v8.10.2: cartão do topo mais baixo. Quem define a altura é esta coluna (a
+   skin tem 150px e fica embaixo), então os vãos dela ficaram um pouco menores. */
+.pf-info{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 .pf-nome{max-width:100%;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* v8.7.1: o ↻ (Perfil e Anúncios, classe .mais) é um quadrado/círculo fixo com o
    símbolo bem no centro em TODOS os temas. O visual (borda, fundo, cantos) é só um
@@ -147,9 +149,9 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 .pf-trocar .av{width:20px;height:20px;font-size:11px}
 .pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}
 /* v7.5.1: o RAP é o número grande (em cima); o Value vem embaixo, menor. */
-.pf .f-num{font-size:28px;overflow-wrap:anywhere}
+.pf .f-num{font-size:28px;line-height:1.05;overflow-wrap:anywhere}
 .pf .f-num.pf-val{font-size:21px}
-.pf-pe{padding-top:9px;border-top:1px solid var(--heroi-linha);font-size:12.5px;font-weight:600;opacity:.92}
+.pf-pe{padding-top:7px;border-top:1px solid var(--heroi-linha);font-size:12.5px;font-weight:600;opacity:.92}
 /* v8.8.0: toque de no mínimo 44 px (Por RAP / Por value e Trocar conta). */
 .chip.inv-o,.pf-trocar{min-height:44px}
 /* v8.8.0: hold é sempre lilás (--rap, a cor do cadeado), sem amarelo. */
