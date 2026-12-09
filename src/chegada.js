@@ -153,11 +153,81 @@ async function atualizar(store, itens, robloxItens, userId) {
   return r;
 }
 
+// v8.10: aviso "saiu do hold". Para cada item seu em hold com a chegada conhecida,
+// agenda uma notificação local para a hora de liberar (chegada + 2 dias).
+// O identificador é fixo por uaid ("hold-<uaid>"): agendar de novo substitui.
+// As pendentes de itens que saíram do inventário (ou já não estão em hold) saem.
+// Com as notificações desligadas no config.js, tira todas as pendentes de hold.
+// Não gasta rede: usa só o que já está guardado (ler) ou o mapa recém-buscado.
+const DIA_MS = 86400000;
+const PREFIXO = 'hold-';
+
+async function agendarHold(cfg, itens, mapa) {
+  if (typeof Notification === 'undefined') return 'Notification indisponível';
+  const ligadas = !!(cfg && cfg.NOTIFICACOES_LIGADAS);
+  const agora = Date.now();
+  const quer = {};
+  if (ligadas) {
+    for (const i of itens || []) {
+      const t = Number((mapa || {})[String(i.uaid)]);
+      if (!i.hold || !(t > 0)) continue;
+      const libera = t + 2 * DIA_MS;
+      if (libera > agora + 60000) quer[PREFIXO + i.uaid] = { i, libera };
+    }
+  }
+  let pend = [];
+  try {
+    pend = await Notification.allPending();
+  } catch (e) {
+    pend = [];
+  }
+  const tirar = [];
+  for (const n of pend || []) {
+    const id = n && n.identifier ? String(n.identifier) : '';
+    if (id.indexOf(PREFIXO) === 0 && !quer[id]) tirar.push(id);
+  }
+  if (tirar.length) {
+    try {
+      Notification.removePending(tirar);
+    } catch (e) {
+      // fica a pendente velha: o aviso só chega à toa
+    }
+  }
+  let n = 0;
+  for (const id of Object.keys(quer)) {
+    // Já agendada com o mesmo id: agenda de novo (substitui, a hora pode ter mudado).
+    const q = quer[id];
+    try {
+      const x = new Notification();
+      x.identifier = id;
+      x.threadIdentifier = 'trade-helper-hold';
+      x.title = 'Trade Helper';
+      x.body = '🔓 ' + q.i.nome + ' saiu do hold: já dá pra trocar';
+      x.userInfo = { aba: 'inv' };
+      try {
+        x.openURL = 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?aba=inv';
+      } catch (e) {
+        // sem openURL: o toque segue o padrão do Scriptable
+      }
+      x.setTriggerDate(new Date(q.libera));
+      await x.schedule();
+      n++;
+    } catch (e) {
+      // sem agendar este: tenta na próxima vez
+    }
+  }
+  return n + ' agendados, ' + tirar.length + ' tirados' + (ligadas ? '' : ' (desligadas)');
+}
+
 function css() {
   return `
 /* ===== v8.2: chegada do item no Perfil (lilás do G1) ===== */
 /* v8.9.0: o lugar (.vit-ch) já vem no cartão; o estilo fica em html-css.js (M1). */
 .s1.rap{background:var(--rap);color:var(--on-status)}
+/* v8.10 (protótipo L1): "liberou" no canto da foto por 24 h depois do hold, no
+   lugar do cadeado, no lilás do hold (o disparo é verde). */
+.vit-lib{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px 0 5px;border-radius:999px;background:var(--rap);color:var(--on-status);font-size:11px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
+.vit-lib svg{width:12px;height:12px;flex:none}
 /* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). */
 .an-velho{display:block;margin:6px 0 2px;padding:4px 8px;border-radius:4px;background:var(--rap);color:var(--on-status);font-size:12.5px;font-weight:800;line-height:1.25;text-align:left}
 `;
@@ -186,13 +256,39 @@ function paginaChegada(PONTE, INI) {
     if (n < 1) return 'chegou hoje';
     return 'tem há ' + n + (n === 1 ? ' dia' : ' dias');
   }
+  // v8.10 (L1): selo "liberou" (cadeado aberto) nas 24 h depois de sair do hold.
+  var LIB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 7.7-1.5"/></svg>liberou';
+  function selo(it, t) {
+    var agora = Date.now();
+    var libera = t + 2 * DIA;
+    var quer = !it.classList.contains('h') && agora >= libera && agora < libera + DIA;
+    var ft = it.querySelector('.vit-ft');
+    if (!ft) return;
+    var el = ft.querySelector('.vit-lib');
+    if (!quer) {
+      if (el) el.parentNode.removeChild(el);
+      return;
+    }
+    if (el) return;
+    var tags = ft.querySelector('.vit-tags');
+    if (!tags) {
+      tags = document.createElement('span');
+      tags.className = 'vit-tags';
+      ft.appendChild(tags);
+    }
+    el = document.createElement('span');
+    el.className = 'vit-lib';
+    el.innerHTML = LIB;
+    tags.insertBefore(el, tags.firstChild);
+  }
   function aplicar() {
     try {
-      var its = document.querySelectorAll('#inv-1 .item.vit[data-uaid]');
+      var its = document.querySelectorAll('#inv-1 .item.vit[data-uaid], #inv-2 .item.vit[data-uaid]');
       for (var k = 0; k < its.length; k++) {
         var it = its[k];
         var t = MAP[it.getAttribute('data-uaid')];
         if (!t) continue;
+        selo(it, t);
         var tx = texto(t, it.classList.contains('h'));
         var el = it.querySelector('.vit-ch');
         if (!el) {
@@ -214,8 +310,10 @@ function paginaChegada(PONTE, INI) {
     espera = setTimeout(aplicar, 200);
   }
   try {
-    var alvo = document.getElementById('inv-1');
-    if (alvo && window.MutationObserver) new MutationObserver(depois).observe(alvo, { childList: true, subtree: true });
+    ['inv-1', 'inv-2'].forEach(function (id) {
+      var alvo = document.getElementById(id);
+      if (alvo && window.MutationObserver) new MutationObserver(depois).observe(alvo, { childList: true, subtree: true });
+    });
   } catch (e) {}
   aplicar();
   // A contagem regressiva anda a cada minuto.
@@ -238,4 +336,4 @@ function script(mapa) {
   );
 }
 
-module.exports = { ler, atualizar, css, script };
+module.exports = { ler, atualizar, agendarHold, css, script };

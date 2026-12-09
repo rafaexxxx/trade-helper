@@ -259,6 +259,12 @@ async function executar(ctx) {
     // itens). Depois do widget pronto; se algo falhar, o widget segue igual.
     try {
       await notificacoes.verificar({ store, cfg, dados, itens, dirDados: ctx.dirDados, agora });
+      // v8.10: o widget também reagenda o aviso "saiu do hold" (só o guardado).
+      try {
+        await chegada.agendarHold(cfg, itens, chegada.ler(store, itens));
+      } catch (e3) {
+        // sem agendar: tenta na próxima vez
+      }
     } catch (e) {
       // só fica sem a notificação desta vez (o erro aparece no Diagnóstico)
       try {
@@ -319,6 +325,12 @@ async function executar(ctx) {
     resultado.chegadas = chegada.ler(store, itens);
   } catch (e) {
     resultado.chegadas = {};
+  }
+  // v8.10: notificação local na hora em que cada item seu sai do hold.
+  try {
+    resultado.diag.hold = await chegada.agendarHold(cfg, itens, resultado.chegadas);
+  } catch (e) {
+    resultado.diag.hold = 'erro: ' + (e.message || String(e));
   }
 
   // Só o painel grava o retrato da "última consulta".
@@ -659,6 +671,11 @@ async function executar(ctx) {
         mapa = null;
       }
       if (!mapa) return;
+      try {
+        await chegada.agendarHold(cfg, itens, mapa);
+      } catch (e) {
+        // sem agendar: tenta na próxima abertura
+      }
       try {
         await wv.evaluateJavaScript('window.receberChegadas && window.receberChegadas(' + avaliador.serializar(mapa) + ')', false);
       } catch (e) {
