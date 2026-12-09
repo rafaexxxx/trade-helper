@@ -77,7 +77,7 @@ function telas(cfg, icBarra) {
   const avaliar = card(ib('avaliar'), 'Avaliar', 'Monte uma trade e veja se vale',
     r(1, '<span class="aj-mk-r0"><b>Dou</b><span class="aj-mk-sp"></span><b class="aj-mk-n">12.000</b></span>') +
     r(2, '<span class="aj-mk-it">' + mini('vh') + '<span class="aj-mk-l"><b>Valkyrie Helm</b><small class="sub">RAP 11.800 · Value 12.000</small></span><span class="aj-mk-x">✕</span></span>') +
-    r(3, ch('+ Adicionar') + ch('Robux −' + Math.round((cfg.TAXA_ROBUX || 0.3) * 100) + '%')) +
+    r(3, ch('+ Adicionar') + ch('Robux que chega')) +
     r(4, '<span class="aj-mk-bar"><b class="aj-mk-n pos">+4,2%</b><span class="aj-mk-ch">Vale a pena</span><span class="aj-mk-sp"></span><small>Motivos ▴</small></span>'),
     ['Dou em cima e Recebo embaixo, cada um com o total em value.',
       'O <b>✕</b> tira o item na hora (dá para desfazer); tocar no resto da linha abre a tela do item.',

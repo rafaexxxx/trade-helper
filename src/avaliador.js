@@ -55,11 +55,12 @@ function itemDoCatalogo(C, id) {
   };
 }
 
-// Totais de um lado da troca. v8.12.0 (pedido do Rafael): no Recebo você digita
-// o que CHEGA, como a janela de trade do Roblox mostra (já sem a taxa); no Dou,
-// o que sai da sua conta. Nenhum dos dois leva conta de taxa aqui.
+// Totais de um lado da troca. Quem RECEBE Robux brutos (recebe=true, ex.:
+// Anúncios) fica só com a parte sem a taxa. v8.12.0: o Avaliar passa
+// recebe=false no Recebo, porque lá você digita o que CHEGA (o número que a
+// janela de trade do Roblox mostra, já sem a taxa).
 function somarLado(itens, robuxBruto, recebe, P) {
-  var robux = robuxBruto;
+  var robux = recebe ? Math.floor(robuxBruto * (1 - P.taxaRobux)) : robuxBruto;
   var t = { value: robux, rap: robux, robux: robux, qtd: itens.length };
   itens.forEach(function (i) {
     t.value += valorEfetivo(i);
@@ -116,7 +117,7 @@ function calcularVeredito(dou, rec, td, tr, tipo, robuxRecebo, P) {
     return String(Math.abs(x)).replace('.', ',') + '%';
   }
 
-  // 1. Nível pela diferença do value base (Robux já com a taxa), com a régua
+  // 1. Nível pela diferença do value base (Robux como chegam), com a régua
   // da FORMA da trade (do seu ponto de vista): upgrade, downgrade ou sidegrade.
   // v7.6: a diferença em value fica só na barra; aqui vira só o nível.
   var dif = tr.value - td.value;
@@ -669,7 +670,7 @@ function paginaAvaliador(D, P) {
     $('av-' + lado).innerHTML = itens.map(function (i, k) { return blocoItem(i, lado, k); }).join('');
     $('add-' + lado).disabled = itens.length >= P.maxItens;
   }
-  // Total do lado em value base (Robux incluídos; quem recebe já está com a taxa).
+  // Total do lado em value base (Robux incluídos; no Recebo, o que chega).
   // v7.6: aparece sempre, inclusive com 1 item.
   function desenharTotal(lado, t) {
     $('tot-' + lado).textContent = fmtNum(t.value);
@@ -795,7 +796,8 @@ function paginaAvaliador(D, P) {
     desenharLado('dou', dou);
     desenharLado('recebo', rec);
     var td = somar(dou, proposta.robuxDou, false);
-    var tr = somar(rec, proposta.robuxRecebo, true);
+    // v8.12.0: o Robux do Recebo já é o que chega (sem taxa a descontar).
+    var tr = somar(rec, proposta.robuxRecebo, false);
     var tipo = tipoTroca(td, tr);
     desenharTotal('dou', td);
     desenharTotal('recebo', tr);
