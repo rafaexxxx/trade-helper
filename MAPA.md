@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.9.1)
+# MAPA do Trade Helper (v8.10.0)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -29,6 +29,8 @@
 
 - **Cartões do Perfil em 3 colunas (v8.9.0, protótipo M1)**: `linhaItem` em `html-item.js` monta foto quadrada (`.vit-ft`: cadeado/alerta em `.vit-tags`, variação de 24 h em `.vit-24`), nome, `.dt`, RAP grande (`.li-r.vit-rap`), mini-tabela `.vit-tb` (Vendas `.li-vd` | Best `.li-b`), Value `.li-v` só com value, e os lugares vazios `.vit-ch` (chegada.js: "libera em"/"tem há") e `.vit-cs` (risco, `desenharConselhos` em `anuncios-pagina.js`, que também escreve o `.vit-24`). Disparo de RAP (`.up-rap`): o selo `.vit-up` fica na foto no lugar do `.vit-24`; os outros disparos ficam embaixo do RAP. CSS em `html-css.js` (bloco "v8.9.0"). O `montarDt` de `html-script.js` continua preenchendo `.li-vd .num` e `.li-b .num`.
 
+- **Trade antiga à mão (v8.10.0, protótipo T2)**: `diario.js` — botão `#td-mais` (redondo, ao lado do título do Diário) abre a tela cheia `#tela-dman` (data `input[type=date]` até hoje, Dou → Recebo com "+ Adicionar", Robux por lado, "‹ Voltar" e "Salvar trade" em `.dm-pe`). A busca é a folha do Avaliar: `window.thBuscarItem(titulo, aoEscolher)` em `avaliador.js` (só catálogo; `.sobre-ti` põe a folha acima das telas cheias). Grava com `adicionarManual`: `manual: true`, `u` sintético `m<id>-<n>`, `data` = meio-dia local, lista reordenada por data. `paraPagina` usa o `v` guardado nas trades à mão (value que a pessoa deixou) e o de hoje nas automáticas; a lista mostra "à mão".
+
 ## dados/*.json (pasta interna do Scriptable, `store.ler/gravar`)
 - `ajustes`: contas, tema, config do usuário (painel, api, html). `snapshot`, `historico_horario`: historico.js (painel/widget).
 - `cache_inventario_*`, `miniaturas`, `avatares`: api.js (avatares também spam.js).
@@ -42,5 +44,5 @@
 - `tema?t=`: grava tema. `conta2/carregar|salvar?u=|remover`: conta 2. `meusitens?u=&ids=&t=`: grava itens ocultos. `alvos?ids=&t=`: grava alvos.
 - `abrirtrade?u=&k=&t=` / `desmarcartrade?k=&t=`: marca/desmarca "já abri". `chegada?t=`: busca chegadas do Perfil. `velho?p=user:asset,...`: anúncio velho.
 - `spam?a=pagina|dono|avatar|fila|robux&q=...`: fila "Caçar donos" (resposta em `window.receberSpam`). `holdteste?t=`: teste de hold do Diagnóstico. `copiardiag`: copia o texto do Diagnóstico.
-- `diario?acao=sim|nao|apagar&id=&r=`: responde/apaga evento do diário. `sustos`: antiga, só ignorada. Miniaturas: iframe com `?ids=` (~355).
+- `diario?acao=sim|nao|apagar&id=&r=`: responde/apaga evento do diário. `diario?acao=manual&d=<ms>&r=<robux>&s=<asset>:<v>,...&e=...` (v8.10.0): trade antiga à mão (`diario.adicionarManual`). `sustos`: antiga, só ignorada. Miniaturas: iframe com `?ids=` (~355).
 - Links rolimons/roblox: abrem no Safari.

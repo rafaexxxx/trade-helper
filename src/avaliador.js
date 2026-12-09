@@ -806,7 +806,7 @@ function paginaAvaliador(D, P) {
 
   // ---------- Busca (folha) ----------
   // v7.9 (AV-2): começa sempre em Por RAP e não salva (igual à Ordem do Perfil).
-  var busca = { lado: 'dou', fonte: 'inv', ordem: 'rap', timer: null, resultados: [] };
+  var busca = { lado: 'dou', fonte: 'inv', ordem: 'rap', timer: null, resultados: [], externo: null };
   // Dois índices do catálogo, do maior para o menor: por valor efetivo e por RAP.
   // Cada linha: [id, nome minúsculo, sigla minúscula, valor efetivo, RAP]
   var indice = null;
@@ -896,7 +896,26 @@ function paginaAvaliador(D, P) {
     $('fb-q').blur();
     $('fb-fundo').classList.add('oculto');
     $('fb-folha').classList.add('oculto');
+    // v8.10: a busca pode ter sido aberta por outra tela (trade antiga do Diário).
+    busca.externo = null;
+    $('fb-fundo').classList.remove('sobre-ti');
+    $('fb-folha').classList.remove('sobre-ti');
   }
+  // v8.10: a mesma folha de busca, só no catálogo, para outra tela (o Diário,
+  // na trade antiga). O item escolhido vai para aoEscolher em vez da proposta:
+  // { id, nome, value, rap, thumb }. A folha sobe por cima das telas cheias.
+  window.thBuscarItem = function (titulo, aoEscolher) {
+    busca.externo = aoEscolher;
+    $('fb-titulo').textContent = titulo;
+    $('fb-seg').classList.add('oculto');
+    $('fb-q').value = '';
+    $('fb-fundo').classList.add('sobre-ti');
+    $('fb-folha').classList.add('sobre-ti');
+    $('fb-fundo').classList.remove('oculto');
+    $('fb-folha').classList.remove('oculto');
+    fonteBusca('cat');
+    $('fb-q').focus();
+  };
 
   // ---------- Item da proposta: tela do item (v6.10, cartao.js) ----------
   // Os dados do item são buscados só neste toque. "Remover da proposta" fica no fim da tela.
@@ -1048,6 +1067,14 @@ function paginaAvaliador(D, P) {
     var b = ev.target.closest('.fb-item');
     if (!b) return;
     var r = busca.resultados[Number(b.getAttribute('data-k'))];
+    if (busca.externo) {
+      var fn = busca.externo;
+      fecharBusca();
+      if (r && r.i) {
+        try { fn({ id: r.i.id, nome: r.i.nome, value: r.i.value, rap: r.i.rap, thumb: THUMBS[r.i.id] || null }); } catch (e) {}
+      }
+      return;
+    }
     if (r && proposta[busca.lado].length < P.maxItens) proposta[busca.lado].push(r.e);
     fecharBusca();
     atualizar();

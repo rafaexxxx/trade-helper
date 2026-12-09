@@ -770,11 +770,20 @@ async function executar(ctx) {
     const acao = ma ? ma[1] : '';
     const id = mi ? Number(mi[1]) : 0;
     const robux = mr ? Number(mr[1]) : 0;
+    // v8.10: trade antiga à mão: acao=manual&d=<ms>&r=<robux>&s=<asset>:<v>,...&e=<asset>:<v>,...
+    const lista = (chave) => {
+      const m = new RegExp('[?&]' + chave + '=([0-9:,]*)').exec(url);
+      if (!m || !m[1]) return [];
+      return m[1].split(',').map((p) => p.split(':')).filter((p) => p.length === 2).map((p) => ({ a: p[0], v: Number(p[1]) }));
+    };
     filaPonte = filaPonte.then(async () => {
       let res;
       try {
-        if (!id) throw new Error('pedido sem id');
-        if (acao === 'sim' || acao === 'nao') diario.responder(store, id, acao === 'sim', robux);
+        if (acao === 'manual') {
+          const md = /[?&]d=(\d+)/.exec(url);
+          diario.adicionarManual(store, dados.rolimons, { data: md ? Number(md[1]) : 0, robux, saiu: lista('s'), entrou: lista('e') });
+        } else if (!id) throw new Error('pedido sem id');
+        else if (acao === 'sim' || acao === 'nao') diario.responder(store, id, acao === 'sim', robux);
         else if (acao === 'apagar') diario.apagar(store, id);
         else throw new Error('ação desconhecida: ' + acao);
         res = diario.paraPagina(store, dados.rolimons, dados.usuario.id);
