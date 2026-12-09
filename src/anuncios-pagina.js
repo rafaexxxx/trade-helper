@@ -272,14 +272,33 @@ function paginaAnuncios(D, P, PA) {
   // v8.10.1 (A2): pessoa já aberta: no lugar do "Abrir trade", "✓ Aberta" só com
   // contorno; o toque abre o mini-menu (abrirMenuAberta) com "Abrir de novo" e "Desmarcar".
   function botaoFeito(r, classe) {
+    // Chaves marcadas desta pessoa (a do anúncio e as dos anúncios irmãos): "Desmarcar" apaga todas.
+    var ks = [chaveDe(r)];
+    (r.irmas || []).forEach(function (id) {
+      var k = estado.chaves[id];
+      if (k && ABERTOS[k] && ks.indexOf(k) < 0) ks.push(k);
+    });
     return '<button type="button" class="btn an-trade an-feito' + (classe ? ' ' + classe : '') + '" data-menu="' + esc(chaveDe(r)) +
-      '" data-u="' + esc(r.ad[2]) + '" aria-haspopup="menu"><i>✓</i> Aberta</button>';
+      '" data-ks="' + esc(JSON.stringify(ks)) + '" data-u="' + esc(r.ad[2]) + '" aria-haspopup="menu"><i>✓</i> Aberta</button>';
+  }
+  // v8.10.1: redesenho de fundo (vendas chegando, timer, alvos) espera o menu fechar.
+  function desenharListaFundo() {
+    if (document.getElementById('an-mn')) {
+      estado.adiado = true;
+      return;
+    }
+    desenharLista();
   }
   // v8.10.1 (E2): o menu mora no body (a lista corta o que passa da borda) e fica
   // acima do botão; sem espaço em cima, abre abaixo. Só um por vez.
   function fecharMenuAberta() {
     var m = document.getElementById('an-mn');
     if (m && m.parentNode) m.parentNode.removeChild(m);
+    // O que ficou esperando o menu fechar (ver desenharListaFundo) desenha agora.
+    if (m && estado.adiado) {
+      estado.adiado = false;
+      setTimeout(function () { if (estado.carregou) desenharLista(); }, 0);
+    }
   }
   function abrirMenuAberta(bt) {
     var chave = bt.getAttribute('data-menu');
@@ -293,12 +312,17 @@ function paginaAnuncios(D, P, PA) {
     m.setAttribute('role', 'menu');
     m.setAttribute('data-k', chave);
     m.setAttribute('data-u', bt.getAttribute('data-u') || '');
+    m.setAttribute('data-ks', bt.getAttribute('data-ks') || '[]');
     m.innerHTML = '<button type="button" role="menuitem" class="an-mn-a" data-mn="de-novo">Abrir de novo</button>' +
       '<button type="button" role="menuitem" data-mn="desm">Desmarcar</button>';
     document.body.appendChild(m);
     var rc = bt.getBoundingClientRect();
     var top = rc.top - m.offsetHeight - 6;
-    if (top < 8) top = rc.bottom + 6;
+    if (top < 8) {
+      // Sem espaço em cima: abre abaixo, sem passar da barra de abas.
+      var barra = document.getElementById('barra');
+      top = Math.min(rc.bottom + 6, window.innerHeight - m.offsetHeight - (barra ? barra.offsetHeight : 0) - 8);
+    }
     m.style.top = top + 'px';
     m.style.left = Math.max(8, Math.min(rc.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 8)) + 'px';
   }
@@ -772,7 +796,7 @@ function paginaAnuncios(D, P, PA) {
     vendasAn.timer = setTimeout(function () {
       vendasAn.pendentes = {};
       vendasAn.ate = 0;
-      if (estado.carregou) desenharLista();
+      if (estado.carregou) desenharListaFundo();
       desenharConselhos();
     }, vendasAn.ate - Date.now());
   }
@@ -793,7 +817,7 @@ function paginaAnuncios(D, P, PA) {
     // Várias respostas seguidas = um redesenho só.
     clearTimeout(vendasAn.redesenho);
     vendasAn.redesenho = setTimeout(function () {
-      desenharLista();
+      desenharListaFundo();
       desenharConselhos();
       if (alvosAberta()) desenharAlvos();
     }, 300);
@@ -1099,6 +1123,7 @@ function paginaAnuncios(D, P, PA) {
     return p > 0 ? 'pos' : p < 0 ? 'neg' : '';
   }
   function desenharLista() {
+    estado.adiado = false;
     fecharMenuAberta();
     // v7.8: a lista vem em linhas (sem repetidos e com as trades iguais juntas).
     var lista = estado.linhas;
@@ -1329,7 +1354,7 @@ function paginaAnuncios(D, P, PA) {
   // iPhone (ponte 'alvos') e redesenha a lista e a tela Alvos.
   function aoMudarAlvos() {
     gravarAlvos();
-    if (estado.carregou) desenharLista();
+    if (estado.carregou) desenharListaFundo();
     if (alvosAberta()) desenharAlvos();
   }
   window.thAlvos = {
@@ -1678,13 +1703,6 @@ function paginaAnuncios(D, P, PA) {
       desenharLista();
       return;
     }
-    // v7.9 (AN-6): "Desmarcar" tira o "já abri"; o cartão (ou a sublista) segue aberto.
-    var dm = ev.target.closest('[data-desm]');
-    if (dm) {
-      desmarcarTrade(dm.getAttribute('data-desm'));
-      desenharLista();
-      return;
-    }
     // v7.9 (AN-8): "Ver mais" mostra mais um lote.
     if (ev.target.closest('#an-vermais')) {
       estado.extra = (estado.extra || 0) + (PA.maxLista || 40);
@@ -1720,13 +1738,24 @@ function paginaAnuncios(D, P, PA) {
         abrirTrade(k, u);
         estado.segura = estado.aberto;
       } else {
-        desmarcarTrade(k);
+        // Todas as chaves da pessoa (anúncios irmãos incluídos): ela volta para cima.
+        var ks = [];
+        try { ks = JSON.parse(m.getAttribute('data-ks') || '[]'); } catch (e) {}
+        if (ks.indexOf(k) < 0) ks.push(k);
+        ks.forEach(desmarcarTrade);
       }
       desenharLista();
       return;
     }
-    if (!ev.target.closest('#an-mn') && !ev.target.closest('[data-menu]')) fecharMenuAberta();
+    fecharSeFora(ev);
   });
+  // iOS: o toque fora pode não gerar "click" no document; o início do toque fecha.
+  function fecharSeFora(ev) {
+    if (!document.getElementById('an-mn') || !ev.target || !ev.target.closest) return;
+    if (!ev.target.closest('#an-mn') && !ev.target.closest('[data-menu]')) fecharMenuAberta();
+  }
+  document.addEventListener('pointerdown', fecharSeFora);
+  document.addEventListener('touchstart', fecharSeFora, { passive: true });
   window.addEventListener('scroll', fecharMenuAberta, true);
   function linhaPorId(id) {
     if (!id) return null;

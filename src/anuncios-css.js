@@ -18,9 +18,6 @@ function css() {
 /* v7.9 (AN-2 / AN-4 / AN-6 / AN-8): palavras no cartão aberto, "Desmarcar" e "Ver mais". */
 .an-rkw{color:var(--warn);font-weight:700;white-space:nowrap}
 .an-sugw{display:inline-block;margin-left:8px;padding:0 7px;border:1.5px dashed var(--borda);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--sub);vertical-align:1px}
-.an-jaw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px;font-size:12.5px;color:var(--sub)}
-.an-desm{flex:none;margin:0;padding:4px 0;border:0;background:none;color:var(--acc-t);font:inherit;font-size:12.5px;font-weight:700;-webkit-tap-highlight-color:transparent}
-.an-sp .an-desm{padding:0}
 .an-vermais{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}
 .an-vermais p{margin:0;font-size:12px;color:var(--sub)}
 .an-vermais .btn{width:100%}
@@ -235,7 +232,7 @@ button.an-ci:active{background:var(--card2)}
 /* v8.10.1 (A2/E2): pessoa já aberta. Nome e hora apagados; o botão vira "✓ Aberta" só
    com contorno fino cinza (mesma altura, 44 px) e o toque abre o mini-menu. */
 .an-sp.an-ab .t{opacity:.55}
-.an-trade.an-feito{min-height:44px;background:none!important;background-image:none!important;box-shadow:none!important;text-shadow:none;border:1px solid var(--sub);color:var(--sub);opacity:.6;text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer}
+.an-trade.an-feito{min-height:44px;background:none!important;background-image:none!important;box-shadow:none!important;text-shadow:none;border:1px solid var(--sub);color:var(--sub);opacity:.75;text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer}
 .an-trade.an-feito i{font-style:normal}
 .an-trade.an-feito:not(.an-mini){display:block;width:100%}
 .an-trade.an-feito.an-mini{min-width:112px}
