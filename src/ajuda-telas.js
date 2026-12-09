@@ -81,7 +81,7 @@ function telas(cfg, icBarra) {
     r(4, '<span class="aj-mk-bar"><b class="aj-mk-n pos">+4,2%</b><span class="aj-mk-ch">Vale a pena</span><span class="aj-mk-sp"></span><small>Motivos ▴</small></span>'),
     ['Dou em cima e Recebo embaixo, cada um com o total em value.',
       'O <b>✕</b> tira o item na hora (dá para desfazer); tocar no resto da linha abre a tela do item.',
-      '<b>+ Adicionar</b> busca no seu inventário ou no catálogo (RAP primeiro). No Recebo, o campo de Robux já diz a taxa.',
+      '<b>+ Adicionar</b> busca no seu inventário ou no catálogo (RAP primeiro). No Recebo, digite os Robux que chegam (o número que o Roblox mostra).',
       'A barra presa embaixo: a diferença, o veredito e os <b>Motivos ▴</b>.'],
     'aj-avaliar', 'Ver tudo sobre o Avaliar');
 

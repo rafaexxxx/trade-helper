@@ -67,7 +67,7 @@ function capitulo4(cfg) {
     <li><b>OP:</b> fica na tela do item (toque no item): o OP para <b>dar</b>, quanto pagar a mais para pegar o item, e o OP para <b>pedir</b> (verde), quanto pedir a mais por ele, com o valor em Robux. Isso <b>não muda o veredito</b>.</li>
     <li><b>De onde vêm as vendas:</b> do que já está guardado no iPhone (a busca do Perfil guarda por ${cfg.CARTAO_LINHA_PAGINA_H}h). Ao abrir esta aba e ao adicionar um item, os que faltam são buscados por trás, um por vez e na frente da fila do Perfil; enquanto isso aparece "…/dia".</li>
     <li><b>Tirar um item:</b> o <b>✕</b> na própria linha tira na hora; por 6 segundos aparece <b>Desfazer</b>, acima da barra do veredito.</li>
-    <li><b>Busca do + Adicionar:</b> RAP primeiro (lilás) e Value depois; começa sempre em "Por RAP". No Recebo, o campo diz a taxa dos Robux ("Robux −${Math.round((cfg.TAXA_ROBUX || 0.3) * 100)}%").</li>
+    <li><b>Busca do + Adicionar:</b> RAP primeiro (lilás) e Value depois; começa sempre em "Por RAP". No Recebo, o campo é <b>"Robux que chega"</b>: digite o número que a janela de trade do Roblox mostra para você (já sem a taxa); o app não desconta nada.</li>
     <li><b>Toque num item da proposta:</b> abre a tela do item; "Remover da proposta" também fica no fim dela. ${ir('aj-cartao', 'Ver a tela do item')}</li>
   </ul>
 

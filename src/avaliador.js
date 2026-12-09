@@ -55,9 +55,11 @@ function itemDoCatalogo(C, id) {
   };
 }
 
-// Totais de um lado da troca. Quem RECEBE Robux fica só com a parte sem a taxa.
+// Totais de um lado da troca. v8.12.0 (pedido do Rafael): no Recebo você digita
+// o que CHEGA, como a janela de trade do Roblox mostra (já sem a taxa); no Dou,
+// o que sai da sua conta. Nenhum dos dois leva conta de taxa aqui.
 function somarLado(itens, robuxBruto, recebe, P) {
-  var robux = recebe ? Math.floor(robuxBruto * (1 - P.taxaRobux)) : robuxBruto;
+  var robux = robuxBruto;
   var t = { value: robux, rap: robux, robux: robux, qtd: itens.length };
   itens.forEach(function (i) {
     t.value += valorEfetivo(i);
@@ -194,7 +196,7 @@ function calcularVeredito(dou, rec, td, tr, tipo, robuxRecebo, P) {
 
   // 4. Motivos extras (Robux e simulação), no fim se couberem.
   var extras = [];
-  if (robuxRecebo) extras.push({ r: 'Robux', t: 'recebidos já sem a taxa de ' + Math.round(P.taxaRobux * 100) + '%', c: '' });
+  if (robuxRecebo) extras.push({ r: 'Robux', t: 'conta o que chega (como o Roblox mostra, já sem a taxa)', c: '' });
   if (dou.some(function (i) { return !i.doInventario; })) extras.push({ r: 'Simulação', t: 'item do Dou fora do seu inventário', c: '' });
 
   var motivos = [];
@@ -314,7 +316,7 @@ function serializar(dados) {
 // sempre (com 1 item também); cada item é uma linha da largura toda dentro de
 // um .grupo (cada tema pinta como pinta os cartões); "+ Adicionar" e o campo de
 // Robux ficam lado a lado, numa linha só, embaixo do lado.
-// v7.9 (AV-3): no Recebo, o campo de Robux já diz a taxa ("Robux −30%").
+// v7.9 (AV-3): no Recebo, o campo de Robux dizia a taxa. v8.12.0: "Robux que chega".
 function bloco(lado, titulo, phRobux) {
   return (
     '<div class="av-lado av-' + lado + '">' +
@@ -340,7 +342,8 @@ function secao(cfg, baseData, erro) {
   }
   return (
     '<div id="aba-avaliar" class="aba oculto">' +
-    bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux −' + Math.round((cfg.TAXA_ROBUX || 0.3) * 100) + '%') +
+    // v8.12.0: no Recebo digita o que chega (o número que o Roblox mostra).
+    bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux que chega') +
     '<div class="av-rapt oculto" id="av-rapt"><span class="rot">RAP total</span><span class="ld">' +
     '<small>Dou</small><b id="rapt-dou">0</b><small>· Recebo</small><b id="rapt-recebo">0</b></span></div>' +
     // v5.4: atalho para a régua do veredito na tela de Ajuda.
