@@ -120,12 +120,12 @@ input[type=search]::placeholder{color:var(--sub)}
    leve e elíptico no chão. Coluna da skin com 150px. */
 /* v8.10.3 (protótipo H1): em cima a linha nome + Trocar + ↻ (largura toda);
    embaixo a skin à esquerda e os números à direita. A altura do corpo vem dos
-   números; a skin preenche essa altura, presa embaixo, cortando só o vazio de
-   cima da imagem (18%) e um pouco das laterais. */
+   números; a skin preenche essa altura, presa embaixo, com 108% (corta só uma
+   faixa fina do vazio de cima, sem pegar chapéu, halo ou acessório largo). */
 .faixa.pf{gap:8px}
 .pf-corpo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:stretch}
 .pf-palco{position:relative;overflow:hidden;min-width:0;min-height:96px}
-.pf-corpo .pf-skin{position:absolute;bottom:0;left:50%;width:auto;max-width:none;height:118%;transform:translateX(-50%)}
+.pf-corpo .pf-skin{position:absolute;bottom:0;left:50%;width:auto;max-width:none;height:108%;transform:translateX(-50%)}
 .pf-corpo .pf-sem{position:absolute;top:0;left:0;right:0;bottom:0;width:auto;aspect-ratio:auto}
 .pf-palco::before{content:"";position:absolute;left:8%;right:8%;bottom:2px;height:26px;border-radius:50%;pointer-events:none;
   background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}

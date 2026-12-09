@@ -96,7 +96,7 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-conta2">Conta 2</h3>
-  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco tem <b>Mudar a conta 2</b> (outro username) e <b>Remover conta 2</b>. Para <b>alternar</b> entre as contas há um lugar por tela: o chip com ⇄ ao lado do título ou, no Perfil (onde o chip some), o botão <b>Trocar conta</b> no topo. Os dois fazem a mesma coisa, nos dois sentidos. Na conta 2 o painel muda de cor e mostra "Vendo a conta de …". Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
+  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco tem <b>Mudar a conta 2</b> (outro username) e <b>Remover conta 2</b>. Para <b>alternar</b> entre as contas há um lugar por tela: o chip com ⇄ ao lado do título ou, no Perfil (onde o chip some), o botão <b>⇄ Trocar</b> no topo. Os dois fazem a mesma coisa, nos dois sentidos. Na conta 2 o painel muda de cor e mostra "Vendo a conta de …". Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
 
   <h3 id="aj-diario">Diário de trades</h3>
   <p>Abre por Mais &gt; <b>Diário de trades</b>, numa tela própria (só na sua conta principal). A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Perfil: <b>"Você fez esta trade?"</b>.</p>
