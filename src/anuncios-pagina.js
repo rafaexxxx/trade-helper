@@ -958,9 +958,26 @@ function paginaAnuncios(D, P, PA) {
     var itens = '<div class="an-gi">' + ladoCartao('dou', 'Dou', g.dou, 0, r0.modo === 'tag') + ladoCartao('rec', 'Recebo', g.rec, robux) + '</div>';
     // v8.7.0: quem já foi aberto vai para o FIM; as pessoas novas ficam em cima
     // (dentro de cada parte, a ordem de sempre: da mais recente para a mais antiga).
-    var novas = L.rs.filter(function (r) { return !jaAbri(r); });
-    var abertas = L.rs.filter(jaAbri);
-    return '<div class="an-cd">' + itens + '<div class="an-cl">' + novas.concat(abertas).map(function (r) {
+    // v8.11.1 (pedido do Rafael): a ordem é tirada quando o grupo ABRE e fica
+    // parada enquanto ele está aberto (quem você abre agora fica no lugar); só
+    // ao fechar e abrir de novo os já abertos vão para o fim. Gente nova que
+    // chegar com o grupo aberto entra em cima.
+    var ordem;
+    var og = estado.ordemGrupo;
+    if (og && og.id === L.id) {
+      var pos = {};
+      og.ids.forEach(function (id, n) { pos[id] = n; });
+      var chegou = L.rs.filter(function (r) { return !(r.ad[0] in pos); });
+      var ficou = L.rs.filter(function (r) { return r.ad[0] in pos; })
+        .sort(function (a, b) { return pos[a.ad[0]] - pos[b.ad[0]]; });
+      ordem = chegou.concat(ficou);
+    } else {
+      var novas = L.rs.filter(function (r) { return !jaAbri(r); });
+      var abertas = L.rs.filter(jaAbri);
+      ordem = novas.concat(abertas);
+    }
+    estado.ordemGrupo = { id: L.id, ids: ordem.map(function (r) { return r.ad[0]; }) };
+    return '<div class="an-cd">' + itens + '<div class="an-cl">' + ordem.map(function (r) {
       var ad = r.ad;
       // v8.10.1 (A2): quem já abriu fica apagado, sem selo nem "Desmarcar" na linha.
       var feita = jaAbri(r);
@@ -1724,6 +1741,8 @@ function paginaAnuncios(D, P, PA) {
     var Lk = estado.linhasMostradas[Number(l.getAttribute('data-k'))];
     if (!Lk) return;
     estado.aberto = estado.aberto === Lk.id ? null : Lk.id;
+    // v8.11.1: abrir ou fechar o grupo refaz a ordem das pessoas (ver sublista).
+    estado.ordemGrupo = null;
     desenharLista();
   });
   // v8.10.1 (E2): escolha do mini-menu; tocar fora ou rolar fecha.
