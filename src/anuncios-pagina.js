@@ -547,7 +547,7 @@ function paginaAnuncios(D, P, PA) {
   // desce e o resto junta).
   var CONS = { trav: 'Travado', seg: 'Segurar', pass: 'Passar adiante', desc: 'Descer', junt: 'Juntar' };
   function conselho(i, nLivres, maior) {
-    if (i.hold) return { k: 'trav', t: 'Em hold: ainda não dá para trocar.' };
+    if (i.hold) return { k: 'trav', t: 'ainda não dá para trocar.' };
     var b = bestDe(i);
     if (b != null && i.rap > 0 && b >= i.rap * (1 + SEGURAR_PCT / 100)) {
       return { k: 'seg', t: 'O Best está ' + SEGURAR_PCT + '% ou mais acima do RAP: o RAP deve subir. Vale segurar.' };
@@ -627,10 +627,7 @@ function paginaAnuncios(D, P, PA) {
       }
       cs.innerHTML = (p != null && !v24 && !it.classList.contains('up-rap') ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
         (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
-      // v8.13.0 (IT-1): "Travado" não vai para a tela do item: o alerta "está em hold e
-      // não pode ser trocado agora" (avaliador.js) já diz a mesma coisa.
-      if (i.cons.k === 'trav') it.removeAttribute('data-cs');
-      else it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
+      it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
     }
   }
   window.thPerfilConselhos = desenharConselhos;

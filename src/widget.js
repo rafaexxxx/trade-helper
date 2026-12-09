@@ -300,8 +300,11 @@ function grande(w, r, cfg) {
   const tot = cartao(w, 10);
   const totLinha = tot.addStack();
   totLinha.layoutHorizontally();
-  bloco(totLinha, 'Value', a.fmtNum(valorTotal(r)), c.var && c.var.value, 22, CORES.branco, CORES.brancoSuave);
-  totLinha.addSpacer();
+  // Sem nenhum item com value, o Value seria igual ao RAP: só o RAP aparece.
+  if (r.totais.comValue) {
+    bloco(totLinha, 'Value', a.fmtNum(valorTotal(r)), c.var && c.var.value, 22, CORES.branco, CORES.brancoSuave);
+    totLinha.addSpacer();
+  }
   bloco(totLinha, 'RAP', a.fmtNum(r.totais.rap), c.var && c.var.rap, 17, CORES.branco, CORES.brancoSuave);
 
   w.addSpacer(9);
@@ -742,7 +745,7 @@ function bloqueio(w, r, familia) {
     texto(w, a.abreviar(valorTotal(r)), Font.semiboldSystemFont(14), Color.white());
     return;
   }
-  texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.semiboldSystemFont(14), Color.white());
+  if (r.totais.comValue) texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.semiboldSystemFont(14), Color.white());
   texto(w, 'RAP ' + a.fmtNum(r.totais.rap) + pr, Font.systemFont(12), Color.white());
   texto(w, rodapeContagem(r) + ' · ' + hora(r.agora), Font.systemFont(11), Color.white());
 }

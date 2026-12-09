@@ -75,7 +75,7 @@ export function cartaoTrade(r, linhas, fotos, extra, opcoes) {
   const p = PARTES[r.parte] || PARTES.bons;
   const ad = r.ad;
   const comps = [];
-  const robux = r.tr.robux ? ' + R$ ' + num(r.tr.robux) : '';
+  const robux = r.tr.robux ? ' + ' + num(r.tr.robux) + ' Robux' : '';
   // Topo numa linha só, em subtexto: "anúncio de X · há 1 min" (com "Alvo: …"
   // ou "Buscando vendas" na frente quando for o caso, em texto).
   const forma = opcoes && opcoes.forma && r.tipo ? (r.tipo === 'upgrade' ? 'Upgrade' : 'Downgrade') + ' · ' : '';
