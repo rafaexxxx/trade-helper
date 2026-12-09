@@ -280,7 +280,7 @@ function capitulo3(cfg) {
   <h3 id="aj-armadilhas">As armadilhas</h3>
   <span class="aj-exemplo">Exemplo · etiqueta de alerta no Perfil</span>
   <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item de exemplo</span><span class="det"><span class="tags"><span class="tag neg">Projected</span></span><span><span class="neg">Baixa</span> · <span class="neg">Caindo</span></span></span></div><div class="item-num"><span class="v">3.100</span><span class="r"><small>RAP</small>5.800</span></div></div></div>
-  <p class="aj-legenda">A pílula só aparece para o que não está em outro lugar da linha: Projected (vermelho) e RAP longe do value (cinza). Demanda e tendência ruins ficam coloridas embaixo do nome. Toque no item para ver tudo.</p>
+  <p class="aj-legenda">A pílula só aparece para o que não está em outro lugar da linha: Projected (vermelho) e "pode cair" (laranja: value ${pct(cfg.ANUNCIO_RISCO_VALUE_PCT)} ou mais acima do RAP e do Best). Demanda e tendência ruins ficam coloridas embaixo do nome. Toque no item para ver tudo.</p>
   <dl class="aj-armas">
     <div><dt><span class="tag neg">Projected</span></dt><dd>O RAP foi inflado de propósito (gente vendendo caro entre si). Nunca aceite pelo RAP. Anúncios que oferecem item projected nem aparecem.</dd></div>
     <div><dt><span class="tag warn">Hyped</span></dt><dd>Subida passageira por moda. O preço pode cair quando a moda passar.</dd></div>

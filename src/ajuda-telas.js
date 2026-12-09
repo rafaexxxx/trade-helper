@@ -20,7 +20,7 @@ function sinais(cfg) {
     ${lin('<b class="aj-best">12.400 ▲</b>', '<b>Best acima do RAP</b>: o item está sendo vendido mais caro; o RAP deve subir.')}
     ${lin('<span class="pos">Alta</span> · Normal · <span class="neg">Baixa</span>', '<b>Demanda</b>: Baixa e Terrível ficam vermelhas.')}
     ${lin(cartao.ic('cadeado', 'rap', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Na linha do item, o lilás diz quando libera (ex.: "libera em 1d 4h").')}
-    ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected, RAP longe do value). Toque no item para ler.')}
+    ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected ou "pode cair": value bem acima do RAP e do Best). Toque no item para ler.')}
     ${lin('<span class="an-ft aj-rkx"><i class="an-rk">↑</i></span><span class="an-ft aj-rkx"><i class="an-rk">↓</i></span>', '<b>Risco</b> nos Anúncios: ↑ no Dou = você daria um item que vai <b>valorizar</b>; ↓ no Recebo = o value <b>pode cair</b>.')}
     ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (Mais › Alvos).')}
     ${lin(cartao.ic('up', '', 20) + cartao.ic('down', '', 20), '<b>Seu upgrade</b> (você dá vários e recebe 1) e <b>seu downgrade</b> (você dá 1 e recebe vários).')}

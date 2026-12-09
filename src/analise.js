@@ -160,7 +160,8 @@ function compararTotais(totais, anterior) {
   };
 }
 
-function encontrarRiscos(itens, anterior, cfg) {
+// linhas (opcional) = cartao.linhas(): { assetId: { b: Best guardado } }.
+function encontrarRiscos(itens, anterior, cfg, linhas) {
   const prev = (anterior && anterior.itens) || {};
   const lista = [];
   for (const i of itens) {
@@ -187,10 +188,16 @@ function encontrarRiscos(itens, anterior, cfg) {
       }
     }
 
-    if (i.value != null && i.value > 0) {
-      const d = pct(i.value, i.rap);
-      if (Math.abs(d) >= cfg.LIMITE_RAP_VALUE_PCT) {
-        motivos.push({ texto: 'RAP ' + fmtPct(Math.abs(d)) + (d > 0 ? ' acima' : ' abaixo') + ' do value', grav: 'baixa', pilula: true });
+    // v8.11.0 (pedido do Rafael): RAP um pouco abaixo do value é normal. Só avisa
+    // "pode cair" quando o value está X% ou mais acima do MAIOR entre RAP e Best
+    // (mesma régua dos Anúncios). RAP acima do value não avisa.
+    if (i.value != null && i.value > 0 && i.rap > 0) {
+      const ln = linhas && linhas[String(i.assetId)];
+      const best = ln && ln.b > 0 ? ln.b : 0;
+      const ref = Math.max(i.rap, best);
+      const d = pct(ref, i.value);
+      if (d != null && d >= cfg.ANUNCIO_RISCO_VALUE_PCT) {
+        motivos.push({ texto: 'pode cair: value ' + fmtPct(d) + ' acima do RAP' + (best ? ' e do Best' : ''), grav: 'media', pilula: true });
       }
     }
     if (motivos.length) lista.push({ item: i, motivos });

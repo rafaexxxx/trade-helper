@@ -8,6 +8,7 @@ module.exports = {
 
   // Diferença mínima (%) entre RAP e value para virar alerta de risco.
   // Obs.: o RAP oscila bastante; se aparecer alerta demais, aumente (ex.: 15).
+  // v8.11.0: não é mais usado no app (o aviso virou "pode cair", ANUNCIO_RISCO_VALUE_PCT).
   LIMITE_RAP_VALUE_PCT: 5,
 
   // Por quantos minutos reaproveitar os dados já baixados (evita rate limit).

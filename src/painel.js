@@ -69,6 +69,15 @@ function mesmoNome(x, y) {
 }
 
 // Variação dos totais + mudanças por item em relação a um retrato base.
+// v8.11.0: Best guardado de cada item, para o aviso "pode cair" (sem rede).
+function linhasParaRisco(store, itens) {
+  try {
+    return cartao.linhas(cartao.lerGuardados(store), itens);
+  } catch (e) {
+    return {};
+  }
+}
+
 function comparar(itens, totais, base) {
   return {
     base,
@@ -195,7 +204,7 @@ async function executar(ctx) {
     fonte,
     totais,
     // v5.1: as quedas de value/RAP dos alertas contam em 24h (igual às setas da lista).
-    riscos: analise.encontrarRiscos(itens, dia.base, cfg),
+    riscos: analise.encontrarRiscos(itens, dia.base, cfg, linhasParaRisco(store, itens)),
     comparacoes: { ultima, dia },
     miniaturas,
     imagens: {},
@@ -456,7 +465,7 @@ async function executar(ctx) {
       conta2: true,
       itens: itens2,
       totais: totais2,
-      riscos: analise.encontrarRiscos(itens2, base2, cfg),
+      riscos: analise.encontrarRiscos(itens2, base2, cfg, cartao.linhas(guardados, itens2)),
       comparacoes: { dia: dia2 },
       miniaturas: thumbs2,
       linhas: cartao.linhas(guardados, itens2),
