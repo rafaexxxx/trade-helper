@@ -269,8 +269,38 @@ function paginaAnuncios(D, P, PA) {
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
   }
-  function desmarcarHtml(r) {
-    return '<button type="button" class="an-desm" data-desm="' + esc(chaveDe(r)) + '">Desmarcar</button>';
+  // v8.10.1 (A2): pessoa já aberta: no lugar do "Abrir trade", "✓ Aberta" só com
+  // contorno; o toque abre o mini-menu (abrirMenuAberta) com "Abrir de novo" e "Desmarcar".
+  function botaoFeito(r, classe) {
+    return '<button type="button" class="btn an-trade an-feito' + (classe ? ' ' + classe : '') + '" data-menu="' + esc(chaveDe(r)) +
+      '" data-u="' + esc(r.ad[2]) + '" aria-haspopup="menu"><i>✓</i> Aberta</button>';
+  }
+  // v8.10.1 (E2): o menu mora no body (a lista corta o que passa da borda) e fica
+  // acima do botão; sem espaço em cima, abre abaixo. Só um por vez.
+  function fecharMenuAberta() {
+    var m = document.getElementById('an-mn');
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+  }
+  function abrirMenuAberta(bt) {
+    var chave = bt.getAttribute('data-menu');
+    var antigo = document.getElementById('an-mn');
+    var mesmo = !!antigo && antigo.getAttribute('data-k') === chave;
+    fecharMenuAberta();
+    if (mesmo) return;
+    var m = document.createElement('div');
+    m.id = 'an-mn';
+    m.className = 'an-mn';
+    m.setAttribute('role', 'menu');
+    m.setAttribute('data-k', chave);
+    m.setAttribute('data-u', bt.getAttribute('data-u') || '');
+    m.innerHTML = '<button type="button" role="menuitem" class="an-mn-a" data-mn="de-novo">Abrir de novo</button>' +
+      '<button type="button" role="menuitem" data-mn="desm">Desmarcar</button>';
+    document.body.appendChild(m);
+    var rc = bt.getBoundingClientRect();
+    var top = rc.top - m.offsetHeight - 6;
+    if (top < 8) top = rc.bottom + 6;
+    m.style.top = top + 'px';
+    m.style.left = Math.max(8, Math.min(rc.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 8)) + 'px';
   }
 
   function invAtual() {
@@ -880,9 +910,8 @@ function paginaAnuncios(D, P, PA) {
     // v8.8.0: Dou primeiro, Recebo depois (igual ao Avaliar, Sniper e Diário).
     h += ladoCartao('dou', 'Dou', g.dou, 0, r.modo === 'tag');
     h += ladoCartao('rec', 'Recebo', g.rec, robux);
-    // v7.9 (AN-6): já aberto: o selo e o "Desmarcar" logo acima do botão.
-    if (jaAbri(r)) h += '<div class="an-jaw"><span><span class="an-ja">já abri</span></span>' + desmarcarHtml(r) + '</div>';
-    h += botaoTrade(r, '');
+    // v8.10.1 (A2/E2): já aberto: "✓ Aberta" (o menu tem "Abrir de novo" e "Desmarcar").
+    h += jaAbri(r) ? botaoFeito(r, '') : botaoTrade(r, '');
     return h + '</div>';
   }
   // v7.8: "Abrir trade" com a chave do anúncio (o toque marca "já abri" por
@@ -908,9 +937,11 @@ function paginaAnuncios(D, P, PA) {
     var abertas = L.rs.filter(jaAbri);
     return '<div class="an-cd">' + itens + '<div class="an-cl">' + novas.concat(abertas).map(function (r) {
       var ad = r.ad;
-      return '<div class="an-sp"><span class="t"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
-        '<small>' + haQuanto(ad[1]) + (jaAbri(r) ? '<span class="an-ja">já abri</span>' + desmarcarHtml(r) : '') + '</small></span>' +
-        botaoTrade(r, 'an-mini') + '</div>';
+      // v8.10.1 (A2): quem já abriu fica apagado, sem selo nem "Desmarcar" na linha.
+      var feita = jaAbri(r);
+      return '<div class="an-sp' + (feita ? ' an-ab' : '') + '"><span class="t"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
+        '<small>' + haQuanto(ad[1]) + '</small></span>' +
+        (feita ? botaoFeito(r, 'an-mini') : botaoTrade(r, 'an-mini')) + '</div>';
     }).join('') + '</div></div>';
   }
   // Etiqueta da linha: a forma da trade do SEU ponto de vista (a tag do dono fica
@@ -1068,6 +1099,7 @@ function paginaAnuncios(D, P, PA) {
     return p > 0 ? 'pos' : p < 0 ? 'neg' : '';
   }
   function desenharLista() {
+    fecharMenuAberta();
     // v7.8: a lista vem em linhas (sem repetidos e com as trades iguais juntas).
     var lista = estado.linhas;
     estado.mostrados = [];
@@ -1622,6 +1654,13 @@ function paginaAnuncios(D, P, PA) {
   // Links (jogador, trade) seguem sozinhos: o painel.js abre no Safari.
   // O toque no item abre a tela do item; o toque na linha abre e fecha o cartão.
   $('aba-anuncios').addEventListener('click', function (ev) {
+    // v8.10.1 (E2): "✓ Aberta" abre o mini-menu.
+    var bm = ev.target.closest('[data-menu]');
+    if (bm) {
+      ev.preventDefault();
+      abrirMenuAberta(bm);
+      return;
+    }
     var bi = ev.target.closest('[data-item]');
     if (bi) {
       abrirItem(bi);
@@ -1668,6 +1707,27 @@ function paginaAnuncios(D, P, PA) {
     estado.aberto = estado.aberto === Lk.id ? null : Lk.id;
     desenharLista();
   });
+  // v8.10.1 (E2): escolha do mini-menu; tocar fora ou rolar fecha.
+  document.addEventListener('click', function (ev) {
+    var m = document.getElementById('an-mn');
+    if (!m) return;
+    var b = ev.target.closest ? ev.target.closest('#an-mn button[data-mn]') : null;
+    if (b) {
+      var k = m.getAttribute('data-k');
+      var u = m.getAttribute('data-u');
+      fecharMenuAberta();
+      if (b.getAttribute('data-mn') === 'de-novo') {
+        abrirTrade(k, u);
+        estado.segura = estado.aberto;
+      } else {
+        desmarcarTrade(k);
+      }
+      desenharLista();
+      return;
+    }
+    if (!ev.target.closest('#an-mn') && !ev.target.closest('[data-menu]')) fecharMenuAberta();
+  });
+  window.addEventListener('scroll', fecharMenuAberta, true);
   function linhaPorId(id) {
     if (!id) return null;
     return (estado.linhasMostradas || []).filter(function (L) { return L.id === id; })[0] || null;

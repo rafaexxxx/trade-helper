@@ -232,6 +232,17 @@ button.an-ci:active{background:var(--card2)}
 .an-sp .t b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-sp .t small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
 .an-trade.an-mini{flex:none;padding:8px 14px;font-size:13px}
+/* v8.10.1 (A2/E2): pessoa já aberta. Nome e hora apagados; o botão vira "✓ Aberta" só
+   com contorno fino cinza (mesma altura, 44 px) e o toque abre o mini-menu. */
+.an-sp.an-ab .t{opacity:.55}
+.an-trade.an-feito{min-height:44px;background:none!important;background-image:none!important;box-shadow:none!important;text-shadow:none;border:1px solid var(--sub);color:var(--sub);opacity:.6;text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer}
+.an-trade.an-feito i{font-style:normal}
+.an-trade.an-feito:not(.an-mini){display:block;width:100%}
+.an-trade.an-feito.an-mini{min-width:112px}
+.an-mn{position:fixed;z-index:70;width:190px;padding:4px;border:1px solid var(--borda);border-radius:14px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.an-mn button{display:block;width:100%;min-height:46px;margin:0;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--fg);font:inherit;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;text-align:left;-webkit-tap-highlight-color:transparent}
+.an-mn button+button{border-top:1px solid var(--borda);border-radius:0 0 10px 10px}
+.an-mn .an-mn-a{color:var(--acc-t);border-radius:10px 10px 0 0}
 /* M2: tela "Alvos" (abaixo da tela do item, que abre por cima) e a busca. */
 #al-tela{z-index:44}
 html.al-aberta,html.al-aberta body{overflow:hidden}

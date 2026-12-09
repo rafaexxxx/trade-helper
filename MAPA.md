@@ -1,4 +1,4 @@
-# MAPA do Trade Helper (v8.10.0)
+# MAPA do Trade Helper (v8.10.1)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
@@ -20,6 +20,7 @@
 - **Widget**: `widget.js` (`montar` ~744; `grande` ~293, `medio` ~503, `pequeno` ~600). Só lê dados guardados.
 - **Notificações**: `notificacoes.js` (`verificar` ~258, `analisarNovos` ~99, `montarTexto` ~224); roda em segundo plano.
 - **Aviso de item disparando** (v8.7.0): `disparos.js` (`atualizar` detecta nos itens do SEU inventário sem os desmarcados: RAP +40% em 24 h via `historico.baseCatalogo24h`, value subiu, virou projected, demanda subiu de nível; só registra na 1ª leitura; cada disparo vale 24 h; `paraPagina` → `r.disparos = { n, por: { assetId: selo } }`; `separarParaAviso` → linhas "🚀 Nome: ..." no resumo de `notificacoes.js`, sem repetir e sem duplicar o "⚠️ virou projected"). Roda em `notificacoes.verificar` (widget) e no `painel.js` ao abrir. Na tela: faixa `.inv-sobe` em `html-inventario.js`, cartão `.up` + selo `.vit-up` em `html-item.js` (`linhaItem`; v8.9.0: selo de RAP na foto, `.up-rap`), CSS em `html-css.js`.
+- **v8.10.1**: pessoa já aberta (sublista do grupo e cartão de pessoa única, `anuncios-pagina.js`): linha apagada e botão "✓ Aberta" só com contorno (`botaoFeito`); o toque abre o mini-menu `#an-mn` no body (`abrirMenuAberta`/`fecharMenuAberta`: "Abrir de novo" e "Desmarcar", acima do botão ou abaixo se faltar espaço; fecha ao tocar fora, escolher ou rolar). CSS `.an-feito`/`.an-mn` em `anuncios-css.js`. O selo `an-ja` da linha fechada não mudou.
 - **v8.7.2**: `agrupar` (`anuncios-pagina.js`): a mesma pessoa entra UMA vez só na linha de cada trade, com o anúncio mais recente dela (antes sobrava cartão avulso repetido ao lado do grupo); os ids dos outros anúncios dela ficam em `r.irmas` e `jaAbri` conta "já abri" se ela abriu qualquer um.
 - **Mudanças de hoje (v8.7.0)**: Anúncios — dentro do grupo (`sublista` em `anuncios-pagina.js`) quem já foi aberto vai para o fim e as pessoas novas ficam em cima; `pedirVendasAn` busca as vendas/dia na ordem da tela (o 1º pacote sai primeiro, os outros do último ao 2º, porque cada pedido entra na frente da fila). Ajuda atualizada. Diagnóstico do Sniper removido.
 
