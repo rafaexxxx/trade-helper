@@ -295,11 +295,12 @@ function paraPagina(store, rolimons, userId) {
   const hoje = (it) => {
     const c = doCatalogo(rolimons, it.a);
     const v = c && c.v != null ? c.v : it.v;
-    return { a: it.a, n: (c && c.n) || it.n, v: typeof v === 'number' ? v : 0 };
+    return { a: it.a, n: (c && c.n) || it.n, v: typeof v === 'number' ? v : 0, h: c && typeof c.v === 'number' ? c.v : null };
   };
+  // v8.10 (placar): h = value de hoje pelo catálogo (sem value = RAP), ou null sem preço hoje.
   const guardado = (it) => {
     const c = doCatalogo(rolimons, it.a);
-    return { a: it.a, n: (c && c.n) || it.n, v: typeof it.v === 'number' ? it.v : 0 };
+    return { a: it.a, n: (c && c.n) || it.n, v: typeof it.v === 'number' ? it.v : 0, h: c && typeof c.v === 'number' ? c.v : null };
   };
   const mesmaConta = d.userId === userId;
   return {
@@ -453,6 +454,15 @@ function css() {
 .dt-l .m .thumb{width:36px;height:36px;border-radius:0;background:none;object-fit:contain}
 .dt-l b{font-size:16px;font-weight:800}
 .dia-tr .dia-apagar{margin:10px 13px}
+/* v8.10 (protótipo P3): placar de lucro numa faixa compacta. */
+.dia-placar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 14px;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.dp-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dp-txt small{font-size:12px;font-weight:600;color:var(--sub);white-space:nowrap}
+.dp-txt b{font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.1;white-space:nowrap}
+.dp-chips{flex:none;display:flex;gap:4px}
+.dp-chip{min-width:44px;min-height:44px;padding:0 8px;border-radius:22px;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font:inherit;font-size:14px;font-weight:700;-webkit-tap-highlight-color:transparent}
+.dp-chip.on{background:var(--heroi);border-color:transparent;color:var(--on-heroi)}
+.dp-chip:active{opacity:.7}
 /* v8.10 (protótipo T2): trade antiga à mão. */
 .dm-mais{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--heroi);color:var(--on-heroi);-webkit-tap-highlight-color:transparent}
 .dm-mais:active,.dm-val:active{opacity:.7}
@@ -615,18 +625,47 @@ function script(dadosJson, ponteJson, miniJson) {
       '<text x="' + E + '" y="' + (BAIXO - 1) + '" ' + txt + '>' + dc(t0) + '</text>' +
       '<text x="' + (W - E) + '" y="' + (BAIXO - 1) + '" text-anchor="end" ' + txt + '>' + dc(t1) + '</text></svg>';
   }
+  // ---------- Placar de lucro (v8.10, protótipo P3) ----------
+  // Recebo − Dou pelo value de HOJE de cada item (h; sem preço hoje, o value
+  // guardado v), inclusive nas trades à mão. Robux recebido × 0,7 (taxa) e
+  // Robux dado cheio, só aqui. % = lucro ÷ total do Dou no período.
+  var PERIODOS = { '7d': 7, '30d': 30, 'tudo': 0 };
+  var periodo = '30d';
+  try { var pg = localStorage.getItem('th-dia-placar'); if (PERIODOS[pg] != null) periodo = pg; } catch (e) {}
+  function vHoje(it){ return typeof it.h === 'number' ? it.h : (it.v || 0); }
+  function somaHoje(l){ var s = 0; for (var k = 0; k < l.length; k++) s += vHoje(l[k]); return s; }
+  function placar(){
+    var dias = PERIODOS[periodo];
+    var desde = dias ? Date.now() - dias * 86400000 : -Infinity;
+    var luc = 0, dou = 0, n = 0;
+    D.trades.forEach(function(t){
+      if (!(t.data >= desde)) return;
+      var r = t.robux || 0;
+      var d = somaHoje(t.saiu);
+      luc += somaHoje(t.entrou) - d + (r > 0 ? r * 0.7 : r);
+      dou += d;
+      n++;
+    });
+    var rot = periodo === 'tudo' ? 'tudo' : periodo;
+    var pct = n && dou > 0 ? Math.abs(luc / dou * 100).toFixed(1).replace('.', ',') + '%' : '';
+    var seta = !n || Math.round(luc) === 0 ? '' : luc > 0 ? '▲ ' : '▼ ';
+    var chips = ['7d', '30d', 'tudo'].map(function(p){
+      return '<button type="button" class="dp-chip' + (p === periodo ? ' on' : '') + '" data-periodo="' + p + '" aria-pressed="' + (p === periodo) + '">' + (p === 'tudo' ? 'Tudo' : p) + '</button>';
+    }).join('');
+    return '<div class="dia-placar"><div class="dp-txt"><small>' + (n ? 'Lucro ' + seta + pct : rot === 'tudo' ? 'nenhuma trade ainda' : 'nenhuma trade em ' + rot) + '</small>' +
+      '<b class="' + (n ? cor(luc) : 'sub') + '">' + (n ? sinal(luc) : '—') + '</b></div>' +
+      '<div class="dp-chips" role="group" aria-label="Período do lucro">' + chips + '</div></div>';
+  }
   function desenharSecao(){
     var l = D.trades;
     var n = l.length;
     var total = 0, melhor = -Infinity, pior = Infinity, ganhou = 0;
     l.forEach(function(t){ var x = lucro(t); total += x; if (x > melhor) melhor = x; if (x < pior) pior = x; if (Math.round(x) > 0) ganhou++; });
-    var h = '';
+    // v8.10 (protótipo P3): o placar do período fica no topo, no lugar do antigo "Lucro até hoje".
+    var h = placar();
     var np = D.pendentes.length;
     // v7.0: as perguntas são respondidas aqui mesmo, como duelos.
     if (np) h += D.pendentes.map(duelo).join('');
-    h += '<div class="faixa dia-heroi"><div class="rot"><small>Lucro até hoje</small><span>' +
-      (n ? n + (n === 1 ? ' trade' : ' trades') + ' · pelo value de hoje' : 'nenhuma trade ainda') + '</span></div>' +
-      '<b>' + (n ? sinal(total) : '—') + '</b></div>';
     if (n) {
       // D.trades vem da mais nova para a mais antiga.
       var acc = 0, antigas = l.slice().reverse(), serie = [[antigas[0].data - 86400000, 0]];
@@ -758,6 +797,13 @@ function script(dadosJson, ponteJson, miniJson) {
     if (ev.target.closest('.dia-card') && tocarPergunta(ev)) return;
     var b = ev.target.closest('button');
     if (!b) return;
+    var per = b.getAttribute('data-periodo');
+    if (per && PERIODOS[per] != null) {
+      periodo = per;
+      try { localStorage.setItem('th-dia-placar', per); } catch (e) {}
+      desenharSecao();
+      return;
+    }
     if (b.id === 'dt-responder') {
       fecharTela();
       var bi = document.querySelector('#abas button[data-aba="inv"]');
