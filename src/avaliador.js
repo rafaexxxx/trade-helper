@@ -371,7 +371,7 @@ function folhas() {
   return (
     '<div id="fb-fundo" class="fundo oculto"></div>' +
     '<div id="fb-folha" class="folha-busca oculto">' +
-    '<div class="fb-topo"><b id="fb-titulo">Adicionar</b><button id="fb-fechar">Fechar</button></div>' +
+    '<div class="fb-topo"><b id="fb-titulo">Adicionar</b><button id="fb-fechar" aria-label="Fechar">✕</button></div>' +
     '<div class="seg" id="fb-seg"><button data-f="inv" class="on">Meu inventário</button><button data-f="cat">Catálogo</button></div>' +
     '<input id="fb-q" type="search" placeholder="Nome ou sigla" autocomplete="off">' +
     // v7.9 (AV-2): RAP primeiro, como no resto do app; sempre começa em Por RAP.

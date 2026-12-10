@@ -116,7 +116,7 @@ ${cartao.tela()}
 ${spam.tela(cfg, av.erro)}
 <div id="m-fundo" class="fundo oculto"></div>
 <div id="m-folha" class="folha oculto">
-  <p>Mais</p>
+  <div class="fo-topo"><b>Mais</b><button type="button" class="fo-x" data-fecha="m-cancelar" aria-label="Fechar">✕</button></div>
   <div class="blocos">
     ${dia ? '<button type="button" id="m-diario"><span class="ic">' + icBloco('lapis') + '</span><b>Diário de trades</b><small id="m-dia-n">Lucro e trades</small></button>' : ''}
     <button type="button" id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
@@ -129,6 +129,7 @@ ${spam.tela(cfg, av.erro)}
 </div>
 <div id="d-fundo" class="fundo oculto"></div>
 <div id="d-folha" class="folha dg oculto">
+  <div class="fo-topo"><b>Diagnóstico</b><button type="button" class="fo-x" data-fecha="d-fechar" aria-label="Fechar">✕</button></div>
   <p>Diagnóstico · v${esc(r.versao)} · ${esc(String(r.sha || '').slice(0, 7))} · dados: Rolimon's e Roblox · somente leitura</p>
   <button type="button" class="op" id="diag-copiar">Copiar diagnóstico</button>
   <div class="dg-in">
@@ -151,6 +152,7 @@ ${scriptPrincipal(r, cfg, menu, tituloMud)}
 ${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
 ${chegada.script(r.chegadas)}
 ${resumo.script(r.resumo)}
+<script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fecha]');if(b){var t=document.getElementById(b.getAttribute('data-fecha'));if(t)t.click();}});</script>
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
 ${temas.script(avaliador.PONTE)}

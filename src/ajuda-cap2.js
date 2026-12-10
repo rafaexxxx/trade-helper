@@ -19,7 +19,7 @@ function capitulo4(cfg) {
     <li><b>Barra de baixo:</b> Mais, Avaliar, Anúncios e Perfil. A tela em que você está fica marcada. Com o teclado aberto (ao digitar Robux), a barra se esconde.</li>
     <li><b>Mais:</b> blocos com o Diário de trades (e quantas perguntas esperam) e a Ajuda. Os Alvos (com busca) também ficam aqui. O Diagnóstico fica numa linha pequena embaixo deles.</li>
     <li><b>Tema:</b> em Mais, escolha <b>Dark Aero</b> (preto com brilho e anéis verdes) ou <b>OLED</b> (preto liso). Troca na hora e fica salvo neste iPhone.</li>
-    <li><b>Fechar:</b> telas cheias (item, Diário, Ajuda) fecham no <b>‹ Voltar</b> fixo embaixo; folhas fecham no <b>Fechar</b>.</li>
+    <li><b>Fechar:</b> telas cheias (item, Diário, Ajuda) fecham no <b>‹ Voltar</b> fixo embaixo; todas as folhas (Mais, Filtrar, Resumo, busca) têm o título à esquerda e o <b>✕</b> redondo no canto, e também fecham tocando fora.</li>
   </ul>
 
   <h3 id="aj-inv">Perfil</h3>

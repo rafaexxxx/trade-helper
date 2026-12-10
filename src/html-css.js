@@ -395,6 +395,14 @@ const CSS_G1 = `
 .av-lado h3 b{font-size:22px}
 /* ===== Mais, Ajuda e Diagnóstico (G1) ===== */
 #m-folha>p,#c-folha>p{padding:16px 16px 10px;text-align:left;border-bottom:0;color:var(--fg);font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:20px}
+/* v8.22 (GL-1): um modelo de folha: colada embaixo, raio 22 em cima, título à esquerda e ✕ redondo de 44px. */
+.folha,.an-fl,.folha-busca{left:0;right:0;bottom:0;border:0;border-top:1px solid var(--heroi-borda,var(--borda));border-radius:22px 22px 0 0;background:var(--folha);box-shadow:none;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.folha-busca{padding:12px 12px 0}
+.an-fl-topo,.fb-topo,.fo-topo{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 4px}
+.fb-topo{padding:0 0 4px}
+.an-fl-topo b,.fb-topo b,.fo-topo b{font-family:var(--f-grifo,inherit);font-weight:800;font-size:20px;color:var(--fg)}
+.an-fl-topo button,.fb-topo button,.folha .fo-x{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font-size:18px;font-weight:500}
+.folha .cancelar{display:none}
 .folha .blocos{gap:12px}
 .folha .blocos b{font-family:var(--f-grifo);font-stretch:112%;font-weight:800}
 #d-folha>p{text-align:left;font-size:12.5px}

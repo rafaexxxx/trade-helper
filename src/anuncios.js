@@ -65,7 +65,7 @@ function folha() {
     // v8.0.2 (H3): folha "Filtrar" com os dois filtros de antes (mesmos botões).
     '<div id="af-fundo" class="fundo oculto"></div>' +
     '<div id="af-folha" class="an-fl oculto">' +
-    '<div class="an-fl-topo"><b>Filtrar</b><button type="button" id="af-fechar">Fechar</button></div>' +
+    '<div class="an-fl-topo"><b>Filtrar</b><button type="button" id="af-fechar" aria-label="Fechar">✕</button></div>' +
     '<div class="af-ops"><button type="button" class="chip" id="an-filtro"></button>' +
     // v6.20: quais itens seus entram nas sugestões (aqui e nos avisos).
     '<button type="button" class="chip" id="an-meus"></button></div>' +
@@ -74,20 +74,20 @@ function folha() {
     '<div id="an-folha" class="an-fl oculto">' +
     // v7.9 (AN-3): os nomes dizem o que os chips fazem ("Filtrar por item" e
     // "Itens para dar"), cada um com o seu ícone S1.
-    '<div class="an-fl-topo"><b>Filtrar por item</b><button type="button" id="an-fechar">Fechar</button></div>' +
+    '<div class="an-fl-topo"><b>Filtrar por item</b><button type="button" id="an-fechar" aria-label="Fechar">✕</button></div>' +
     '<p class="an-fl-info">Mostra só os anúncios em que esse item seu vai no Dou. Nos de upgrade e downgrade, a sugestão é refeita com ele.</p>' +
     '<div class="an-fl-lista" id="an-fl-lista"></div>' +
     '</div>' +
     // v6.20: folha "Meus itens" (marca e desmarca os itens que entram nas sugestões).
     '<div id="am-fundo" class="fundo oculto"></div>' +
     '<div id="am-folha" class="an-fl oculto">' +
-    '<div class="an-fl-topo"><b>Itens para dar</b><button type="button" id="am-fechar">Fechar</button></div>' +
+    '<div class="an-fl-topo"><b>Itens para dar</b><button type="button" id="am-fechar" aria-label="Fechar">✕</button></div>' +
     '<p class="an-fl-info">Só os itens marcados podem ir no seu Dou das sugestões (inclusive como add): aqui e nos avisos. Fica salvo. Toque para marcar ou desmarcar.</p>' +
     '<div class="an-fl-lista" id="am-lista"></div>' +
     '</div>' +
     '<div id="ao-fundo" class="fundo oculto"></div>' +
     '<div id="ao-folha" class="folha oculto">' +
-    '<p>Ordem dos anúncios</p>' +
+    '<div class="fo-topo"><b>Ordem dos anúncios</b><button type="button" class="fo-x" data-fecha="ao-cancelar" aria-label="Fechar">✕</button></div>' +
     '<button type="button" class="op" data-o="ganho">Maior ganho</button>' +
     '<button type="button" class="op" data-o="recentes">Recentes</button>' +
     '<button type="button" class="op" data-o="value">Maior value</button>' +
@@ -105,7 +105,7 @@ function folha() {
     '</div>' +
     '<div id="alb-fundo" class="fundo oculto"></div>' +
     '<div id="alb-folha" class="folha-busca oculto">' +
-    '<div class="fb-topo"><b>Adicionar alvo</b><button type="button" id="alb-fechar">Fechar</button></div>' +
+    '<div class="fb-topo"><b>Adicionar alvo</b><button type="button" id="alb-fechar" aria-label="Fechar">✕</button></div>' +
     '<input id="alb-q" type="search" placeholder="Nome ou sigla do item" autocomplete="off">' +
     '<p class="fb-info" id="alb-info"></p>' +
     '<div class="fb-lista" id="alb-lista"></div>' +
