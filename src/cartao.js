@@ -787,12 +787,9 @@ function paginaItem(PONTE, G) {
     });
     return { cs: cs, resto: resto };
   }
-  // Hold: a contagem do cartão do Perfil ("libera em 1d 4h", chegada.js), se houver.
+  // v8.18.2: o hold não mostra mais tempo; nada a acrescentar ao conselho.
   function liberaDe(id) {
-    if (!/^\d+$/.test(id)) return '';
-    var el = document.querySelector('.item.vit.h[data-asset="' + id + '"] .vit-ch');
-    var s = el ? String(el.textContent || '').trim() : '';
-    return /^hold · tem há /.test(s) ? ' Em hold (' + s.slice(7) + ').' : '';
+    return '';
   }
   function mostrarConselho(id, alertas) {
     var sep = separarConselho(alertas);

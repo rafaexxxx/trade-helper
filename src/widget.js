@@ -152,20 +152,9 @@ function rodapeContagem(r) {
 // ---------- Peças comuns (W2) ----------
 const DIA_MS = 86400000;
 
-// "libera 1d 4h", "libera 5h 20min", "libera 40min"; sem a chegada guardada (ou
-// se já passou da hora), só "hold".
-function textoHold(i, r) {
-  const t = Number((r.chegadas || {})[String(i.uaid)]);
-  if (!(t > 0)) return 'hold';
-  const ap = (r.chegadas || {})['~' + i.uaid] ? '~' : '';
-  if (!ap && t + 2 * DIA_MS - r.agora <= 0) return 'hold';
-  // v8.18: tempo desde a chegada ("hold · há 5h"; "~" quando estimada)
-  const min = Math.max(1, Math.floor((r.agora - t) / 60000));
-  const dd = Math.floor(min / 1440);
-  const hh = Math.floor((min % 1440) / 60);
-  if (dd >= 1) return 'hold · há ' + ap + dd + 'd' + (hh ? ' ' + hh + 'h' : '');
-  if (hh >= 1) return 'hold · há ' + ap + hh + 'h';
-  return 'hold · há ' + ap + min + 'min';
+// v8.18.2: sem texto de tempo no hold: só a etiqueta "hold".
+function textoHold() {
+  return 'hold';
 }
 
 // Etiqueta lilás do hold.
