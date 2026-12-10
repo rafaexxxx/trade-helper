@@ -285,7 +285,7 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
   }
 
   // Os demais itens (sem hold, ou que ainda faltam): Roblox por tipo.
-  await porRoblox(falta.filter(semData));
+  await porRoblox(falta.filter((i) => !i.hold && semData(i)));
   tent.roblox = (paginas || consultas ? paginas + ' pág., ' + consultas + ' consulta(s) de tipo, achou ' + Object.keys(achados).length : 'não precisou') + (parar ? ', parou por 429' : '');
   falta = falta.filter(semData);
 
