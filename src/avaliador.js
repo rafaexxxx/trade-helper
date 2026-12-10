@@ -320,7 +320,7 @@ function serializar(dados) {
 function bloco(lado, titulo, phRobux) {
   return (
     '<div class="av-lado av-' + lado + '">' +
-    '<h3>' + titulo + '<b id="tot-' + lado + '">0</b></h3>' +
+    '<h3>' + titulo + '<b id="tot-' + lado + '">—</b></h3>' +
     '<small class="av-lado-sub" id="tot-' + lado + '-sub"></small>' +
     '<div class="grupo av-itens" id="av-' + lado + '"></div>' +
     '<div class="av-acoes">' +
@@ -426,6 +426,7 @@ function css() {
 .av-rapt small{font-size:11.5px;font-weight:600;color:var(--sub)}
 .av-rapt b{font-weight:800;color:var(--rap)}
 .av-limpar{width:100%;color:var(--neg)}
+.av-vazio{margin:0;padding:14px 4px;font-size:13px;color:var(--sub)}
 /* v7.6 (B3 + C1 + E2): a barra do veredito, presa embaixo acima da navegação,
    é um botão; "Motivos ▴" abre o painel logo acima dela (motivos curtos, linha
    fina e alertas). Tudo some com o teclado aberto. */
@@ -666,13 +667,16 @@ function paginaAvaliador(D, P) {
     );
   }
   function desenharLado(lado, itens) {
-    $('av-' + lado).innerHTML = itens.map(function (i, k) { return blocoItem(i, lado, k); }).join('');
+    // v8.22 (AV-1): lado vazio mostra uma frase cinza, não um bloco em branco.
+    $('av-' + lado).innerHTML = itens.length
+      ? itens.map(function (i, k) { return blocoItem(i, lado, k); }).join('')
+      : '<p class="av-vazio">' + (lado === 'dou' ? 'Comece pelo que você dá.' : 'Depois, o que você recebe.') + '</p>';
     $('add-' + lado).disabled = itens.length >= P.maxItens;
   }
   // Total do lado em value base (Robux incluídos; no Recebo, o que chega).
   // v7.6: aparece sempre, inclusive com 1 item.
-  function desenharTotal(lado, t) {
-    $('tot-' + lado).textContent = fmtNum(t.value);
+  function desenharTotal(lado, t, n) {
+    $('tot-' + lado).textContent = !n && !t.robux ? '—' : fmtNum(t.value);
     $('tot-' + lado + '-sub').textContent = t.robux ? 'inclui ' + fmtNum(t.robux) + ' Robux' : '';
   }
   // v7.6 (F2): linha fina do RAP total, quando os dois lados têm itens (a mesma
@@ -798,8 +802,10 @@ function paginaAvaliador(D, P) {
     // v8.12.0: o Robux do Recebo já é o que chega (sem taxa a descontar).
     var tr = somar(rec, proposta.robuxRecebo, false);
     var tipo = tipoTroca(td, tr);
-    desenharTotal('dou', td);
-    desenharTotal('recebo', tr);
+    desenharTotal('dou', td, dou.length);
+    desenharTotal('recebo', tr, rec.length);
+    // v8.22 (AV-1): "Limpar" só quando há algo na proposta.
+    $('av-limpar').classList.toggle('oculto', !dou.length && !rec.length && !td.robux && !tr.robux);
     desenharVeredito(veredito(dou, rec, td, tr, tipo), td, tr);
     desenharAlertas(montarAlertas(dou, rec, tipo));
     desenharRapTotal(dou, rec, td, tr);
