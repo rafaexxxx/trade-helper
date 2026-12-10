@@ -1231,8 +1231,8 @@ function paginaAnuncios(D, P, PA) {
     var h = '';
     if (partes.alvos.length) h += cab(miraHtml('no-titulo') + 'Alvos', qtd(partes.alvos.length)) + soltos(partes.alvos);
     if (partes.pedem.length) h += cab('Pedem seus itens', qtd(partes.pedem.length)) + soltos(partes.pedem);
-    if (partes.bons.length) h += cab('Itens bons', qtd(partes.bons.length)) + soltos(partes.bons);
-    if (partes.busca.length) h += cab('Buscando…', qtd(partes.busca.length) + ' sem vendas ainda') + soltos(partes.busca);
+    if (partes.bons.length) h += cab('Boas para você', qtd(partes.bons.length)) + soltos(partes.bons);
+    if (partes.busca.length) h += cab('Conferindo vendas', qtd(partes.busca.length) + ' sem vendas ainda') + soltos(partes.busca);
     if (partes.outros.length) {
       h += cab('Outros', qtd(partes.outros.length) + ' com item vermelho no Recebo') +
         '<div class="an-grupo"><button type="button" class="an-r4" id="an-outros" aria-expanded="' + estado.outros + '">' +

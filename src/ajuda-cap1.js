@@ -234,7 +234,7 @@ function capitulo2(cfg) {
       </div>
     </div>
   </div>
-  <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item do cartão para abrir a tela dele. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Itens bons". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
+  <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item do cartão para abrir a tela dele. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Boas para você". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
 
   <h3 id="aj-plano">O conselho de cada item (Perfil)</h3>
   <p>A aba Plano saiu na versão 8.0: as melhores trades e os seus alvos já estão na aba <b>Anúncios</b> (a parte <b>Alvos</b> fica no topo). O que o Plano dizia de cada item agora fica no <b>Perfil</b> e funciona mesmo sem anúncio.</p>
