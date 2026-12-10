@@ -155,7 +155,7 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 .pf-linha{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0}
 .pf-linha .pf-nome{flex:0 1 auto;min-width:0}
 /* v8.10.3: o nome ocupa o que sobra e corta com reticências; Trocar e ↻ não encolhem. */
-.pf-topo{min-height:44px}
+.pf-topo{min-height:44px;padding-left:44px}
 .pf-topo .pf-nome{flex:1 1 auto}
 .pf-aviso{margin:0 0 8px}
 .pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}

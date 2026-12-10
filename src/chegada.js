@@ -324,9 +324,11 @@ function paginaChegada(PONTE, INI) {
       for (var k = 0; k < its.length; k++) {
         var it = its[k];
         var t = MAP[it.getAttribute('data-uaid')];
-        if (!t) continue;
-        selo(it, t);
-        var tx = texto(t, it.classList.contains('h'));
+        var emHold = it.classList.contains('h');
+        // v8.16.1: sem a data de chegada, o item em hold nunca fica vazio ("em hold").
+        if (!t && !emHold) continue;
+        if (t) selo(it, t);
+        var tx = t ? texto(t, emHold) : 'em hold';
         var el = it.querySelector('.vit-ch');
         if (!el) {
           el = document.createElement('span');
