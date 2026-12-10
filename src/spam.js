@@ -1454,6 +1454,9 @@ function paginaSpam(D, P, PS) {
       el.id = 'rb-card';
       el.className = 'sp-pc rb-card';
       el.innerHTML = rbHtml();
+      // v8.18: a linha "Resumo" (resumo.js) fica entre o cartão do avatar e este.
+      var rsl = document.getElementById('rs-linha');
+      if (rsl && rsl.parentNode === ref.parentNode) ref = rsl;
       ref.parentNode.insertBefore(el, ref.nextSibling);
       el.addEventListener('click', function (ev) {
         var b = ev.target;

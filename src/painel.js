@@ -33,15 +33,6 @@ function abaPedida() {
   return null;
 }
 
-// v8.17: o toque no widget roda o script com ?de=widget (widget.js).
-function abrirPeloWidget() {
-  try {
-    return typeof args !== 'undefined' && !!args && !!args.queryParameters && args.queryParameters.de === 'widget';
-  } catch (e) {
-    return false;
-  }
-}
-
 async function pedirUsername(atual) {
   const al = new Alert();
   al.title = 'Trade Helper';
@@ -317,19 +308,6 @@ async function executar(ctx) {
   } catch (e) {
     resultado.chegadas = {};
   }
-  // v8.17 (R1): resumo dos itens (faixa só quando aberto pelo widget, sem ↻).
-  try {
-    resultado.resumo = resumo.paraPagina(store, itens, resultado.chegadas, fonte, agora, !inicio && abrirPeloWidget());
-  } catch (e) {
-    resultado.resumo = null;
-    resultado.diag.resumo = 'erro: ' + (e.message || String(e));
-  }
-  // Primeira abertura: grava a linha de base (sem mostrar nada), senão a faixa nunca apareceria.
-  try {
-    if (resultado.resumo && !resultado.resumo.desde) resumo.gravarVisto(store, itens, agora);
-  } catch (e) {
-    // tenta na próxima abertura
-  }
   // v8.10: notificação local na hora em que cada item seu sai do hold.
   try {
     resultado.diag.hold = await chegada.agendarHold(cfg, itens, resultado.chegadas);
@@ -348,6 +326,14 @@ async function executar(ctx) {
     guardados = { v: 1, itens: {} };
   }
   resultado.linhas = cartao.linhas(guardados, itens);
+
+  // v8.18: resumo dos itens (linha "Resumo" no Perfil; a folha abre no toque).
+  try {
+    resultado.resumo = resumo.paraPagina({ store, itens, totais, dia, fonte, agora, linhas: resultado.linhas, disparos: resultado.disparos });
+  } catch (e) {
+    resultado.resumo = null;
+    resultado.diag.resumo = 'erro: ' + (e.message || String(e));
+  }
 
   // v7.5: skin da conta no topo do Perfil (só o painel; o widget não usa).
   try {

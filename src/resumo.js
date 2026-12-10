@@ -1,10 +1,13 @@
-// v8.17 (protótipo R1): faixa rápida ao entrar pelo widget + resumo completo no toque.
-// Parte 1: o que mudou desde a última vez que ele ABRIU o resumo (retrato dados/resumo_visto.json,
-// uaid -> [rap, value], gravado só quando o resumo completo abre). Parte 2: hoje (historico_horario,
-// só o que houver). Parte 3: quando chegou -> agora (chegada.js + valor da época se o histórico alcança).
+// v8.18: linha "Resumo" no Perfil (entre o cartão do avatar e o "Robux para trade") que abre a folha:
+// (a) o que mudou desde a última vez que ele ABRIU a folha (retrato dados/resumo_visto.json,
+// uaid -> [rap, value, demanda], gravado pela ponte `resumovisto` só quando a folha abre);
+// (b) totais e variação em 24 h e 7 dias (7 dias: série própria dados/resumo_total.json);
+// (c) hold, riscos (projected / disparo) e Best abaixo do RAP.
 const avaliador = require('avaliador');
+const analise = require('analise');
 
 const ARQ = 'resumo_visto';
+const ARQ_TOTAL = 'resumo_total';
 const MAX = 8;
 
 function num(x) {
@@ -21,9 +24,15 @@ function porAsset(itens) {
   const m = {};
   for (const i of itens || []) {
     const k = String(i.assetId);
-    if (!m[k]) m[k] = { assetId: k, nome: i.nome || 'Item ' + k, rap: num(i.rap), value: num(i.valorEfetivo != null ? i.valorEfetivo : i.value), uaids: [], n: 0 };
+    if (!m[k]) {
+      m[k] = {
+        assetId: k, nome: i.nome || 'Item ' + k, rap: num(i.rap), value: num(i.valorEfetivo != null ? i.valorEfetivo : i.value),
+        demanda: i.demanda != null ? num(i.demanda) : -1, projected: !!i.projected, uaids: [], n: 0, hold: 0,
+      };
+    }
     m[k].uaids.push(String(i.uaid));
     m[k].n++;
+    if (i.hold) m[k].hold++;
   }
   return m;
 }
@@ -38,100 +47,48 @@ function lerVisto(store) {
   return d && d.itens && typeof d.itens === 'object' ? d : null;
 }
 
-// Chamado pela ponte quando o resumo completo abre.
+// Chamado pela ponte quando a folha abre.
 function gravarVisto(store, itens, agora) {
   const mapa = {};
   for (const i of itens || []) {
-    mapa[String(i.uaid)] = [num(i.rap), num(i.valorEfetivo != null ? i.valorEfetivo : i.value)];
+    mapa[String(i.uaid)] = [num(i.rap), num(i.valorEfetivo != null ? i.valorEfetivo : i.value), i.demanda != null ? num(i.demanda) : -1];
   }
   store.gravar(ARQ, { data: agora, itens: mapa });
 }
 
-function passo(a, b) {
-  return a > 0 ? ((b - a) / a) * 100 : 0;
-}
-
-// Série por hora de um item (uaid): [{t, rap}] das últimas 24 h do histórico por hora.
-function hoje(store, atual, fonte, agora) {
-  let h = [];
+// Série própria dos totais ([t, rap, value], 1 ponto a cada 3 h, 8 dias) para a variação de 7 dias.
+function pct7d(store, totais, agora) {
+  let s = [];
   try {
-    h = (store.ler('historico_horario') || []).filter((s) => s.fonte === fonte && s.data >= agora - 24 * 3600000);
+    const d = store.ler(ARQ_TOTAL);
+    if (Array.isArray(d)) s = d;
   } catch (e) {
-    h = [];
+    s = [];
   }
-  if (h.length < 3) return { dados: false };
-  const itens = [];
-  for (const k of Object.keys(atual)) {
-    const a = atual[k];
-    const serie = [];
-    for (const s of h) {
-      let r = null;
-      for (const u of a.uaids) {
-        if (s.itens && s.itens[u]) {
-          r = s.itens[u].rap;
-          break;
-        }
-      }
-      if (r > 0) serie.push([s.data, r]);
-    }
-    if (serie.length < 3) continue;
-    serie.push([agora, a.rap]);
-    let alta = null;
-    let queda = null;
-    for (let x = 1; x < serie.length; x++) {
-      const p = passo(serie[x - 1][1], serie[x][1]);
-      if (p >= 1 && (!alta || p > alta.p)) alta = { p, t: serie[x][0] };
-      if (p <= -1 && (!queda || p < queda.p)) queda = { p, t: serie[x][0] };
-    }
-    if (!alta && !queda) continue;
-    itens.push({ nome: a.nome, assetId: a.assetId, alta, queda, forca: Math.max(alta ? alta.p : 0, queda ? -queda.p : 0), rap: a.rap, pts: serie.map((s) => s[1]) });
-  }
-  itens.sort((x, y) => y.forca - x.forca);
-  // total: soma do RAP do que existe nos retratos
-  const tot = [];
-  for (const s of h) {
-    let soma = 0;
-    for (const k of Object.keys(atual)) {
-      for (const u of atual[k].uaids) {
-        if (s.itens && s.itens[u]) soma += num(s.itens[u].rap);
-      }
-    }
-    if (soma > 0) tot.push(soma);
-  }
-  let totalPct = null;
-  if (tot.length) {
-    let agoraSoma = 0;
-    for (const k of Object.keys(atual)) agoraSoma += atual[k].rap * atual[k].n;
-    totalPct = pct(tot[0], agoraSoma);
-  }
-  return { dados: true, desde: h[0].data, totalPct, itens: itens.slice(0, 6) };
-}
-
-// Valor da época: o 1º retrato por hora depois da chegada (só se o histórico alcança).
-function epoca(store, a, chegadaMs, fonte, agora) {
-  let h = [];
+  const ult = s[s.length - 1];
+  if (!ult || agora - ult[0] >= 3 * 3600000) s.push([agora, num(totais.rap), num(totais.value)]);
+  s = s.filter((p) => p[0] >= agora - 8 * 86400000);
   try {
-    h = (store.ler('historico_horario') || []).filter((s) => s.fonte === fonte);
+    store.gravar(ARQ_TOTAL, s);
   } catch (e) {
-    h = [];
+    // sem gravar: tenta na próxima
   }
-  if (!h.length || chegadaMs < h[0].data - 3600000) return null;
-  for (const s of h) {
-    if (s.data < chegadaMs) continue;
-    for (const u of a.uaids) {
-      if (s.itens && s.itens[u]) return { rap: num(s.itens[u].rap), value: num(s.itens[u].valorEfetivo) };
-    }
-    return null;
+  let melhor = null;
+  for (const p of s) {
+    const dist = Math.abs(p[0] - (agora - 7 * 86400000));
+    if (dist <= 12 * 3600000 && (!melhor || dist < melhor.dist)) melhor = { p, dist };
   }
-  return null;
+  if (!melhor) return { rap: null, value: null };
+  return { rap: pct(melhor.p[1], num(totais.rap)), value: pct(melhor.p[2], num(totais.value)) };
 }
 
-function paraPagina(store, itens, chegadas, fonte, agora, deWidget) {
+function paraPagina(o) {
+  const { store, itens, totais, dia, agora } = o;
   const atual = porAsset(itens);
   const visto = lerVisto(store);
-  const r = { agora, desde: visto ? visto.data : null, mudou: [], hoje: { dados: false }, pegou: [], faixa: null };
+  const r = { desde: visto ? visto.data : null, mudou: [], totais: null, hold: [], risco: [], best: [] };
 
-  // 1) mudou desde que viu
+  // (a) mudou desde que viu
   if (visto) {
     for (const k of Object.keys(atual)) {
       const a = atual[k];
@@ -145,56 +102,53 @@ function paraPagina(store, itens, chegadas, fonte, agora, deWidget) {
       if (!r0) continue;
       const dr = pct(num(r0[0]), a.rap);
       const dv = num(r0[1]) > 0 && a.value > 0 ? pct(num(r0[1]), a.value) : 0;
+      const d0 = r0.length > 2 ? num(r0[2]) : -1;
+      const mudouDem = d0 >= 0 && a.demanda >= 0 && d0 !== a.demanda;
       const forca = Math.max(Math.abs(dr), Math.abs(dv));
-      if (forca < 0.05) continue;
-      r.mudou.push({ nome: a.nome, assetId: a.assetId, n: a.n, rap0: num(r0[0]), rap1: a.rap, v0: num(r0[1]), v1: a.value, pr: dr, pv: dv, forca, sinal: Math.abs(dr) >= Math.abs(dv) ? dr : dv });
+      if (forca < 0.05 && !mudouDem) continue;
+      r.mudou.push({
+        nome: a.nome, n: a.n, rap0: num(r0[0]), rap1: a.rap, v0: num(r0[1]), v1: a.value, pr: dr, pv: dv,
+        forca: forca + (mudouDem ? 0.01 : 0), sinal: Math.abs(dr) >= Math.abs(dv) ? dr : dv,
+        dem: mudouDem ? [analise.rotuloDemanda(d0), analise.rotuloDemanda(a.demanda)] : null,
+      });
     }
     r.mudou.sort((x, y) => y.forca - x.forca);
     r.mudou = r.mudou.slice(0, MAX);
   }
-  if (deWidget && r.mudou.length) {
-    const m = r.mudou[0];
-    r.faixa = {
-      n: r.mudou.length,
-      nome: m.nome,
-      pct: Math.round(m.sinal * 10) / 10,
-    };
-  }
 
-  // 2) hoje
-  try {
-    r.hoje = hoje(store, atual, fonte, agora);
-  } catch (e) {
-    r.hoje = { dados: false };
-  }
+  // (b) totais, 24 h e 7 dias
+  const p7 = pct7d(store, totais, agora);
+  r.totais = {
+    value: num(totais.value),
+    rap: num(totais.rap),
+    v24: dia && dia.value ? dia.value.pct : null,
+    r24: dia && dia.rap ? dia.rap.pct : null,
+    v7: p7.value,
+    r7: p7.rap,
+  };
 
-  // 3) quando pegou -> agora
-  const lista = [];
+  // (c) hold, riscos e Best abaixo do RAP
+  const sel = o.disparos && o.disparos.por ? o.disparos.por : {};
+  const linhas = o.linhas || {};
   for (const k of Object.keys(atual)) {
     const a = atual[k];
-    let t = 0;
-    for (const u of a.uaids) {
-      if (chegadas && chegadas['~' + u]) continue; // data estimada (1º visto) não vale
-      const c = num(chegadas && chegadas[u]);
-      if (c > 0 && (!t || c < t)) t = c;
-    }
-    if (!t) continue;
-    lista.push({ nome: a.nome, assetId: a.assetId, t, rap: a.rap, value: a.value, ep: epoca(store, a, t, fonte, agora) });
+    if (a.hold > 0) r.hold.push({ nome: a.nome, n: a.hold });
+    const motivos = [];
+    if (a.projected) motivos.push('projected');
+    if (sel[k]) motivos.push(String(sel[k]));
+    if (motivos.length) r.risco.push({ nome: a.nome, txt: motivos.join(' · ') });
+    const l = linhas[k];
+    if (l && l.b > 0 && a.rap > 0 && l.b < a.rap) r.best.push({ nome: a.nome, rap: a.rap, best: l.b, p: pct(a.rap, l.b) });
   }
-  lista.sort((x, y) => y.t - x.t);
-  r.pegou = lista.slice(0, 10);
+  r.best.sort((x, y) => x.p - y.p);
+  r.best = r.best.slice(0, MAX);
   return r;
 }
 
 function css() {
   return `
-.rs-faixa{position:fixed;left:10px;right:10px;top:calc(max(env(safe-area-inset-top,0px),47px) + 56px);z-index:65;border-radius:14px;background:var(--folha,var(--card));border:1px solid var(--heroi-borda,var(--borda));padding:9px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;transform:translateY(-300px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s,opacity .35s,visibility .35s;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.7);min-height:44px}
-.rs-faixa.v{transform:none;opacity:1;visibility:visible;pointer-events:auto}
-.rs-faixa .rs-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);width:100%}
-.rs-faixa.v .rs-bar{animation:rsenc 6s linear forwards}
-@keyframes rsenc{to{width:0}}
-.rs-faixa .rs-t{font-size:12.5px;font-weight:700;flex:1;color:var(--fg)}
-.rs-faixa .rs-t small{display:block;color:var(--sub);font-weight:500;font-size:11px}
+.rs-linha{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:10px 0;padding:0 14px;border-radius:14px;background:var(--card);border:1px solid var(--card-borda,var(--borda));color:var(--fg);font-size:13px;font-weight:600;cursor:pointer}
+.rs-linha .rs-seta{color:var(--sub);font-size:20px;line-height:1}
 .rs-pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap}
 .rs-pill.pos{background:var(--pos-bg);color:var(--pos)}
 .rs-pill.neg{background:var(--neg-bg);color:var(--neg)}
@@ -209,18 +163,21 @@ function css() {
 .rs-sec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin:14px 0 6px}
 .rs-it{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--borda)}
 .rs-it:first-of-type{border-top:0}
-.rs-bol{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--card2);color:var(--fg);border:1px solid var(--borda)}
 .rs-fl{flex:1;min-width:0}
-.rs-nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .rs-nm small{display:block;font-weight:500;color:var(--sub);font-size:11px;white-space:normal}
-.rs-nm .p{color:var(--pos)}.rs-nm .n{color:var(--neg)}.rs-nm .r{color:var(--rap)}
 .rs-vazio{font-size:12px;color:var(--sub);padding:6px 0}
+.rs-tot{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px 10px;font-size:12px;align-items:center}
+.rs-tot .h{color:var(--sub);font-size:10.5px;font-weight:700;text-align:right}
+.rs-tot .l{color:var(--sub);font-weight:700}
+.rs-tot .n{font-weight:800;text-align:right;color:var(--rap)}
+.rs-tot .q{text-align:right}
 `;
 }
 
+// A linha entra pelo script (logo depois do cartão do avatar), então o html fixo só traz a folha.
 function html() {
-  return '<div class="rs-faixa" id="rs-faixa" role="button"><div style="font-size:20px">🔔</div><div class="rs-t" id="rs-ft"></div><span class="rs-pill" id="rs-fp"></span><div class="rs-bar"></div></div>' +
-    '<div id="rs-fundo" class="oculto"></div><div id="rs-folha"><div class="rs-topo"><b>Resumo dos itens</b><button type="button" class="rs-x" id="rs-x" aria-label="Fechar">✕</button></div><div id="rs-corpo"></div></div>';
+  return '<div id="rs-fundo" class="oculto"></div><div id="rs-folha"><div class="rs-topo"><b>Resumo</b><button type="button" class="rs-x" id="rs-x" aria-label="Fechar">✕</button></div><div id="rs-corpo"></div></div>';
 }
 
 function script(res) {
@@ -234,12 +191,11 @@ function script(res) {
   function f(n){ return Math.round(n).toLocaleString('pt-BR'); }
   function sg(p){ return (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1).replace('.', ',') + '%'; }
   function cl(p){ return p > 0.05 ? 'pos' : p < -0.05 ? 'neg' : 'mut'; }
-  function hh(t){ var h = new Date(t).getHours(); return (h < 10 ? '0' : '') + h + 'h'; }
   function dia(t){ var d = new Date(t); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
-  function bol(nome){ return '<div class="rs-bol">' + esc(String(nome).charAt(0).toUpperCase()) + '</div>'; }
-  function linha(nome, sub, dir){ return '<div class="rs-it">' + bol(nome) + '<div class="rs-fl"><div class="rs-nm">' + esc(nome) + '<small>' + sub + '</small></div></div>' + (dir || '') + '</div>'; }
+  function linha(nome, sub, dir){ return '<div class="rs-it"><div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
+  function pil(p){ return p == null ? '<span class="rs-pill mut">—</span>' : '<span class="rs-pill ' + cl(p) + '">' + sg(p) + '</span>'; }
 
-  function parte1(){
+  function parteA(){
     var h = '<div class="rs-sec" style="margin-top:2px">' + (R.desde ? 'Mudou desde ' + dia(R.desde) : 'O que mudou') + '</div>';
     if (!R.desde) return h + '<div class="rs-vazio">Primeira vez: guardei o retrato de agora. Na próxima você vê o que mudou.</div>';
     if (!R.mudou.length) return h + '<div class="rs-vazio">Nada mudou desde então.</div>';
@@ -247,49 +203,43 @@ function script(res) {
       var m = R.mudou[i];
       var sub = 'RAP ' + f(m.rap0) + ' → ' + f(m.rap1) + ' (' + sg(m.pr) + ')';
       if (m.v0 > 0 && m.v1 > 0) sub += '<br>Value ' + f(m.v0) + ' → ' + f(m.v1) + ' (' + sg(m.pv) + ')';
-      h += linha(m.nome + (m.n > 1 ? ' ×' + m.n : ''), sub, '<span class="rs-pill ' + cl(m.sinal) + '">' + sg(m.sinal) + '</span>');
+      if (m.dem) sub += '<br>Demanda: ' + esc(m.dem[0]) + ' → ' + esc(m.dem[1]);
+      h += linha(m.nome + (m.n > 1 ? ' ×' + m.n : ''), sub, Math.abs(m.sinal) >= 0.05 ? pil(m.sinal) : '');
     }
     return h;
   }
-  function parte2(){
-    var h = '<div class="rs-sec">Hoje</div>', H = R.hoje;
-    if (!H || !H.dados) return h + '<div class="rs-vazio">Ainda sem histórico por hora suficiente.</div>';
-    if (H.totalPct != null) h += '<div class="rs-vazio" style="color:var(--fg)">Total do RAP desde ' + hh(H.desde) + ': <span class="rs-pill ' + cl(H.totalPct) + '">' + sg(H.totalPct) + '</span></div>';
-    if (!H.itens.length) return h + '<div class="rs-vazio">Nenhuma subida ou queda forte (≥1% numa hora).</div>';
-    for (var i = 0; i < H.itens.length; i++) {
-      var x = H.itens[i], s = '';
-      if (x.alta) s += '<span class="p">▲ subiu forte às ' + hh(x.alta.t) + ' (' + sg(x.alta.p) + ')</span> ';
-      if (x.queda) s += '<span class="n">▼ queda às ' + hh(x.queda.t) + ' (' + sg(x.queda.p) + ')</span>';
-      h += linha(x.nome, s, '<span class="rs-nm r" style="font-size:12px;font-weight:800">' + f(x.rap) + '</span>');
-    }
-    return h;
+  function parteB(){
+    var T = R.totais;
+    return '<div class="rs-sec">Totais e variação</div><div class="rs-tot">' +
+      '<span></span><span class="h">Total</span><span class="h">24 h</span><span class="h">7 dias</span>' +
+      '<span class="l">Value</span><span class="n">' + f(T.value) + '</span><span class="q">' + pil(T.v24) + '</span><span class="q">' + pil(T.v7) + '</span>' +
+      '<span class="l">RAP</span><span class="n">' + f(T.rap) + '</span><span class="q">' + pil(T.r24) + '</span><span class="q">' + pil(T.r7) + '</span></div>';
   }
-  function parte3(){
-    var h = '<div class="rs-sec">Quando peguei → agora</div>';
-    if (!R.pegou.length) return h + '<div class="rs-vazio">Ainda sem data de chegada dos itens.</div>';
-    for (var i = 0; i < R.pegou.length; i++) {
-      var p = R.pegou[i], s, dir = '';
-      if (p.ep && p.ep.rap > 0) {
-        var base = p.ep.value > 0 && p.value > 0 ? [p.ep.value, p.value, 'Value'] : [p.ep.rap, p.rap, 'RAP'];
-        var q = base[0] > 0 ? (base[1] - base[0]) / base[0] * 100 : 0;
-        s = 'chegou ' + dia(p.t) + '<br>' + base[2] + ' ' + f(base[0]) + ' → ' + f(base[1]);
-        dir = '<span class="rs-pill ' + cl(q) + '">' + sg(q) + '</span>';
-      } else {
-        s = 'chegou ' + dia(p.t) + '<br>agora: RAP ' + f(p.rap) + (p.value > 0 ? ' · Value ' + f(p.value) : '');
-      }
-      h += linha(p.nome, s, dir);
+  function parteC(){
+    var h = '<div class="rs-sec">Hold e riscos</div>', i;
+    if (!R.hold.length && !R.risco.length && !R.best.length) return h + '<div class="rs-vazio">Nada em hold nem em risco agora.</div>';
+    if (R.hold.length) {
+      h += '<div class="rs-vazio" style="color:var(--fg);font-weight:700">Em hold</div>';
+      for (i = 0; i < R.hold.length; i++) h += linha('🔒 ' + R.hold[i].nome + (R.hold[i].n > 1 ? ' ×' + R.hold[i].n : ''), '', '');
+    }
+    if (R.risco.length) {
+      h += '<div class="rs-vazio" style="color:var(--fg);font-weight:700">Disparado ou projected</div>';
+      for (i = 0; i < R.risco.length; i++) h += linha(R.risco[i].nome, esc(R.risco[i].txt), '');
+    }
+    if (R.best.length) {
+      h += '<div class="rs-vazio" style="color:var(--fg);font-weight:700">Best abaixo do RAP</div>';
+      for (i = 0; i < R.best.length; i++) { var b = R.best[i]; h += linha(b.nome, 'RAP ' + f(b.rap) + ' · Best ' + f(b.best), pil(b.p)); }
     }
     return h;
   }
 
-  var fx = $('rs-faixa'), fo = $('rs-folha'), fu = $('rs-fundo'), tm = null;
+  var fo = $('rs-folha'), fu = $('rs-fundo');
   function fechar(){ fo.classList.remove('v'); fu.classList.add('oculto'); }
   function abrir(){
-    fx.classList.remove('v');
-    $('rs-corpo').innerHTML = parte1() + parte2() + parte3();
+    $('rs-corpo').innerHTML = parteA() + parteB() + parteC();
     fu.classList.remove('oculto');
     fo.classList.add('v');
-    // só agora o retrato de "última vez que viu" é regravado (ponte, no Scriptable)
+    // o retrato de "última vez que viu" é regravado ao abrir (ponte, no Scriptable)
     var fr = document.createElement('iframe');
     fr.style.display = 'none';
     fr.src = PONTE + 'resumovisto?t=' + Date.now();
@@ -298,21 +248,19 @@ function script(res) {
   }
   $('rs-x').addEventListener('click', fechar);
   fu.addEventListener('click', fechar);
-  fx.addEventListener('click', abrir);
   window.thResumo = abrir;
 
-  if (R.faixa) {
-    var F = R.faixa;
-    $('rs-ft').innerHTML = esc(F.n + (F.n === 1 ? ' item mudou' : ' itens mudaram')) + ' · maior: ' + esc(F.nome) + '<small>Toque para ver o resumo</small>';
-    var fp = $('rs-fp');
-    fp.className = 'rs-pill ' + cl(F.pct);
-    fp.textContent = sg(F.pct);
-    setTimeout(function(){
-      if (document.body.getAttribute('data-aba') !== 'inv') return;
-      fx.classList.add('v');
-      clearTimeout(tm);
-      tm = setTimeout(function(){ fx.classList.remove('v'); }, 6000);
-    }, 700);
+  // A linha entra logo depois do cartão do avatar (antes do "Robux para trade", que o spam.js
+  // coloca depois dela).
+  var ref = document.querySelector('#inv-1 .faixa.pf');
+  if (ref && ref.parentNode && !$('rs-linha')) {
+    var el = document.createElement('div');
+    el.id = 'rs-linha';
+    el.className = 'rs-linha';
+    el.setAttribute('role', 'button');
+    el.innerHTML = '<span>Resumo</span><span class="rs-seta">›</span>';
+    el.addEventListener('click', abrir);
+    ref.parentNode.insertBefore(el, ref.nextSibling);
   }
 })();
 </script>`;
