@@ -124,7 +124,7 @@ input[type=search]::placeholder{color:var(--sub)}
    embaixo a skin à esquerda e os números à direita. A altura do corpo vem dos
    números; a skin preenche essa altura, presa embaixo, com 108% (corta só uma
    faixa fina do vazio de cima, sem pegar chapéu, halo ou acessório largo). */
-.faixa.pf{gap:8px}
+.faixa.pf{gap:8px;padding-top:6px}
 .pf-corpo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:stretch}
 .pf-palco{position:relative;overflow:hidden;min-width:0;min-height:96px}
 /* v8.10.5: mais "teto" acima do chapéu (pedido dele): a skin ocupa 100% da altura,
