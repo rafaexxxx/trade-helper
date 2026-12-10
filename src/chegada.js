@@ -174,8 +174,19 @@ function diagnostico(store, itens, arq) {
     const u = String(i.uaid);
     return u + '=' + (real[u] ? fontes[u] || 'roblox' : 'estimado');
   });
-  const er = ['opencloud', 'rolimons', 'roblox'].filter((f) => erros[f]).map((f) => f + ': ' + erros[f]);
-  return 'hold ' + holds.length + (por.length ? ' (' + por.join(', ') + ')' : '') + ' · erros: ' + (er.length ? er.join(' | ') : 'nenhum');
+  const tent = objeto(d.tent);
+  const fs = ['opencloud', 'rolimons', 'roblox'].map((f) => f + ': ' + (tent[f] || 'ainda não rodou') + (erros[f] ? ' · erro ' + erros[f] : ''));
+  return 'hold ' + holds.length + (por.length ? ' (' + por.join(', ') + ')' : '') + ' · ' + fs.join(' | ') + (d.exc ? ' | exceção: ' + d.exc : '');
+}
+
+// Se a busca inteira cair com uma exceção, o Diagnóstico mostra qual.
+function registrarErro(store, e, arq) {
+  try {
+    const d = lerArq(store, arq);
+    store.gravar(arq || ARQ, Object.assign({}, d, { v: 1, exc: msgErro(e) }));
+  } catch (e2) {
+    // sem guardar
+  }
 }
 
 async function atualizar(store, itens, robloxItens, userId, arq) {
@@ -192,14 +203,31 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
   let falta = (itens || []).filter((i) => !atual[String(i.uaid)]);
   if (!falta.length || !userId) return ler(store, itens, ARQ);
 
-  // Fontes 1 e 2 (só item em hold sem data): Open Cloud e página do item no Rolimon's.
+  // v8.18.1: ordem para o item em hold: Open Cloud > Roblox por tipo (o mesmo caminho do Teste
+  // de hold; os itens em hold vão ANTES dos outros, senão o limite de pedidos (429) esgota
+  // antes de chegar neles) > página do Rolimon's. O resto dos itens (sem hold) busca no Roblox.
+  const tent = Object.assign({}, objeto(d.tent));
+  const achados = {};
+  let parar = false;
+  let consultas = 0;
+  let paginas = 0;
+  const v1 = {};
+  for (const x of robloxItens || []) {
+    if (x && x.assetId != null && /^\d+$/.test(String(x.assetType))) v1[String(x.assetId)] = Number(x.assetType);
+  }
+  const vistos = {};
+  const semData = (i) => !(Number(cache[String(i.uaid)]) > 0) && !achados[String(i.uaid)];
   const holdsFalta = falta.filter((i) => i.hold);
+  tent.opencloud = 'não tentado';
+  tent.rolimons = 'não tentado';
+  tent.roblox = 'não tentado';
   if (holdsFalta.length) {
     const quer = {};
     for (const i of holdsFalta) quer[String(i.uaid)] = String(i.assetId);
     try {
       const n = await buscarNuvem(store, userId, quer);
       erros.opencloud = n.erro || '';
+      tent.opencloud = n.erro ? 'tentou, falhou' : 'tentou, achou ' + Object.keys(n.achados).length;
       for (const u of Object.keys(n.achados)) {
         cache[u] = n.achados[u];
         fontes[u] = 'opencloud';
@@ -207,15 +235,22 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
       }
     } catch (e) {
       erros.opencloud = msgErro(e);
+      tent.opencloud = 'tentou, falhou';
     }
+    // Roblox por tipo, só os itens em hold que ainda não têm data
+    await porRoblox(holdsFalta.filter(semData));
+    for (const u of Object.keys(quer)) if (achados[u]) delete quer[u];
     const porAsset = {};
     for (const u of Object.keys(quer)) (porAsset[quer[u]] = porAsset[quer[u]] || []).push(u);
     let nRol = 0;
     erros.rolimons = '';
+    tent.rolimons = Object.keys(quer).length ? 'não precisou/limite' : 'não precisou';
+    let achouRol = 0;
     for (const a of Object.keys(porAsset)) {
       if (nRol >= MAX_ROL) break;
       if (Date.now() - Number(rolTent[a] || 0) < ROL_REPETE_MS) continue;
       nRol++;
+      tent.rolimons = 'tentou ' + nRol + ' página(s)';
       rolTent[a] = Date.now();
       try {
         await api.pausarRede('rolimons');
@@ -233,6 +268,8 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
             if (ms > 0) {
               cache[u] = ms;
               fontes[u] = 'rolimons';
+              achouRol++;
+              tent.rolimons = 'tentou ' + nRol + ' página(s), achou ' + achouRol;
             }
           }
         }
@@ -240,26 +277,45 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
         erros.rolimons = a + ': ' + msgErro(e);
       }
     }
-    falta = falta.filter((i) => !(Number(cache[String(i.uaid)]) > 0));
     try {
-      store.gravar(ARQ, Object.assign({}, d, { v: 1, itens: cache, tipos, vistos: primeiroVisto, fontes, erros, rolTent }));
+      store.gravar(ARQ, Object.assign({}, d, { v: 1, itens: cache, tipos, vistos: primeiroVisto, fontes, erros, rolTent, tent }));
     } catch (e) {
       // sem guardar: busca de novo
     }
-    if (!falta.length) return ler(store, itens, ARQ);
   }
 
-  const v1 = {};
-  for (const x of robloxItens || []) {
-    if (x && x.assetId != null && /^\d+$/.test(String(x.assetType))) v1[String(x.assetId)] = Number(x.assetType);
-  }
+  // Os demais itens (sem hold, ou que ainda faltam): Roblox por tipo.
+  await porRoblox(falta.filter(semData));
+  tent.roblox = (paginas || consultas ? paginas + ' pág., ' + consultas + ' consulta(s) de tipo, achou ' + Object.keys(achados).length : 'não precisou') + (parar ? ', parou por 429' : '');
+  falta = falta.filter(semData);
 
-  // 1. tipo de cada assetId que falta
+  // 3. guarda (só os uaids que ainda existem + os novos)
+  try {
+    const novo = {};
+    for (const i of itens) {
+      const u = String(i.uaid);
+      const t = Number(cache[u]) || achados[u];
+      if (t > 0) novo[u] = t;
+    }
+    const v2 = {};
+    for (const i of itens) {
+      const u = String(i.uaid);
+      if (primeiroVisto[u] && !novo[u]) v2[u] = primeiroVisto[u];
+    }
+    const f2 = {};
+    for (const u of Object.keys(novo)) f2[u] = achados[u] && !cache[u] ? 'roblox' : fontes[u] || 'roblox';
+    // sem erro e sem achar nada para item que falta = o Roblox não trouxe a data
+    erros.roblox = erro || (falta.length ? falta.length + ' item(ns) sem data no inventário do Roblox' : '');
+    store.gravar(ARQ, Object.assign({}, d, { v: 1, itens: novo, tipos, vistos: v2, fontes: f2, erros, rolTent, tent, exc: '' }));
+  } catch (e) {
+    // sem guardar: busca de novo na próxima abertura
+  }
+  return ler(store, itens, ARQ);
+
+  // 1+2 (função): tipo de cada assetId da lista e páginas do inventário por tipo
+  async function porRoblox(lista) {
   const porTipo = {};
-  let consultas = 0;
-  let parar = false;
-  const vistos = {};
-  for (const i of falta) {
+  for (const i of lista) {
     const a = String(i.assetId);
     let t = tipos[a] || v1[a] || 0;
     if (!t && !vistos[a] && consultas < MAX_TIPOS && !parar) {
@@ -284,14 +340,12 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
   // O tipo de cada assetId fica guardado já (não repete a consulta mesmo que a
   // busca das páginas pare no meio).
   try {
-    store.gravar(ARQ, Object.assign({}, d, { v: 1, itens: cache, tipos, vistos: primeiroVisto, fontes, erros, rolTent }));
+    store.gravar(ARQ, Object.assign({}, d, { v: 1, itens: cache, tipos, vistos: primeiroVisto, fontes, erros, rolTent, tent }));
   } catch (e) {
     // sem guardar: consulta de novo
   }
 
   // 2. páginas do inventário de cada tipo, até achar todos os uaids
-  const achados = {};
-  let paginas = 0;
   for (const t of Object.keys(porTipo)) {
     if (parar || paginas >= MAX_PAGINAS) break;
     const quer = porTipo[t];
@@ -329,30 +383,7 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
     } while (cursor && dessa < 10 && paginas < MAX_PAGINAS && !parar);
   }
 
-  // 3. guarda (só os uaids que ainda existem + os novos)
-  try {
-    const novo = {};
-    for (const i of itens) {
-      const u = String(i.uaid);
-      const t = Number(cache[u]) || achados[u];
-      if (t > 0) novo[u] = t;
-    }
-    const v2 = {};
-    for (const i of itens) {
-      const u = String(i.uaid);
-      if (primeiroVisto[u] && !novo[u]) v2[u] = primeiroVisto[u];
-    }
-    const f2 = {};
-    for (const u of Object.keys(novo)) f2[u] = achados[u] && !cache[u] ? 'roblox' : fontes[u] || 'roblox';
-    // sem erro e sem achar nada para item que falta = o Roblox não trouxe a data
-    let semData = 0;
-    for (const i of falta) if (!novo[String(i.uaid)]) semData++;
-    erros.roblox = erro || (semData ? semData + ' item(ns) sem data no inventário do Roblox' : '');
-    store.gravar(ARQ, Object.assign({}, d, { v: 1, itens: novo, tipos, vistos: v2, fontes: f2, erros, rolTent }));
-  } catch (e) {
-    // sem guardar: busca de novo na próxima abertura
   }
-  return ler(store, itens, ARQ);
 }
 
 // v8.10: aviso "saiu do hold". Para cada item seu em hold com a chegada conhecida,
@@ -574,4 +605,4 @@ function script(mapa) {
   );
 }
 
-module.exports = { ler, diagnostico, atualizar, agendarHold, limparConta2, css, script };
+module.exports = { ler, diagnostico, registrarErro, atualizar, agendarHold, limparConta2, css, script };

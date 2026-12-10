@@ -563,6 +563,7 @@ async function executar(ctx) {
         mapa = await chegada.atualizar(store, itens, robloxItens, dados.usuario.id);
       } catch (e) {
         mapa = null;
+        chegada.registrarErro(store, e);
       }
       if (!mapa) return;
       try {
