@@ -66,6 +66,17 @@ function ler(store, itens, arq) {
     r[u] = v;
     r['~' + u] = 1;
   }
+  // poda: uaid que não está mais nos itens (só com a lista carregada)
+  if (itens && itens.length) {
+    const atuais = {};
+    for (const i of itens) atuais[String(i.uaid)] = 1;
+    for (const u of Object.keys(vistos)) {
+      if (!atuais[u]) {
+        delete vistos[u];
+        mudou = true;
+      }
+    }
+  }
   if (mudou) {
     try {
       store.gravar(arq || ARQ, { v: 1, itens: objeto(d.itens), tipos: objeto(d.tipos), vistos, erro: d.erro || '' });

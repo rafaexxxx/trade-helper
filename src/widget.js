@@ -157,15 +157,16 @@ const DIA_MS = 86400000;
 function textoHold(i, r) {
   const t = Number((r.chegadas || {})[String(i.uaid)]);
   if (!(t > 0)) return 'hold';
+  const ap = (r.chegadas || {})['~' + i.uaid] ? '~' : '';
   const falta = t + 2 * DIA_MS - r.agora;
   if (falta <= 0) return 'hold';
   const min = Math.max(1, Math.ceil(falta / 60000));
   const dd = Math.floor(min / 1440);
   const hh = Math.floor((min % 1440) / 60);
   const mm = min % 60;
-  if (dd >= 1) return 'libera ' + dd + 'd' + (hh ? ' ' + hh + 'h' : '');
-  if (hh >= 1) return 'libera ' + hh + 'h' + (mm ? ' ' + mm + 'min' : '');
-  return 'libera ' + mm + 'min';
+  if (dd >= 1) return 'libera ' + ap + dd + 'd' + (hh ? ' ' + hh + 'h' : '');
+  if (hh >= 1) return 'libera ' + ap + hh + 'h' + (mm ? ' ' + mm + 'min' : '');
+  return 'libera ' + ap + mm + 'min';
 }
 
 // Etiqueta lilás do hold.

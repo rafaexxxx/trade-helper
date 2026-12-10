@@ -174,6 +174,7 @@ function paraPagina(store, itens, chegadas, fonte, agora, deWidget) {
     const a = atual[k];
     let t = 0;
     for (const u of a.uaids) {
+      if (chegadas && chegadas['~' + u]) continue; // data estimada (1º visto) não vale
       const c = num(chegadas && chegadas[u]);
       if (c > 0 && (!t || c < t)) t = c;
     }
