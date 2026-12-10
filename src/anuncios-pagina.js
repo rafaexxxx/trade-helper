@@ -150,6 +150,10 @@ function paginaAnuncios(D, P, PA) {
     if (!ids.length) return null;
     return ['v' + ad[0], ad[1], ad[2], ad[3], ids, 0, [], ['upgrade', 'downgrade']];
   }
+  // v8.16: a linha (ou grupo) pede item seu se QUALQUER anúncio dela pede.
+  function pedeMeuL(L) {
+    return L.rs.some(function (r) { return !!r.pedeMeu; });
+  }
   function pedirVelhos() {
     try {
       if (estado.velhoPend) return;
@@ -157,7 +161,9 @@ function paginaAnuncios(D, P, PA) {
       if (resta <= 0) return;
       var pares = [];
       var vistos = {};
-      (estado.linhas || []).forEach(function (L) {
+      // v8.16: primeiro as linhas "Pedem seus itens", depois a ordem exibida.
+      var ordemL = (estado.linhas || []).filter(pedeMeuL).concat((estado.linhas || []).filter(function (L) { return !pedeMeuL(L); }));
+      ordemL.forEach(function (L) {
         L.rs.forEach(function (r) {
           if (pares.length >= resta || r.velho) return;
           var ad = r.ad;
@@ -329,6 +335,8 @@ function paginaAnuncios(D, P, PA) {
   }
   function montarMeus(inv) {
     AN.montarMeus(inv, estado.ocultos);
+    // v8.16: as análises guardadas valiam para o inventário/itens desmarcados anteriores.
+    estado.cacheAn = {};
     // O item salvo no filtro pode ter saído do inventário (ou entrado em hold).
     if (estado.item && !AN.porAsset[estado.item]) estado.item = '';
   }
@@ -451,11 +459,25 @@ function paginaAnuncios(D, P, PA) {
         return { descarte: 'erro na análise: ' + (e && e.message) };
       }
     }
+    // v8.16: guarda a análise por id do anúncio (e pelo item do filtro) enquanto o
+    // inventário/itens desmarcados não mudam (montarMeus zera): não refaz as
+    // combinações a cada lote de "velho" nem a cada troca de filtro. O que o prazo
+    // cortou não é guardado (entra na próxima).
+    var semTempo = 0;
+    function analisarCache(ad) {
+      var c = estado.cacheAn || (estado.cacheAn = {});
+      var k = ad[0] + '|' + (estado.item || '');
+      if (c[k]) return c[k];
+      var r = analisar(ad, '');
+      if (r.semTempo) semTempo++;
+      else c[k] = r;
+      return r;
+    }
     // v8.2: o anúncio de quem já trocou o item vira a trade que dá com o que ele
     // ainda tem (faixa "Trocou o item"), ou some se não houver trade boa.
     function analisarComVelho(ad) {
       var vv = velhoDe(ad);
-      if (!vv || vv.own !== false) return analisar(ad, '');
+      if (!vv || vv.own !== false) return analisarCache(ad);
       var ad2 = montarAdVelho(ad, vv);
       if (!ad2) return { descarte: 'trocou o item e não tem o que servir' };
       var r2 = analisar(ad2, '');
@@ -508,7 +530,7 @@ function paginaAnuncios(D, P, PA) {
     estado.diag = {
       repetidos: brutos.length - lista.length,
       descartes: descartes, contTags: contTags, ms: Date.now() - t0, analisados: lista.length,
-      nItens: nItens, nTags: saida.length - nItens, foraDoFiltro: foraDoFiltro, nRefeitos: nRefeitos,
+      nItens: nItens, nTags: saida.length - nItens, foraDoFiltro: foraDoFiltro, nRefeitos: nRefeitos, semTempo: semTempo,
     };
     desenhar();
     pedirVelhos();
@@ -1167,14 +1189,14 @@ function paginaAnuncios(D, P, PA) {
           ? 'Nenhum anúncio serve para ' + esc(nomeDoItem(estado.item)) + ' agora.'
           : 'Nenhum anúncio com vantagem para você agora.';
       }
-      $('an-lista').innerHTML = '<p class="vazio">' + msg + '</p>';
+      $('an-lista').innerHTML = '<p class="vazio">' + msg + '</p>' + avisoTempo();
       return;
     }
     // v7.8: as linhas com alvo entram primeiro no limite da lista (não ficam de fora).
     // v8.16: depois dos alvos entram as linhas que pedem item seu (pedeMeu).
     estado.linhasMostradas = lista.filter(function (L) { return temAlvo(L.rs[0]); })
-      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && L.rs[0].pedeMeu; }))
-      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && !L.rs[0].pedeMeu; })).slice(0, (PA.maxLista || 40) + (estado.extra || 0));
+      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && pedeMeuL(L); }))
+      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && !pedeMeuL(L); })).slice(0, (PA.maxLista || 40) + (estado.extra || 0));
     estado.linhasMostradas.forEach(function (L) { L.rs.forEach(function (r) { estado.mostrados.push(r); }); });
     // v6.13: antes de desenhar, pede as vendas que faltam (já saem com "…").
     pedirVendasAn();
@@ -1191,7 +1213,7 @@ function paginaAnuncios(D, P, PA) {
     var ja = { alvos: [], pedem: [], bons: [], busca: [], outros: [] };
     estado.linhasMostradas.forEach(function (L, k) {
       var p = temAlvo(L.rs[0]) ? 'alvos' : parteDe(L.rs[0]);
-      if (L.rs[0].pedeMeu && p !== 'alvos' && p !== 'outros') p = 'pedem';
+      if (pedeMeuL(L) && p !== 'alvos' && p !== 'outros') p = 'pedem';
       // v7.9.7: a linha em que você tocou "Abrir trade" fica no lugar enquanto o
       // cartão estiver aberto; desce só quando você fecha (ou abre outro cartão).
       var segura = L.id === estado.segura && estado.aberto === L.id;
@@ -1222,7 +1244,12 @@ function paginaAnuncios(D, P, PA) {
       h += '<div class="an-vermais"><p>Mostrando ' + estado.linhasMostradas.length + ' de ' + lista.length + '</p>' +
         '<button type="button" class="btn sec" id="an-vermais">Ver mais</button></div>';
     }
-    $('an-lista').innerHTML = h;
+    $('an-lista').innerHTML = h + avisoTempo();
+  }
+  // v8.16: linha discreta quando o prazo de 6 s cortou anúncios sem pedido seu.
+  function avisoTempo() {
+    var n = estado.diag && estado.diag.semTempo;
+    return n ? '<div class="an-vermais"><p>' + n + (n === 1 ? ' anúncio não analisado' : ' anúncios não analisados') + ' por tempo</p></div>' : '';
   }
   function desenharStatus() {
     var res = estado.res;

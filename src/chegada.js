@@ -179,6 +179,23 @@ async function limparConta2(store) {
   }
 }
 
+// v8.16: se a hora cai no silêncio (SILENCIO_INICIO_H..SILENCIO_FIM_H), o aviso
+// vai para o fim do silêncio (SILENCIO_FIM_H) daquele dia, ou do dia seguinte
+// quando o silêncio atravessa a meia-noite e a hora está antes dela.
+function depoisDoSilencio(ms, cfg) {
+  const ini = cfg && cfg.SILENCIO_INICIO_H;
+  const fim = cfg && cfg.SILENCIO_FIM_H;
+  if (typeof ini !== 'number' || typeof fim !== 'number' || ini === fim) return ms;
+  const d = new Date(ms);
+  const h = d.getHours();
+  const dentro = ini < fim ? h >= ini && h < fim : h >= ini || h < fim;
+  if (!dentro) return ms;
+  const r = new Date(ms);
+  r.setHours(fim, 0, 0, 0);
+  if (ini > fim && h >= ini) r.setDate(r.getDate() + 1);
+  return r.getTime();
+}
+
 async function agendarHold(cfg, itens, mapa, prefixo) {
   const PREFIXO = prefixo || 'hold-';
   if (typeof Notification === 'undefined') return 'Notification indisponível';
@@ -227,7 +244,7 @@ async function agendarHold(cfg, itens, mapa, prefixo) {
       } catch (e) {
         // sem openURL: o toque segue o padrão do Scriptable
       }
-      x.setTriggerDate(new Date(q.libera));
+      x.setTriggerDate(new Date(depoisDoSilencio(q.libera, cfg)));
       await x.schedule();
       n++;
     } catch (e) {

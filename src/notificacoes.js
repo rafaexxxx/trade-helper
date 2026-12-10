@@ -1,23 +1,20 @@
 // v6.2: notificação-resumo do widget (só a conta principal).
 // Quando o widget atualiza, avisa numa notificação só:
-//  - anúncio novo bom para você, com a mesma análise da aba Anúncios (criarAnalisador);
+//  - anúncio novo que PEDE item seu, com a mesma análise da aba Anúncios (criarAnalisador);
 //  - item seu que virou projected ou ficou com demanda terrível.
-// v6.21 (com a regra da v6.15 não chegava nada): as combinações sugeridas pelo app
-// voltam a avisar, mas só as fortes: downgrade seu, abertura a partir de
-// NOTIF_SUGESTAO_MIN_PCT e item principal que gira nos degraus. No máximo
-// NOTIF_MAX_DIA notificações de anúncio por dia. Os itens desmarcados em "Meus
-// itens" (dados/meusitens.json) não entram em aviso nenhum de anúncio.
-// v6.15 (regra do Rafael, "chegavam demais"), para os PEDIDOS (anúncio que pede
-// itens seus):
-//  - seu upgrade (você dá mais itens): só no "Vale muito";
-//  - seu downgrade (você recebe mais itens): a partir de NOTIF_DOWNGRADE_MIN_PCT;
+// No máximo NOTIF_MAX_DIA notificações de anúncio por dia. Os itens desmarcados em
+// "Meus itens" (dados/meusitens.json) não entram em aviso nenhum de anúncio.
+// Regra do Rafael (v6.15, "chegavam demais"; v8.16: só "Vale muito"), para os
+// PEDIDOS (anúncio que pede itens seus):
+//  - seu upgrade ou seu downgrade: só no "Vale muito" (nível 4);
 //  - mesmo número de itens dos dois lados (1v1): não avisa;
 //  - e só se o item principal que você recebe (o de maior value) GIRA: vendas/dia
 //    guardadas (dados/cartoes.json) a partir de 1/dia; sem elas, demanda do
 //    Rolimon's Normal ou melhor; sem nenhum dado, não avisa. O widget não busca
 //    página nenhuma: só lê o que o painel já guardou.
 // v8.7.0: itens seus que dispararam (disparos.js) entram no mesmo resumo, uma
-// linha "🚀 Nome: RAP +52% em 24 h" por item; se virou projected, só essa linha.
+// linha "🚀 Nome: RAP +52% em 24 h" por item (v8.16: "📉" para queda); se virou
+// projected, só essa linha.
 // Nada se repete: o que já foi visto fica em dados/notificacoes.json.
 // v8.16: a notificação só fala de item SEU: anúncio que pede item seu com "Vale
 // muito" (as sugestões de anúncios aleatórios saíram), RAP subiu/caiu forte, value
@@ -159,7 +156,7 @@ function analisarNovos(pendentes, o, limite) {
       cortar(r.descarte);
       continue;
     }
-    if (!passaNaRegua(r, cfg)) {
+    if (!passaNaRegua(r)) {
       cortar('pedido fora da regra (só "Vale muito")');
       continue;
     }
@@ -217,10 +214,12 @@ function linhaRisco(x) {
 
 // v8.7.0: "🚀 Tixplosion: RAP +52% em 24 h" (uma linha por item; até 3, o resto vira "+N").
 function linhasDisparo(disp) {
-  const linhas = disp.slice(0, 3).map((x) => '🚀 ' + x.nome + ': ' + x.texto);
+  // v8.16: 📉 para queda (RAP/value caiu), 🚀 para o resto.
+  const queda = (x) => x.motivo === 'queda' || x.motivo === 'valuecaiu';
+  const linhas = disp.slice(0, 3).map((x) => (queda(x) ? '📉 ' : '🚀 ') + x.nome + ': ' + x.texto);
   if (disp.length > 3) {
     const n = disp.length - 3;
-    linhas.push('+' + n + (n === 1 ? ' outro item disparando' : ' outros itens disparando'));
+    linhas.push('+' + n + (n === 1 ? ' outro item mudou' : ' outros itens mudaram'));
   }
   return linhas;
 }

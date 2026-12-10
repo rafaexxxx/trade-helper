@@ -285,11 +285,6 @@ function criarAnalisador(D, P, PA) {
     }
     var tr = somarLado(rec, ad[5], true, P);
     var tags = ad[7] || [];
-    var td;
-    var tipo;
-    var v;
-    var p;
-    var mesmo;
 
     // 1. Pede itens: se você tem todos (cópias sem hold), vale a trade EXATA do
     // anúncio (v8.16: pedeMeu, vai para o topo). Não tem / hold / desmarcado / a
@@ -330,7 +325,7 @@ function criarAnalisador(D, P, PA) {
       if (!exato.descarte) return exato;
     }
     if (soPedido) return exato || { descarte: 'não pede itens seus' };
-    if (A.prazo && Date.now() > A.prazo) return { descarte: 'sem tempo para montar a sugestão (lista grande)' };
+    if (A.prazo && Date.now() > A.prazo) return { descarte: 'sem tempo para montar a sugestão (lista grande)', semTempo: true };
 
     // 2. Sugestão com os seus itens (v8.16): a tag e o pedido do dono não contam.
     // Tenta o seu downgrade (você dá 1 item, pede uma parte da oferta) e o seu
@@ -361,9 +356,22 @@ function criarAnalisador(D, P, PA) {
       g.pct = ganho(g.td, g.tr);
       return g;
     }
-    // Entre as tags aceitas, fica a opção de melhor veredito (empate: maior ganho).
-    // v6.16: o que vale é o ÚLTIMO degrau (teto/mínimo, o pior caso para você):
-    // veredito, %, ordem "Maior ganho", filtro de forma e notificações.
+    // Entre as formas, fica a opção de melhor veredito. v8.16: o veredito que
+    // decide é o da ABERTURA (o.nivel); o desempate no mesmo nível está em
+    // desempate() (fácil de trocar). Veredito, %, ordem "Maior ganho" e filtro de
+    // forma seguem o ÚLTIMO degrau (v6.16: teto/mínimo, o pior caso para você).
+    // Desempate (decisão do Rafael, 10/12): no mesmo nível ganha a forma que bate
+    // com a TAG do anúncio (o.tag já é a tag do dono: "downgrade" = seu upgrade,
+    // "upgrade" = seu downgrade). Sem tag de forma (any/sem tag) ou com as duas:
+    // ganha o maior ganho % na ABERTURA (na prática, o downgrade).
+    function desempate(o, melhorAtual) {
+      var oBate = tags.indexOf(o.tag) >= 0;
+      var mBate = tags.indexOf(melhorAtual.tag) >= 0;
+      if (oBate !== mBate) return oBate;
+      var po = o.degraus[0].pct;
+      var pm = melhorAtual.degraus[0].pct;
+      return (po == null ? -1e9 : po) > (pm == null ? -1e9 : pm);
+    }
     var melhor = null;
     var validas = [];
     var abaixo = false;
@@ -386,8 +394,8 @@ function criarAnalisador(D, P, PA) {
       o.tipo = u.tipo;
       o.v = u.v;
       o.p = u.pct;
-      o.nivel = o.v && o.v.nivel != null ? o.v.nivel : -2;
-      if (!melhor || o.nivel > melhor.nivel || (o.nivel === melhor.nivel && (o.p == null ? -1e9 : o.p) > (melhor.p == null ? -1e9 : melhor.p))) melhor = o;
+      o.nivel = ab0.v.nivel;
+      if (!melhor || o.nivel > melhor.nivel || (o.nivel === melhor.nivel && desempate(o, melhor))) melhor = o;
     });
     if (!melhor) {
       return {

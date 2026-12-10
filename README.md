@@ -263,9 +263,8 @@ Ficam em [`src/config.js`](src/config.js):
 | `NOTIFICACOES_LIGADAS` | true | Liga/desliga as notificações do widget |
 | `SILENCIO_INICIO_H` / `SILENCIO_FIM_H` | 0 / 8 | Horário sem notificações (números iguais = sem silêncio) |
 | `NOTIF_ANUNCIO_IDADE_MAX_MIN` | 60 | Só avisa de anúncios criados há no máximo X min |
-| `NOTIF_DOWNGRADE_MIN_PCT` | 10 | Notificação: ganho mínimo (%) do seu downgrade em anúncio que pede itens seus |
-| `NOTIF_SUGESTAO_MIN_PCT` | 10 | Notificação: ganho mínimo (%) da abertura na sugestão do app (seu downgrade) |
-| `NOTIF_MAX_DIA` | 5 | Máximo de notificações de anúncio por dia (alertas de risco não contam) |
+| `DISPARO_RAP_ALTA_PCT` / `DISPARO_RAP_QUEDA_PCT` | 40 / 40 | Aviso de item seu: RAP subiu / caiu X% ou mais em 24 h |
+| `NOTIF_MAX_DIA` | 5 | Máximo de notificações de anúncio por dia (avisos de item seu e alertas de risco não contam) |
 | `NOTIF_TEMPO_MAX_S` | 8 | Tempo máximo (s) da análise de anúncios dentro do widget |
 | `CARTAO_CACHE_MIN` | 10 | Tela do item: por quantos minutos a página do item vale |
 | `CARTAO_LINHA_PAGINA_H` | 24 | Linha do item: por quantas horas valem as vendas/dia (página do Rolimon's) |

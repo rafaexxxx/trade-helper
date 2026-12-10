@@ -171,9 +171,6 @@ module.exports = {
   // v8.16: notificação de anúncio SÓ quando o anúncio pede item seu e a trade exata
   // é "Vale muito" (upgrade ou downgrade), com o item principal girando. As
   // sugestões do app (itens aleatórios) não avisam mais, ficam só na aba.
-  // (NOTIF_DOWNGRADE_MIN_PCT e NOTIF_SUGESTAO_MIN_PCT não são mais usados.)
-  NOTIF_DOWNGRADE_MIN_PCT: 10,
-  NOTIF_SUGESTAO_MIN_PCT: 10,
   // v8.16: avisos sobre item SEU (disparos.js). RAP subiu (disparo) / caiu (queda
   // forte) X% ou mais em 24 h. Value que mudou (subiu/caiu) e saída do hold também
   // avisam (sem limiar).
