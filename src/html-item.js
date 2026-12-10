@@ -134,7 +134,7 @@ function linhaItem(i, miniatura, motivos, ln, G, selo) {
   const tags = (i.hold ? cartao.ic('cadeado', 'hold', 20, 'Em hold') : '') + tag;
   // v8.9.0 (protótipo M1): o selo do disparo de RAP fica no lugar da variação
   // de 24 h, no canto de baixo da foto (são a mesma subida: não repete o ▲);
-  // os outros disparos (value, projected, demanda) ficam embaixo do RAP.
+  // v8.18.3: os outros disparos (value, projected, demanda) não têm mais pílula no cartão.
   const seloRap = selo && /RAP/.test(selo);
   const seloHtml = selo ? '<span class="vit-up">' + esc(selo) + '</span>' : '';
   return (
@@ -155,7 +155,6 @@ function linhaItem(i, miniatura, motivos, ln, G, selo) {
     '<span class="dt' + (dt ? '' : ' oculto') + '">' + dt + '</span>' +
     // RAP grande, sem rótulo (é sempre o primeiro número do cartão).
     '<span class="li-r vit-rap">' + a.fmtNum(i.rap) + '</span>' +
-    (selo && !seloRap ? seloHtml : '') +
     // Mini-tabela: Vendas (com /dia e a cor da régua de giro) | Best, com
     // linha fina. "—" até os números chegarem pela fila (montarDt na página).
     '<span class="vit-tb">' +
