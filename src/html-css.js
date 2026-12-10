@@ -3,7 +3,7 @@ const temas = require('temas');
 
 // v7.1: seletor do tema escuro (as cores de upgrade/downgrade ficam mais claras nele).
 // v8.14.0: só existe o Dark Aero.
-const temasEscuros = '[data-tema=' + temas.ID + ']';
+const temasEscuros = '[data-tema=darkaero],[data-tema=oled]';
 
 // Paleta v4 (aprovada no protótipo L), agora em temas. Os nomes antigos (--cab,
 // --linha, --link, --rotulo) ficam como apelidos para nada sem cor escapar.

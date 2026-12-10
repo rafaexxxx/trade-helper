@@ -1,7 +1,7 @@
 // Tema do painel (v8.14.0): o app usa só o Dark Aero (preto com brilho verde e anéis).
 // Os outros 20 temas, o carrossel de temas e os fundos animados deles saíram; estão no
 // histórico do git (commits até a v8.13.0) para quando for hora de refazer.
-// O <html> sempre leva data-tema="darkaero" (temas.ID); as regras abaixo dependem dele.
+// v8.15: volta o OLED (preto liso); o <html> leva data-tema="darkaero" ou "oled".
 
 const CSS_TEMAS = `
 :root,[data-tema]{
@@ -38,6 +38,32 @@ const CSS_TEMAS = `
   --giro-l:-40%;--giro-t:26%;--giro-h:42%;--giro-r:-20deg;
   --ceu-giro:radial-gradient(ellipse 48% 40% at 50% 50%,transparent 0 87%,rgba(120,255,60,.6) 91%,rgba(255,255,255,.4) 93%,rgba(60,200,20,.2) 96%,transparent 100%),radial-gradient(ellipse 30% 10% at 42% 34%,rgba(255,255,255,.18),transparent 70%),radial-gradient(ellipse 46% 38% at 50% 50%,rgba(16,20,16,.92) 0 86%,transparent 90%);
   --chao:conic-gradient(from 165deg at 50% 0%,#000 0deg 30deg,transparent 30deg);--chao-tam:7px 100%;--chao-h:56px}
+/* v8.15: OLED (preto liso), de volta da v8.13.0 só com as cores e os botões de
+   contorno; sem fundo animado. K1: hold lilás (--hold) e RAP azul-lilás (--rap). */
+[data-tema=oled]{color-scheme:dark;--body-fundo:transparent;--ceu:linear-gradient(#000,#000);
+  --topo:#000000;--bg:#000000;--card:#0e0e10;--card2:#1a1a1d;--borda:#232327;--fg:#f5f5f7;--sub:#8e8e93;
+  --acc:#f5f5f7;--acc-press:#c7c7cc;--on-acc:#000000;--acc-t:#f5f5f7;--rap:#9fb0ff;--hold:#b8a6ff;--on-hold:#14102a;--heroi:#0e0e10;
+  --card-borda:#232327;--heroi-borda:#2a2a2e;--folha:#0e0e10;
+  --pos:#7ee0ae;--pos-bg:#0f2219;--warn:#ff9f5a;--warn-bg:#35251c;--neg:#ff8fa3;--neg-bg:#2a1218;
+  --on-status:#000000;--dou-bg:#111116;--rec-bg:#0c1712;--sombra:none;--degrau:#2e2e34}
+[data-tema=oled] .btn{background:transparent;color:var(--acc-t);border:1px solid var(--acc);border-radius:999px}
+[data-tema=oled] .btn.sec{border-color:#3a3a3f;color:var(--sub)}
+[data-tema=oled] :is(.chip,.mais,input[type=search]){background:transparent;border-color:#2a2a2e}
+[data-tema=oled] .chip.on{background:transparent;color:var(--acc-t);border-color:var(--acc);border-radius:999px}
+[data-tema=oled] .seg{background:transparent;border:1px solid #232327}
+[data-tema=oled] .seg.abas button.on{background:transparent;color:var(--acc-t);box-shadow:inset 0 0 0 1px var(--acc)}
+[data-tema=oled] .grupo{background:transparent;border-color:#1c1c1f}
+[data-tema=oled] .faixa{background:transparent;border-color:#2a2a2e}
+[data-tema=oled] .barra{background:#000;border-top-color:#232323}
+[data-tema=oled] .barra .seg.abas{background:none;border:0}
+[data-tema=oled] .barra .seg.abas button.on{box-shadow:none;background:none;color:var(--fg)}
+[data-tema=oled] .toque{animation:none}
+
+/* v8.15: escolha do tema no menu Mais (2 botões, toque de 44 px). */
+.t-rot{margin:14px 0 6px}
+.t-esc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.t-esc button{min-height:44px;border:1px solid var(--borda);border-radius:999px;background:var(--card2);color:var(--sub);font:inherit;font-size:15px;font-weight:700}
+.t-esc button.on{border-color:var(--acc);color:var(--fg);box-shadow:inset 0 0 0 1px var(--acc)}
 
 /* Fundo decorado: camada fixa atrás de tudo (aurora, partículas e anéis verdes). */
 .ceu{position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;pointer-events:none;overflow:hidden;background-image:var(--ceu);background-repeat:no-repeat;background-size:100% 100%}

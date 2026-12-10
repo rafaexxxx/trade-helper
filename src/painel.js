@@ -13,6 +13,7 @@ const disparos = require('disparos');
 const cartao = require('cartao');
 const spam = require('spam');
 const chegada = require('chegada');
+const temas = require('temas');
 const velho = require('velho');
 
 // v6.2: aba pedida ao abrir pelo toque na notificação (?aba=anuncios no
@@ -50,9 +51,10 @@ async function pedirUsername(atual) {
 
 // v8.14.0: tira dos ajustes a conta 2 e o tema salvos (as duas coisas saíram) e
 // limpa o que a conta 2 deixou (chegadas2.json e avisos pendentes "hold2-").
+// v8.15: o tema voltou com 2 opções (Dark Aero e OLED): só some se for outro valor.
 function limparContaETema(store, ajustes) {
   delete ajustes.conta2;
-  delete ajustes.tema;
+  if (!temas.valido(ajustes.tema)) delete ajustes.tema;
   try {
     store.gravar('ajustes', ajustes);
   } catch (e) {
@@ -124,7 +126,7 @@ async function executar(ctx) {
   }
   // v8.14.0: a conta 2 e a escolha de tema saíram. Quem tinha as duas salvas nos
   // ajustes é limpo aqui (sem erro se não houver nada).
-  if (ajustes.conta2 || ajustes.tema) limparContaETema(store, ajustes);
+  if (ajustes.conta2 || (ajustes.tema && !temas.valido(ajustes.tema))) limparContaETema(store, ajustes);
 
   // v8.7.1: a carga de dados virou montarTudo(), para o ↻ do Perfil rodar tudo de
   // novo (ponte 'recarregar'). dados/itens/guardados/baseCatalogo ficam aqui fora
@@ -190,6 +192,8 @@ async function executar(ctx) {
     agora,
     versao: ctx.versao,
     sha: ctx.sha,
+    // v8.15: tema salvo (darkaero ou oled; o html.js cai no Dark Aero sem ele).
+    tema: ajustes.tema || null,
     diag: {
       versao: ctx.versao,
       commit: String(ctx.sha || '').slice(0, 7),
@@ -1028,6 +1032,19 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'anuncios') === 0) {
       atenderAnuncios();
+      return false;
+    }
+    // v8.15: ponte do tema: PONTE + 'tema?t=<id>' grava ajustes.tema (darkaero ou oled).
+    if (url.indexOf(avaliador.PONTE + 'tema?') === 0) {
+      const m = /[?&]t=([a-z]+)/.exec(url);
+      if (m && temas.valido(m[1])) {
+        ajustes.tema = m[1];
+        try {
+          store.gravar('ajustes', ajustes);
+        } catch (e) {
+          // sem gravar: a página já trocou; volta ao salvo na próxima abertura
+        }
+      }
       return false;
     }
     if (url.indexOf(avaliador.PONTE) === 0) {

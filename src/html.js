@@ -13,8 +13,8 @@
 // "Mais" em blocos, com o Diagnóstico dentro; o Inventário virou uma Vitrine de
 // 2 colunas com um botão "Ordem" (Value, RAP, Vendas). Saíram a busca, o filtro
 // "Com alerta" e os chips de ordem.
-// v8.14.0: só o tema Dark Aero (temas.ID, sempre no <html>); sem a conta 2 e sem o
-// menu de temas.
+// v8.14.0: só o tema Dark Aero; sem a conta 2 e sem o menu de temas.
+// v8.15: voltam 2 temas (Dark Aero e OLED), escolhidos no menu Mais.
 const temas = require('temas');
 const avaliador = require('avaliador');
 const anuncios = require('anuncios');
@@ -69,7 +69,7 @@ function gerar(r, cfg) {
   const dia = r.diario && r.diario.dados ? r.diario : null;
 
   return `<!doctype html>
-<html lang="pt-BR" data-tema="${temas.ID}"><head>
+<html lang="pt-BR" data-tema="${temas.atual(r.tema)}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -119,6 +119,8 @@ ${spam.tela(cfg, av.erro)}
     <button type="button" id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
     ${av.erro ? '' : '<button type="button" class="lg al" id="m-alvos"><span class="ic">' + cartao.MIRA + '</span><span><b>Alvos</b><small id="m-alvos-sub">Itens que você quer</small></span></button>'}
   </div>
+  <p class="t-rot">Tema</p>
+  ${temas.escolha(r.tema)}
   <button type="button" class="op dg-op" id="m-diag">Diagnóstico · v${esc(r.versao)}</button>
   <button type="button" class="op cancelar" id="m-cancelar">Fechar</button>
 </div>
@@ -147,7 +149,7 @@ ${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario
 ${chegada.script(r.chegadas)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
-${temas.script()}
+${temas.script(avaliador.PONTE)}
 ${dia ? diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {})) : ''}
 </body></html>`;
 }
