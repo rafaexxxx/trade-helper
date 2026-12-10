@@ -48,24 +48,17 @@ async function pedirUsername(atual) {
   return valor;
 }
 
-// v5.2: logo depois do username principal, pergunta a conta 2 (opcional).
-// Retorna o username ou '' (Agora não). Tudo fica só neste iPhone.
-async function pedirConta2(atual) {
-  const al = new Alert();
-  al.title = 'Conta 2 (opcional)';
-  al.message = 'Quer acompanhar outra conta também? Digite o username dela.\n(fica salvo só neste iPhone; dá para mudar depois em Mais › Conta 2)';
-  al.addTextField('username da conta 2', atual || '');
-  al.addAction('Salvar');
-  al.addCancelAction('Agora não');
-  const escolha = await al.presentAlert();
-  const valor = al.textFieldValue(0).trim();
-  return escolha === -1 ? '' : valor;
-}
-
-const USERNAME_VALIDO = /^[A-Za-z0-9_]{3,20}$/;
-
-function mesmoNome(x, y) {
-  return String(x || '').toLowerCase() === String(y || '').toLowerCase();
+// v8.14.0: tira dos ajustes a conta 2 e o tema salvos (as duas coisas saíram) e
+// limpa o que a conta 2 deixou (chegadas2.json e avisos pendentes "hold2-").
+function limparContaETema(store, ajustes) {
+  delete ajustes.conta2;
+  delete ajustes.tema;
+  try {
+    store.gravar('ajustes', ajustes);
+  } catch (e) {
+    // sem gravar: tenta de novo na próxima abertura
+  }
+  chegada.limparConta2(store).catch(() => {});
 }
 
 // Variação dos totais + mudanças por item em relação a um retrato base.
@@ -126,22 +119,12 @@ async function executar(ctx) {
 
   if (!ajustes.username || (ctx.trocarUsername && !noWidget)) {
     if (noWidget) throw new Error('Abra o Trade Helper no app do Scriptable uma vez para informar o username.');
-    // A conta 2 salva continua (o TROCAR_USERNAME do loader não a apaga).
-    const conta2Antes = ajustes.conta2 || null;
-    const temaAntes = ajustes.tema || null;
     ajustes = { username: await pedirUsername(ajustes.username) };
-    if (temaAntes) ajustes.tema = temaAntes;
-    const u2 = await pedirConta2(conta2Antes ? conta2Antes.username : '');
-    if (u2 && USERNAME_VALIDO.test(u2) && !mesmoNome(u2, ajustes.username)) {
-      ajustes.conta2 = conta2Antes && conta2Antes.username === u2 ? conta2Antes : { username: u2 };
-    } else if (conta2Antes && !mesmoNome(conta2Antes.username, ajustes.username)) {
-      ajustes.conta2 = conta2Antes;
-    }
-    if (u2 && !(ajustes.conta2 && ajustes.conta2.username === u2)) {
-      avisosIniciais.push('A conta 2 "' + u2 + '" não foi salva (username inválido ou igual ao principal). Use Mais › Conta 2 para tentar de novo.');
-    }
     store.gravar('ajustes', ajustes);
   }
+  // v8.14.0: a conta 2 e a escolha de tema saíram. Quem tinha as duas salvas nos
+  // ajustes é limpo aqui (sem erro se não houver nada).
+  if (ajustes.conta2 || ajustes.tema) limparContaETema(store, ajustes);
 
   // v8.7.1: a carga de dados virou montarTudo(), para o ↻ do Perfil rodar tudo de
   // novo (ponte 'recarregar'). dados/itens/guardados/baseCatalogo ficam aqui fora
@@ -195,11 +178,6 @@ async function executar(ctx) {
 
   const resultado = {
     usuario: dados.usuario,
-    // v5.2: só o nome da conta 2 (os itens dela vêm pela ponte, ao tocar no alternador).
-    conta2: ajustes.conta2 ? { nome: ajustes.conta2.nomeReal || ajustes.conta2.username } : null,
-    // v5.3.1: tema escolhido no menu ⋯ (gravado no arquivo de ajustes).
-    // v6.19: quem estava num tema que saiu vai para o tema parecido (temas.ANTIGOS).
-    tema: html.temaAtual(ajustes.tema),
     itens,
     fonte,
     totais,
@@ -216,7 +194,6 @@ async function executar(ctx) {
       versao: ctx.versao,
       commit: String(ctx.sha || '').slice(0, 7),
       loader: ctx.loaderVersao,
-      tema: (ajustes.tema || 'segue o iPhone') + (ajustes.tema && html.temaAtual(ajustes.tema) !== ajustes.tema ? ' (saiu na v6.19; agora ' + (html.temaAtual(ajustes.tema) || 'segue o iPhone') + ')' : ''),
       usuario: dados.usuario,
       fonteItens: fonte,
       origem: dados.origem,
@@ -278,9 +255,8 @@ async function executar(ctx) {
 
   // v6.2: aberto pelo toque na notificação -> começa na aba pedida; e o
   // Diagnóstico mostra o que o widget fez na última verificação.
-  // v8.7.1: no ↻ do Perfil (inicio = { aba, conta }) volta para a mesma aba e conta.
+  // v8.7.1: no ↻ do Perfil (inicio = { aba }) volta para a mesma aba.
   resultado.abaInicial = inicio ? inicio.aba : abaPedida();
-  resultado.contaInicial = inicio ? inicio.conta : null;
   try {
     resultado.diag.notificacoes = notificacoes.ultimaVerificacao(store) +
       (resultado.abaInicial && !inicio ? ' · aberto pela notificação (' + resultado.abaInicial + ')' : '');
@@ -443,152 +419,6 @@ async function executar(ctx) {
         await wv.evaluateJavaScript('window.receberAnuncios && window.receberAnuncios(' + avaliador.serializar(res) + ')', false);
       } catch (e) {
         // página fechada ou sem a função: ignora
-      }
-    });
-  }
-
-  // v6.11: itens da conta 2 (para a fila das linhas), depois de montados.
-  let itensConta2 = null;
-
-  // v5.2: itens da conta 2, montados aqui com o mesmo catálogo já baixado.
-  // As setas e quedas de 24h usam o retrato do catálogo (analise.baseDoCatalogo).
-  async function montarConta2() {
-    const c2 = ajustes.conta2;
-    if (await api.garantirId(c2)) store.gravar('ajustes', ajustes);
-    const j = await api.carregarJogador(store, c2, cfg.CACHE_CONTA2_MIN);
-    const montado = analise.montarItens({ jogador: j.jogador, roblox: null, rolimons: dados.rolimons });
-    const itens2 = montado.itens;
-    const totais2 = analise.calcularTotais(itens2);
-    const agora2 = Date.now();
-    const base2 = analise.baseDoCatalogo(itens2, baseCatalogo, montado.fonte);
-    const dia2 = comparar(itens2, totais2, base2);
-    const thumbs2 = await api.buscarMiniaturas(store, itens2.map((i) => String(i.assetId)));
-    itensConta2 = itens2;
-    // v7.5: a skin da conta 2 no topo do Perfil dela.
-    let av2;
-    try {
-      av2 = await api.buscarAvatar(store, j.usuario.id);
-    } catch (e) {
-      av2 = { url: null, origem: 'erro: ' + (e.message || String(e)) };
-    }
-    const bloco = html.inventario({
-      usuario: j.usuario,
-      avatar: av2.url,
-      conta2: true,
-      itens: itens2,
-      totais: totais2,
-      riscos: analise.encontrarRiscos(itens2, base2, cfg, cartao.linhas(guardados, itens2)),
-      comparacoes: { dia: dia2 },
-      miniaturas: thumbs2,
-      linhas: cartao.linhas(guardados, itens2),
-      avisos: j.avisos,
-      agora: agora2,
-    }, cfg);
-    return {
-      id: j.usuario.id,
-      nome: j.usuario.nome,
-      html: bloco.html,
-      menu: bloco.menu,
-      titulo: bloco.titulo,
-      inventario: avaliador.inventarioCompacto(itens2),
-      miniaturas: thumbs2,
-      diag: itens2.length + ' itens · origem ' + j.origem + ' · base 24h ' +
-        (base2 ? analise.fmtData(base2.data) + " (retrato do catálogo)" : 'em formação') +
-        ' · miniaturas ' + Object.keys(thumbs2).length + '/' + itens2.length +
-        ' · skin ' + (av2.url ? 'ok' : 'sem skin') + ' (' + av2.origem + ')' +
-        (j.avisos.length ? ' · avisos: ' + j.avisos.join(' | ') : ''),
-    };
-  }
-
-  // Ponte da conta 2: PONTE + 'conta2/carregar', 'conta2/salvar?u=...' ou 'conta2/remover'.
-  // O username vem num endereço falso que é barrado aqui: nada sai do iPhone.
-  function atenderConta2(url) {
-    const m = /conta2\/(carregar|salvar|remover)/.exec(url);
-    const acao = m ? m[1] : 'carregar';
-    const mu = /[?&]u=([^&]*)/.exec(url);
-    let tentado = '';
-    try {
-      tentado = mu ? decodeURIComponent(mu[1]).trim() : '';
-    } catch (e) {
-      tentado = '';
-    }
-    filaPonte = filaPonte.then(async () => {
-      let res;
-      const nomeAtual = () => (ajustes.conta2 ? ajustes.conta2.nomeReal || ajustes.conta2.username : null);
-      try {
-        if (acao === 'remover') {
-          delete ajustes.conta2;
-          store.gravar('ajustes', ajustes);
-          res = { removida: true };
-        } else {
-          if (acao === 'salvar') {
-            if (!USERNAME_VALIDO.test(tentado)) throw new Error('O username do Roblox tem de 3 a 20 letras, números ou _.');
-            if (mesmoNome(tentado, ajustes.username) || mesmoNome(tentado, ajustes.nomeReal)) {
-              throw new Error('Esse é o seu username principal.');
-            }
-            // Confere no Roblox antes de salvar: se não existir, a conta 2 anterior continua.
-            const nova = ajustes.conta2 && ajustes.conta2.username === tentado ? ajustes.conta2 : { username: tentado };
-            await api.garantirId(nova);
-            if (nova.userId === ajustes.userId) throw new Error('Esse é o seu username principal.');
-            ajustes.conta2 = nova;
-            store.gravar('ajustes', ajustes);
-          }
-          if (!ajustes.conta2) throw new Error('nenhuma conta 2 salva');
-          res = await montarConta2();
-        }
-      } catch (e) {
-        res = { erro: e.message || String(e), acao, nome: nomeAtual(), tentado };
-      }
-      try {
-        await wv.evaluateJavaScript('window.receberConta2 && window.receberConta2(' + avaliador.serializar(res) + ')', false);
-      } catch (e) {
-        // página fechada ou sem a função: ignora
-      }
-      if (res && res.id && itensConta2) chegadaConta2(itensConta2, res.id);
-    });
-  }
-
-  // v8.10.1: chegadas da conta 2 (selo "liberou" no #inv-2 e aviso de hold), com a
-  // mesma rotina da conta 1, guardadas à parte (dados/chegadas2.json) e com as
-  // notificações de prefixo próprio: uma conta não apaga nada da outra.
-  function chegadaConta2(itens2, userId2) {
-    filaChegada = filaChegada.then(async () => {
-      const enviar = async (m) => {
-        try {
-          await wv.evaluateJavaScript('window.receberChegadas && window.receberChegadas(' + avaliador.serializar(m) + ')', false);
-        } catch (e) {
-          // página fechada: ignora
-        }
-      };
-      let mapa = {};
-      try {
-        mapa = chegada.ler(store, itens2, chegada.ARQ2);
-        await enviar(mapa);
-        mapa = await chegada.atualizar(store, itens2, null, userId2, chegada.ARQ2);
-      } catch (e) {
-        // fica com o que já estava guardado
-      }
-      try {
-        await chegada.agendarHold(cfg, itens2, mapa, chegada.PREFIXO2);
-      } catch (e) {
-        // sem agendar: tenta na próxima vez
-      }
-      await enviar(mapa);
-    });
-  }
-
-  // v5.3.1: ponte do tema: PONTE + 'tema?t=<id>' grava o tema no arquivo de ajustes,
-  // para ele continuar depois de fechar o app (o localStorage do WebView não guarda).
-  function atenderTema(url) {
-    const m = /[?&]t=([a-z0-9]+)/.exec(url);
-    const id = m ? m[1] : '';
-    if (!html.temaValido(id)) return;
-    filaPonte = filaPonte.then(() => {
-      try {
-        ajustes.tema = id;
-        store.gravar('ajustes', ajustes);
-      } catch (e) {
-        // sem gravar: o tema vale só até fechar o app
       }
     });
   }
@@ -883,7 +713,7 @@ async function executar(ctx) {
     return paginasEmCurso[id];
   }
 
-  // Manda a linha nova de um item para a página (as duas contas; a página acha
+  // Manda a linha nova de um item para a página (a página acha
   // as linhas pelo data-asset) e o resumo da fila para o Diagnóstico.
   // v6.12: semDado = manda null quando não há nada guardado (o Avaliar para de
   // mostrar "…/dia" naquele item).
@@ -940,8 +770,7 @@ async function executar(ctx) {
   }
 
   // ---------- v6.11: fila das linhas (vendas/dia e Best Price) ----------
-  // A página pede PONTE + 'linhas?conta=1' uns segundos depois de abrir (e
-  // 'conta=2' quando os itens da conta 2 chegam). Um item por vez, do maior value
+  // A página pede PONTE + 'linhas' uns segundos depois de abrir. Um item por vez, do maior value
   // para o menor: página do Rolimon's se as vendas guardadas tiverem mais de
   // CARTAO_LINHA_PAGINA_H; senão, só o Best do Roblox se tiver mais de
   // CARTAO_LINHA_BEST_MIN. Recusa (429/403) ou 3 falhas seguidas param aquela
@@ -1077,10 +906,8 @@ async function executar(ctx) {
       rodarFila();
       return;
     }
-    const lista = /conta=2/.test(url) ? itensConta2 : itens;
-    if (!lista) return;
     // A lista já vem do maior value para o menor (analise.montarItens).
-    for (const i of lista) {
+    for (const i of itens || []) {
       const id = String(i.assetId);
       if (fila.vistos[id]) continue;
       fila.vistos[id] = true;
@@ -1089,10 +916,10 @@ async function executar(ctx) {
     rodarFila();
   }
 
-  // v8.7.1: ponte do ↻ do Perfil: PONTE + 'recarregar?conta=1|2&aba=inv&t=<ms>'.
+  // v8.7.1: ponte do ↻ do Perfil: PONTE + 'recarregar?aba=inv&t=<ms>'.
   // Busca tudo de novo (sem usar cache; o bloqueio e o ritmo do Rolimon's em
   // api.js seguem valendo), monta a tela outra vez e a troca com loadHTML, na
-  // mesma aba e conta. Um pedido por vez. Se der erro, a tela antiga fica e a
+  // mesma aba. Um pedido por vez. Se der erro, a tela antiga fica e a
   // página recebe receberRecarga({ erro }).
   let recarregando = false;
   let ultimaRecarga = 0;
@@ -1110,7 +937,6 @@ async function executar(ctx) {
       return;
     }
     recarregando = true;
-    const conta = /[?&]conta=2/.test(url) ? 2 : 1;
     const ma = /[?&]aba=([a-z]+)/.exec(url);
     const aba = ma ? ma[1] : 'inv';
     filaPonte = filaPonte.then(async () => {
@@ -1123,14 +949,8 @@ async function executar(ctx) {
           throw new Error("O Rolimon's está em pausa até " + hh);
         }
         ultimaRecarga = Date.now();
-        const novo = await montarTudo(true, { aba, conta });
+        const novo = await montarTudo(true, { aba });
         if (!novo) throw new Error('sem resultado');
-        // A conta 2 é buscada de novo pela página (ponte conta2/carregar) depois
-        // da troca de tela: apaga só o cache dela (agora que deu certo) para vir da rede.
-        if (conta === 2 && ajustes.conta2 && ajustes.conta2.userId) {
-          store.apagar('cache_jogador_' + ajustes.conta2.userId);
-        }
-        itensConta2 = null;
         fila.ids = [];
         fila.vistos = {};
         await wv.loadHTML(html.gerar(novo, cfg));
@@ -1165,10 +985,6 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'diario') === 0) {
       atenderDiario(url);
-      return false;
-    }
-    if (url.indexOf(avaliador.PONTE + 'tema') === 0) {
-      atenderTema(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'meusitens') === 0) {
@@ -1213,10 +1029,6 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'anuncios') === 0) {
       atenderAnuncios();
-      return false;
-    }
-    if (url.indexOf(avaliador.PONTE + 'conta2') === 0) {
-      atenderConta2(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE) === 0) {

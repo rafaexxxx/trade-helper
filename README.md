@@ -6,8 +6,7 @@ Painel de Limiteds do Roblox para iPhone, feito para rodar no app **[Scriptable]
 - ⚖️ **Avaliar trade**: monte "dou X, recebo Y" (com Robux) e veja o veredito, que depende da **forma** da trade (upgrade, downgrade ou sidegrade)
 - 📣 **Anúncios**: cruza os Trade Ads recentes do Rolimon's com os seus itens e sugere combinações
 - 🧭 **Plano**: o próximo degrau da escadinha para os seus itens (subir, descer ou os dois), com o anúncio que serve agora, alvos do catálogo e a escadinha projetada
-- 🔀 **Conta 2**: acompanhe outra conta (itens e anúncios) com um toque
-- 🎨 **21 temas**, ❓ **Ajuda** para iniciantes e 🔔 **notificações** pelo widget
+- 🎨 **Tema Dark Aero**, ❓ **Ajuda** para iniciantes e 🔔 **notificações** pelo widget
 - 🖤 Widgets pequeno, médio e grande (tema OLED) e da tela bloqueada
 - 🔒 **Somente leitura**: não usa login, cookie nem envia trades. Usa só APIs públicas.
 
@@ -21,7 +20,7 @@ Painel de Limiteds do Roblox para iPhone, feito para rodar no app **[Scriptable]
 3. Toque e segure no texto → **Selecionar tudo** → **Copiar**.
 4. Abra o Scriptable → toque em **＋** → cole o código.
 5. Toque no título no topo e renomeie para **Trade Helper**.
-6. Toque em **▶︎** para rodar. Na primeira vez ele pergunta o seu username do Roblox e, em seguida, uma **conta 2** (opcional). Os dois ficam salvos só no iPhone.
+6. Toque em **▶︎** para rodar. Na primeira vez ele pergunta o seu username do Roblox, que fica salvo só no iPhone.
 
 Pronto! Das próximas vezes é só abrir o script. Ele confere sozinho se há versão nova aqui no GitHub e se atualiza.
 
@@ -49,7 +48,7 @@ Pronto! Das próximas vezes é só abrir o script. Ele confere sozinho se há ve
 
 ### 📈 Vendas/dia e Best Price na linha (v6.11)
 
-**Nada novo na abertura:** a linha é desenhada com o que está guardado no iPhone (`dados/cartoes.json`). Uns segundos depois de a tela abrir (`CARTAO_LINHA_ESPERA_MS`), a página pede pela ponte (`PONTE + 'linhas?conta=1'`; a conta 2 pede quando os itens dela chegam) e o Scriptable atualiza **por trás**, um item por vez, do maior value para o menor:
+**Nada novo na abertura:** a linha é desenhada com o que está guardado no iPhone (`dados/cartoes.json`). Uns segundos depois de a tela abrir (`CARTAO_LINHA_ESPERA_MS`), a página pede pela ponte (`PONTE + 'linhas'`) e o Scriptable atualiza **por trás**, um item por vez, do maior value para o menor:
 
 | Dado | Fonte | Vale por | Peso |
 |---|---|---|---|
@@ -202,23 +201,11 @@ A 4ª aba (v6.18, no lugar do cartão da v6.17 nos Anúncios) diz o **próximo d
 
 ## 🔀 Conta 2
 
-- Um chip pequeno embaixo do título mostra a conta aberta; um toque (⇄) troca entre a sua conta e a conta 2.
-- Na conta 2 aparecem o **Inventário** (com etiquetas e setas) e os **Anúncios** cruzados com os itens dela. O **Avaliar trade** fica só na sua conta.
-- Os itens da conta 2 só são buscados no primeiro toque (cache de 10 min).
-- Para trocar ou remover a conta 2, use o menu **⋯**. Os usernames ficam **só no iPhone**.
+Saiu na v8.14.0: o app acompanha só a sua conta (a conta 2 salva é limpa sozinha na primeira abertura; o código antigo está no histórico do git).
 
-## 🎨 Temas
+## 🎨 Tema único
 
-No menu **⋯ → Temas**, com 21 opções que ficam salvas no iPhone:
-
-- **Clássicos:** Azul, Dark e OLED.
-- **Estéticos:** Galáxia, Frutiger Aero, Gen X Soft Club, Gatinhos, Dark Aero e Frutiger Metro.
-- **Temáticos:** Abissal, Noir, Obsidiana e Acid.
-- **Novos:** Angel Core, Archangel, Romantic Gothic, Moonlight, Barbiecore, Dreamcore, Elixir e Zen.
-
-Cada tema muda as cores, a forma e o material dos botões, os cartões, o fundo animado e a reação ao toque. Sem tema escolhido, o painel segue o iPhone (Azul no claro, Dark no escuro). Cada tema tem uma cor própria para a conta 2.
-
-Na v6.19 saíram Rosinha, Vermelho, Chromecore, MetalHeart, Veludo e Fita Perdida (e a Floresta Escura, na v6.19.1); quem usava um deles passa para o tema mais parecido.
+Desde a v8.14.0 o painel tem **um só tema, o Dark Aero** (preto com brilho e anéis verdes), sem menu de temas. Quem tinha outro tema salvo passa para ele sozinho. Os outros temas continuam no histórico do git. Os temas do **widget** (claro, oled, iphone) não mudaram.
 
 ## ❓ Ajuda
 
@@ -250,7 +237,6 @@ Ficam em [`src/config.js`](src/config.js):
 | `LIMITE_RAP_VALUE_PCT` | 5 | Diferença mínima (%) entre RAP e value para virar alerta |
 | `CACHE_ROLIMONS_MIN` | 5 | Minutos reaproveitando os values baixados |
 | `CACHE_INVENTARIO_MIN` | 1 | Minutos reaproveitando o inventário baixado |
-| `CACHE_CONTA2_MIN` | 10 | Minutos reaproveitando os itens da conta 2 |
 | `WIDGET_ATUALIZAR_MIN` | 30 | Intervalo pedido ao iOS para atualizar o widget |
 | `FAIXA_JUSTA_PCT` | 3 | Sidegrade: diferença (%) considerada justa |
 | `VEREDITO_FORTE_PCT` | 10 | Sidegrade: a partir daqui, "Vale muito a pena" / "Não vale de jeito nenhum" |
@@ -288,7 +274,7 @@ Ficam em [`src/config.js`](src/config.js):
 | `CARTAO_LINHA_ESPERA_MS` | 2500 | Espera depois de a tela abrir antes da busca por trás |
 | `CARTAO_LINHA_GUARDA_DIAS` | 7 | Item que não aparece há X dias sai do arquivo guardado |
 
-**Trocar o username principal:** no script do Scriptable, mude `TROCAR_USERNAME` para `true`, rode uma vez e volte para `false` (a conta 2 e o tema continuam). A **conta 2** se troca pelo menu **⋯**.
+**Trocar o username principal:** no script do Scriptable, mude `TROCAR_USERNAME` para `true`, rode uma vez e volte para `false`.
 
 ---
 
@@ -314,8 +300,8 @@ src/diario.js        → Diário de trades (detecção, perguntas e lucro até h
 src/notificacoes.js  → notificação-resumo do widget
 src/ajuda.js         → tela de Ajuda
 src/cartao.js        → tela do item e vendas/dia + Best Price da linha (página do Rolimon's, arquivo guardado)
-src/temas.js         → temas do painel
-src/html.js          → página do painel (abas, conta 2, temas, menu ⋯)
+src/temas.js         → tema único do painel (Dark Aero; CSS em temas-base.js)
+src/html.js          → página do painel (abas, menu Mais)
 src/widget.js        → widgets (tema OLED)
 src/painel.js        → ponto de entrada e ponte página ↔ Scriptable
 ```

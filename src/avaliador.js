@@ -298,7 +298,6 @@ function prepararDados(catalogo, itens, base, miniaturas, linhas) {
 }
 
 // [uaid, assetId, serial, hold, nome, rap] (nome e rap servem para itens fora do Rolimon's).
-// Também usado para a conta 2 na aba Anúncios.
 function inventarioCompacto(itens) {
   return itens.map((i) => [i.uaid, String(i.assetId), i.serial || null, i.hold ? 1 : 0, i.nome, i.rap]);
 }

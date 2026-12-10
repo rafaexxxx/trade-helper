@@ -1,8 +1,9 @@
 // Painel: CSS base e CSS G1. Parte de html.js (v8.3.6).
 const temas = require('temas');
 
-// v7.1: seletor dos temas escuros (as cores de upgrade/downgrade ficam mais claras neles).
-const temasEscuros = temas.TEMAS.filter((t) => t.e === 'dark').map((t) => '[data-tema=' + t.id + ']').join(',');
+// v7.1: seletor do tema escuro (as cores de upgrade/downgrade ficam mais claras nele).
+// v8.14.0: só existe o Dark Aero.
+const temasEscuros = '[data-tema=' + temas.ID + ']';
 
 // Paleta v4 (aprovada no protótipo L), agora em temas. Os nomes antigos (--cab,
 // --linha, --link, --rotulo) ficam como apelidos para nada sem cor escapar.
@@ -156,28 +157,17 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 /* v8.10.3: o nome ocupa o que sobra e corta com reticências; Trocar e ↻ não encolhem. */
 .pf-topo{min-height:44px}
 .pf-topo .pf-nome{flex:1 1 auto}
-.pf-topo .pf-trocar{flex:none;max-width:none}
 .pf-aviso{margin:0 0 8px}
-.pf-trocar{font-size:12.5px}
-.pf-trocar .av{width:20px;height:20px;font-size:11px}
 .pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}
 /* v7.5.1: o RAP é o número grande (em cima); o Value vem embaixo, menor. */
 .pf .f-num{font-size:28px;line-height:1.05;overflow-wrap:anywhere}
 .pf .f-num.pf-val{font-size:21px}
 .pf-pe{padding-top:7px;border-top:1px solid var(--heroi-linha);font-size:12.5px;font-weight:600;opacity:.92}
-/* v8.8.0: toque de no mínimo 44 px (Por RAP / Por value e Trocar conta). */
-.chip.inv-o,.pf-trocar{min-height:44px}
+/* v8.8.0: toque de no mínimo 44 px (Por RAP / Por value). */
+.chip.inv-o{min-height:44px}
 /* v8.8.0: hold é sempre lilás (--rap, a cor do cadeado), sem amarelo. */
 .pf-hold{color:var(--rap)}
-/* OLED (o tema do Rafael, igual ao protótipo): RAP lilás, 24h verde/rosa. */
-[data-tema=oled] .pf .pf-rap{color:var(--rap)}
-[data-tema=oled] .pf .f-sobe{color:var(--pos);opacity:1}
-[data-tema=oled] .pf .f-desce{color:var(--neg);opacity:1}
-[data-tema=oled] .pf-palco::before{background:radial-gradient(closest-side,rgba(255,255,255,.2),transparent)}
-/* No Perfil o "Trocar conta" fica no cartão: o chip do cabeçalho some só aqui. */
-body:not([data-aba]) .cab .chip-conta,body[data-aba=inv] .cab .chip-conta{display:none}
-/* v8.0.2 (H3): nos Anúncios o cabeçalho (título grande) sai; o chip da conta
-   fica na linha da busca da própria aba. */
+/* v8.0.2 (H3): nos Anúncios o cabeçalho (título grande) sai. */
 body.an-h3 .cab{display:none}
 
 .inv-barra{display:flex;align-items:center;gap:10px}
@@ -246,7 +236,6 @@ body.an-h3 .cab{display:none}
 /* Realce da Ordem (V2): o número do campo ativo (RAP ou Value) ganha um fundo
    leve neutro. v7.5.9: a seta da direção fica só nos botões "Por RAP ↓". */
 :root{--realce:rgba(0,0,0,.06)}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){--realce:rgba(255,255,255,.09)}}
 ${temasEscuros}{--realce:rgba(255,255,255,.09)}
 .inv-lista[data-campo=rap] .li-r,.inv-lista[data-campo=value] .li-v{background:var(--realce)}
 @media (prefers-reduced-motion: no-preference){
@@ -254,7 +243,6 @@ ${temasEscuros}{--realce:rgba(255,255,255,.09)}
 }
 @keyframes thRealce{0%{filter:brightness(1.6)}100%{filter:none}}
 :root{--best:#7c3aed}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){--best:#c084fc}}
 ${temasEscuros}{--best:#c084fc}
 
 /* v7.0: barra de navegação presa embaixo. O .seg.abas de dentro é o mesmo de
@@ -264,9 +252,6 @@ ${temasEscuros}{--best:#c084fc}
 .barra .seg.abas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 2px 6px;font-size:11.5px;font-weight:700;line-height:1.1;letter-spacing:0;color:var(--sub);-webkit-tap-highlight-color:transparent}
 .barra .seg.abas button svg{display:block;width:24px;height:24px;fill:currentColor}
 .barra .seg.abas button.on{color:var(--on-acc)}
-/* v7.5.1: nos temas em que o botão ativo não tem fundo (OLED e Noir), a regra
-   de cima deixava ícone e texto pretos sobre preto. Aqui eles voltam claros. */
-[data-tema=oled] .barra .seg.abas button.on,[data-tema=noir] .barra .seg.abas button.on{color:var(--acc-t)}
 .fundo{z-index:30}
 .folha,.an-fl,.folha-busca{z-index:31}
 
@@ -276,7 +261,6 @@ ${temasEscuros}{--best:#c084fc}
 :is(.vit-ft,.an-fts,.av-tile,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
 :root{--c-up:#7c3aed;--c-down:#d9620b}
-@media (prefers-color-scheme: dark){:root:not([data-tema]){--c-up:#b794ff;--c-down:#ff9f5a}}
 ${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .f-up{color:var(--c-up)}.f-down{color:var(--c-down)}
 
@@ -319,42 +303,20 @@ footer{color:var(--sub);font-size:13px;text-align:center}
 .folha-bloco h3{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
 .motivo{display:flex;gap:10px;align-items:center;font-size:15px}
 
-/* v5.2: topo com o menu ⋯, alternador de conta e a cor da conta 2 (vinho).
-   A conta 2 só troca os tokens de destaque: todo o resto segue igual. */
+/* Topo: título e a hora. (v8.14.0: o alternador de conta e a cor da conta 2 saíram.) */
 .cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 10px}
 /* v7.1: o título nunca passa da largura da tela; se ele e a conta não cabem
    juntos, a conta e a hora descem para a linha de baixo (à direita). */
 .cab h1{min-width:0;max-width:100%;font-size:min(var(--t-tam),11vw);overflow-wrap:anywhere;padding-right:.08em}
 .cab .meta{margin:0 0 0 auto;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12.5px;text-align:right}
-.chip-conta{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 10px 3px 3px;border:1px solid var(--borda);border-radius:999px;background:var(--card);color:var(--fg);font-size:13px;font-weight:600;-webkit-tap-highlight-color:transparent}
-.chip-conta:active{background:var(--card2)}
-.chip-conta .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip-conta .av{width:20px;height:20px;font-size:10px}
-.chip-conta .tr{color:var(--sub);font-size:12px}
-.faixa-conta .voltar{margin-left:auto;padding:0;border:0;background:none;color:var(--c2-t);font-size:13px;font-weight:700;text-decoration:underline}
 .av{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--on-acc);background:var(--acc-fundo)}
-.av.c2{color:var(--c2-on);background:var(--c2-fundo)}
-.faixa-conta{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--c2-bg);color:var(--c2-t);font-size:13px;font-weight:600}
-.c2-estado{display:flex;flex-direction:column;gap:10px}
-.c2-estado .acoes{display:flex;gap:8px;flex-wrap:wrap}
 .esq{height:56px;border-radius:14px;background:var(--card)}
 .esq.alto{height:118px;border-radius:18px;background:var(--heroi);opacity:.35}
-/* v5.3: as cores da conta 2 vêm do tema (--c2, --c2-fundo, --c2-t, --c2-bg, --c2-heroi...). */
-body.c2ativa{--acc:var(--c2);--acc-fundo:var(--c2-fundo);--acc-press:var(--c2-press);--on-acc:var(--c2-on);--acc-t:var(--c2-t);--rap:var(--c2-t);--heroi:var(--c2-heroi);--heroi-borda:var(--c2-heroi-borda);--on-heroi:var(--c2-on-heroi);--dou-bg:var(--c2-bg)}
 .folha .op{display:block;width:100%;padding:16px;text-align:center;font:inherit;font-size:17px;font-weight:500;color:var(--acc-t);background:none;border:0;border-bottom:1px solid var(--borda)}
 .folha .op.perigo{color:var(--neg)}
 .folha .op:disabled{color:var(--sub)}
 .folha .op small{font-size:13px;font-weight:500}
-.c2-form{display:flex;flex-direction:column;gap:12px;padding:18px 16px 16px;top:max(12px,env(safe-area-inset-top));bottom:auto}
-.c2-form h3{margin:0;font-size:19px;font-weight:700}
-.c2-form label{font-size:14px;color:var(--sub)}
-.c2-form input{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--borda);border-radius:12px;background:var(--bg);color:var(--fg);-webkit-appearance:none}
-.c2-form .acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.c2-form .erro{margin:0;padding:0;border:0;text-align:left;color:var(--neg);font-size:14px}
-.c2-form .acoes .btn{display:block;width:100%;padding:12px 8px;border:0;border-radius:12px;background:var(--acc-fundo);color:var(--on-acc);font-size:16px;font-weight:600;text-align:center}
-.c2-form .acoes .btn.sec{background:var(--card2);color:var(--acc-t)}
-.c2-form .acoes .btn:disabled{opacity:.45}
-#diag-conta2,#diag-hold{white-space:pre-wrap;overflow-wrap:anywhere}
+#diag-hold{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 
 // v8.0 (redesign G1, escolhido em 02/12): a letra larga do Grifo (Archivo a 125%),
@@ -367,7 +329,6 @@ const PECAS = '.grupo,.an-grupo,.faixa,.av-proposta,.veredito,.dia-card,.dia-luc
 const CSS_G1 = `
 /* Degrau: a cor da borda do tema (neutra em todos); no OLED, o cinza do G1. */
 :root,[data-tema]{--degrau:var(--borda)}
-[data-tema=oled]{--degrau:#2e2e34}
 :is(${PECAS}){border-bottom-width:4px!important;border-bottom-style:solid!important;border-bottom-color:var(--degrau)!important}
 /* Grifo: .gx = letra larga; .mk = o marca-texto (fundo na cor do sinal, letra no
    contraste do tema). Sem classe de cor, o grifo é neutro (texto sobre fundo). */
@@ -393,18 +354,12 @@ const CSS_G1 = `
 .barra{box-shadow:none}
 .barra .seg.abas button{font-family:var(--f-grifo);font-weight:600;letter-spacing:0}
 .barra .seg.abas button .lb{padding:1px 5px;border-radius:3px}
-[data-tema=oled] .barra{background:#000;border-top-color:#232323}
-[data-tema=oled] .barra .seg.abas{background:none}
-[data-tema=oled] .barra .seg.abas button.on{box-shadow:none;background:none;color:var(--fg)}
-[data-tema=oled] .barra .seg.abas button.on .lb{background:var(--rap);color:#000}
 /* ===== Perfil (G1) ===== */
 .inv.aba{gap:12px}
 /* RAP total grifado: lilás no OLED (o G1); nos outros temas, um marca-texto
    na cor do próprio texto do topo (funciona sobre qualquer herói). */
 .pf .f-num.pf-rap{font-size:30px}
 .pf-mk{padding:0 5px;border-radius:3px;box-shadow:inset 0 -.34em 0 rgba(127,127,127,.28);box-shadow:inset 0 -.34em 0 color-mix(in srgb,currentColor 24%,transparent)}
-[data-tema=oled] .pf-mk{background:var(--rap);color:#000;box-shadow:none}
-[data-tema=oled] .pf .pf-rap{color:#000}
 .pf-pe{border-top-width:1px}
 /* Ordem (Por RAP / Por value): abas sublinhadas, sem caixa (vale em todos os temas). */
 #aba-inv .inv-ord{gap:18px;padding:0 4px}
@@ -418,7 +373,7 @@ const CSS_G1 = `
 .mk.cs{padding:1px 6px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .mk.cs.cs-trav{--mk:var(--rap);--mk-fg:var(--on-status)}
 .mk.cs.cs-pass{--mk:var(--neg);--mk-fg:var(--on-status)}
-.mk.cs.cs-desc{--mk:var(--c2-t);--mk-fg:var(--on-status)}
+.mk.cs.cs-desc{--mk:#9cc8ff;--mk-fg:var(--on-status)}
 .mk.cs.cs-junt{--mk:var(--pos);--mk-fg:var(--on-status)}
 /* Segurar: na cor do texto (grifo neutro). */
 .mk.cs.cs-sg{--mk:var(--fg);--mk-fg:var(--bg)}

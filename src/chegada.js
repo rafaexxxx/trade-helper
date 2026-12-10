@@ -20,9 +20,6 @@ function objeto(x) {
   return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 }
 
-// v8.10.1: a conta 2 guarda em arquivo próprio (não apaga os uaids da conta 1).
-const ARQ2 = 'chegadas2';
-
 function lerArq(store, arq) {
   let d = null;
   try {
@@ -164,8 +161,23 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
 // Com as notificações desligadas no config.js, tira todas as pendentes de hold.
 // Não gasta rede: usa só o que já está guardado (ler) ou o mapa recém-buscado.
 const DIA_MS = 86400000;
-// v8.10.1: a conta 2 usa outro prefixo: cada conta só mexe nas próprias pendentes.
-const PREFIXO2 = 'hold2-';
+// v8.14.0: a conta 2 saiu. Esta limpeza roda uma vez em quem a tinha salva: apaga o
+// arquivo chegadas2.json e tira as notificações pendentes "hold2-<uaid>".
+async function limparConta2(store) {
+  try {
+    store.apagar('chegadas2');
+  } catch (e) {
+    // sem arquivo: nada a apagar
+  }
+  if (typeof Notification === 'undefined') return;
+  try {
+    const pend = await Notification.allPending();
+    const tirar = (pend || []).map((n) => (n && n.identifier ? String(n.identifier) : '')).filter((id) => id.indexOf('hold2-') === 0);
+    if (tirar.length) Notification.removePending(tirar);
+  } catch (e) {
+    // fica a pendente velha: o aviso só chegaria à toa
+  }
+}
 
 async function agendarHold(cfg, itens, mapa, prefixo) {
   const PREFIXO = prefixo || 'hold-';
@@ -289,7 +301,7 @@ function paginaChegada(PONTE, INI) {
   }
   function aplicar() {
     try {
-      var its = document.querySelectorAll('#inv-1 .item.vit[data-uaid], #inv-2 .item.vit[data-uaid]');
+      var its = document.querySelectorAll('#inv-1 .item.vit[data-uaid]');
       for (var k = 0; k < its.length; k++) {
         var it = its[k];
         var t = MAP[it.getAttribute('data-uaid')];
@@ -316,10 +328,8 @@ function paginaChegada(PONTE, INI) {
     espera = setTimeout(aplicar, 200);
   }
   try {
-    ['inv-1', 'inv-2'].forEach(function (id) {
-      var alvo = document.getElementById(id);
-      if (alvo && window.MutationObserver) new MutationObserver(depois).observe(alvo, { childList: true, subtree: true });
-    });
+    var alvo = document.getElementById('inv-1');
+    if (alvo && window.MutationObserver) new MutationObserver(depois).observe(alvo, { childList: true, subtree: true });
   } catch (e) {}
   aplicar();
   // A contagem regressiva anda a cada minuto.
@@ -342,4 +352,4 @@ function script(mapa) {
   );
 }
 
-module.exports = { ler, atualizar, agendarHold, ARQ2, PREFIXO2, css, script };
+module.exports = { ler, atualizar, agendarHold, limparConta2, css, script };

@@ -16,16 +16,15 @@ function capitulo4(cfg) {
 
   <h3 id="aj-nav">Barra de baixo e "Mais"</h3>
   <ul class="aj-lista">
-    <li><b>Barra de baixo:</b> Mais, Avaliar, Anúncios e Perfil. A tela em que você está fica marcada. Na conta 2 o Avaliar some. Com o teclado aberto (ao digitar Robux), a barra se esconde.</li>
-    <li><b>Mais:</b> blocos com o Diário de trades (e quantas perguntas esperam), a Conta 2, os Temas (com o tema de agora), e a Ajuda. Os Alvos (com busca) também ficam aqui. O Diagnóstico fica numa linha pequena embaixo deles.</li>
+    <li><b>Barra de baixo:</b> Mais, Avaliar, Anúncios e Perfil. A tela em que você está fica marcada. Com o teclado aberto (ao digitar Robux), a barra se esconde.</li>
+    <li><b>Mais:</b> blocos com o Diário de trades (e quantas perguntas esperam) e a Ajuda. Os Alvos (com busca) também ficam aqui. O Diagnóstico fica numa linha pequena embaixo deles.</li>
     <li><b>Fechar:</b> telas cheias (item, Diário, Ajuda) fecham no <b>‹ Voltar</b> fixo embaixo; folhas fecham no <b>Fechar</b>.</li>
   </ul>
 
   <h3 id="aj-inv">Perfil</h3>
   <p>A primeira tela do app. Em cima, o seu perfil; embaixo, os seus itens, em cartões de 3 colunas.</p>
   <ul class="aj-lista">
-    <li><b>Topo:</b> na primeira linha, o seu nome, o botão ⇄ Trocar (só com a conta 2 salva) e o ↻ que atualiza o perfil. Embaixo, à esquerda, a sua skin do Roblox (de pé, solta, sem caixa atrás, só com um brilho leve no chão; ocupa a altura do cartão, sem vazio em cima) e, à direita, o RAP total (o número grande, em cima, com quanto mudou em 24h), o value total (embaixo, menor, sem a variação; soma só os itens que têm value e some quando nenhum tem) e quantos itens você tem e quantos estão em hold. O RAP vem primeiro, como no perfil do Rolimon's, porque todo item tem RAP e nem todo tem value. A skin vem do Roblox e fica guardada por 24h. Se não vier, aparece a inicial do nome (o Diagnóstico mostra o motivo na linha "Skin").</li>
-    <li><b>Trocar conta:</b> com a conta 2 salva, o botão ⇄ Trocar, ao lado do nome no topo, troca entre as contas. Nas outras telas o chip com ⇄ continua no cabeçalho.</li>
+    <li><b>Topo:</b> na primeira linha, o seu nome e o ↻ que atualiza o perfil. Embaixo, à esquerda, a sua skin do Roblox (de pé, solta, sem caixa atrás, só com um brilho leve no chão; ocupa a altura do cartão, sem vazio em cima) e, à direita, o RAP total (o número grande, em cima, com quanto mudou em 24h), o value total (embaixo, menor, sem a variação; soma só os itens que têm value e some quando nenhum tem) e quantos itens você tem e quantos estão em hold. O RAP vem primeiro, como no perfil do Rolimon's, porque todo item tem RAP e nem todo tem value. A skin vem do Roblox e fica guardada por 24h. Se não vier, aparece a inicial do nome (o Diagnóstico mostra o motivo na linha "Skin").</li>
     <li><b>Itens:</b> um cartão por item, 3 por linha: a foto quadrada em cima; embaixo, o nome, a demanda (linha cinza, quando tem), o <b>RAP</b> (o número grande, lilás) e duas colunas separadas por uma linha fina: <b>Vendas</b> por dia (ex.: 14/dia) e <b>Best</b>. Vendas e Best mostram "—" até chegarem. O <b>Value</b> aparece numa linha só quando o item tem value. Por último, "libera em" (em hold) ou "tem há N dias".</li>
     <li><b>Variação em 24h:</b> num selo no canto de baixo da foto, com ▲ ou ▼ e a % (ex.: ▼ -6,4%): quanto o RAP do item mudou em 24h (sem RAP de 24 h atrás, o selo não aparece). O número do RAP e do Value fica sem seta. Item disparando (RAP subiu muito) mostra o selo verde no lugar (ex.: ▲ 52% RAP).</li>
     <li><b>Sinais na foto:</b> cadeado lilás em cima = em hold (a foto fica apagada); "!" = alerta (projected ou "pode cair": value bem acima do RAP e do Best), que você lê tocando no item. ${ir('aj-sinais', 'Ver cores e sinais')}</li>
@@ -95,9 +94,6 @@ function capitulo4(cfg) {
     <li><b>↻ (atualizar):</b> os anúncios são buscados ao abrir a aba, no máximo a cada ${cfg.ANUNCIOS_CACHE_MIN} min. Os vistos ficam guardados por ${cfg.ANUNCIOS_GUARDAR_HORAS} h e podem já ter sido fechados.</li>
   </ul>
 
-  <h3 id="aj-conta2">Conta 2</h3>
-  <p>Em Mais &gt; Conta 2, "Adicionar conta 2" guarda o username de outra conta (só neste iPhone); depois, o mesmo bloco tem <b>Mudar a conta 2</b> (outro username) e <b>Remover conta 2</b>. Para <b>alternar</b> entre as contas há um lugar por tela: o chip com ⇄ ao lado do título ou, no Perfil (onde o chip some), o botão <b>⇄ Trocar</b> no topo. Os dois fazem a mesma coisa, nos dois sentidos. Na conta 2 o painel muda de cor e mostra "Vendo a conta de …". Perfil e Anúncios passam a ser os dela; o Avaliar some.</p>
-
   <h3 id="aj-diario">Diário de trades</h3>
   <p>Abre por Mais &gt; <b>Diário de trades</b>, numa tela própria (só na sua conta principal). A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Perfil: <b>"Você fez esta trade?"</b>.</p>
   <ul class="aj-lista">
@@ -123,21 +119,9 @@ function capitulo4(cfg) {
   </ul>
   <p>A notificação mostra o que você dá → o que recebe e, embaixo, a % e o giro (ex.: "ganho 13% · gira (4,5/dia)" ou, num upgrade em que você paga, "pago 2,1% · gira (4,5/dia)"). Na sugestão do app (💡), aparecem a % e o mínimo a aceitar (ex.: "ganho 14% · mínimo 8% · gira (4,5/dia)").</p>
 
-  <h3 id="aj-temas">Temas</h3>
-  <p>Mais &gt; Temas. A folha fica baixa, com as miniaturas passando para o lado, separadas por grupo; o app em cima já mostra o tema tocado. O toque aplica na hora e fica salvo neste iPhone; "Fechar" fecha. Sem tema escolhido, o painel segue o claro ou escuro do iPhone.</p>
-  <p>São 21 temas em quatro grupos:</p>
-  <ul>
-    <li><b>Clássicos:</b> Azul, Dark e OLED.</li>
-    <li><b>Estéticos:</b> Galáxia, Frutiger Aero, Gen X Soft Club, Gatinhos, Dark Aero e Frutiger Metro.</li>
-    <li><b>Temáticos:</b> Abissal, Noir, Obsidiana e Acid.</li>
-    <li><b>Novos:</b> Angel Core, Archangel (o Angel Core em preto), Romantic Gothic, Moonlight, Barbiecore, Dreamcore, Elixir e Zen.</li>
-  </ul>
-  <p>Cada tema tem cores próprias, a forma e o material dos botões (com um pequeno desenho no botão principal), cartões, um fundo animado e um jeito de reagir ao toque (no Azul sai uma ondinha, nos Gatinhos aparece uma patinha). Sem tema escolhido, o painel usa o Azul ou o Dark simples, seguindo o iPhone.</p>
-  <p>Se o iPhone estiver com <b>Reduzir movimento</b> ligado (Ajustes &gt; Acessibilidade &gt; Movimento), as animações dos temas ficam paradas.</p>
-
   <h3 id="aj-widget">Widget</h3>
   <p>Há os tamanhos pequeno, médio e grande. O <b>pequeno</b> mostra o value total e as fotos dos seus 4 maiores itens, cada uma com o valor do item. O <b>médio</b> mostra o value total e uma ficha para cada um dos 4 maiores itens, com o valor, a variação de 24h, a demanda, as vendas por dia e o Best Price. O <b>grande</b> mostra os totais, até ${cfg.WIDGET_MAX_ITENS_GRANDE} itens, os alertas e as mudanças. O widget pede para atualizar a cada ${cfg.WIDGET_ATUALIZAR_MIN} min, mas quem decide a hora é o iOS.</p>
-  <p>O pequeno e o médio têm 3 temas próprios, que não dependem do tema do painel. Para escolher, segure o widget, toque em <b>Editar widget</b> e escreva no campo <b>Parameter</b>: <b>claro</b> (clarinho), <b>oled</b> (preto) ou <b>iphone</b> (fica claro ou escuro junto com o iPhone). Com o campo vazio, vale o <b>iphone</b>. No modo tingido do iPhone, quem pinta o widget é o próprio iOS. O grande usa sempre o OLED.</p>
+  <p>O pequeno e o médio têm 3 temas próprios. Para escolher, segure o widget, toque em <b>Editar widget</b> e escreva no campo <b>Parameter</b>: <b>claro</b> (clarinho), <b>oled</b> (preto) ou <b>iphone</b> (fica claro ou escuro junto com o iPhone). Com o campo vazio, vale o <b>iphone</b>. No modo tingido do iPhone, quem pinta o widget é o próprio iOS. O grande usa sempre o OLED.</p>
   <p>Item em hold aparece com a foto apagada e um cadeado (no grande, com a etiqueta <b>hold</b> em lilás). O widget não sabe quando o hold acaba, só se o item está travado. As vendas por dia e o Best vêm do que o painel já guardou, então um item novo aparece sem eles até você abrir o app.</p>
 
   <h3 id="aj-diag">Diagnóstico</h3>

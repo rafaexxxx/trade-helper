@@ -266,7 +266,6 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 #an-forma button.on{background:var(--fg)!important;color:var(--bg)!important}
 /* v8.0.2 (H3): linha de cima (conta, hora, total, ↻) e linha Ordem + Filtrar. */
 #an-conta-slot{flex:1 1 auto;min-width:0;display:flex}
-#an-conta-slot .chip-conta{min-width:0}
 .an-st-txt{flex:0 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right;line-height:1.25}
 .an-st-txt .an-hora{margin:0;font-size:12px}
 .an-info{font-size:11px;color:var(--sub)}

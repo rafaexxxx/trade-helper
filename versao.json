@@ -1,5 +1,5 @@
 {
-  "versao": "8.13.0",
+  "versao": "8.14.0",
   "arquivos": [
     "src/config.js",
     "src/historico.js",
@@ -24,10 +24,6 @@
     "src/chegada.js",
     "src/velho.js",
     "src/temas-base.js",
-    "src/temas-tematicos.js",
-    "src/temas-todos.js",
-    "src/temas-novos.js",
-    "src/temas-melhorias.js",
     "src/temas.js",
     "src/html-item.js",
     "src/html-inventario.js",

@@ -34,7 +34,7 @@ function secao(cfg, erro) {
     '<div id="aba-anuncios" class="aba oculto">' +
     '<div class="an-topo">' +
     // v8.0.2 (H3): sem o título grande. Em cima, numa linha discreta, o chip da
-    // conta (html.js o põe em #an-conta-slot), a hora da busca, o total e o ↻.
+    // conta (v8.14.0: sem a conta 2, #an-conta-slot ficou vazio), a hora da busca, o total e o ↻.
     '<div class="an-status"><span id="an-conta-slot"></span>' +
     '<span class="an-st-txt"><span class="an-hora oculto" id="an-hora"></span>' +
     '<span class="an-info" id="an-info">Os anúncios são buscados quando você abre esta aba.</span></span>' +
@@ -51,7 +51,6 @@ function secao(cfg, erro) {
     '<button type="button" class="an-filtrar" id="an-filtrar"></button></div>' +
     '</div>' +
     '<p class="aviso oculto" id="an-erro"></p>' +
-    '<p class="meta oculto" id="an-conta"></p>' +
     '<div id="an-lista"></div>' +
     // v5.4: as regras desta aba ficam na Ajuda (a tag é do dono do anúncio etc.).
     ajuda.link('aj-tags', 'Como as contas funcionam?') +

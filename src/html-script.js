@@ -1,8 +1,8 @@
-// Painel: script principal da pagina (abas, Perfil, conta 2, Mais, temas, Diagnostico). Parte de html.js (v8.3.6).
+// Painel: script principal da pagina (abas, Perfil, Mais, Diagnostico). Parte de html.js (v8.3.6).
+// v8.14.0: sem a conta 2 e sem o menu de temas.
 // ATENCAO: a ordem das definicoes dentro do script importa; so mova o bloco inteiro.
 const avaliador = require('avaliador');
 const cartao = require('cartao');
-const temas = require('temas');
 
 function scriptPrincipal(r, cfg, menu, tituloMud) {
   return `<script>
@@ -22,39 +22,22 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
 
-  // ---------- Conta (v5.2) ----------
-  // conta 1 = a principal (montada com o painel); conta 2 = buscada pela ponte
-  // só no primeiro toque no nome dela.
-  var conta = 1;
-  var c2 = { nome: ${avaliador.serializar(r.conta2 ? r.conta2.nome : null)}, carregada: false, carregando: false, erro: null, anuncios: null, timer: null };
   var abaAtual = 'inv';
 
-  // Abas (Perfil / Avaliar trade / Anúncios). Na conta 2 o Avaliar some.
+  // Abas (Perfil / Avaliar trade / Anúncios).
   // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
   // v8.0: a aba Plano saiu (uma aba "plano" lembrada volta para o Perfil).
   // v8.4: a aba Sniper saiu (uma aba "spam" lembrada volta para o Perfil).
   var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios' };
   function aba(x){
-    if (!TITULOS[x] || (conta === 2 && x === 'avaliar')) x = 'inv';
+    if (!TITULOS[x]) x = 'inv';
     abaAtual = x;
-    // Na conta 2, enquanto os itens dela não chegam, o lugar da aba mostra o estado.
-    var esperando = conta === 2 && !c2.carregada;
     for (var nome in TITULOS) {
       var el = $('aba-' + nome);
-      if (el) el.classList.toggle('oculto', nome !== x || esperando);
+      if (el) el.classList.toggle('oculto', nome !== x);
     }
-    $('c2-estado').classList.toggle('oculto', !esperando);
-    // v8.0.2 (H3): nos Anúncios o título grande sai e o chip da conta vai para a
-    // linha da busca (#an-conta-slot); nas outras telas ele volta ao cabeçalho.
-    // É o mesmo botão (o toque e o mostrar/esconder pelo id continuam valendo).
-    var slot = $('an-conta-slot');
-    var h3 = x === 'anuncios' && !esperando && !!slot;
-    document.body.classList.toggle('an-h3', h3);
-    var chip = $('conta-chip');
-    if (chip && slot) {
-      if (h3 && chip.parentNode !== slot) slot.appendChild(chip);
-      else if (!h3 && chip.parentNode === slot && $('meta-hora')) $('meta-hora').parentNode.insertBefore(chip, $('meta-hora'));
-    }
+    // v8.0.2 (H3): nos Anúncios o título grande sai (a busca ocupa a linha).
+    document.body.classList.toggle('an-h3', x === 'anuncios' && !!$('an-conta-slot'));
     $('titulo').textContent = TITULOS[x];
     // v7.0: a página sabe a aba atual (o Avaliar prende a barra do veredito embaixo).
     document.body.setAttribute('data-aba', x);
@@ -62,7 +45,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     metaHora();
     try { localStorage.setItem('aba', x); } catch (e) {}
     // A aba Anúncios só busca os anúncios quando é aberta.
-    if (x === 'anuncios' && !esperando && window.thAbrirAnuncios) window.thAbrirAnuncios();
+    if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
     // v6.12: o Avaliar pede as vendas/dia dos itens da proposta quando é aberto.
     if (x === 'avaliar' && window.thAbrirAvaliar) { try { window.thAbrirAvaliar(); } catch (e) {} }
   }
@@ -85,7 +68,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     for (var k = 0; k < bs.length; k++) {
       var b = bs[k].getAttribute('data-aba');
       bs[k].classList.toggle('on', !menuAberto && b === abaAtual);
-      bs[k].classList.toggle('oculto', conta === 2 && b === 'avaliar');
     }
     var m = $('mais');
     if (m) m.classList.toggle('on', menuAberto);
@@ -119,7 +101,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   // v6.10: o toque no item abre a tela do item (cartao.js, usada pelas duas contas
   // e pelo Avaliar), com os alertas e as mudanças do período no fim.
 
-  // Liga um bloco do Inventário (o seu ou o da conta 2).
+  // Liga o bloco do Inventário.
   // INV = menu de cada item (por uaid): a = alertas, m = mudanças em 24h.
   // v7.0: saíram a busca, o "Com alerta" e os outros chips.
   // v7.5.6: a Ordem são 2 botões no bloco, "Por RAP" e "Por value". Tocar no
@@ -214,13 +196,13 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   ligarInventario($('inv-1'), ${avaliador.serializar(menu)}, ${avaliador.serializar(tituloMud)});
 
   // ---------- v6.11: vendas/dia e Best Price na linha ----------
-  // Pede a fila ao Scriptable uns segundos depois de a tela abrir (a conta 2
-  // pede quando os itens dela chegam). Cada item atualizado volta por receberLinhas.
-  function pedirLinhas(conta){
+  // Pede a fila ao Scriptable uns segundos depois de a tela abrir.
+  // Cada item atualizado volta por receberLinhas.
+  function pedirLinhas(){
     try {
       var f = document.createElement('iframe');
       f.style.display = 'none';
-      f.src = PONTE + 'linhas?conta=' + conta + '&t=' + Date.now();
+      f.src = PONTE + 'linhas?t=' + Date.now();
       document.body.appendChild(f);
       setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     } catch (e) {}
@@ -265,142 +247,11 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     // v6.13: e também o selo de giro e os itens do cartão aberto dos Anúncios.
     if (window.thAoReceberLinhasAn) { try { window.thAoReceberLinhasAn(mapa || {}); } catch (e) {} }
   };
-  setTimeout(function(){ pedirLinhas(1); }, ${Number(cfg.CARTAO_LINHA_ESPERA_MS) || 2500});
-
-  // ---------- Alternador de conta (v5.2) ----------
-  function inicial(s){ return String(s || '?').charAt(0).toUpperCase(); }
-  var PRINCIPAL = ${avaliador.serializar(r.usuario.nome)};
-  // Chip sob o título: mostra a conta ATUAL; some se não houver conta 2.
-  function mostrarBotoesConta(){
-    var nomeAtual = conta === 2 ? c2.nome : PRINCIPAL;
-    $('conta-chip').classList.toggle('oculto', !c2.nome);
-    // v7.5: o "Trocar conta" dentro do cartão do Perfil (nas duas contas).
-    var trocas = document.querySelectorAll('.pf-trocar');
-    for (var q = 0; q < trocas.length; q++) trocas[q].classList.toggle('oculto', !c2.nome);
-    $('chip-nome').textContent = nomeAtual || '';
-    $('chip-ini').textContent = inicial(nomeAtual);
-    $('chip-ini').classList.toggle('c2', conta === 2);
-    // v7.9 (C2-1): "Trocar conta" é só alternar entre as contas (chip ⇄ ou o
-    // botão do Perfil); escolher outra pessoa como conta 2 é "Mudar a conta 2".
-    $('m-trocar').textContent = c2.nome ? 'Mudar a conta 2 (' + c2.nome + ')' : 'Adicionar conta 2';
-    $('m-remover').classList.toggle('oculto', !c2.nome);
-    // v7.0: o bloco "Conta 2" do Mais diz o que o toque faz.
-    $('m-c2-sub').textContent = c2.nome ? 'Mudar ou remover' : 'Adicionar outra conta';
-    // v6.13: o Diário é da conta principal; some do menu enquanto você vê a conta 2.
-    if ($('m-diario')) $('m-diario').classList.toggle('oculto', conta === 2);
-  }
-  // Estado da conta 2 enquanto os itens dela não chegam (buscando ou erro).
-  function desenharEstadoC2(){
-    var el = $('c2-estado');
-    if (c2.carregando) {
-      el.innerHTML = '<p class="meta">Buscando os itens de ' + textoSeguro(c2.nome) + '...</p><div class="esq alto"></div><div class="esq"></div><div class="esq"></div>';
-    } else if (c2.erro) {
-      // v7.9 (ES-3): frase simples; o motivo técnico fica no Diagnóstico ("Conta 2").
-      el.innerHTML = '<p class="aviso">Não deu para buscar os itens de ' + textoSeguro(c2.nome) + ' agora.</p>' +
-        '<div class="acoes"><button type="button" class="btn" id="c2-tentar">Tentar de novo</button><button type="button" class="btn sec" id="c2-trocar2">Mudar a conta 2</button></div>';
-      $('c2-tentar').addEventListener('click', function(){ pedirConta2('conta2/carregar'); });
-      $('c2-trocar2').addEventListener('click', function(){ abrirForm(); });
-    } else {
-      el.innerHTML = '';
-    }
-  }
-  function mostrarConta(k){
-    if (k === 2 && !c2.nome) k = 1;
-    conta = k;
-    document.body.classList.toggle('c2ativa', k === 2);
-    $('inv-1').classList.toggle('oculto', k !== 1);
-    $('inv-2').classList.toggle('oculto', k !== 2);
-    $('faixa-conta').classList.toggle('oculto', k !== 2);
-    $('fc-ini').textContent = inicial(c2.nome);
-    $('fc-txt').textContent = 'Vendo a conta de ' + (c2.nome || '');
-    mostrarBotoesConta();
-    desenharEstadoC2();
-    // A aba Anúncios passa a cruzar os anúncios com os itens da conta escolhida.
-    if (window.thAnunciosConta) {
-      try { window.thAnunciosConta(k === 2 && c2.carregada ? c2.anuncios : null); } catch (e) {}
-    }
-    aba(abaAtual);
-    if (k === 2 && !c2.carregada && !c2.carregando && !c2.erro) pedirConta2('conta2/carregar');
-  }
-  // Pede à ponte (o Scriptable intercepta o endereço; nada sai do iPhone).
-  function pedirConta2(caminho){
-    c2.carregando = true;
-    c2.erro = null;
-    desenharEstadoC2();
-    var f = document.createElement('iframe');
-    f.style.display = 'none';
-    f.src = PONTE + caminho + (caminho.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now();
-    document.body.appendChild(f);
-    setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
-    clearTimeout(c2.timer);
-    c2.timer = setTimeout(function(){
-      if (!c2.carregando) return;
-      c2.carregando = false;
-      c2.erro = 'sem resposta do Scriptable';
-      desenharEstadoC2();
-    }, 120000);
-  }
-  window.receberConta2 = function(res){
-    clearTimeout(c2.timer);
-    c2.carregando = false;
-    res = res || { erro: 'resposta vazia' };
-    var diag = $('diag-conta2');
-    if (diag) diag.textContent = 'Conta 2: ' + (res.diag || res.erro || (res.removida ? 'removida' : ''));
-    if (res.removida) {
-      c2 = { nome: null, carregada: false, carregando: false, erro: null, anuncios: null, timer: null };
-      $('inv-2').innerHTML = '';
-      mostrarConta(1);
-      return;
-    }
-    if (res.erro) {
-      if (res.acao === 'salvar') {
-        // Username novo recusado: a conta 2 anterior (se houver) continua.
-        c2.nome = res.nome || null;
-        c2.erro = null;
-        mostrarConta(c2.nome ? conta : 1);
-        abrirForm(res.erro, res.tentado);
-        return;
-      }
-      c2.erro = res.erro;
-      desenharEstadoC2();
-      aba(abaAtual);
-      return;
-    }
-    c2.nome = res.nome;
-    c2.carregada = true;
-    c2.erro = null;
-    c2.anuncios = { inventario: res.inventario, meuId: res.id, chave: '-c2', nome: res.nome };
-    // Miniaturas dos itens dela entram no mesmo objeto usado pela aba Anúncios.
-    if (typeof TH_D !== 'undefined' && TH_D.miniaturas) {
-      for (var id in res.miniaturas || {}) if (!TH_D.miniaturas[id]) TH_D.miniaturas[id] = res.miniaturas[id];
-    }
-    var raiz = $('inv-2');
-    raiz.innerHTML = res.html;
-    ligarInventario(raiz, res.menu || {}, res.titulo || 'Mudanças');
-    pedirLinhas(2);
-    // v8.0: o conselho de cada item na linha (anuncios.js).
-    if (window.thPerfilConselhos) { try { window.thPerfilConselhos(); } catch (e) {} }
-    if (conta === 2) mostrarConta(2);
-    else mostrarBotoesConta();
-  };
-
-  // Toque no chip: troca para a outra conta.
-  // v7.9 (auditoria C2-1): o "Voltar" da faixa saiu (fazia o mesmo que o chip
-  // e o "Trocar conta" do Perfil); a faixa só informa de quem é a conta.
-  $('conta-chip').addEventListener('click', function(){
-    mostrarConta(conta === 1 ? 2 : 1);
-    window.scrollTo(0, 0);
-  });
-  // v7.5: "Trocar conta" no cartão do Perfil faz o mesmo que o chip do cabeçalho.
-  document.addEventListener('click', function(ev){
-    if (!ev.target.closest || !ev.target.closest('.pf-trocar')) return;
-    mostrarConta(conta === 1 ? 2 : 1);
-    window.scrollTo(0, 0);
-  });
+  setTimeout(function(){ pedirLinhas(); }, ${Number(cfg.CARTAO_LINHA_ESPERA_MS) || 2500});
 
   // ---------- v8.7.1: ↻ do Perfil (busca tudo de novo) ----------
   // Pede à ponte 'recarregar'; o Scriptable monta a tela de novo e troca a página
-  // inteira (loadHTML), voltando na mesma aba e conta. Aqui o ↻ gira e não aceita
+  // inteira (loadHTML), voltando na mesma aba. Aqui o ↻ gira e não aceita
   // toque duplo; se der erro, a tela antiga fica e sai um aviso curto.
   var recarregando = false;
   var recarregarTimer = null;
@@ -413,7 +264,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     }
   }
   function avisoRecarga(txt){
-    var raiz = $(conta === 2 ? 'inv-2' : 'inv-1');
+    var raiz = $('inv-1');
     if (!raiz) return;
     var p = document.createElement('p');
     p.className = 'aviso pf-aviso';
@@ -433,7 +284,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     marcarRecarga(true);
     var f = document.createElement('iframe');
     f.style.display = 'none';
-    f.src = PONTE + 'recarregar?conta=' + conta + '&aba=' + encodeURIComponent(abaAtual) + '&t=' + Date.now();
+    f.src = PONTE + 'recarregar?aba=' + encodeURIComponent(abaAtual) + '&t=' + Date.now();
     document.body.appendChild(f);
     setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     clearTimeout(recarregarTimer);
@@ -443,16 +294,8 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       avisoRecarga('Sem resposta do Scriptable. A tela continua como estava.');
     }, 300000);
   });
-  // Depois do ↻ na conta 2, a tela nova volta nela (ela é buscada pela ponte).
-  if (${avaliador.serializar(r.contaInicial || null)} === 2 && c2.nome) mostrarConta(2);
 
-  // ---------- Menu "Mais" (v7.0: blocos) e formulário da conta 2 ----------
-  var removerArmado = null;
-  function subtituloTema(){
-    var t = document.documentElement.getAttribute('data-tema');
-    var el = $('m-tema-sub');
-    if (el) el.textContent = 'Agora: ' + (t && TH_TEMAS[t] && TH_TEMAS[t].n ? TH_TEMAS[t].n : 'seguindo o iPhone');
-  }
+  // ---------- Menu "Mais" (v7.0: blocos) ----------
   // v7.8: o bloco "Alvos" mostra quantos itens há.
   function subtituloAlvos(){
     var el = $('m-alvos-sub');
@@ -461,8 +304,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     el.textContent = n ? n + (n === 1 ? ' item que você quer' : ' itens que você quer') : 'Itens que você quer';
   }
   function abrirMenu(){
-    mostrarBotoesConta();
-    subtituloTema();
     subtituloAlvos();
     menuAberto = true;
     marcarBarra();
@@ -475,23 +316,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     menuAberto = false;
     marcarBarra();
   }
-  // Folha da conta 2 (Trocar / Remover), aberta pelo bloco "Conta 2".
-  function fecharC2(){
-    $('c-fundo').classList.add('oculto');
-    $('c-folha').classList.add('oculto');
-    clearTimeout(removerArmado);
-    removerArmado = null;
-    $('m-remover').textContent = 'Remover conta 2';
-  }
-  $('m-conta2').addEventListener('click', function(){
-    fecharMenu();
-    if (!c2.nome) { abrirForm(); return; }
-    mostrarBotoesConta();
-    $('c-fundo').classList.remove('oculto');
-    $('c-folha').classList.remove('oculto');
-  });
-  $('c-fundo').addEventListener('click', fecharC2);
-  $('c-cancelar').addEventListener('click', fecharC2);
   // Diagnóstico (v7.0: saiu do fim da página e fica no Mais).
   function fecharDiag(){
     $('d-fundo').classList.add('oculto');
@@ -558,74 +382,9 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   });
   $('d-fundo').addEventListener('click', fecharDiag);
   $('d-fechar').addEventListener('click', fecharDiag);
-  function abrirForm(erro, tentado){
-    fecharMenu();
-    fecharC2();
-    $('c2-campo').value = tentado || c2.nome || '';
-    $('c2-erro').textContent = erro || '';
-    $('c2-erro').classList.toggle('oculto', !erro);
-    $('f-fundo').classList.remove('oculto');
-    $('f-folha').classList.remove('oculto');
-  }
-  function fecharForm(){
-    $('f-fundo').classList.add('oculto');
-    $('f-folha').classList.add('oculto');
-    try { $('c2-campo').blur(); } catch (e) {}
-  }
   $('mais').addEventListener('click', abrirMenu);
   $('m-fundo').addEventListener('click', fecharMenu);
   $('m-cancelar').addEventListener('click', fecharMenu);
-  $('m-trocar').addEventListener('click', function(){ abrirForm(); });
-  // Remover pede um segundo toque (sem confirm(), que pode não existir no Scriptable).
-  $('m-remover').addEventListener('click', function(){
-    var b = this;
-    if (!removerArmado) {
-      b.textContent = 'Toque de novo para remover';
-      removerArmado = setTimeout(function(){ removerArmado = null; b.textContent = 'Remover conta 2'; }, 3000);
-      return;
-    }
-    fecharC2();
-    mostrarConta(1);
-    pedirConta2('conta2/remover');
-  });
-  // ---------- Temas (v5.3) ----------
-  // O toque aplica na hora e salva no iPhone; a folha fica aberta para testar outros.
-  function temaAtual(){
-    var t = document.documentElement.getAttribute('data-tema');
-    if (t) return t;
-    try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'azul'; } catch (e) { return 'azul'; }
-  }
-  function marcarTemas(){
-    var at = temaAtual();
-    var ops = document.querySelectorAll('#t-folha .t-op');
-    for (var k = 0; k < ops.length; k++) ops[k].classList.toggle('on', ops[k].getAttribute('data-t') === at);
-  }
-  function fecharTemas(){
-    $('t-fundo').classList.add('oculto');
-    $('t-folha').classList.add('oculto');
-  }
-  // v7.0: carrossel. As fontes dos títulos ("Aa") das miniaturas são pedidas só
-  // na primeira abertura; a miniatura do tema atual vem para o meio.
-  var TH_FONTES_AMOSTRAS = ${avaliador.serializar(temas.fontesAmostras())};
-  $('m-temas').addEventListener('click', function(){
-    fecharMenu();
-    marcarTemas();
-    if (TH_FONTES_AMOSTRAS && !$('fonte-amostras')) {
-      try {
-        var l = document.createElement('link');
-        l.id = 'fonte-amostras';
-        l.rel = 'stylesheet';
-        l.href = TH_FONTES_AMOSTRAS;
-        document.head.appendChild(l);
-      } catch (e) {}
-    }
-    $('t-fundo').classList.remove('oculto');
-    $('t-folha').classList.remove('oculto');
-    try {
-      var on = document.querySelector('#t-car .t-op.on'), car = $('t-car');
-      if (on && car) car.scrollLeft = Math.max(0, on.offsetLeft - (car.clientWidth - on.offsetWidth) / 2);
-    } catch (e) {}
-  });
   // ---------- Diário (v6.13: tela própria pelo menu ⋯) ----------
   // O número de perguntas aparece no bloco ("1 pergunta esperando"); diario.js avisa quando muda.
   window.thAoMudarDiario = function(n){
@@ -642,35 +401,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     if (window.thAbrirAjuda) window.thAbrirAjuda();
   });
 
-  $('t-fundo').addEventListener('click', fecharTemas);
-  $('t-pronto').addEventListener('click', fecharTemas);
-  $('t-folha').addEventListener('click', function(ev){
-    var b = ev.target.closest('.t-op');
-    if (!b) return;
-    thTema(b.getAttribute('data-t'), true);
-    marcarTemas();
-  });
-
-  $('f-fundo').addEventListener('click', fecharForm);
-  $('c2-cancelar').addEventListener('click', fecharForm);
-  $('f-folha').addEventListener('submit', function(ev){
-    ev.preventDefault();
-    var u = $('c2-campo').value.trim();
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(u)) {
-      $('c2-erro').textContent = 'O username do Roblox tem de 3 a 20 letras, números ou _.';
-      $('c2-erro').classList.remove('oculto');
-      return;
-    }
-    fecharForm();
-    // Mostra a conta nova já buscando; a resposta da ponte confirma (ou recusa).
-    c2.nome = u;
-    c2.carregada = false;
-    c2.anuncios = null;
-    $('inv-2').innerHTML = '';
-    // Primeiro marca "buscando" (para mostrarConta não pedir de novo), depois troca a tela.
-    pedirConta2('conta2/salvar?u=' + encodeURIComponent(u));
-    mostrarConta(2);
-  });
 })();
 </script>`;
 }

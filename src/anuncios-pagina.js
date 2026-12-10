@@ -62,12 +62,9 @@ function paginaAnuncios(D, P, PA) {
   }
 
   // ---------- Seus itens disponíveis (sem hold e com dados no Rolimon's) ----------
-  // v5.2: o inventário pode ser trocado pelo da conta 2 (window.thAnunciosConta).
   // v6.2: as regras (itens, combinações e análise) ficam em criarAnalisador (AN).
-  // AN.meuId = dono do inventário (os anúncios dele ficam de fora); chaveConta =
-  // '' na sua conta, '-c2' na outra (v7.7: o filtro "Um item" não fica mais guardado).
+  // AN.meuId = dono do inventário (os anúncios dele ficam de fora).
   var AN = criarAnalisador(D, P, PA);
-  var chaveConta = '';
   // v6.20: itens desmarcados em "Meus itens" ({ assetId: 1 }), por conta (id do
   // dono do inventário). Item novo no inventário entra marcado.
   // v6.21: ficam num arquivo do iPhone (ponte 'meusitens'), porque o localStorage do
@@ -328,7 +325,7 @@ function paginaAnuncios(D, P, PA) {
   }
 
   function invAtual() {
-    return chaveConta ? estado.invConta || [] : D.inventario;
+    return D.inventario;
   }
   function montarMeus(inv) {
     AN.montarMeus(inv, estado.ocultos);
@@ -580,13 +577,12 @@ function paginaAnuncios(D, P, PA) {
     l.forEach(function (i) { i.cons = conselho(i, livres.length, i === livres[0]); });
     return l;
   }
-  // v8.0: no fim do cartão de cada item do Perfil (o da conta atual; a conta 2
-  // fica no #inv-2), uma linha com o conselho GRIFADO na cor dele, a variação de
+  // v8.0: no fim do cartão de cada item do Perfil, uma linha com o conselho GRIFADO na cor dele, a variação de
   // 24h e, a partir de AVISO_MIN_VB, o risco (projected, giro vermelho, value
   // acima do RAP e do Best). O hold é o "Travado" (e o cadeado na foto). O
   // motivo do conselho fica no data-cs (a tela do item mostra, html.js).
   function desenharConselhos() {
-    var raiz = document.getElementById(chaveConta ? 'inv-2' : 'inv-1');
+    var raiz = document.getElementById('inv-1');
     if (!raiz) return;
     var l;
     try { l = carteira(); } catch (e) { return; }
@@ -1329,33 +1325,6 @@ function paginaAnuncios(D, P, PA) {
   };
   window.thAbrirAnuncios = function () {
     if (!estado.carregou && !estado.carregando) pedir(false);
-  };
-  // v5.2: troca o inventário cruzado com os anúncios.
-  // dados = { inventario, meuId, chave, nome } da conta 2, ou null para voltar à sua.
-  // A lista de anúncios é a mesma; só a análise é refeita.
-  window.thAnunciosConta = function (dados) {
-    var nova = dados ? dados.chave || '-c2' : '';
-    if (nova === chaveConta && (!dados || dados.inventario === estado.invConta)) return;
-    chaveConta = nova;
-    estado.invConta = dados ? dados.inventario : null;
-    AN.meuId = dados ? Number(dados.meuId) || 0 : PA.meuId;
-    // v7.7: o filtro "Um item" volta ao padrão (sem item) ao trocar de conta.
-    estado.item = '';
-    estado.ocultos = lerOcultos();
-    estado.aberto = null;
-    estado.degrau = 0;
-    // (montarMeus também limpa as combinações guardadas)
-    montarMeus(invAtual());
-    var el = $('an-conta');
-    if (el) {
-      el.textContent = dados ? 'Cruzados com os itens de ' + (dados.nome || 'conta 2') + '. O lado Dou mostra os itens dessa conta.' : '';
-      el.classList.toggle('oculto', !dados);
-    }
-    fecharFiltrar();
-    fecharFolha();
-    fecharMeus();
-    if (estado.carregou) processar();
-    else desenhar();
   };
   window.thAoReceberMiniaturas = function () {
     if (estado.carregou) desenhar();

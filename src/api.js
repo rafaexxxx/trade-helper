@@ -360,19 +360,6 @@ async function garantirId(conta) {
   return true;
 }
 
-// v5.2: itens da conta 2 (só pelo Rolimon's, sem a conferência do Roblox,
-// para gastar uma chamada a menos). Cache próprio por id.
-async function carregarJogador(store, conta, minutos) {
-  const avisos = [];
-  const nome = conta.nomeReal || conta.username;
-  const j = await comCache(
-    store, 'cache_jogador_' + conta.userId, minutos,
-    () => buscarJogadorRolimons(conta.userId), avisos, 'os itens de ' + nome + " no Rolimon's"
-  );
-  if (j.dados.privado) avisos.push("O Rolimon's marca o inventário de " + nome + ' como privado. A lista pode estar incompleta.');
-  return { usuario: { id: conta.userId, nome }, jogador: j.dados, origem: j.origem, avisos };
-}
-
 // opcoes.widget = true quando roda no widget (v6.13.1: widget mais leve).
 // v8.7.1: opcoes.forcar = true (↻ do Perfil) ignora os caches (minutos 0): busca
 // de novo o inventário, o do Roblox e os values; se a rede falhar, o comCache
@@ -651,4 +638,4 @@ async function testarHold(jogador, robloxItens, userId, aoProgresso) {
   return txt;
 }
 
-module.exports = { testarHold, carregarTudo, garantirId, carregarJogador, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto, pausarRede, ligarBloqueio, estadoBloqueio, checarBloqueio, marcarBloqueio, notarResposta, sucessoRede, erroBloqueio, ritmoPorMin };
+module.exports = { testarHold, carregarTudo, garantirId, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto, pausarRede, ligarBloqueio, estadoBloqueio, checarBloqueio, marcarBloqueio, notarResposta, sucessoRede, erroBloqueio, ritmoPorMin };

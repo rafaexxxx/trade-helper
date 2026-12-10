@@ -5,8 +5,7 @@ const cartao = require('cartao');
 const { esc, periodoReal, alertasPorUaid, linhaItem, dadosDoMenu, varTotal } = require('html-item');
 
 // Bloco do Inventário de uma conta (faixa de totais, busca, chips e lista).
-// v5.2: o mesmo bloco serve para a conta 2, montado no Scriptable e enviado
-// pela ponte. Sem ids: o script da página liga cada bloco pelas classes.
+// v8.14.0: só a sua conta (a conta 2 saiu).
 // r = { itens, totais, riscos, comparacoes: { dia }, miniaturas, linhas, avisos, agora }.
 // v6.11: linhas = { assetId: cartao.linha } (vendas/dia e Best guardados).
 function inventario(r, cfg) {
@@ -44,10 +43,10 @@ function inventario(r, cfg) {
     ? '<img class="pf-skin" src="' + esc(r.avatar) + '" alt="">'
     : '<span class="pf-sem">' + esc(String(nome || '?').charAt(0).toUpperCase()) + '</span>';
   const holdTxt = emHold ? ' · <span class="pf-hold">' + emHold + ' em hold</span>' : '';
-  // v8.10.3 (protótipo H1): topo mais baixo. Nome, "⇄ Trocar" e ↻ numa linha só,
-  // em cima; embaixo, a skin (ocupa a altura toda, sem vazio em cima) e os números.
+  // v8.10.3 (protótipo H1): topo mais baixo. Nome e ↻ numa linha só (v8.14.0: sem
+  // o "⇄ Trocar", a conta 2 saiu), em cima; embaixo, a skin (ocupa a altura toda, sem vazio em cima) e os números.
   const html = `${faixaDisp}<div class="faixa pf">
-  <div class="pf-linha pf-topo"><span class="pf-nome">${esc(nome)}</span><button type="button" class="chip-conta pf-trocar${r.conta2 ? '' : ' oculto'}" aria-label="Trocar conta"><span class="av">⇄</span>Trocar</button><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
+  <div class="pf-linha pf-topo"><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
   <div class="pf-corpo">
   <div class="pf-palco">${skin}</div>
   <div class="pf-info">
@@ -73,18 +72,10 @@ ${ajuda.link('aj-sinais', 'O que significam as cores e os sinais?')}`;
   return { html, menu: dadosDoMenu(alertas, d), titulo: per ? per.longo : 'Mudanças' };
 }
 
-// Linha embaixo do título. v5.2.1: com conta 2, um chip pequeno com a conta
-// ATUAL e ⇄ (um toque troca) + a hora; sem conta 2, só "Atualizado HH:MM".
-// A conta 2 é adicionada pelo menu ⋯.
-// v7.0: fica à direita do título, em coluna (chip da conta em cima, hora embaixo).
-function linhaMeta(principal, c2, hora) {
-  const ini = esc(String(principal || '?').charAt(0).toUpperCase());
-  return (
-    '<p class="meta">' +
-    '<button type="button" class="chip-conta' + (c2 ? '' : ' oculto') + '" id="conta-chip" aria-label="Trocar de conta">' +
-    '<span class="av" id="chip-ini">' + ini + '</span><span class="n" id="chip-nome">' + esc(principal) + '</span><span class="tr">⇄</span></button>' +
-    '<span class="sub" id="meta-hora" data-hora="' + esc(hora) + '">Atualizado ' + esc(hora) + '</span></p>'
-  );
+// Linha embaixo do título: "Atualizado HH:MM", à direita do título.
+// v8.14.0: sem a conta 2, o chip de trocar de conta saiu.
+function linhaMeta(hora) {
+  return '<p class="meta"><span class="sub" id="meta-hora" data-hora="' + esc(hora) + '">Atualizado ' + esc(hora) + '</span></p>';
 }
 
 module.exports = { inventario, linhaMeta };

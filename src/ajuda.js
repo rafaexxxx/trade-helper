@@ -24,7 +24,7 @@ function secao(cfg, icBarra) {
     ['aj-cap1', '1', 'O básico', 'Limited, value, RAP e Robux'],
     ['aj-cap2', '2', 'Upgrade, downgrade e quanto pagar a mais', 'A escadinha e o veredito'],
     ['aj-cap3', '3', 'Demanda e armadilhas', 'O que conferir antes de aceitar'],
-    ['aj-cap4', '4', 'Como usar o app', 'Abas, filtros, diário, conta 2, temas e widget'],
+    ['aj-cap4', '4', 'Como usar o app', 'Abas, filtros, diário e widget'],
     ['aj-cap5', '5', 'Segurança: golpes comuns', 'Como não cair em golpe'],
     ['aj-glossario', 'A–Z', 'Glossário e gírias', 'Termos, gírias e siglas dos traders'],
     ['aj-faq', '?', 'Perguntas rápidas', 'Toque para abrir a resposta'],
