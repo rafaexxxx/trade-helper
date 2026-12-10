@@ -125,14 +125,31 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       if (dir !== 'asc') dir = 'desc';
       raiz.thOrdem = campo;
       raiz.thDir = dir;
-      var linhas = Array.prototype.slice.call(lista.children);
+      // v8.18.4: mosaico. Os cartões ficam em 3 colunas flex (.inv-col); tira todos, ordena e
+      // põe cada um na coluna mais curta no momento (escondida/sem medida: alterna 1,2,3).
+      var linhas = Array.prototype.slice.call(lista.querySelectorAll('.item.vit'));
+      var cols = Array.prototype.slice.call(lista.querySelectorAll(':scope > .inv-col'));
+      while (cols.length < 3) {
+        var nc = document.createElement('div');
+        nc.className = 'inv-col';
+        lista.appendChild(nc);
+        cols.push(nc);
+      }
       linhas.sort(function(x, y){
         var p = numOrdem(x, campo), q = numOrdem(y, campo);
         if ((p === null) !== (q === null)) return p === null ? 1 : -1;
         if (p === null || p === q) return Number(y.getAttribute('data-rap')) - Number(x.getAttribute('data-rap'));
         return dir === 'desc' ? q - p : p - q;
       });
-      linhas.forEach(function(l){ lista.appendChild(l); });
+      linhas.forEach(function(l){ if (l.parentNode) l.parentNode.removeChild(l); });
+      var medir = lista.offsetParent !== null;
+      linhas.forEach(function(l, n){
+        var alvo = cols[n % cols.length];
+        if (medir) {
+          for (var c = 0; c < cols.length; c++) if (cols[c].offsetHeight < alvo.offsetHeight) alvo = cols[c];
+        }
+        alvo.appendChild(l);
+      });
       // Realce do campo em cada cartão (CSS .inv-lista[data-campo=...]).
       lista.setAttribute('data-campo', campo);
       // v7.5.7: a direção também (v7.5.9: a seta saiu do rótulo; o atributo fica).

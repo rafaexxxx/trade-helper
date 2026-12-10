@@ -23,8 +23,11 @@ function inventario(r, cfg) {
   const lns = r.linhas || {};
   const disp = r.disparos && r.disparos.por ? r.disparos : { n: 0, por: {} };
   const G = cartao.parametrosGiro(cfg);
-  const linhas = r.itens
-    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G, disp.por[String(i.assetId)] || ''))
+  const cartoes = r.itens
+    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G, disp.por[String(i.assetId)] || ''));
+  // v8.18.4: mosaico em 3 colunas flex (a página redistribui pela coluna mais curta ao ordenar).
+  const linhas = [0, 1, 2]
+    .map((c) => '<div class="inv-col">' + cartoes.filter((x, k) => k % 3 === c).join('') + '</div>')
     .join('');
 
   // v7.5 (Perfil, protótipo A1): a skin à esquerda; à direita (v8.10.3: nome,

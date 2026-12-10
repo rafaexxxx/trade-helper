@@ -187,7 +187,9 @@ body.an-h3 .cab{display:none}
    quadrada com o cadeado/alerta em cima à esquerda e a variação de 24 h embaixo
    à direita; nome; RAP grande; Vendas | Best em duas mini-colunas com linha
    fina; Value só quando existe; "libera em"/"tem há"; risco. Números tabulares. */
-.inv-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums}
+.inv-lista{display:flex;align-items:flex-start;gap:8px;font-variant-numeric:tabular-nums}
+/* v8.18.4: mosaico (masonry): 3 colunas flex independentes; cada cartão com a sua altura. */
+.inv-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px}
 .inv-lista .item.vit{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;text-align:left;min-width:0;min-height:44px}
 .inv-lista .item.vit:active{background:var(--card)}
 /* A foto do Roblox tem sobra em volta: um pouco de zoom para o item encher o quadro. */
