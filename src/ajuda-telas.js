@@ -19,7 +19,7 @@ function sinais(cfg) {
     ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre lilás e sempre antes do Value. "—" no Value = item sem value.')}
     ${lin('<b class="aj-best">12.400 ▲</b>', '<b>Best acima do RAP</b>: o item está sendo vendido mais caro; o RAP deve subir.')}
     ${lin('<span class="pos">Alta</span> · Normal · <span class="neg">Baixa</span>', '<b>Demanda</b>: Baixa e Terrível ficam vermelhas.')}
-    ${lin(cartao.ic('cadeado', 'hold', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Na linha do item, o lilás diz quando libera (ex.: "libera em 1d 4h").')}
+    ${lin(cartao.ic('cadeado', 'hold', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Na linha do item, o lilás diz há quanto tempo chegou (ex.: "hold · tem há 5h"; com "~" é estimado). Passou de 2 dias, o hold sai.')}
     ${lin('<span class="vit-lib">liberou</span>', '<b>Liberou</b>: o item saiu do hold há menos de 24 h e já dá pra trocar. Na hora de liberar chega a notificação "🔓 … saiu do hold".')}
     ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected ou "pode cair": value bem acima do RAP e do Best). Toque no item para ler.')}
     ${lin('<span class="an-ft aj-rkx"><i class="an-rk">↑</i></span><span class="an-ft aj-rkx"><i class="an-rk">↓</i></span>', '<b>Risco</b> nos Anúncios: ↑ no Dou = você daria um item que vai <b>valorizar</b>; ↓ no Recebo = o value <b>pode cair</b>.')}

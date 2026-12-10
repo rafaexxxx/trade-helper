@@ -792,7 +792,7 @@ function paginaItem(PONTE, G) {
     if (!/^\d+$/.test(id)) return '';
     var el = document.querySelector('.item.vit.h[data-asset="' + id + '"] .vit-ch');
     var s = el ? String(el.textContent || '').trim() : '';
-    return /^libera em /.test(s) ? ' L' + s.slice(1) + '.' : '';
+    return /^hold · tem há /.test(s) ? ' Em hold (' + s.slice(7) + ').' : '';
   }
   function mostrarConselho(id, alertas) {
     var sep = separarConselho(alertas);
