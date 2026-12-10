@@ -158,8 +158,14 @@ function css() {
    e rótulo (.sp-k: 12.5px, --sub, 500). Sem margem própria: o espaço entre os cartões do Perfil é
    só o gap de 12px do .inv.aba (o Robux também perde a margem dele aqui, senão somavam). */
 .inv.aba>.rs-linha,.inv.aba>.rb-card{margin:0}
-.rs-linha{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--borda);border-bottom:4px solid var(--degrau);color:var(--sub);font-size:12.5px;font-weight:500;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rs-linha{box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--borda);border-bottom:4px solid var(--degrau);color:var(--fg);font-size:12.5px;font-weight:600;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rs-linha .rs-seta{flex:none;color:var(--sub);font-size:20px;font-weight:500;line-height:1;margin-top:-2px}
+.rs-linha .rs-ico{position:relative;width:26px;height:26px;border-radius:8px;background:var(--card2);display:grid;place-items:center;flex:none}
+.rs-linha .rs-ico svg{width:15px;height:15px;stroke:var(--sub);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rs-nv{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#3bd61a;box-shadow:0 0 0 2px var(--card),0 0 8px rgba(59,214,26,.7)}
+.rs-linha .rs-pill{margin-left:auto}
+.rs-linha .rs-pill+.rs-seta{margin-left:2px}
+.rs-linha .rs-ico+span+.rs-seta{margin-left:auto}
 .rs-pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap}
 .rs-pill.pos{background:var(--pos-bg);color:var(--pos)}
 .rs-pill.neg{background:var(--neg-bg);color:var(--neg)}
@@ -171,24 +177,36 @@ function css() {
 .rs-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .rs-topo b{font-size:15px}
 .rs-x{min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font-size:18px;cursor:pointer}
-.rs-sec{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin:14px 0 6px}
-.rs-it{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--borda)}
+.rs-topo b{font-family:var(--f-grifo,inherit);font-weight:800;font-size:20px}
+.rs-topo small{display:block;color:var(--sub);font-size:11.5px;font-weight:500;margin-top:1px}
+.rs-sec{font-size:12px;font-weight:700;color:var(--sub);margin:16px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.rs-sec i{font-style:normal;font-weight:500;font-size:11px}
+.rs-it{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--borda)}
 .rs-it:first-of-type{border-top:0}
+.rs-tl{width:42px;height:42px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;background:var(--card2);color:var(--fg)}
 .rs-fl{flex:1;min-width:0}
-.rs-nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.rs-nm small{display:block;font-weight:500;color:var(--sub);font-size:11px;white-space:normal}
+.rs-nm{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.rs-nm small{display:block;font-weight:500;color:var(--sub);font-size:11.5px;margin-top:2px;white-space:normal}
+.rs-nm small b{color:var(--rap)}
 .rs-vazio{font-size:12px;color:var(--sub);padding:6px 0}
-.rs-tot{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px 10px;font-size:12px;align-items:center}
-.rs-tot .h{color:var(--sub);font-size:10.5px;font-weight:700;text-align:right}
-.rs-tot .l{color:var(--sub);font-weight:700}
-.rs-tot .n{font-weight:800;text-align:right;color:var(--rap)}
-.rs-tot .q{text-align:right}
+.rs-tt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rs-tile{border:1px solid var(--borda);border-radius:14px;padding:12px;background:var(--card)}
+.rs-tile .k{font-size:11.5px;font-weight:700;color:var(--sub)}
+.rs-tile .n{font-family:var(--f-grifo,inherit);font-weight:800;font-size:28px;line-height:1.1;margin:4px 0 10px;letter-spacing:-.01em}
+.rs-tile .n.rap{color:var(--rap)}
+.rs-tile .v{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--sub);padding-top:6px;border-top:1px solid var(--borda);margin-top:6px}
+.rs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rs-hc{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);color:var(--hold,var(--sub));font-weight:700;font-size:12.5px}
+.rs-hc svg,.rs-lk{width:12px;height:12px;stroke:var(--hold,var(--sub));fill:none;stroke-width:2.2;flex:none}
+.rs-ok{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--pos-bg);color:var(--pos);font-size:12.5px;font-weight:600}
+.rs-ok svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rs-rl{font-size:11.5px;font-weight:700;color:var(--fg);margin:10px 0 2px}
 `;
 }
 
 // A linha entra pelo script (logo depois do cartão do avatar), então o html fixo só traz a folha.
 function html() {
-  return '<div id="rs-fundo" class="oculto"></div><div id="rs-folha"><div class="rs-topo"><b>Resumo</b><button type="button" class="rs-x" id="rs-x" aria-label="Fechar">✕</button></div><div id="rs-corpo"></div></div>';
+  return '<div id="rs-fundo" class="oculto"></div><div id="rs-folha"><div class="rs-topo"><div><b>Resumo</b><small id="rs-sub"></small></div><button type="button" class="rs-x" id="rs-x" aria-label="Fechar">✕</button></div><div id="rs-corpo"></div></div>';
 }
 
 function script(res) {
@@ -200,20 +218,22 @@ function script(res) {
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function f(n){ return Math.round(n).toLocaleString('pt-BR'); }
-  function sg(p){ return (p >= 0 ? '▲ +' : '▼ ') + p.toFixed(1).replace('.', ',') + '%'; }
+  function sg(p){ return (p >= 0 ? '▲ ' : '▼ ') + p.toFixed(1).replace('.', ',') + '%'; }
   function cl(p){ return p > 0.05 ? 'pos' : p < -0.05 ? 'neg' : 'mut'; }
   function dia(t){ var d = new Date(t); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
-  function linha(nome, sub, dir){ return '<div class="rs-it"><div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
+  var LK = '<svg class="rs-lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var OK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+  function linha(nome, sub, dir){ return '<div class="rs-it"><div class="rs-tl">' + esc(String(nome).charAt(0).toUpperCase()) + '</div><div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
   function pil(p){ return p == null ? '<span class="rs-pill mut">—</span>' : '<span class="rs-pill ' + cl(p) + '">' + sg(p) + '</span>'; }
 
   function parteA(){
-    var h = '<div class="rs-sec" style="margin-top:2px">' + (R.desde ? 'Mudou desde ' + dia(R.desde) : 'O que mudou') + '</div>';
+    var h = '<div class="rs-sec">' + (R.desde ? 'Mudou desde ' + dia(R.desde) : 'O que mudou') + (R.desde && R.mudou.length ? '<i>' + R.mudou.length + (R.mudou.length === 1 ? ' item' : ' itens') + '</i>' : '') + '</div>';
     if (!R.desde) return h + '<div class="rs-vazio">Primeira vez: guardei o retrato de agora. Na próxima você vê o que mudou.</div>';
     if (!R.mudou.length) return h + '<div class="rs-vazio">Nada mudou desde então.</div>';
     for (var i = 0; i < R.mudou.length; i++) {
       var m = R.mudou[i];
-      var sub = 'RAP ' + f(m.rap0) + ' → ' + f(m.rap1) + ' (' + sg(m.pr) + ')';
-      if (m.v0 > 0 && m.v1 > 0) sub += '<br>Value ' + f(m.v0) + ' → ' + f(m.v1) + ' (' + sg(m.pv) + ')';
+      var sub = 'RAP ' + f(m.rap0) + ' → <b>' + f(m.rap1) + '</b>';
+      if (m.v0 > 0 && m.v1 > 0) sub += ' · Value ' + f(m.v0) + ' → ' + f(m.v1);
       if (m.dem) sub += '<br>Demanda: ' + esc(m.dem[0]) + ' → ' + esc(m.dem[1]);
       h += linha(m.nome + (m.n > 1 ? ' ×' + m.n : ''), sub, Math.abs(m.sinal) >= 0.05 ? pil(m.sinal) : '');
     }
@@ -221,33 +241,39 @@ function script(res) {
   }
   function parteB(){
     var T = R.totais;
-    return '<div class="rs-sec">Totais e variação</div><div class="rs-tot">' +
-      '<span></span><span class="h">Total</span><span class="h">24 h</span><span class="h">7 dias</span>' +
-      '<span class="l">Value</span><span class="n">' + f(T.value) + '</span><span class="q">' + pil(T.v24) + '</span><span class="q">' + pil(T.v7) + '</span>' +
-      '<span class="l">RAP</span><span class="n">' + f(T.rap) + '</span><span class="q">' + pil(T.r24) + '</span><span class="q">' + pil(T.r7) + '</span></div>';
+    function tile(k, n, cls, p24, p7){
+      return '<div class="rs-tile"><div class="k">' + k + '</div><div class="n ' + cls + '">' + f(n) + '</div>' +
+        '<div class="v"><span>24 h</span>' + pil(p24) + '</div><div class="v"><span>7 dias</span>' + pil(p7) + '</div></div>';
+    }
+    return '<div class="rs-tt">' + tile('RAP total', T.rap, 'rap', T.r24, T.r7) + tile('Value total', T.value, '', T.v24, T.v7) + '</div>';
   }
   function parteC(){
     var h = '<div class="rs-sec">Hold e riscos</div>', i;
-    if (!R.hold.length && !R.risco.length && !R.best.length) return h + '<div class="rs-vazio">Nada em hold nem em risco agora.</div>';
     if (R.hold.length) {
-      h += '<div class="rs-vazio" style="color:var(--fg);font-weight:700">Em hold</div>';
-      for (i = 0; i < R.hold.length; i++) h += linha('🔒 ' + R.hold[i].nome + (R.hold[i].n > 1 ? ' ×' + R.hold[i].n : ''), '', '');
+      h += '<div class="rs-chips">';
+      for (i = 0; i < R.hold.length; i++) h += '<span class="rs-hc">' + LK + esc(R.hold[i].nome) + (R.hold[i].n > 1 ? ' ×' + R.hold[i].n : '') + '</span>';
+      h += '</div>';
     }
     if (R.risco.length) {
-      h += '<div class="rs-vazio" style="color:var(--fg);font-weight:700">Disparado ou projected</div>';
+      h += '<div class="rs-rl">Disparado ou projected</div>';
       for (i = 0; i < R.risco.length; i++) h += linha(R.risco[i].nome, esc(R.risco[i].txt), '');
     }
     if (R.best.length) {
-      h += '<div class="rs-vazio" style="color:var(--fg);font-weight:700">Best abaixo do RAP</div>';
-      for (i = 0; i < R.best.length; i++) { var b = R.best[i]; h += linha(b.nome, 'RAP ' + f(b.rap) + ' · Best ' + f(b.best), pil(b.p)); }
+      h += '<div class="rs-rl">Best abaixo do RAP</div>';
+      for (i = 0; i < R.best.length; i++) { var b = R.best[i]; h += linha(b.nome, 'RAP ' + f(b.rap) + ' · Best <b>' + f(b.best) + '</b>', pil(b.p)); }
     }
+    if (!R.risco.length && !R.best.length) h += '<div class="rs-ok">' + OK + 'Sem riscos: nada disparado, nenhum projected e o Best não está abaixo do RAP.</div>';
     return h;
   }
 
   var fo = $('rs-folha'), fu = $('rs-fundo');
   function fechar(){ fo.classList.remove('v'); fu.classList.add('oculto'); }
   function abrir(){
-    $('rs-corpo').innerHTML = parteA() + parteB() + parteC();
+    var d0 = new Date(), hm = (d0.getHours() < 10 ? '0' : '') + d0.getHours() + ':' + (d0.getMinutes() < 10 ? '0' : '') + d0.getMinutes();
+    $('rs-sub').textContent = 'agora ' + hm;
+    $('rs-corpo').innerHTML = parteB() + parteA() + parteC();
+    var nv = document.querySelector('#rs-linha .rs-nv');
+    if (nv && nv.parentNode) nv.parentNode.removeChild(nv);
     fu.classList.remove('oculto');
     fo.classList.add('v');
     // o retrato de "última vez que viu" é regravado ao abrir (ponte, no Scriptable)
@@ -269,7 +295,9 @@ function script(res) {
     el.id = 'rs-linha';
     el.className = 'rs-linha';
     el.setAttribute('role', 'button');
-    el.innerHTML = '<span>Resumo</span><span class="rs-seta">›</span>';
+    var p24 = R.totais ? R.totais.r24 : null;
+    el.innerHTML = '<div class="rs-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>' + (R.desde && R.mudou.length ? '<i class="rs-nv"></i>' : '') + '</div><span>Resumo</span>' +
+      (p24 != null ? pil(p24) : '') + '<span class="rs-seta">›</span>';
     el.addEventListener('click', abrir);
     ref.parentNode.insertBefore(el, ref.nextSibling);
   }
