@@ -44,6 +44,8 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     marcarBarra();
     metaHora();
     try { localStorage.setItem('aba', x); } catch (e) {}
+    // v8.18.5: ao mostrar o Perfil, refaz o mosaico (a lista estava escondida ou os cartões mudaram).
+    if (x === 'inv') { var ri = $('inv-1'); if (ri && ri.thRebalancar) ri.thRebalancar(); }
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
     // v6.12: o Avaliar pede as vendas/dia dos itens da proposta quando é aberto.
@@ -173,6 +175,25 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       }
     };
     raiz.thOrdenar('rap', 'desc');
+    // v8.18.5: refaz a distribuição do mosaico quando o Perfil aparece e depois que os campos dos
+    // cartões chegam (chegada, Anúncios, vendas/Best, conselho): debounce de 150 ms, só com a lista visível.
+    raiz.thRebalancar = function(){
+      clearTimeout(raiz.thRebal);
+      raiz.thRebal = setTimeout(function(){
+        if (lista.offsetParent !== null) raiz.thOrdenar(raiz.thOrdem, raiz.thDir);
+      }, 150);
+    };
+    try {
+      if (window.MutationObserver) {
+        // Ignora o que o próprio mosaico faz (mover cartões entre as colunas).
+        new MutationObserver(function(regs){
+          for (var q = 0; q < regs.length; q++) {
+            var al = regs[q].target;
+            if (al !== lista && !(al.classList && al.classList.contains('inv-col'))) { raiz.thRebalancar(); return; }
+          }
+        }).observe(lista, { childList: true, subtree: true, characterData: true });
+      }
+    } catch (e) {}
     for (var k = 0; k < botoesOrdem.length; k++) {
       botoesOrdem[k].addEventListener('click', function(ev){
         var campo = ev.currentTarget.getAttribute('data-campo');
