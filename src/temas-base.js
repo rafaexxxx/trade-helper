@@ -61,7 +61,8 @@ const CSS_TEMAS = `
 
 /* v8.15: escolha do tema no menu Mais (2 botões, toque de 44 px). */
 .t-rot{margin:14px 0 6px}
-.t-esc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#m-folha>p.t-rot{margin:14px 0 6px;padding:0 12px;font-family:var(--f-ui);font-stretch:100%;font-weight:600;font-size:12.5px;color:var(--sub)}
+.t-esc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;padding:0 12px}
 .t-esc button{min-height:44px;border:1px solid var(--borda);border-radius:999px;background:var(--card2);color:var(--sub);font:inherit;font-size:15px;font-weight:700}
 .t-esc button.on{border-color:var(--acc);color:var(--fg);box-shadow:inset 0 0 0 1px var(--acc)}
 
