@@ -188,8 +188,8 @@ function paraPagina(store, itens, chegadas, fonte, agora, deWidget) {
 
 function css() {
   return `
-.rs-faixa{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:65;border-radius:14px;background:var(--card);border:1px solid var(--heroi-borda,var(--borda));padding:9px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;transform:translateY(-140px);transition:transform .35s;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.7);min-height:44px}
-.rs-faixa.v{transform:none}
+.rs-faixa{position:fixed;left:10px;right:10px;top:calc(max(env(safe-area-inset-top,0px),47px) + 56px);z-index:65;border-radius:14px;background:var(--folha,var(--card));border:1px solid var(--heroi-borda,var(--borda));padding:9px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;transform:translateY(-300px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s,opacity .35s,visibility .35s;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.7);min-height:44px}
+.rs-faixa.v{transform:none;opacity:1;visibility:visible;pointer-events:auto}
 .rs-faixa .rs-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);width:100%}
 .rs-faixa.v .rs-bar{animation:rsenc 6s linear forwards}
 @keyframes rsenc{to{width:0}}
