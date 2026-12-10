@@ -35,8 +35,8 @@ async function pausa() {
   await api.pausarRede();
 }
 
-// { uaid: ms da chegada } do que está guardado, só dos itens atuais.
-function ler(store, itens, arq) {
+// { uaid: ms da chegada } do que o Roblox deu (guardado), só dos itens atuais.
+function lerReal(store, itens, arq) {
   const c = objeto(lerArq(store, arq).itens);
   const r = {};
   for (const i of itens || []) {
@@ -46,14 +46,55 @@ function ler(store, itens, arq) {
   return r;
 }
 
+// v8.17.1: chegada de cada item. Roblox (`updated`) quando existe; senão, para o item em
+// hold (marcado pelo Rolimon's), a 1ª vez que o app o viu (`vistos`, por uaid; uaid novo = agora).
+// A data estimada vem marcada na mesma mapa pela chave "~<uaid>" = 1 (a página mostra "~").
+function ler(store, itens, arq) {
+  const d = lerArq(store, arq);
+  const r = lerReal(store, itens, arq);
+  const vistos = objeto(d.vistos);
+  let mudou = false;
+  for (const i of itens || []) {
+    const u = String(i.uaid);
+    if (r[u] || !i.hold) continue;
+    let v = Number(vistos[u]);
+    if (!(v > 0)) {
+      v = Date.now();
+      vistos[u] = v;
+      mudou = true;
+    }
+    r[u] = v;
+    r['~' + u] = 1;
+  }
+  if (mudou) {
+    try {
+      store.gravar(arq || ARQ, { v: 1, itens: objeto(d.itens), tipos: objeto(d.tipos), vistos, erro: d.erro || '' });
+    } catch (e) {
+      // sem guardar: o 1º visto recomeça na próxima
+    }
+  }
+  return r;
+}
+
+// Linha do Diagnóstico: quantos em hold têm data do Roblox, quantos estimados, último erro.
+function diagnostico(store, itens, arq) {
+  const d = lerArq(store, arq);
+  const real = lerReal(store, itens, arq);
+  const holds = (itens || []).filter((i) => i.hold);
+  const nReal = holds.filter((i) => real[String(i.uaid)]).length;
+  return 'hold ' + holds.length + ': ' + nReal + ' com data do Roblox, ' + (holds.length - nReal) + ' estimados (1º visto) · erro da busca: ' + (d.erro || 'nenhum');
+}
+
 async function atualizar(store, itens, robloxItens, userId, arq) {
   const ARQ = arq || 'chegadas';
   const d = lerArq(store, ARQ);
   const cache = objeto(d.itens);
   const tipos = objeto(d.tipos);
-  const atual = ler(store, itens, ARQ);
+  const primeiroVisto = objeto(d.vistos);
+  let erro = '';
+  const atual = lerReal(store, itens, ARQ);
   const falta = (itens || []).filter((i) => !atual[String(i.uaid)]);
-  if (!falta.length || !userId) return atual;
+  if (!falta.length || !userId) return ler(store, itens, ARQ);
 
   const v1 = {};
   for (const x of robloxItens || []) {
@@ -77,6 +118,7 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
         t = Number(JSON.parse(r.texto).AssetTypeId) || 0;
       } catch (e) {
         if (e && e.status === 429) parar = true;
+        erro = 'tipo ' + a + ': ' + ((e && (e.status || e.message)) || 'falhou');
         t = 0;
       }
     }
@@ -89,7 +131,7 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
   // O tipo de cada assetId fica guardado já (não repete a consulta mesmo que a
   // busca das páginas pare no meio).
   try {
-    store.gravar(ARQ, { v: 1, itens: cache, tipos });
+    store.gravar(ARQ, { v: 1, itens: cache, tipos, vistos: primeiroVisto, erro: d.erro || '' });
   } catch (e) {
     // sem guardar: consulta de novo
   }
@@ -117,6 +159,7 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
         j = JSON.parse(r.texto);
       } catch (e) {
         if (e && e.status === 429) parar = true;
+        erro = 'inventário tipo ' + t + ': ' + ((e && (e.status || e.message)) || 'falhou');
         break;
       }
       for (const x of (j && j.data) || []) {
@@ -141,17 +184,19 @@ async function atualizar(store, itens, robloxItens, userId, arq) {
       const t = Number(cache[u]) || achados[u];
       if (t > 0) novo[u] = t;
     }
-    store.gravar(ARQ, { v: 1, itens: novo, tipos });
+    const v2 = {};
+    for (const i of itens) {
+      const u = String(i.uaid);
+      if (primeiroVisto[u] && !novo[u]) v2[u] = primeiroVisto[u];
+    }
+    // sem erro e sem achar nada para item que falta = o Roblox não trouxe a data
+    let semData = 0;
+    for (const i of falta) if (!novo[String(i.uaid)]) semData++;
+    store.gravar(ARQ, { v: 1, itens: novo, tipos, vistos: v2, erro: erro || (semData ? semData + ' item(ns) sem data no inventário do Roblox' : '') });
   } catch (e) {
     // sem guardar: busca de novo na próxima abertura
   }
-  const r = {};
-  for (const i of itens) {
-    const u = String(i.uaid);
-    const t = Number(cache[u]) || achados[u];
-    if (t > 0) r[u] = t;
-  }
-  return r;
+  return ler(store, itens, ARQ);
 }
 
 // v8.10: aviso "saiu do hold". Para cada item seu em hold com a chegada conhecida,
@@ -274,8 +319,9 @@ function css() {
 function paginaChegada(PONTE, INI) {
   var MAP = INI || {};
   var DIA = 86400000;
-  function texto(t, hold) {
+  function texto(t, hold, est) {
     var agora = Date.now();
+    var ap = est ? '~' : '';
     if (hold) {
       var libera = t + 2 * DIA;
       if (libera > agora) {
@@ -284,10 +330,12 @@ function paginaChegada(PONTE, INI) {
         var dd = Math.floor(min / 1440);
         var hh = Math.floor((min % 1440) / 60);
         var mm = min % 60;
-        if (dd >= 1) return 'libera em ' + dd + 'd' + (hh ? ' ' + hh + 'h' : '');
-        if (hh >= 1) return 'libera em ' + hh + 'h' + (mm ? ' ' + mm + 'min' : '');
-        return 'libera em ' + mm + 'min';
+        if (dd >= 1) return 'libera em ' + ap + dd + 'd' + (hh ? ' ' + hh + 'h' : '');
+        if (hh >= 1) return 'libera em ' + ap + hh + 'h' + (mm ? ' ' + mm + 'min' : '');
+        return 'libera em ' + ap + mm + 'min';
       }
+      // estimada e já passou das 48 h, mas o Rolimon's ainda diz hold: não afirma "tem há N dias"
+      if (est) return 'em hold';
     }
     var n = Math.floor((agora - t) / DIA);
     if (n < 1) return 'chegou hoje';
@@ -327,8 +375,9 @@ function paginaChegada(PONTE, INI) {
         var emHold = it.classList.contains('h');
         // v8.16.1: sem a data de chegada, o item em hold nunca fica vazio ("em hold").
         if (!t && !emHold) continue;
-        if (t) selo(it, t);
-        var tx = t ? texto(t, emHold) : 'em hold';
+        var est = !!MAP['~' + it.getAttribute('data-uaid')];
+        if (t && !est) selo(it, t);
+        var tx = t ? texto(t, emHold, est) : 'em hold';
         var el = it.querySelector('.vit-ch');
         if (!el) {
           el = document.createElement('span');
@@ -340,6 +389,7 @@ function paginaChegada(PONTE, INI) {
     } catch (e) {}
   }
   window.receberChegadas = function (m) {
+    for (var k in MAP) if (k.charAt(0) === '~' && !(m && m[k])) delete MAP[k];
     for (var u in m || {}) MAP[u] = m[u];
     aplicar();
   };
@@ -373,4 +423,4 @@ function script(mapa) {
   );
 }
 
-module.exports = { ler, atualizar, agendarHold, limparConta2, css, script };
+module.exports = { ler, diagnostico, atualizar, agendarHold, limparConta2, css, script };

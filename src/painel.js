@@ -336,6 +336,12 @@ async function executar(ctx) {
   } catch (e) {
     resultado.diag.hold = 'erro: ' + (e.message || String(e));
   }
+  // v8.17.1: chegada (hold com data do Roblox / estimados / último erro da busca).
+  try {
+    resultado.diag.chegada = chegada.diagnostico(store, itens);
+  } catch (e) {
+    resultado.diag.chegada = 'erro: ' + (e.message || String(e));
+  }
 
   // Só o painel grava o retrato da "última consulta".
   hist.gravarSnapshot(store, atual);
