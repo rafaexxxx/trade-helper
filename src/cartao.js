@@ -606,7 +606,7 @@ function paginaItem(PONTE, G) {
     return '<div class="ct-c"><small>' + rot + '</small>' + valor +
       (linha2 ? '<span>' + linha2 + '</span>' : '') + (nota ? '<em>' + nota + '</em>' : '') + '</div>';
   }
-  var SEM = '<b class="sem">sem dado</b>';
+  var SEM = '<b class="sem">—</b>';
 
   function dataCurta(t) {
     var d = new Date(t);
@@ -714,7 +714,7 @@ function paginaItem(PONTE, G) {
     function li(rot, valor, sub) {
       return '<div><span>' + rot + '</span><b>' + valor + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>';
     }
-    var S = '<span class="sem">sem dado</span>';
+    var S = '<span class="sem">—</span>';
     h += '<div class="ti-lst">';
     if (res.depois != null && res.rap != null) {
       var dif = res.depois - res.rap;

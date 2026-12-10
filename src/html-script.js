@@ -277,6 +277,12 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
         var it = its[k];
         it.setAttribute('data-vendas', ln.v != null ? ln.v : -1);
         if (ln.tv || ln.tb) montarDt(it, ln);
+        // v8.22 (GL-4): a resposta chegou sem esse dado: "—" (não tem), no lugar do "…" (buscando).
+        var ps = [['.li-vd .num', ln.tv], ['.li-b .num', ln.tb]];
+        for (var q = 0; q < ps.length; q++) {
+          var pe = it.querySelector(ps[q][0]);
+          if (pe && !ps[q][1] && pe.textContent === '…') pe.textContent = '—';
+        }
       }
     }
     // v7.5.5: a Ordem é só por RAP ou Value, que não mudam aqui: nada a reordenar.

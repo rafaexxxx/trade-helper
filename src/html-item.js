@@ -97,8 +97,9 @@ function faixa(cls, rot, num, numCls) {
 // do RAP (o item está sendo vendido mais caro: vale esperar o RAP subir); abaixo
 // ou igual, fica cinza. v7.5.7: sem Best guardado, a linha mostra "—" (a página
 // troca quando ele chega, no montarDt).
-function bestHtml(b, tb, rap) {
-  if (b == null || !tb) return faixa('li-b', 'Best', '—', 'sem');
+function bestHtml(b, tb, rap, ph) {
+  // v8.22 (GL-4): "…" = ainda buscando; "—" = não tem dado.
+  if (b == null || !tb) return faixa('li-b', 'Best', ph || '…', 'sem');
   const acima = b > rap;
   return faixa('li-b' + (acima ? ' on' : ''), 'Best', esc(tb) + (acima ? ' ▲' : ''));
 }
@@ -158,8 +159,8 @@ function linhaItem(i, miniatura, motivos, ln, G, selo) {
     // Mini-tabela: Vendas (com /dia e a cor da régua de giro) | Best, com
     // linha fina. "—" até os números chegarem pela fila (montarDt na página).
     '<span class="vit-tb">' +
-    (vt ? faixa('li-vd', 'Vendas', esc(vt), esc(vc)) : faixa('li-vd', 'Vendas', '—', 'sem')) +
-    bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap) +
+    (vt ? faixa('li-vd', 'Vendas', esc(vt), esc(vc)) : faixa('li-vd', 'Vendas', ln ? '—' : '…', 'sem')) +
+    bestHtml(ln ? ln.b : null, ln ? ln.tb : null, i.rap, ln ? '—' : '…') +
     '</span>' +
     // Value só quando o item tem value.
     (i.value != null ? faixa('li-v', 'Value', a.fmtNum(i.value)) : '') +
