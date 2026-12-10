@@ -82,6 +82,13 @@ function pct7d(store, totais, agora) {
   return { rap: pct(melhor.p[1], num(totais.rap)), value: pct(melhor.p[2], num(totais.value)) };
 }
 
+// 24 h vem de dia.var (compararTotais): { value: {antes, depois, pct}, rap: {...} }. Sem base ou antes 0 → null ("—").
+function pct24(dia, campo) {
+  const v = dia && dia.var && dia.var[campo];
+  if (!v || !(num(v.antes) > 0) || !isFinite(Number(v.pct))) return null;
+  return Number(v.pct);
+}
+
 function paraPagina(o) {
   const { store, itens, totais, dia, agora } = o;
   const atual = porAsset(itens);
@@ -121,8 +128,8 @@ function paraPagina(o) {
   r.totais = {
     value: num(totais.value),
     rap: num(totais.rap),
-    v24: dia && dia.value ? dia.value.pct : null,
-    r24: dia && dia.rap ? dia.rap.pct : null,
+    v24: pct24(dia, 'value'),
+    r24: pct24(dia, 'rap'),
     v7: p7.value,
     r7: p7.rap,
   };
