@@ -209,13 +209,15 @@ body.an-h3 .cab{display:none}
 .vit-24{position:absolute;right:4px;bottom:4px;z-index:1;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--borda);color:var(--sub);font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
 .vit-24.pos{color:var(--pos)}.vit-24.neg{color:var(--neg)}
 .vit-24:empty,.vit-ch:empty,.vit-cs:empty{display:none}
-.vit-in{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:8px 6px 6px;min-width:0}
+/* v8.20.1: ritmo vertical 4/8: recuo lateral 6px em tudo; topo 8px; embaixo 4px + os 4px da última
+   linha (.tf) = 8px, igual ao topo; nome -> (demanda) -> RAP 6px; RAP -> tabela 8px. */
+.vit-in{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:8px 6px 4px;min-width:0}
 .vit .nome{max-width:100%;font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vit .dt.oculto{display:block!important;visibility:hidden}
-.vit .dt{min-height:15.3px;padding-top:2px;font-size:11px;color:var(--sub);line-height:1.3;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.vit-rap{align-self:flex-start;max-width:100%;margin-top:4px;padding:0 2px;margin-left:-2px;border-radius:3px;font-family:var(--f-grifo);font-stretch:110%;font-size:18px;font-weight:800;line-height:1.15;color:var(--rap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vit .dt.oculto{display:none!important}
+.vit .dt{min-height:0;padding-top:2px;font-size:11px;color:var(--sub);line-height:1.3;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.vit-rap{align-self:flex-start;max-width:100%;margin-top:6px;padding:0 2px;margin-left:-2px;border-radius:3px;font-family:var(--f-grifo);font-stretch:110%;font-size:18px;font-weight:800;line-height:1.15;color:var(--rap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Mini-tabela: a coluna das vendas tem a largura do texto; o Best fica com o resto. */
-.vit-tb{display:grid;grid-template-columns:auto minmax(0,1fr);margin-top:6px;border-top:1px solid var(--borda)}
+.vit-tb{display:grid;grid-template-columns:auto minmax(0,1fr);margin-top:8px;border-top:1px solid var(--borda)}
 .vit-in .tf{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:4px 0;line-height:1.2}
 .vit-tb .li-vd{padding-right:6px;border-right:1px solid var(--borda)}
 .vit-tb .li-b{padding-left:6px}
@@ -225,12 +227,12 @@ body.an-h3 .cab{display:none}
 .vit-in .tf .num.pos{color:var(--pos)}.vit-in .tf .num.neg{color:var(--neg)}
 /* v7.5 (D2): Best roxo e com ▲ só quando está acima do RAP; senão, cinza.
    Número grande (123.456 ▲): a seta pode descer para a linha de baixo. */
-.vit-tb .li-b .num{color:var(--sub);white-space:normal}
+.vit-tb .li-b .num{color:var(--sub);white-space:nowrap}
 .vit-tb .li-b.on .num{color:var(--best)}
 /* Value (só quando existe): rótulo e número na mesma linha. */
 .vit-in>.li-v{flex-direction:row;justify-content:space-between;align-items:baseline;gap:4px;border-top:1px solid var(--borda)}
 /* "libera em"/"tem há" (chegada.js) e o risco (Anúncios), com linha fina. */
-.vit-in>.vit-ch:not(:empty),.vit-in>.vit-cs:not(:empty){display:block;width:auto;margin:0;padding:4px 0 0;border-top:1px solid var(--borda);font-size:11px;font-weight:600;line-height:1.3;color:var(--sub)}
+.vit-in>.vit-ch:not(:empty),.vit-in>.vit-cs:not(:empty){display:block;width:auto;margin:0;padding:4px 0;border-top:1px solid var(--borda);font-size:11px;font-weight:600;line-height:1.3;color:var(--sub)}
 .vit.h .vit-ch{color:var(--hold)}
 /* v8.7.0 (D2): item seu disparando. Cartão levemente verde e selo (cores do
    tema: --pos). v8.9.0: o selo de RAP fica na foto no lugar da variação de

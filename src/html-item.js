@@ -100,7 +100,7 @@ function faixa(cls, rot, num, numCls) {
 function bestHtml(b, tb, rap) {
   if (b == null || !tb) return faixa('li-b', 'Best', '—', 'sem');
   const acima = b > rap;
-  return faixa('li-b' + (acima ? ' on' : ''), 'Best', esc(tb) + (acima ? ' ▲' : ''));
+  return faixa('li-b' + (acima ? ' on' : ''), 'Best', esc(tb) + (acima ? ' ▲' : ''));
 }
 
 

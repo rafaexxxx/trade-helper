@@ -260,7 +260,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     var nb = eb && eb.querySelector('.num');
     if (nb && ln.tb && typeof ln.b === 'number') {
       var acima = ln.b > Number(it.getAttribute('data-rap'));
-      nb.textContent = ln.tb + (acima ? ' ▲' : '');
+      nb.textContent = ln.tb + (acima ? '\\u00a0▲' : '');
       nb.classList.remove('sem');
       eb.classList.toggle('on', acima);
     }
