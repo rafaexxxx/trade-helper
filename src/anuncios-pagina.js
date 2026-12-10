@@ -920,6 +920,15 @@ function paginaAnuncios(D, P, PA) {
     // v7.9 (AN-5): a diferença é de value (R$ fica só para Robux de verdade).
     var dl = g.tr.value - g.td.value;
     var dif = (dl > 0 ? '+' + fmtNum(dl) : dl < 0 ? '−' + fmtNum(-dl) : '0') + ' value';
+    // v8.16 (protótipo T2): mini-tabela de totais acima da %. "≈" no value do
+    // lado em que algum item não tem value (o total usa o RAP no lugar); o Dou
+    // tracejado é a combinação sugerida pelo app (modo tag).
+    function aprox(itens) {
+      return itens.some(function (i) { return i.value == null; }) ? '≈' : '';
+    }
+    h += '<div class="an-tt' + (r.modo === 'tag' ? ' sug' : '') + '"><span class="rt"></span><span class="ch d">Dou</span><span class="ch r">Recebo</span>' +
+      '<span class="rt">Value</span><b class="d">' + aprox(g.dou) + fmtNum(g.td.value) + '</b><b class="r2">' + aprox(g.rec) + fmtNum(g.tr.value) + '</b>' +
+      '<span class="rt rp">RAP</span><b class="d rp">' + fmtNum(g.td.rap) + '</b><b class="r2 rp">' + fmtNum(g.tr.rap) + '</b></div>';
     h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
       '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '</b> · ' : '') + dif + '</p></div>';
     // O mesmo item dos dois lados, na Abertura.

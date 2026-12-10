@@ -330,6 +330,19 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-trade{padding:16px;font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
 .an-trade.an-mini{min-height:44px;padding:8px 14px;font-size:13px}
 .an-vermais p{font-size:12.5px}
+/* v8.16 (protótipo T2): mini-tabela de totais acima da %: Value e RAP, colunas Dou e Recebo. */
+.an-tt{--tt-dou:rgba(208,220,208,.06);--tt-rec:rgba(143,224,184,.08);--tt-trac:rgba(140,255,100,.38);display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);border-radius:10px;overflow:hidden;background:var(--card);font-variant-numeric:tabular-nums}
+[data-tema=oled] .an-tt{--tt-dou:#111116;--tt-rec:#0c1712;--tt-trac:#4a4a52}
+.an-tt>*{box-sizing:border-box}
+.an-tt .rt{padding:2px 0 2px 10px;font-size:11px;font-weight:700;color:var(--sub)}
+.an-tt .ch{padding:6px 10px 3px;font-size:11px;font-weight:700;color:var(--sub);text-align:right}
+.an-tt .ch.d,.an-tt b.d{background:var(--tt-dou)}
+.an-tt .ch.r,.an-tt b.r2{background:var(--tt-rec);border-left:1px solid var(--borda)}
+.an-tt b.r2.rp,.an-tt b.d.rp{padding-bottom:7px}
+.an-tt.sug .ch.d{outline:1.5px dashed var(--tt-trac);outline-offset:-1.5px}
+.an-tt b{padding:2px 10px;font-size:13.5px;font-weight:800;text-align:right;white-space:nowrap}
+.an-tt b.rp{padding-bottom:7px;font-size:13px;font-weight:700;color:var(--rap)}
+.an-tt .rt.rp{padding-bottom:7px}
 `;
 }
 
