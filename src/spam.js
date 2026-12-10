@@ -521,8 +521,10 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .rb-card{display:flex;align-items:center;gap:12px;margin:10px 0;min-height:48px;padding:0 14px}
 .rb-card .rb-t{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
 .rb-card .rb-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px;margin:0;display:inline-flex;align-items:center;gap:4px}
-.rb-card input{flex:1;min-width:0;width:auto;box-sizing:border-box;height:34px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 16px/1.2 var(--f-ui);padding:0 10px}
-.rb-card button{flex:none;position:relative;min-height:30px;height:30px;padding:0 14px;border-radius:999px;font-size:12px}
+.rb-card .sp-k{white-space:nowrap}
+.rb-card .rb-n{white-space:nowrap}
+.rb-card input{flex:1;min-width:90px;width:auto;box-sizing:border-box;height:34px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 16px/1.2 var(--f-ui);padding:0 10px}
+.rb-card button{flex:none;position:relative;min-height:30px;height:30px;padding:0 11px;white-space:nowrap;border-radius:999px;font-size:12px}
 .rb-card button::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 `;
 }
@@ -1441,7 +1443,7 @@ function paginaSpam(D, P, PS) {
   // ---------- Perfil: cartão "Robux para trade" ----------
   function rbHtml() {
     if (RB_EDITA) {
-      return '<div class="rb-t"><div class="sp-k">Robux para trade</div><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="0" autocomplete="off"></div>' +
+      return '<div class="rb-t"><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="Robux para trade" aria-label="Robux para trade" autocomplete="off"></div>' +
         '<button type="button" class="btn sec" data-rb="cancelar">Cancelar</button><button type="button" class="btn" data-rb="salvar">Salvar</button>';
     }
     return '<div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">' + num(ROBUX) + ' ' + window.TH_RBX + '</div></div><button type="button" class="btn sec" data-rb="editar">Editar</button>';

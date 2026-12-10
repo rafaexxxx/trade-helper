@@ -184,8 +184,8 @@ function css() {
 .rs-sec i{font-style:normal;font-weight:500;font-size:11px}
 .rs-it{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--borda)}
 .rs-it:first-of-type{border-top:0}
-.rs-tl{width:42px;height:42px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;background:var(--card2);color:var(--fg);overflow:hidden}
-.rs-tl img{width:100%;height:100%;object-fit:cover;display:block}
+.rs-tl{width:42px;height:42px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;background:var(--card2);color:var(--fg);overflow:hidden;position:relative}
+.rs-tl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--card2)}
 .rs-fl{flex:1;min-width:0}
 .rs-nm{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .rs-nm small{display:block;font-weight:500;color:var(--sub);font-size:11.5px;margin-top:2px;white-space:normal}
@@ -225,7 +225,7 @@ function script(res) {
   function dia(t){ var d = new Date(t); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   var LK = '<svg class="rs-lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var OK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
-  function linha(nome, sub, dir, img){ return '<div class="rs-it"><div class="rs-tl">' + (img ? '<img src="' + esc(img) + '" alt="">' : esc(String(nome).charAt(0).toUpperCase())) + '</div><div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
+  function linha(nome, sub, dir, img){ return '<div class="rs-it"><div class="rs-tl">' + '<span>' + esc(String(nome).charAt(0).toUpperCase()) + '</span>' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.remove()">' : '') + '</div><div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
   function pil(p){ return p == null ? '<span class="rs-pill mut">—</span>' : '<span class="rs-pill ' + cl(p) + '">' + sg(p) + '</span>'; }
 
   function parteA(){
