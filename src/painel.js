@@ -15,6 +15,7 @@ const spam = require('spam');
 const chegada = require('chegada');
 const temas = require('temas');
 const velho = require('velho');
+const resumo = require('resumo');
 
 // v6.2: aba pedida ao abrir pelo toque na notificação (?aba=anuncios no
 // scriptable:///run/..., ou o userInfo da notificação). args é global do
@@ -30,6 +31,15 @@ function abaPedida() {
     // abre como sempre
   }
   return null;
+}
+
+// v8.17: o toque no widget roda o script com ?de=widget (widget.js).
+function abrirPeloWidget() {
+  try {
+    return typeof args !== 'undefined' && !!args && !!args.queryParameters && args.queryParameters.de === 'widget';
+  } catch (e) {
+    return false;
+  }
 }
 
 async function pedirUsername(atual) {
@@ -306,6 +316,13 @@ async function executar(ctx) {
     resultado.chegadas = chegada.ler(store, itens);
   } catch (e) {
     resultado.chegadas = {};
+  }
+  // v8.17 (R1): resumo dos itens (faixa só quando aberto pelo widget, sem ↻).
+  try {
+    resultado.resumo = resumo.paraPagina(store, itens, resultado.chegadas, fonte, agora, !inicio && abrirPeloWidget());
+  } catch (e) {
+    resultado.resumo = null;
+    resultado.diag.resumo = 'erro: ' + (e.message || String(e));
   }
   // v8.10: notificação local na hora em que cada item seu sai do hold.
   try {
@@ -1006,6 +1023,14 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'desmarcartrade') === 0) {
       atenderDesmarcarTrade(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'resumovisto') === 0) {
+      try {
+        resumo.gravarVisto(store, itens, Date.now());
+      } catch (e) {
+        // tenta na próxima vez que abrir
+      }
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'chegada') === 0) {

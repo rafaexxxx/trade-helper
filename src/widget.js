@@ -515,7 +515,7 @@ function montar(r, cfg) {
   // v7.3.1: o Scriptable novo tirou o "When Interacting" (o toque só abria o
   // app). O link roda o próprio script, como o toque na notificação.
   try {
-    w.url = 'scriptable:///run/' + encodeURIComponent(Script.name());
+    w.url = 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?de=widget';
   } catch (e) {
     // sem o link: o toque segue o padrão do Scriptable
   }

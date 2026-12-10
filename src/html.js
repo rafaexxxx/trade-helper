@@ -23,6 +23,7 @@ const diario = require('diario');
 const cartao = require('cartao');
 const spam = require('spam');
 const chegada = require('chegada');
+const resumo = require('resumo');
 const { esc, quando } = require('html-item');
 const { inventario, linhaMeta } = require('html-inventario');
 const { CSS_BASE, CSS_G1 } = require('html-css');
@@ -86,6 +87,7 @@ ${chegada.css()}
 ${ajuda.css()}
 ${diario.css()}
 ${cartao.css()}
+${resumo.css()}
 ${CSS_G1}
 </style></head><body>
 ${temas.ceu()}
@@ -108,6 +110,7 @@ ${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' 
 </div>
 
 ${barra()}
+${r.resumo ? resumo.html() : ''}
 ${dia ? diario.tela() : ''}
 ${cartao.tela()}
 ${spam.tela(cfg, av.erro)}
@@ -147,6 +150,7 @@ ${ajuda.secao(cfg, ICONES)}
 ${scriptPrincipal(r, cfg, menu, tituloMud)}
 ${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
 ${chegada.script(r.chegadas)}
+${resumo.script(r.resumo)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
 ${temas.script(avaliador.PONTE)}

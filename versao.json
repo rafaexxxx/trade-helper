@@ -22,6 +22,7 @@
     "src/cartao.js",
     "src/spam.js",
     "src/chegada.js",
+    "src/resumo.js",
     "src/velho.js",
     "src/temas-base.js",
     "src/temas.js",
