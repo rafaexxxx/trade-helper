@@ -19,6 +19,7 @@ const P = {
   rotulo: '#8e8e93',
   texto: '#f5f5f7',
   rap: '#9fb0ff',
+  hold: '#b8a6ff', // K1: o lilás do hold, igual ao do app
   apagado: '#8e8e93',
   pos: '#7ee0ae',
   neg: '#ff8fa3',
@@ -45,7 +46,8 @@ const K = {
   neg: CORES.neg,
   negFundo: new Color('#2a1218'),
   rap: CORES.rap,
-  rapFundo: new Color(P.rap, 0.2),
+  hold: new Color(P.hold),
+  holdFundo: new Color(P.hold, 0.2),
   veu: new Color('#000000', 0.6),
   cadeado: new Color('#8e8e93'),
 };
@@ -169,10 +171,10 @@ function textoHold(i, r) {
 // Etiqueta lilás do hold.
 function etiquetaHold(pilha, txt) {
   const s = pilha.addStack();
-  s.backgroundColor = K.rapFundo;
+  s.backgroundColor = K.holdFundo;
   s.cornerRadius = 4;
   s.setPadding(1, 4, 1, 4);
-  texto(s, txt, Font.heavySystemFont(8.5), K.rap, 0.8);
+  texto(s, txt, Font.heavySystemFont(8.5), K.hold, 0.8);
 }
 
 // SF Symbol do iPhone pintado na cor pedida (sem o símbolo, segue sem ele).
@@ -374,7 +376,8 @@ function grande(w, r, cfg) {
   const h = qtdHold(r);
   const o = {
     foto, r, base: c.base, img: 26, fonte: 12, nome: true, detalhe: true, valor: !!r.totais.comValue,
-    larg: { rap: 62, val: 62, var: 52 },
+    larg: { rap: 54, val: 54, var: 46 },
+    limiteNome: 20,
     titulo: 'Item · ' + r.totais.qtd + ' no total' + (h ? ' · ' + h + ' em hold' : ''),
   };
   cabTabela(w, o);
@@ -429,7 +432,7 @@ function grande(w, r, cfg) {
 }
 
 // ---------- Médio (W2: RAP no topo e os 4 maiores itens em tabela) ----------
-const MAX_ITENS_MEDIO = 4;
+const MAX_ITENS_MEDIO = 3;
 const MAX_ITENS_PEQUENO = 3;
 
 function medio(w, r) {

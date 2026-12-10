@@ -29,7 +29,7 @@ module.exports = {
   MINIATURAS_CACHE_HORAS: 24,
 
   // Quantos itens o widget grande lista.
-  WIDGET_MAX_ITENS_GRANDE: 6,
+  WIDGET_MAX_ITENS_GRANDE: 5,
 
   // ===== Avaliador de trade e Anúncios =====
   // As contas usam o "value base": o value do Rolimon's; item sem value entra

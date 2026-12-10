@@ -121,7 +121,9 @@ async function executar(ctx) {
 
   if (!ajustes.username || (ctx.trocarUsername && !noWidget)) {
     if (noWidget) throw new Error('Abra o Trade Helper no app do Scriptable uma vez para informar o username.');
+    const temaAntes = ajustes.tema;
     ajustes = { username: await pedirUsername(ajustes.username) };
+    if (temaAntes) ajustes.tema = temaAntes;
     store.gravar('ajustes', ajustes);
   }
   // v8.14.0: a conta 2 e a escolha de tema saíram. Quem tinha as duas salvas nos
