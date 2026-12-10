@@ -418,7 +418,7 @@ function css() {
 .av-acoes{display:grid;grid-template-columns:1fr 128px;gap:8px}
 .av-add{padding:11px 4px;border-radius:calc(var(--r-card,16px) * .6);border:1.5px dashed var(--borda);background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800;text-align:center;-webkit-tap-highlight-color:transparent}
 .av-add:disabled{display:none}
-.av-rbx{width:100%;min-width:0;font:inherit;font-size:15px;font-weight:700;padding:9px 10px;border-radius:calc(var(--r-card,16px) * .6);border:1px solid var(--borda);background:var(--card2);color:var(--fg);-webkit-appearance:none}
+.av-rbx{width:100%;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;font-weight:700;padding:9px 10px;border-radius:calc(var(--r-card,16px) * .6);border:1px solid var(--borda);background:var(--card2);color:var(--fg);-webkit-appearance:none}
 /* v7.6 (F2): linha fina com o RAP total de cada lado, logo embaixo do Recebo. */
 .av-rapt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 2px 0;border-top:1px solid var(--borda);font-size:14px;font-weight:700}
 .av-rapt .rot{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
