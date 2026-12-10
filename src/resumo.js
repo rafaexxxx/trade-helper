@@ -154,8 +154,12 @@ function paraPagina(o) {
 
 function css() {
   return `
-.rs-linha{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:10px 0;padding:0 14px;border-radius:14px;background:var(--card);border:1px solid var(--card-borda,var(--borda));color:var(--fg);font-size:13px;font-weight:600;cursor:pointer}
-.rs-linha .rs-seta{color:var(--sub);font-size:20px;line-height:1}
+/* v8.19.1: da família do cartão "Robux para trade" (.sp-pc): mesmo raio, borda, degrau, recuo (14px)
+   e rótulo (.sp-k: 12.5px, --sub, 500). Sem margem própria: o espaço entre os cartões do Perfil é
+   só o gap de 12px do .inv.aba (o Robux também perde a margem dele aqui, senão somavam). */
+.inv.aba>.rs-linha,.inv.aba>.rb-card{margin:0}
+.rs-linha{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--borda);border-bottom:4px solid var(--degrau);color:var(--sub);font-size:12.5px;font-weight:500;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rs-linha .rs-seta{flex:none;color:var(--sub);font-size:20px;font-weight:500;line-height:1;margin-top:-2px}
 .rs-pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap}
 .rs-pill.pos{background:var(--pos-bg);color:var(--pos)}
 .rs-pill.neg{background:var(--neg-bg);color:var(--neg)}

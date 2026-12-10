@@ -124,7 +124,7 @@ input[type=search]::placeholder{color:var(--sub)}
    embaixo a skin à esquerda e os números à direita. A altura do corpo vem dos
    números; a skin preenche essa altura, presa embaixo, com 108% (corta só uma
    faixa fina do vazio de cima, sem pegar chapéu, halo ou acessório largo). */
-.faixa.pf{gap:8px;padding-top:6px}
+.faixa.pf{gap:8px;padding-top:16px;position:relative}
 .pf-corpo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:stretch}
 .pf-palco{position:relative;overflow:hidden;min-width:0;min-height:96px}
 /* v8.10.5: mais "teto" acima do chapéu (pedido dele): a skin ocupa 100% da altura,
@@ -155,7 +155,11 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 .pf-linha{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0}
 .pf-linha .pf-nome{flex:0 1 auto;min-width:0}
 /* v8.10.3: o nome ocupa o que sobra e corta com reticências; Trocar e ↻ não encolhem. */
-.pf-topo{min-height:44px;padding-left:44px}
+/* v8.19.1: o ↻ (44px) sai do fluxo e fica no canto de cima à direita, centrado na linha do nome
+   (topo do cartão 16px = recuo lateral; nome 19px x 1.15; centro do nome = 16 + 11 = 27px, botão: top 5px).
+   Assim o botão não segura a altura do cartão. padding-left 44px: nome depois do X do Scriptable. */
+.pf-topo{min-height:0;padding-left:44px;padding-right:44px}
+.faixa.pf .pf-topo .pf-atualizar{position:absolute;top:5px;right:12px}
 .pf-topo .pf-nome{flex:1 1 auto}
 .pf-aviso{margin:0 0 8px}
 .pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}
