@@ -38,7 +38,7 @@ h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:
 .aviso{margin:0;color:var(--fg);font-size:14px;font-weight:600;line-height:1.4}
 
 .seg{display:flex;padding:3px;border-radius:12px;background:var(--card2)}
-.seg button{flex:1;padding:9px 4px;border:0;border-radius:9px;background:none;color:var(--sub);font-size:15px;font-weight:600}
+.seg button{flex:1;min-height:44px;padding:9px 4px;border:0;border-radius:9px;background:none;color:var(--sub);font-size:15px;font-weight:600}
 .seg button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg.abas button{font-size:14px}
 .seg.abas button.on{background:var(--acc-fundo);color:var(--on-acc);box-shadow:none}

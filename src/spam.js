@@ -523,7 +523,7 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .rb-card .rb-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px;margin:0;display:inline-flex;align-items:center;gap:4px}
 .rb-card .sp-k{white-space:nowrap}
 .rb-card .rb-n{white-space:nowrap}
-.rb-card input{flex:1;min-width:90px;width:auto;box-sizing:border-box;height:34px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 16px/1.2 var(--f-ui);padding:0 10px}
+.rb-card input{flex:1;min-width:90px;width:auto;box-sizing:border-box;height:44px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 16px/1.2 var(--f-ui);padding:0 10px}
 .rb-card button{flex:none;position:relative;min-height:30px;height:30px;padding:0 11px;white-space:nowrap;border-radius:999px;font-size:12px}
 .rb-card button::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 `;

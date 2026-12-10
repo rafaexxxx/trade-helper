@@ -382,7 +382,7 @@ function css() {
 .dia-rbx .seg button{flex:none;min-height:44px;padding:7px 10px;font-size:13px}
 .dia-rbx input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--borda);border-radius:10px;background:var(--card);color:var(--fg);-webkit-appearance:none}
 .dia-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 14px 14px}
-.dia-bts .btn{padding:10px 8px;font-size:14px}
+.dia-bts .btn{min-height:44px;padding:10px 8px;font-size:14px}
 /* v6.13: pergunta compacta (abre no toque) */
 .dq-lin{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 .dq-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}

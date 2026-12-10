@@ -282,7 +282,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-filtrar.on{border-color:var(--fg)}
 .an-filtrar.on .t{color:var(--fg);font-weight:600}
 .af-ops{display:flex;flex-direction:column;gap:8px;padding:2px 16px 6px}
-.af-ops .chip{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:10px 14px;font-size:15px;text-align:left}
+.af-ops .chip{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:44px;padding:10px 14px;font-size:15px;text-align:left}
 .af-ops .chip .thumb{flex:none;width:24px;height:24px;border-radius:6px}
 .af-ops .chip .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .af-ops .chip .v{flex:none;font-size:12px;opacity:.75}
