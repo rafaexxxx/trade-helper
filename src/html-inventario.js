@@ -26,11 +26,6 @@ function inventario(r, cfg) {
   const linhas = r.itens
     .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G, disp.por[String(i.assetId)] || ''))
     .join('');
-  // v8.7.0: itens seus que dispararam nas últimas 24 h (disparos.js): faixa verde no topo.
-  const nDisp = disp.n;
-  const faixaDisp = nDisp
-    ? '<div class="inv-sobe">▲ ' + nDisp + (nDisp === 1 ? ' item subiu' : ' itens subiram') + ' em 24 h</div>'
-    : '';
 
   // v7.5 (Perfil, protótipo A1): a skin à esquerda; à direita (v8.10.3: nome,
   // "⇄ Trocar" e ↻ subiram para uma linha só, em cima), RAP (grande, v7.5.1, com a variação
@@ -45,7 +40,7 @@ function inventario(r, cfg) {
   const holdTxt = emHold ? ' · <span class="pf-hold">' + emHold + ' em hold</span>' : '';
   // v8.10.3 (protótipo H1): topo mais baixo. Nome e ↻ numa linha só (v8.14.0: sem
   // o "⇄ Trocar", a conta 2 saiu), em cima; embaixo, a skin (ocupa a altura toda, sem vazio em cima) e os números.
-  const html = `${faixaDisp}<div class="faixa pf">
+  const html = `<div class="faixa pf">
   <div class="pf-linha pf-topo"><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
   <div class="pf-corpo">
   <div class="pf-palco">${skin}</div>

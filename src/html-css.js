@@ -226,10 +226,9 @@ body.an-h3 .cab{display:none}
 /* "libera em"/"tem há" (chegada.js) e o risco (Anúncios), com linha fina. */
 .vit-in>.vit-ch:not(:empty),.vit-in>.vit-cs:not(:empty){display:block;width:auto;margin:0;padding:4px 0 0;border-top:1px solid var(--borda);font-size:11px;font-weight:600;line-height:1.3;color:var(--sub)}
 .vit.h .vit-ch{color:var(--hold)}
-/* v8.7.0 (D2): item seu disparando. Faixa verde no topo do Perfil, cartão
-   levemente verde e selo (cores do tema: --pos). v8.9.0: o selo de RAP fica
-   na foto no lugar da variação de 24 h; os outros, embaixo do RAP. */
-.inv-sobe{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--pos-bg);color:var(--pos);font-weight:700;font-size:14px}
+/* v8.7.0 (D2): item seu disparando. Cartão levemente verde e selo (cores do
+   tema: --pos). v8.9.0: o selo de RAP fica na foto no lugar da variação de
+   24 h; os outros, embaixo do RAP. v8.15.1: a faixa verde do topo saiu. */
 .inv-lista .item.vit.up{background-color:var(--pos-bg)}
 .vit-up{display:inline-flex;align-items:center;align-self:flex-start;max-width:100%;height:20px;margin:4px 0 0;padding:0 6px;border-radius:999px;background:var(--pos-bg);color:var(--pos);font-size:11px;font-weight:700;line-height:1;white-space:nowrap;overflow:hidden;box-shadow:inset 0 0 0 1px var(--pos)}
 .vit-ft .vit-up{position:absolute;right:4px;bottom:4px;z-index:1;max-width:calc(100% - 8px);margin:0}
