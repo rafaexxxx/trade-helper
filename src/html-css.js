@@ -60,6 +60,7 @@ h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:
 .f-col{display:flex;flex-direction:column;gap:3px;min-width:0}
 .f-col+.f-col{padding-left:14px;border-left:1px solid var(--heroi-linha)}
 .f-rot{font-size:12px;font-weight:600;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
+.f-var.f-sobe{color:var(--pos)}.f-var.f-desce{color:var(--neg)}
 .f-num{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
 .f-var{font-size:13px;font-weight:600;opacity:.92}
 .f-var.vazio{font-weight:500;opacity:.7}
