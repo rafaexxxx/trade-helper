@@ -242,12 +242,14 @@ function css() {
 /* ===== v8.2: chegada do item no Perfil (lilás do G1) ===== */
 /* v8.9.0: o lugar (.vit-ch) já vem no cartão; o estilo fica em html-css.js (M1). */
 .s1.rap{background:var(--rap);color:var(--on-status)}
+/* v8.15 (K1): o hold tem cor própria (--hold, lilás); o RAP fica com --rap. */
+.s1.hold{background:var(--hold);color:var(--on-hold,var(--on-status))}
 /* v8.10 (protótipo L1): "liberou" no canto da foto por 24 h depois do hold, no
    lugar do cadeado, no lilás do hold (o disparo é verde). */
-.vit-lib{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px 0 5px;border-radius:999px;background:var(--rap);color:var(--on-status);font-size:11px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
+.vit-lib{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px 0 5px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:11px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
 .vit-lib svg{width:12px;height:12px;flex:none}
 /* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). */
-.an-velho{display:block;margin:6px 0 2px;padding:4px 8px;border-radius:4px;background:var(--rap);color:var(--on-status);font-size:12.5px;font-weight:800;line-height:1.25;text-align:left}
+.an-velho{display:block;margin:6px 0 2px;padding:4px 8px;border-radius:4px;background:transparent;border:1px solid var(--sub);color:var(--fg);font-size:12.5px;font-weight:800;line-height:1.25;text-align:left}
 `;
 }
 

@@ -166,7 +166,7 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 /* v8.8.0: toque de no mínimo 44 px (Por RAP / Por value). */
 .chip.inv-o{min-height:44px}
 /* v8.8.0: hold é sempre lilás (--rap, a cor do cadeado), sem amarelo. */
-.pf-hold{color:var(--rap)}
+.pf-hold{color:var(--hold)}
 /* v8.0.2 (H3): nos Anúncios o cabeçalho (título grande) sai. */
 body.an-h3 .cab{display:none}
 
@@ -225,7 +225,7 @@ body.an-h3 .cab{display:none}
 .vit-in>.li-v{flex-direction:row;justify-content:space-between;align-items:baseline;gap:4px;border-top:1px solid var(--borda)}
 /* "libera em"/"tem há" (chegada.js) e o risco (Anúncios), com linha fina. */
 .vit-in>.vit-ch:not(:empty),.vit-in>.vit-cs:not(:empty){display:block;width:auto;margin:0;padding:4px 0 0;border-top:1px solid var(--borda);font-size:11px;font-weight:600;line-height:1.3;color:var(--sub)}
-.vit.h .vit-ch{color:var(--rap)}
+.vit.h .vit-ch{color:var(--hold)}
 /* v8.7.0 (D2): item seu disparando. Faixa verde no topo do Perfil, cartão
    levemente verde e selo (cores do tema: --pos). v8.9.0: o selo de RAP fica
    na foto no lugar da variação de 24 h; os outros, embaixo do RAP. */
@@ -371,7 +371,7 @@ const CSS_G1 = `
 /* v8.0: linha do risco (o que era do Plano). v8.9.0: a variação de 24 h foi
    para a foto (.vit-24); o estilo da linha fica na regra do cartão, acima. */
 .mk.cs{padding:1px 6px;font-size:12.5px;font-weight:800;white-space:nowrap}
-.mk.cs.cs-trav{--mk:var(--rap);--mk-fg:var(--on-status)}
+.mk.cs.cs-trav{--mk:var(--hold);--mk-fg:var(--on-hold,var(--on-status))}
 .mk.cs.cs-pass{--mk:var(--neg);--mk-fg:var(--on-status)}
 .mk.cs.cs-desc{--mk:#9cc8ff;--mk-fg:var(--on-status)}
 .mk.cs.cs-junt{--mk:var(--pos);--mk-fg:var(--on-status)}

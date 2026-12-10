@@ -131,7 +131,7 @@ function linhaItem(i, miniatura, motivos, ln, G, selo) {
     ? '<img class="thumb" src="' + esc(miniatura) + '" alt="">'
     : '<span class="thumb"></span>';
   // v7.9 (PF-3): hold = cadeado no canto (a foto já fica apagada). v8.8.0: lilás.
-  const tags = (i.hold ? cartao.ic('cadeado', 'rap', 20, 'Em hold') : '') + tag;
+  const tags = (i.hold ? cartao.ic('cadeado', 'hold', 20, 'Em hold') : '') + tag;
   // v8.9.0 (protótipo M1): o selo do disparo de RAP fica no lugar da variação
   // de 24 h, no canto de baixo da foto (são a mesma subida: não repete o ▲);
   // os outros disparos (value, projected, demanda) ficam embaixo do RAP.
