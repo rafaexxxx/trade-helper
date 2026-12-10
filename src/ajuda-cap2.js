@@ -73,7 +73,7 @@ function capitulo4(cfg) {
 
   <h3 id="aj-anuncios">Anúncios</h3>
   <ul class="aj-lista">
-    <li><b>O que aparece:</b> anúncios recentes do Rolimon's com vantagem para você. Os que pedem itens seus entram a partir de "Vale a pena". Os que só pedem uma tag ganham uma sugestão montada com os seus itens.</li>
+    <li><b>O que aparece:</b> anúncios recentes do Rolimon's com vantagem para você. Todo anúncio vira uma chance: o app ignora a tag e o pedido do dono e monta, com os seus itens e uma parte do que ele oferece, o seu upgrade ou o seu downgrade (fica o de melhor veredito, a partir de "Vale a pena"). Os que <b>pedem itens seus</b> (e você tem todos) mostram a trade exata do pedido e ficam na parte <b>Pedem seus itens</b>, logo abaixo dos Alvos. Anúncio só de Robux não entra.</li>
     <li><b>O que fica de fora:</b> ofertas com item projected, com demanda terrível ou com o RAP subindo mais de ${pct(cfg.ALERTA_RAP_24H_PCT)} em 24h. Seus itens em hold não entram. Trade com o mesmo item dos dois lados só aparece se você não perder value.</li>
     <li><b>Topo:</b> esta tela não tem título grande. Na primeira linha, o chip da conta (com duas contas, toque para trocar), a hora da busca ("Busca das 14:30") com quantos anúncios entraram embaixo, e o <b>↻</b>, que busca de novo. Na segunda, a forma da trade (com quantos anúncios cada uma tem). Na terceira, a <b>Ordem</b> à vista ("Ordem: Maior ganho ▾") e o botão <b>Filtrar</b>, que mostra o que está ativo (o item e/ou "dou 2 de 3") e abre uma folha com <b>Filtrar por item</b> (só os anúncios com aquele item seu) e <b>Itens para dar</b>. Em <b>Itens para dar</b> você desmarca o que não quer dar nas sugestões (um ovo de 200 Robux, por exemplo): o item some de todas, inclusive como add (no Perfil ele continua, com o conselho dele). A escolha fica salva no iPhone e vale também para as notificações da conta principal. Dentro da folha o chip mostra <b>"2 de 3 para dar"</b> enquanto houver algum desmarcado.</li>
     <li><b>Filtrar por item:</b> mostra só os anúncios em que esse item seu vai no Dou. Com um item escolhido, o botão Filtrar mostra o nome dele e, na folha, o chip mostra o item; o ✕ tira o filtro.</li>
@@ -108,17 +108,16 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-notif">Notificações</h3>
-  <p>Quando o widget atualiza, o app pode mandar <b>uma notificação-resumo</b> com anúncios novos bons para você e com itens seus que viraram projected ou ficaram com demanda terrível. O mesmo aviso não se repete, e das ${cfg.SILENCIO_INICIO_H}h às ${cfg.SILENCIO_FIM_H}h fica em silêncio. Como depende do widget, o aviso pode atrasar: quem decide a hora é o iOS.</p>
-  <p>Para não avisar demais, são no máximo <b>${cfg.NOTIF_MAX_DIA} notificações de anúncio por dia</b> (os alertas de risco não contam), e só entram:</p>
+  <p>Quando o widget atualiza, o app pode mandar <b>uma notificação-resumo</b>, <b>só sobre os seus itens</b>. O mesmo aviso não se repete, e das ${cfg.SILENCIO_INICIO_H}h às ${cfg.SILENCIO_FIM_H}h fica em silêncio. Como depende do widget, o aviso pode atrasar: quem decide a hora é o iOS.</p>
+  <p>Avisa quando: um anúncio <b>pede item seu</b> e a trade é "Vale muito"; um item seu <b>dispara</b> (RAP +${cfg.DISPARO_RAP_ALTA_PCT}% em 24 h, value ou demanda subiu, virou projected); um item seu <b>cai forte</b> (RAP −${cfg.DISPARO_RAP_QUEDA_PCT}% em 24 h ou value caiu); ou um item <b>sai do hold</b>. As sugestões de anúncios com itens aleatórios <b>não</b> avisam: ficam só na aba Anúncios.</p>
+  <p>Para não avisar demais, são no máximo <b>${cfg.NOTIF_MAX_DIA} notificações de anúncio por dia</b> (os avisos de item seu e os alertas de risco não contam). O aviso de anúncio só entra se:</p>
   <ul class="aj-lista">
-    <li><b>Anúncio que pede itens seus, no seu upgrade</b> (você dá mais itens): só no "Vale muito".</li>
-    <li><b>Anúncio que pede itens seus, no seu downgrade</b> (você recebe mais itens): a partir de ${cfg.NOTIF_DOWNGRADE_MIN_PCT}% de ganho.</li>
-    <li><b>Sugestão do app:</b> só downgrade seu, com a abertura (a primeira oferta que você manda) a partir de ${cfg.NOTIF_SUGESTAO_MIN_PCT}%.</li>
+    <li><b>Anúncio que pede itens seus:</b> seu upgrade ou seu downgrade, só no "Vale muito".</li>
     <li><b>Itens para dar:</b> o item que você desmarcou nos Anúncios não entra em nenhum aviso de anúncio. Os alertas de risco valem para todos os seus itens.</li>
     <li><b>Mesmo número de itens dos dois lados</b> (1 por 1): não avisa.</li>
     <li><b>Só item que gira:</b> o item de maior value que você recebe precisa ter pelo menos 1 venda por dia. O widget usa as vendas que o painel já guardou; sem elas, usa a demanda do Rolimon's (Normal ou melhor). Sem nenhum dos dois, não avisa.</li>
   </ul>
-  <p>A notificação mostra o que você dá → o que recebe e, embaixo, a % e o giro (ex.: "ganho 13% · gira (4,5/dia)" ou, num upgrade em que você paga, "pago 2,1% · gira (4,5/dia)"). Na sugestão do app (💡), aparecem a % e o mínimo a aceitar (ex.: "ganho 14% · mínimo 8% · gira (4,5/dia)").</p>
+  <p>A notificação mostra o que você dá → o que recebe e, embaixo, a % e o giro (ex.: "ganho 13% · gira (4,5/dia)" ou, num upgrade em que você paga, "pago 2,1% · gira (4,5/dia)").</p>
 
   <h3 id="aj-widget">Widget</h3>
   <p>Há os tamanhos pequeno, médio e grande. O <b>pequeno</b> mostra o value total e as fotos dos seus 4 maiores itens, cada uma com o valor do item. O <b>médio</b> mostra o value total e uma ficha para cada um dos 4 maiores itens, com o valor, a variação de 24h, a demanda, as vendas por dia e o Best Price. O <b>grande</b> mostra os totais, até ${cfg.WIDGET_MAX_ITENS_GRANDE} itens, os alertas e as mudanças. O widget pede para atualizar a cada ${cfg.WIDGET_ATUALIZAR_MIN} min, mas quem decide a hora é o iOS.</p>

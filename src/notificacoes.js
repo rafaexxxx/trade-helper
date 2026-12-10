@@ -19,6 +19,9 @@
 // v8.7.0: itens seus que dispararam (disparos.js) entram no mesmo resumo, uma
 // linha "🚀 Nome: RAP +52% em 24 h" por item; se virou projected, só essa linha.
 // Nada se repete: o que já foi visto fica em dados/notificacoes.json.
+// v8.16: a notificação só fala de item SEU: anúncio que pede item seu com "Vale
+// muito" (as sugestões de anúncios aleatórios saíram), RAP subiu/caiu forte, value
+// subiu/caiu (disparos.js) e saída do hold (chegada.agendarHold, agendada).
 // Silêncio (config.js): anúncios desse horário são descartados; os alertas de
 // risco esperam o silêncio acabar.
 // Tocar na notificação abre o Trade Helper (na aba Anúncios, se houver anúncio).
@@ -74,13 +77,11 @@ function riscosAtuais(itens) {
   return r;
 }
 
-// v6.15: o pedido passa na régua da notificação? (a análise já descartou o
-// que fica abaixo de "Vale a pena" e o "Cuidado")
-function passaNaRegua(r, cfg) {
+// v6.15: o pedido passa na régua da notificação? v8.16: só "Vale muito" (nível 4),
+// seu upgrade ou seu downgrade (1v1 não avisa).
+function passaNaRegua(r) {
   if (r.modo !== 'itens' || !r.v) return false;
-  if (r.tipo === 'upgrade') return r.v.nivel === 4;
-  if (r.tipo === 'downgrade') return r.v.nivel >= 3 && r.pct != null && r.pct >= cfg.NOTIF_DOWNGRADE_MIN_PCT;
-  return false;
+  return (r.tipo === 'upgrade' || r.tipo === 'downgrade') && r.v.nivel === 4;
 }
 
 // v6.15: o item principal recebido gira? { gira, texto } ou null (sem dado).
@@ -141,44 +142,37 @@ function analisarNovos(pendentes, o, limite) {
       cortar('anúncio velho (já trocou o item)');
       continue;
     }
-    // Anúncio que pede itens = pedido (regra da v6.15). Que pede só tags = sugestão:
-    // v6.21, só a forma de downgrade seu (o anúncio pode aceitar as duas formas).
-    const pedido = ad[6].length > 0;
+    // v8.16: só avisa anúncio que PEDE item seu (a trade exata do pedido). As
+    // sugestões com itens aleatórios saíram da notificação (ficam só na aba).
+    vistos.push(ad);
+    if (!ad[6].length) {
+      cortar('não pede item seu');
+      continue;
+    }
     let r;
     try {
-      r = pedido ? A.analisar(ad, '') : A.analisar(ad, '', 'downgrade');
+      r = A.analisar(ad, '', '', null, true);
     } catch (e) {
       r = { descarte: 'erro na análise' };
     }
-    vistos.push(ad);
     if (r.descarte) {
-      cortar(r.forma ? 'sugestão que não é downgrade seu' : r.descarte);
+      cortar(r.descarte);
       continue;
     }
-    if (pedido ? !passaNaRegua(r, cfg) : !sugestaoForte(r, cfg)) {
-      cortar(pedido ? 'pedido fora da regra' : 'sugestão abaixo de +' + cfg.NOTIF_SUGESTAO_MIN_PCT + '% na abertura');
+    if (!passaNaRegua(r, cfg)) {
+      cortar('pedido fora da regra (só "Vale muito")');
       continue;
     }
-    // O item principal tem que girar (na sugestão, em todos os degraus).
-    const giros = (pedido ? [r] : r.degraus).map((g) => giroDoPrincipal(g.rec, guardados));
-    if (giros.some((g) => !g)) cortar('sem dado de giro');
-    else if (giros.some((g) => !g.gira)) cortar('item principal parado');
+    // O item principal tem que girar.
+    const g = giroDoPrincipal(r.rec, guardados);
+    if (!g) cortar('sem dado de giro');
+    else if (!g.gira) cortar('item principal parado');
     else {
-      r.giro = giros[0];
-      r.sugestao = !pedido;
+      r.giro = g;
       bons.push(r);
     }
   }
   return { bons, vistos, faltaram, corte };
-}
-
-// v6.21: a combinação sugerida passa? Downgrade seu (nunca 1v1), com a abertura (o
-// 1º degrau, a oferta que você manda) a partir de NOTIF_SUGESTAO_MIN_PCT. O 2º
-// degrau não entra na conta: ele mira o mínimo (perto de +7%) de propósito.
-function sugestaoForte(r, cfg) {
-  if (r.modo !== 'tag' || r.tipo !== 'downgrade' || !r.degraus || !r.degraus.length) return false;
-  const a = r.degraus[0];
-  return a.pct != null && a.pct >= cfg.NOTIF_SUGESTAO_MIN_PCT;
 }
 
 // Textos da notificação (formato aprovado: título com a contagem, o melhor
@@ -203,23 +197,12 @@ function pctPov(p, tipo) {
   return analise.fmtPct(0);
 }
 
-function linhaSugestao(r) {
-  const ab = r.degraus[0];
-  const min = r.degraus.length > 1 ? r.degraus[r.degraus.length - 1] : null;
-  return '💡 ' + (ab.dou.length === 1 ? 'Seu ' : 'Seus ') + nomesLado(ab.dou) + ' → ' + nomesLado(ab.rec) +
-    '\n' + pctPov(ab.pct, r.tipo) +
-    (min && min.pct != null ? ' · mínimo ' + analise.fmtPct(Math.abs(min.pct)) : '') +
-    ' · gira (' + r.giro.texto + ')';
-}
-
-// Ganho que ordena os avisos (na sugestão, o da abertura).
+// Ganho que ordena os avisos.
 function ganhoDoAviso(r) {
-  const p = r.sugestao ? r.degraus[0].pct : r.pct;
-  return p == null ? -1e9 : p;
+  return r.pct == null ? -1e9 : r.pct;
 }
 
 function linhaAnuncio(r) {
-  if (r.sugestao) return linhaSugestao(r);
   const dou = (r.dou.length === 1 ? 'Seu ' : 'Seus ') + nomesLado(r.dou);
   let rec = r.rec.length ? nomesLado(r.rec) : '';
   if (r.robux > 0) rec += (rec ? ' + ' : '') + analise.fmtNum(r.robux) + ' Robux';
@@ -245,8 +228,8 @@ function linhasDisparo(disp) {
 function montarTexto(bons, riscos, disp) {
   const linhas = [];
   if (bons.length) {
-    // Pedidos primeiro (o dono já quer os seus itens); depois, o maior ganho.
-    bons.sort((x, y) => (x.sugestao ? 1 : 0) - (y.sugestao ? 1 : 0) || ganhoDoAviso(y) - ganhoDoAviso(x));
+    // O maior ganho primeiro.
+    bons.sort((x, y) => ganhoDoAviso(y) - ganhoDoAviso(x));
     linhas.push(linhaAnuncio(bons[0]));
     const resto = bons.length - 1;
     if (resto) linhas.push('+' + resto + (resto === 1 ? ' outro anúncio bom' : ' outros anúncios bons'));

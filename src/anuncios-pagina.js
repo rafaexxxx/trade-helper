@@ -441,6 +441,9 @@ function paginaAnuncios(D, P, PA) {
     var nItens = 0;
     var nRefeitos = 0;
     var formas = { todos: [], upgrade: [], downgrade: [] };
+    // v8.16: todo anúncio monta sugestão; passados 6 s, os que sobram (os
+    // últimos da lista) só entram se pedirem itens seus (A.prazo, ver anuncios-regras.js).
+    AN.prazo = t0 + 6000;
     function analisar(ad, forma) {
       try {
         return AN.analisar(ad, estado.item, forma);
@@ -489,14 +492,11 @@ function paginaAnuncios(D, P, PA) {
       // serve para a forma dele (r.tipo é do seu ponto de vista). Só o anúncio
       // com as DUAS tags é analisado de novo, montando a outra forma.
       if (formas[r.tipo]) formas[r.tipo].push(r);
-      var tags = ad[7] || [];
-      if (!r.velho && r.modo === 'tag' && tags.indexOf('upgrade') >= 0 && tags.indexOf('downgrade') >= 0) {
-        var outra = r.tipo === 'upgrade' ? 'downgrade' : 'upgrade';
-        var r2 = analisar(ad, outra);
-        if (!r2.descarte && r2.tipo === outra) {
-          formas[outra].push(r2);
-          nRefeitos++;
-        }
+      // v8.16: a análise já traz a outra forma (r.alt, só quando também passou em
+      // "Vale a pena"); não refaz a conta.
+      if (!r.velho && r.modo === 'tag' && r.alt && formas[r.alt.tipo] && r.alt.tipo !== r.tipo) {
+        formas[r.alt.tipo].push(r.alt);
+        nRefeitos++;
       }
     });
     formas.todos = saida;
@@ -1171,8 +1171,10 @@ function paginaAnuncios(D, P, PA) {
       return;
     }
     // v7.8: as linhas com alvo entram primeiro no limite da lista (não ficam de fora).
+    // v8.16: depois dos alvos entram as linhas que pedem item seu (pedeMeu).
     estado.linhasMostradas = lista.filter(function (L) { return temAlvo(L.rs[0]); })
-      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]); })).slice(0, (PA.maxLista || 40) + (estado.extra || 0));
+      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && L.rs[0].pedeMeu; }))
+      .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && !L.rs[0].pedeMeu; })).slice(0, (PA.maxLista || 40) + (estado.extra || 0));
     estado.linhasMostradas.forEach(function (L) { L.rs.forEach(function (r) { estado.mostrados.push(r); }); });
     // v6.13: antes de desenhar, pede as vendas que faltam (já saem com "…").
     pedirVendasAn();
@@ -1182,10 +1184,14 @@ function paginaAnuncios(D, P, PA) {
     // v7.8 (T1): a parte "Alvos" vem antes de todas, com as trades que têm um alvo
     // no Recebo; o alvo ganha da régua (não vai para Outros nem fica em Buscando…).
     // (A2): dentro de cada parte, as linhas "já abri" descem para o fim.
-    var partes = { alvos: [], bons: [], busca: [], outros: [] };
-    var ja = { alvos: [], bons: [], busca: [], outros: [] };
+    // v8.16: "Pedem seus itens" (o anúncio pede item seu e a trade exata passou) vem
+    // logo depois dos Alvos e antes de "Itens bons"; se houver item vermelho no
+    // Recebo, segue a régua de giro e vai para "Outros".
+    var partes = { alvos: [], pedem: [], bons: [], busca: [], outros: [] };
+    var ja = { alvos: [], pedem: [], bons: [], busca: [], outros: [] };
     estado.linhasMostradas.forEach(function (L, k) {
       var p = temAlvo(L.rs[0]) ? 'alvos' : parteDe(L.rs[0]);
+      if (L.rs[0].pedeMeu && p !== 'alvos' && p !== 'outros') p = 'pedem';
       // v7.9.7: a linha em que você tocou "Abrir trade" fica no lugar enquanto o
       // cartão estiver aberto; desce só quando você fecha (ou abre outro cartão).
       var segura = L.id === estado.segura && estado.aberto === L.id;
@@ -1202,6 +1208,7 @@ function paginaAnuncios(D, P, PA) {
     }
     var h = '';
     if (partes.alvos.length) h += cab(miraHtml('no-titulo') + 'Alvos', qtd(partes.alvos.length)) + soltos(partes.alvos);
+    if (partes.pedem.length) h += cab('Pedem seus itens', qtd(partes.pedem.length)) + soltos(partes.pedem);
     if (partes.bons.length) h += cab('Itens bons', qtd(partes.bons.length)) + soltos(partes.bons);
     if (partes.busca.length) h += cab('Buscando…', qtd(partes.busca.length) + ' sem vendas ainda') + soltos(partes.busca);
     if (partes.outros.length) {

@@ -288,7 +288,7 @@ async function executar(ctx) {
   // v8.7.0: itens seus disparando (faixa verde e selos no Perfil; o aviso na
   // notificação sai pelo widget). O painel também detecta ao abrir.
   try {
-    resultado.disparos = disparos.paraPagina(disparos.atualizar({ store, dados, itens, dirDados: ctx.dirDados, agora }));
+    resultado.disparos = disparos.paraPagina(disparos.atualizar({ store, cfg, dados, itens, dirDados: ctx.dirDados, agora }));
   } catch (e) {
     resultado.disparos = null;
     resultado.diag.disparos = 'erro: ' + (e.message || String(e));

@@ -18,7 +18,10 @@ const ARQ = 'disparos';
 const RAP_MIN_PCT = 40;
 const VALE_MS = 24 * 3600000;
 // Do mais importante para o menos: é o motivo que aparece no selo e na notificação.
-const ORDEM = ['projected', 'rap', 'value', 'demanda'];
+// v8.16: 'queda' (RAP caiu forte em 24 h) e 'valuecaiu' (value caiu) só avisam na
+// notificação; não geram selo verde na tela (SO_AVISO).
+const ORDEM = ['projected', 'rap', 'queda', 'value', 'valuecaiu', 'demanda'];
+const SO_AVISO = { queda: 1, valuecaiu: 1 };
 
 function objeto(x) {
   return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
@@ -76,17 +79,24 @@ function atualizar(o) {
     // sem a base de 24 h: a regra do RAP fica de fora
   }
   const itensBase = base && base.itens ? base.itens : null;
+  const cfg = o.cfg || {};
+  const rapAlta = cfg.DISPARO_RAP_ALTA_PCT > 0 ? cfg.DISPARO_RAP_ALTA_PCT : RAP_MIN_PCT;
+  const rapQueda = cfg.DISPARO_RAP_QUEDA_PCT > 0 ? cfg.DISPARO_RAP_QUEDA_PCT : RAP_MIN_PCT;
   const vistosNovo = {};
   for (const id of Object.keys(porId)) {
     const i = porId[id];
     const antes = est.vistos[id] || null;
     const b = itensBase && Array.isArray(itensBase[id]) ? itensBase[id][0] : null;
     const rap24 = b > 0 && i.rap > 0 ? ((i.rap - b) / b) * 100 : null;
-    const subiuRap = rap24 != null && rap24 >= RAP_MIN_PCT;
+    const subiuRap = rap24 != null && rap24 >= rapAlta;
+    const caiuRap = rap24 != null && rap24 <= -rapQueda;
     const motivos = [];
     // O RAP só dispara na virada (senão repetiria a cada 24 h enquanto segue alto).
     if (subiuRap && !(antes && antes.r)) motivos.push(['rap', rap24]);
+    // v8.16: queda forte do RAP (mesma regra da virada) e value que caiu: só aviso.
+    if (caiuRap && !(antes && antes.q)) motivos.push(['queda', rap24]);
     if (antes) {
+      if (i.value != null && antes.v != null && i.value < antes.v) motivos.push(['valuecaiu', ((i.value - antes.v) / antes.v) * 100]);
       if (i.value != null && antes.v != null && i.value > antes.v) motivos.push(['value', null]);
       if (i.projected && !antes.p) motivos.push(['projected', null]);
       if (i.demanda >= 0 && antes.d != null && antes.d >= 0 && i.demanda > antes.d) motivos.push(['demanda', null]);
@@ -101,7 +111,11 @@ function atualizar(o) {
         a.motivos[m] = { em: o.agora, pct: pct, av: 0 };
       }
     }
-    vistosNovo[id] = { v: i.value != null ? i.value : null, d: i.demanda, p: !!i.projected, r: rap24 == null ? !!(antes && antes.r) : subiuRap };
+    vistosNovo[id] = {
+      v: i.value != null ? i.value : null, d: i.demanda, p: !!i.projected,
+      r: rap24 == null ? !!(antes && antes.r) : subiuRap,
+      q: rap24 == null ? !!(antes && antes.q) : caiuRap,
+    };
   }
   est.vistos = vistosNovo;
   store.gravar(ARQ, est);
@@ -109,8 +123,10 @@ function atualizar(o) {
 }
 
 // O motivo que manda no item (selo e notificação).
-function principal(a, so) {
+// so = só os não avisados; selo = só os que viram selo na tela (sem os de queda).
+function principal(a, so, selo) {
   for (const m of ORDEM) {
+    if (selo && SO_AVISO[m]) continue;
     if (a.motivos[m] && (!so || !a.motivos[m].av)) return m;
   }
   return null;
@@ -118,6 +134,8 @@ function principal(a, so) {
 
 function textoAviso(m, x) {
   if (m === 'rap') return 'RAP +' + Math.round(x.pct) + '% em 24 h';
+  if (m === 'queda') return 'RAP caiu ' + Math.round(-x.pct) + '% em 24 h';
+  if (m === 'valuecaiu') return 'value caiu ' + Math.round(-x.pct) + '%';
   if (m === 'value') return 'value subiu';
   if (m === 'projected') return 'virou projected';
   return 'demanda subiu';
@@ -134,7 +152,7 @@ function textoSelo(m, x) {
 function paraPagina(ativos) {
   const por = {};
   for (const id of Object.keys(ativos)) {
-    const m = principal(ativos[id], false);
+    const m = principal(ativos[id], false, true);
     if (m) por[id] = textoSelo(m, ativos[id].motivos[m]);
   }
   return { n: Object.keys(por).length, por };

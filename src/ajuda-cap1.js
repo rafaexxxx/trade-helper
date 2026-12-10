@@ -204,14 +204,14 @@ function capitulo2(cfg) {
     <div class="aj-meio">→</div>
     <div class="aj-bx"><small>Para você é</small><b class="pos">seu downgrade</b><span>Você recebe a mais</span></div>
   </div>
-  <p>Por isso a etiqueta das linhas na aba Anúncios já vem traduzida: "seu upgrade", "seu downgrade" ou "sidegrade". Quando o anúncio só pede uma tag, o app monta uma sugestão (o lado Dou fica tracejado) no formato que costuma ser aceito, e pode pedir <b>só uma parte</b> do que ele oferece:</p>
+  <p>Por isso a etiqueta das linhas na aba Anúncios já vem traduzida: "seu upgrade", "seu downgrade" ou "sidegrade". Desde a v8.16 o app ignora a tag e o pedido do dono: se o anúncio não pede item seu (ou pede e a trade não serve), ele monta uma sugestão (o lado Dou fica tracejado) no formato que costuma ser aceito, e pode pedir <b>só uma parte</b> do que ele oferece:</p>
   <ul class="aj-lista">
-    <li><b>Seu downgrade</b> (tag upgrade): você dá <b>1 item só</b> e pede pelo menos ${minMedios} itens médios dele.</li>
-    <li><b>Seu upgrade</b> (tag downgrade): você dá vários itens (de 2 a ${max}) por <b>1 item só</b> dele.</li>
+    <li><b>Seu downgrade</b>: você dá <b>1 item só</b> e pede pelo menos ${minMedios} itens médios dele.</li>
+    <li><b>Seu upgrade</b>: você dá vários itens (de 2 a ${max}) por <b>1 item só</b> dele.</li>
     <li><b>Em degraus</b>, como fazem os traders experientes: comece pela pior oferta que ainda não faz o outro te ignorar e vá cedendo. A <b>abertura</b> é a primeira oferta que você manda: no seu upgrade, paga perto de ${pct(upAb)} a mais; no seu downgrade, pede perto de ${pct(downAb)} a mais. Se ele recusar, o 2º degrau é o seu limite: o <b>teto</b> do upgrade (até ${pct(upTeto)} a mais) ou o <b>mínimo</b> do downgrade (pelo menos ${pct(downMin)}). Cada degrau traz a própria combinação de itens.</li>
     <li>Na aba <b>Anúncios</b> aparece só a <b>abertura</b> (a oferta que você manda): a %, o veredito e os itens dela. "Maior ganho" também ordena por ela. O 2º degrau (teto ou mínimo) continua sendo calculado, mas não aparece em nenhuma tela.</li>
     <li><b>Adds</b>: itens de até ${num(addMax)} de value (ovos e itens pequenos). No seu downgrade entram no máximo ${addsMax}, e só como complemento: os itens médios sozinhos já têm que fechar a conta.</li>
-    <li><b>Tag any</b> (sidegrade): o app não sugere, porque quase ninguém aceita. Um anúncio que só tem essa tag fica de fora.</li>
+    <li><b>Sidegrade</b> (tag any): o app não sugere, porque quase ninguém aceita. Mas o anúncio com essa tag (ou sem tag) recebe a sugestão de upgrade ou de downgrade como os outros.</li>
     <li>A sugestão nunca põe o mesmo item dos dois lados.</li>
   </ul>
   <span class="aj-exemplo">Exemplo · o mesmo upgrade, num anúncio aberto (vendas, RAP e Best inventados)</span>

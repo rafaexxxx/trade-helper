@@ -252,7 +252,19 @@ function criarAnalisador(D, P, PA) {
   // seus itens só passa se a trade tiver essa forma. Sem forma = como antes.
   // op (v6.17, opcional, só o Plano usa) = { excluir: { uaid: 1 }, mais: true }:
   // essas cópias suas não entram no seu lado, e o seu upgrade prefere mais itens.
-  A.analisar = function (ad, fixo, forma, op) {
+  // v8.16 (lista aberta, decidido com o Rafael em 10/12): TODO anúncio vira chance.
+  // 1) Se ele pede itens seus e você tem todos (livres), a trade exata do anúncio
+  //    é avaliada como sempre (modo 'itens', pedeMeu = true: vai para o topo da lista).
+  // 2) Senão (não tem o item, hold, desmarcado, a trade não passou) ou se o anúncio
+  //    só tem tags/nada: a tag e o pedido do dono são IGNORADOS e o app monta com os
+  //    seus itens as DUAS formas (seu upgrade e seu downgrade, mesmas faixas de
+  //    config.js). Fica a de melhor veredito (alt = a outra, para os filtros de
+  //    forma). Só passa veredito a partir de "Vale a pena" (nível 3), medido na
+  //    ABERTURA (o teto do upgrade, -9%, nunca chega a esse nível).
+  // soPedido (notificações): só a trade exata; não monta sugestão (o widget tem
+  // pouco tempo). A.prazo (ms, opcional): passado esse instante, anúncio que não
+  // pede item seu não monta sugestão ('sem tempo'), para não travar a página.
+  A.analisar = function (ad, fixo, forma, op, soPedido) {
     var excluir = (op && op.excluir) || {};
     var meuId = A.meuId;
     var porAsset = A.porAsset;
@@ -279,13 +291,16 @@ function criarAnalisador(D, P, PA) {
     var p;
     var mesmo;
 
-    // 1. Pede itens: você precisa ter todos (cópias sem hold).
-    if (ad[6].length) {
+    // 1. Pede itens: se você tem todos (cópias sem hold), vale a trade EXATA do
+    // anúncio (v8.16: pedeMeu, vai para o topo). Não tem / hold / desmarcado / a
+    // trade não passa: cai na sugestão (passo 2) em vez de descartar.
+    function tentarPedido() {
       if (fixo && ad[6].indexOf(fixo) < 0) return { descarte: 'não pede o item do filtro', filtro: true };
       var usados = {};
       var dou = [];
-      for (k = 0; k < ad[6].length; k++) {
-        var id = ad[6][k];
+      var j;
+      for (j = 0; j < ad[6].length; j++) {
+        var id = ad[6][j];
         var livres = (porAsset[id] || []).filter(function (c) { return !excluir[c.uaid]; });
         var n = usados[id] || 0;
         if (n >= livres.length) {
@@ -295,34 +310,36 @@ function criarAnalisador(D, P, PA) {
         dou.push(livres[n]);
         usados[id] = n + 1;
       }
-      td = somarLado(dou, 0, false, P);
-      p = ganho(td, tr);
-      mesmo = repetidos(dou, rec);
-      if (mesmo.length && p != null && p < 0) return { descarte: 'mesmo item dos dois lados com ganho negativo' };
-      tipo = tipoTrocaLados(td, tr);
-      v = calcularVeredito(dou, rec, td, tr, tipo, ad[5], P);
-      if (!v || v.nivel == null || v.nivel < 3) return { descarte: 'pede seus itens, mas não vale a pena' };
-      if (forma && tipo !== forma) return { descarte: 'fora da forma do filtro', forma: true };
+      var tdx = somarLado(dou, 0, false, P);
+      var px = ganho(tdx, tr);
+      var mesmox = repetidos(dou, rec);
+      if (mesmox.length && px != null && px < 0) return { descarte: 'mesmo item dos dois lados com ganho negativo' };
+      var tipox = tipoTrocaLados(tdx, tr);
+      var vx = calcularVeredito(dou, rec, tdx, tr, tipox, ad[5], P);
+      if (!vx || vx.nivel == null || vx.nivel < 3) return { descarte: 'pede seus itens, mas não vale a pena' };
+      if (forma && tipox !== forma) return { descarte: 'fora da forma do filtro', forma: true };
       return {
-        modo: 'itens', ad: ad, dou: dou, rec: rec, robux: ad[5], td: td, tr: tr, tipo: tipo, v: v, pct: p, mesmo: mesmo,
-        nota: 'Ele pede itens que você tem' + (tipo ? ' (' + tipo + ' para você)' : '') + '.' +
+        modo: 'itens', pedeMeu: true, ad: ad, dou: dou, rec: rec, robux: ad[5], td: tdx, tr: tr, tipo: tipox, v: vx, pct: px, mesmo: mesmox,
+        nota: 'Ele pede itens que você tem' + (tipox ? ' (' + tipox + ' para você)' : '') + '.' +
           (tags.length ? ' Também pede: ' + tags.join(', ') + '.' : ''),
       };
     }
-
-    // 2. Pede só tags: procura uma combinação sua.
-    if (!tags.length) return { descarte: 'não pede nada' };
-    var querUp = tags.indexOf('upgrade') >= 0;
-    var querDown = tags.indexOf('downgrade') >= 0;
-    // v6.6: a tag "any" (sidegrade) não gera sugestão: quase ninguém aceita.
-    if (!querUp && !querDown) {
-      return { descarte: tags.indexOf('any') >= 0 ? 'pede só any (sidegrade não é sugerido)' : 'pede só outras tags' };
+    var exato = null;
+    if (ad[6].length) {
+      exato = tentarPedido();
+      if (!exato.descarte) return exato;
     }
-    // v6.8: filtro de forma. Seu upgrade vem da tag "downgrade" do dono e o seu
-    // downgrade, da tag "upgrade" (ver abaixo).
+    if (soPedido) return exato || { descarte: 'não pede itens seus' };
+    if (A.prazo && Date.now() > A.prazo) return { descarte: 'sem tempo para montar a sugestão (lista grande)' };
+
+    // 2. Sugestão com os seus itens (v8.16): a tag e o pedido do dono não contam.
+    // Tenta o seu downgrade (você dá 1 item, pede uma parte da oferta) e o seu
+    // upgrade (você pede 1 item dele e dá vários); fica o de melhor veredito.
+    // v6.8: filtro de forma (opcional) deixa só uma das duas.
+    var querUp = true; // seu downgrade (era a tag "upgrade" do dono)
+    var querDown = true; // seu upgrade (era a tag "downgrade" do dono)
     if (forma === 'upgrade') querUp = false;
     else if (forma === 'downgrade') querDown = false;
-    if (!querUp && !querDown) return { descarte: 'fora da forma do filtro', forma: true };
     var kq = rec.length;
     if (!kq) return { descarte: 'oferta só de Robux' };
     // A tag é do ponto de vista do DONO:
@@ -348,10 +365,19 @@ function criarAnalisador(D, P, PA) {
     // v6.16: o que vale é o ÚLTIMO degrau (teto/mínimo, o pior caso para você):
     // veredito, %, ordem "Maior ganho", filtro de forma e notificações.
     var melhor = null;
+    var validas = [];
+    var abaixo = false;
     opcoes.forEach(function (o) {
       if (!o.s) return;
       o.degraus = [degrau(o.s.dou, o.s.rec)];
       if (o.s.segundo) o.degraus.push(degrau(o.s.segundo.dou, o.s.segundo.rec));
+      // v8.16: só passa a partir de "Vale a pena" (nível 3) na ABERTURA.
+      var ab0 = o.degraus[0];
+      if (!ab0.v || ab0.v.nivel == null || ab0.v.nivel < 3) {
+        abaixo = true;
+        return;
+      }
+      validas.push(o);
       var u = o.degraus[o.degraus.length - 1];
       o.dou = u.dou;
       o.rec = u.rec;
@@ -365,39 +391,46 @@ function criarAnalisador(D, P, PA) {
     });
     if (!melhor) {
       return {
-        descarte: (fixo ? 'nenhuma combinação com o item do filtro' : 'nenhuma combinação sua na faixa') +
+        descarte: abaixo ? 'sugestão abaixo de "Vale a pena"' :
+          (fixo ? 'nenhuma combinação com o item do filtro' : 'nenhuma combinação sua na faixa') +
           ' (' + opcoes.map(function (o) { return o.tag; }).join('/') + ')',
       };
     }
-    var dou2 = melhor.dou;
-    var rec2 = melhor.rec;
-    td = melhor.td;
-    tipo = melhor.tipo;
-    v = melhor.v;
-    p = melhor.p;
     // v6.6: a nota diz a forma e o que você pede; a % fica só no rodapé do cartão.
     // v6.16: "o que você pede" pela abertura (a 1ª oferta que você manda); o
     // passo a passo dos degraus fica na dica embaixo das caixas.
-    var nRec = melhor.degraus[0].rec.length;
-    var pede = nRec === kq ?
-      (kq === 1 ? 'pede o item dele' : 'pede os ' + kq + ' itens que ele oferece') :
-      'pede só ' + nRec + ' dos ' + kq + ' itens que ele oferece';
-    var semRobux = ad[5] && !melhor.robux ? ' Os Robux dele ficam de fora.' : '';
-    var unica = melhor.degraus.length < 2 ? ' Só uma combinação sua cabe na faixa.' : '';
-    var nota;
-    if (melhor.tag === 'upgrade') {
-      nota = 'Ele quer upgrade, então para você é downgrade: você dá 1 item e ' + pede + '.' + unica + semRobux;
-    } else {
-      nota = 'Ele quer downgrade, então para você é upgrade: você dá vários itens seus e ' + pede + '.' + unica + semRobux;
+    // v8.16: a nota não fala da tag do dono (ela é ignorada).
+    function montarSugestao(o) {
+      var nRec = o.degraus[0].rec.length;
+      var pede = nRec === kq ?
+        (kq === 1 ? 'pede o item dele' : 'pede os ' + kq + ' itens que ele oferece') :
+        'pede só ' + nRec + ' dos ' + kq + ' itens que ele oferece';
+      var semRobux = ad[5] && !o.robux ? ' Os Robux dele ficam de fora.' : '';
+      var unica = o.degraus.length < 2 ? ' Só uma combinação sua cabe na faixa.' : '';
+      var nota;
+      if (o.tag === 'upgrade') {
+        nota = 'Sugestão do app (ignora o pedido dele): para você é downgrade, você dá 1 item e ' + pede + '.' + unica + semRobux;
+      } else {
+        nota = 'Sugestão do app (ignora o pedido dele): para você é upgrade, você dá vários itens seus e ' + pede + '.' + unica + semRobux;
+      }
+      var mesmoS = [];
+      o.degraus.forEach(function (g) {
+        repetidos(g.dou, g.rec).forEach(function (n) { if (mesmoS.indexOf(n) < 0) mesmoS.push(n); });
+      });
+      return {
+        modo: 'tag', tag: o.tag, ad: ad, dou: o.dou, rec: o.rec, robux: o.robux, td: o.td, tr: o.tr, tipo: o.tipo, v: o.v, pct: o.p,
+        degraus: o.degraus, mesmo: mesmoS, nota: nota,
+      };
     }
-    var mesmoS = [];
-    melhor.degraus.forEach(function (g) {
-      repetidos(g.dou, g.rec).forEach(function (n) { if (mesmoS.indexOf(n) < 0) mesmoS.push(n); });
-    });
-    return {
-      modo: 'tag', tag: melhor.tag, ad: ad, dou: dou2, rec: rec2, robux: melhor.robux, td: td, tr: melhor.tr, tipo: tipo, v: v, pct: p,
-      degraus: melhor.degraus, mesmo: mesmoS, nota: nota,
-    };
+    var res = montarSugestao(melhor);
+    // alt = a outra forma (se também passou), para a lista do filtro Upgrade/Downgrade.
+    for (var q = 0; q < validas.length; q++) {
+      if (validas[q] !== melhor) {
+        var alt = montarSugestao(validas[q]);
+        if (alt.tipo !== res.tipo) res.alt = alt;
+      }
+    }
+    return res;
   };
 
   return A;
