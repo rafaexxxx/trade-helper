@@ -224,12 +224,11 @@ async function executar(ctx) {
 
   if (noWidget) {
     resultado.imagens = await imagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
-    // v7.3: vendas/dia e Best dos 4 maiores para o médio, do que o painel já
-    // guardou (dados/cartoes.json). O widget não busca nada novo.
+    // v8.15.0: quando cada item chegou (só o guardado), para "libera 1d 4h" no hold.
     try {
-      resultado.linhasWidget = cartao.linhas(cartao.lerGuardados(store), itens.slice(0, 4));
+      resultado.chegadas = chegada.ler(store, itens);
     } catch (e) {
-      resultado.linhasWidget = {};
+      resultado.chegadas = {};
     }
     Script.setWidget(widget.montar(resultado, cfg));
     // v6.2: notificação-resumo (anúncios "Vale muito a pena" e riscos dos seus
