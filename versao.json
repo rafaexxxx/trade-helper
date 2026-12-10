@@ -1,5 +1,5 @@
 {
-  "versao": "8.17.3",
+  "versao": "8.17.4",
   "arquivos": [
     "src/config.js",
     "src/historico.js",
