@@ -643,7 +643,7 @@ function paginaAnuncios(D, P, PA) {
         v24.textContent = p != null ? movTxt(p) : '';
         v24.className = 'vit-24' + (p != null && movCls(p) ? ' ' + movCls(p) : '');
       }
-      cs.innerHTML = (p != null && !v24 && !it.classList.contains('up-rap') ? '<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
+      cs.innerHTML = (p != null && movTxt(p) && !v24 && !it.classList.contains('up-rap') ?'<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
         (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
       it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
     }
@@ -873,8 +873,8 @@ function paginaAnuncios(D, P, PA) {
   // Mudanças de 24h que a lista já tem (sem busca extra), no fim da tela do item.
   function mudancas24(i) {
     var m = [];
-    if (i && i.rap24) m.push(['RAP ' + fmtPctSinal(i.rap24) + ' em 24h', i.rap24 > 0 ? 'pos' : 'neg']);
-    if (i && i.val24) m.push(['Value ' + fmtPctSinal(i.val24) + ' em 24h', i.val24 > 0 ? 'pos' : 'neg']);
+    if (i && i.rap24 && movTxt(i.rap24)) m.push(['RAP ' + movTxt(i.rap24) + ' em 24h', i.rap24 > 0 ? 'pos' : 'neg']);
+    if (i && i.val24 && movTxt(i.val24)) m.push(['Value ' + movTxt(i.val24) + ' em 24h', i.val24 > 0 ? 'pos' : 'neg']);
     return m;
   }
   function abrirItem(b) {
@@ -1162,10 +1162,13 @@ function paginaAnuncios(D, P, PA) {
   // Variação de 24h com a seta (↗ sobe, ↘ cai) e a classe da cor (Perfil, v8.0).
   function movTxt(p) {
     // v8.8.0: o mesmo símbolo do topo do Perfil (▲/▼).
-    return (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + fmtPctSinal(p);
+    // v8.22 (GL-2): "▲ 2,1%" (seta + número sem sinal); abaixo de 0,05% fica vazio (sem selo).
+    var x = Math.abs(p);
+    if (!(x >= 0.05)) return '';
+    return (p > 0 ? '▲ ' : '▼ ') + x.toFixed(1).replace('.', ',') + '%';
   }
   function movCls(p) {
-    return p > 0 ? 'pos' : p < 0 ? 'neg' : '';
+    return !(Math.abs(p) >= 0.05) ? '' : p > 0 ? 'pos' : 'neg';
   }
   function desenharLista() {
     estado.adiado = false;

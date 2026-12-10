@@ -348,7 +348,7 @@ function linhaTabela(w, i, o) {
   coluna(s, o.larg.rap, num(i.rap), Font.boldSystemFont(o.fonte), K.rap);
   if (o.valor) coluna(s, o.larg.val, i.value != null ? num(i.value) : '—', Font.semiboldSystemFont(o.fonte), cinza ? K.sub : K.fg);
   const vr = varRap(i, o.base);
-  if (vr != null) coluna(s, o.larg.var, (vr > 0 ? '▲' : vr < 0 ? '▼' : '') + a.fmtPct(Math.abs(vr)), Font.semiboldSystemFont(o.fonte - 1.5), corVarK(vr));
+  if (vr != null) coluna(s, o.larg.var, a.fmtVar(vr),Font.semiboldSystemFont(o.fonte - 1.5), corVarK(vr));
   else coluna(s, o.larg.var, '—', Font.semiboldSystemFont(o.fonte - 1.5), K.sub);
 }
 
@@ -482,8 +482,8 @@ function pequeno(w, r) {
 // ---------- Tela bloqueada (o iOS deixa monocromático) ----------
 function bloqueio(w, r, familia) {
   const c = r.comparacoes.dia;
-  const pv = c.var && c.var.value && c.var.value.pct != null ? ' ' + a.fmtPctSinal(c.var.value.pct) : '';
-  const pr = c.var && c.var.rap && c.var.rap.pct != null ? ' ' + a.fmtPctSinal(c.var.rap.pct) : '';
+  const pv = c.var && c.var.value && c.var.value.pct != null && a.fmtVar(c.var.value.pct) ? ' ' + a.fmtVar(c.var.value.pct) : '';
+  const pr = c.var && c.var.rap && c.var.rap.pct != null && a.fmtVar(c.var.rap.pct) ? ' ' + a.fmtVar(c.var.rap.pct) : '';
   if (familia === 'accessoryInline') {
     texto(w, 'Value ' + a.abreviar(valorTotal(r)) + pv, Font.systemFont(12), Color.white());
     return;

@@ -654,11 +654,11 @@ function paginaItem(PONTE, G) {
     var ini = serie[0][1];
     var v = ini > 0 ? ((hoje - ini) / ini) * 100 : 0;
     var cv = v > 0.05 ? 'pos' : v < -0.05 ? 'neg' : '';
-    var sv = v > 0.05 ? '▲ +' : v < -0.05 ? '▼ −' : '';
+    var sv = v > 0.05 ? '▲ ' : v < -0.05 ? '▼ ' : '';
     return '<div class="ti-leg">' +
       '<span><small>Maior</small><b>' + num(max) + '</b></span>' +
       '<span><small>Menor</small><b>' + num(min) + '</b></span>' +
-      '<span><small>Em ' + dias + ' dias</small><b class="' + cv + '">' + sv + pct(Math.abs(v)) + '%</b></span>' +
+      '<span><small>Em ' + dias + ' dias</small><b class="' + cv + '">' + (sv ? sv + pct(Math.abs(v)) + '%' : '—') + '</b></span>' +
       '</div>';
   }
 

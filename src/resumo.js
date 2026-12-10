@@ -226,7 +226,7 @@ function script(res) {
   var LK = '<svg class="rs-lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var OK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
   function linha(nome, sub, dir, img){ return '<div class="rs-it"><div class="rs-tl">' + '<span>' + esc(String(nome).charAt(0).toUpperCase()) + '</span>' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.remove()">' : '') + '</div><div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
-  function pil(p){ return p == null ? '<span class="rs-pill mut">—</span>' : '<span class="rs-pill ' + cl(p) + '">' + sg(p) + '</span>'; }
+  function pil(p){ return p == null ? '<span class="rs-pill mut">—</span>' : Math.abs(p) < 0.05 ? '<span class="rs-pill mut">estável</span>' :'<span class="rs-pill ' + cl(p) + '">' + sg(p) + '</span>'; }
 
   function parteA(){
     var h = '<div class="rs-sec">' + (R.desde ? 'Mudou desde ' + dia(R.desde) : 'O que mudou') + (R.desde && R.mudou.length ? '<i>' + R.mudou.length + (R.mudou.length === 1 ? ' item' : ' itens') + '</i>' : '') + '</div>';
@@ -245,7 +245,7 @@ function script(res) {
     var T = R.totais;
     function tile(k, n, cls, p24, p7){
       return '<div class="rs-tile"><div class="k">' + k + '</div><div class="n ' + cls + '">' + f(n) + '</div>' +
-        '<div class="v"><span>24 h</span>' + pil(p24) + '</div><div class="v"><span>7 dias</span>' + pil(p7) + '</div></div>';
+        '<div class="v"><span>24h</span>' + pil(p24) + '</div><div class="v"><span>7d</span>' + pil(p7) + '</div></div>';
     }
     return '<div class="rs-tt">' + tile('RAP total', T.rap, 'rap', T.r24, T.r7) + tile('Value total', T.value, '', T.v24, T.v7) + '</div>';
   }
@@ -299,7 +299,7 @@ function script(res) {
     el.setAttribute('role', 'button');
     var p24 = R.totais ? R.totais.r24 : null;
     el.innerHTML = '<div class="rs-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>' + (R.desde && R.mudou.length ? '<i class="rs-nv"></i>' : '') + '</div><span>Resumo</span>' +
-      (p24 != null ? pil(p24) : '') + '<span class="rs-seta">›</span>';
+      (p24 != null && Math.abs(p24) >= 0.05 ? pil(p24) : '') + '<span class="rs-seta">›</span>';
     el.addEventListener('click', abrir);
     ref.parentNode.insertBefore(el, ref.nextSibling);
   }

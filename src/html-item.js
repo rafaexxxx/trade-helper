@@ -205,6 +205,8 @@ function quando(ms, agora) {
 // Variação de um total na faixa: "▲ 2,1% em 24h".
 function varTotal(v, per) {
   if (!per || !v || v.pct == null) return '<span class="f-var vazio">—</span>';
+  // v8.22 (GL-2): formato único (analise.fmtVar); abaixo de 0,05% = "estável".
+  if (!a.fmtVar(v.pct)) return '<span class="f-var">estável ' + esc(per.curto) + '</span>';
   const s = v.pct > 0 ? '▲ ' : v.pct < 0 ? '▼ ' : '';
   // v7.5: f-sobe/f-desce só ganham cor no OLED (nos outros temas o herói tem fundo colorido).
   const c = v.pct > 0 ? ' f-sobe' : v.pct < 0 ? ' f-desce' : '';

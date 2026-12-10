@@ -31,6 +31,13 @@ function fmtPct(p) {
 function fmtPctSinal(p) {
   return (p > 0 ? '+' : '') + fmtPct(p);
 }
+// v8.22 (GL-2): formato único da variação: "▲ 2,1%" / "▼ 2,1%" (seta + número sem sinal);
+// abaixo de 0,05% devolve '' (nada de "0,0%").
+function fmtVar(p) {
+  const x = Math.abs(Number(p));
+  if (!isFinite(x) || x < 0.05) return '';
+  return (p > 0 ? '▲ ' : '▼ ') + x.toFixed(1).replace('.', ',') + '%';
+}
 function abreviar(n) {
   if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(2).replace('.', ',') + 'M';
   if (Math.abs(n) >= 1e4) return (n / 1e3).toFixed(1).replace('.', ',') + 'K';
@@ -252,7 +259,7 @@ function criarSnapshot(itens, totais, fonte) {
 
 module.exports = {
   rotuloDemanda, rotuloTendencia, demandaCurta, tendenciaCurta,
-  fmtNum, fmtPct, fmtPctSinal, abreviar, fmtData,
+  fmtNum, fmtPct, fmtPctSinal, fmtVar, abreviar, fmtData,
   montarItens, calcularTotais, compararTotais,
   encontrarRiscos, encontrarMudancas, criarSnapshot,
 };
