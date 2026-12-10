@@ -486,6 +486,9 @@ function tela() {
     // Anúncios está montada: window.thAlvos).
     '<button type="button" class="ti-alvo oculto" id="ti-alvo" aria-pressed="false">' + MIRA + '<span id="ti-alvo-t">Marcar alvo</span></button>' +
     '</span></div>' +
+    // v8.14.x (protótipo C2): o conselho (Travado, Segurar, Passar adiante...)
+    // embaixo do nome, sem caixa: ícone + palavra na cor e o motivo embaixo.
+    '<div id="ti-cs" class="ti-cs oculto"></div>' +
     '<div class="ti-nums" id="ti-nums"></div>' +
     '<div id="ti-card"></div>' +
     '<div id="ti-alertas" class="ti-bloco oculto"></div>' +
@@ -517,6 +520,15 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-topo .thumb{flex:none;width:64px;height:64px;padding:5px;border-radius:var(--r-thumb,12px);background:var(--card2);object-fit:contain}
 .ti-topo .t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
 .ti-topo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+/* Protótipo C2: conselho embaixo do nome, sem caixa. Travado lilás, Passar
+   adiante laranja, Segurar verde; Descer e Juntar na cor do texto. */
+.ti-cs{display:flex;flex-direction:column;gap:4px;padding:0 2px}
+.ti-cs-l{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;line-height:1.2;color:var(--fg)}
+.ti-cs-l svg{flex:none;width:22px;height:22px}
+.ti-cs-m{padding-left:30px;font-size:14px;line-height:1.4;color:var(--fg);opacity:.82}
+.ti-cs.trav .ti-cs-l{color:var(--hold)}
+.ti-cs.pass .ti-cs-l{color:var(--warn)}
+.ti-cs.sg .ti-cs-l{color:var(--pos)}
 /* v7.9 (IT-1): faixa com os números da decisão, logo abaixo do nome. */
 .ti-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .ti-nums>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 8px 11px}
@@ -746,6 +758,65 @@ function paginaItem(PONTE, G) {
     el.classList.remove('oculto');
   }
 
+  // Protótipo C2: o conselho chega como o 1º alerta, "Rótulo: motivo. Risco: ..."
+  // (data-cs, anuncios-pagina.js). Ele sai dos Alertas e vai para embaixo do
+  // nome; os Alertas não repetem o que o conselho já diz.
+  var CS = { 'Travado': 'trav', 'Segurar': 'sg', 'Passar adiante': 'pass', 'Descer': 'desc', 'Juntar': 'junt' };
+  var CS_IC = {
+    trav: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11',
+    pass: 'M4 12h12M12 6l6 6-6 6M20 4v16',
+    sg: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    desc: 'M12 4v14M6 12l6 6 6-6',
+    junt: 'M6 4v5a6 6 0 0 0 12 0V4M12 15v5'
+  };
+  function separarConselho(lista) {
+    var cs = null, resto = [];
+    (lista || []).forEach(function (x) {
+      if (!cs && x && x[1] === 'sub') {
+        var txt = String(x[0] || '');
+        for (var rot in CS) {
+          if (txt.indexOf(rot + ': ') === 0) {
+            var corpo = txt.slice(rot.length + 2);
+            var r = corpo.indexOf(' Risco: ');
+            cs = { k: CS[rot], rot: rot, t: r >= 0 ? corpo.slice(0, r) : corpo, rk: r >= 0 ? corpo.slice(r + 8) : '' };
+            return;
+          }
+        }
+      }
+      resto.push(x);
+    });
+    return { cs: cs, resto: resto };
+  }
+  // Hold: a contagem do cartão do Perfil ("libera em 1d 4h", chegada.js), se houver.
+  function liberaDe(id) {
+    if (!/^\d+$/.test(id)) return '';
+    var el = document.querySelector('.item.vit.h[data-asset="' + id + '"] .vit-ch');
+    var s = el ? String(el.textContent || '').trim() : '';
+    return /^libera em /.test(s) ? ' L' + s.slice(1) + '.' : '';
+  }
+  function mostrarConselho(id, alertas) {
+    var sep = separarConselho(alertas);
+    var el = $('ti-cs');
+    var c = sep.cs;
+    if (!c) { el.className = 'ti-cs oculto'; el.innerHTML = ''; return alertas; }
+    var mot = c.t.charAt(0).toUpperCase() + c.t.slice(1);
+    if (c.k === 'trav') mot = mot.replace(/\.?$/, '.') + liberaDe(id);
+    el.className = 'ti-cs ' + c.k;
+    el.innerHTML = '<div class="ti-cs-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CS_IC[c.k] + '"/></svg>' +
+      esc(c.rot) + '</div><div class="ti-cs-m">' + esc(mot) + '</div>';
+    var resto = sep.resto;
+    // "Passar adiante" por "pode cair": o alerta "Pode cair…" seria repetido.
+    if (c.k === 'pass' && /pode cair/i.test(c.t)) {
+      resto = resto.filter(function (x) { return !/^pode cair/i.test(String(x[0] || '')); });
+    }
+    // Giro vermelho só vinha no "Risco:" do conselho; fica nos Alertas se o
+    // conselho não for justamente por ele.
+    if (/giro vermelho/.test(c.rk) && !/giro vermelho/i.test(c.t)) {
+      resto = resto.concat([['Giro vermelho: o item está parado', 'warn']]);
+    }
+    return resto;
+  }
+
   function fechar() {
     clearTimeout(timer);
     atual = null;
@@ -764,7 +835,7 @@ function paginaItem(PONTE, G) {
     var th = $('ti-thumb');
     if (o.thumb) { th.src = o.thumb; th.classList.remove('oculto'); }
     else { th.removeAttribute('src'); th.classList.add('oculto'); }
-    bloco('ti-alertas', 'Alertas', o.alertas, function () { return '!'; });
+    bloco('ti-alertas', 'Alertas', mostrarConselho(id, o.alertas), function () { return '!'; });
     bloco('ti-mud', o.tituloMud || 'Mudanças', o.mudancas, function (c) { return c === 'pos' ? '▲' : c === 'neg' ? '▼' : '•'; });
     $('ti-rol').href = 'https://www.rolimons.com/item/' + id;
     $('ti-rbx').href = 'https://www.roblox.com/catalog/' + id;

@@ -90,7 +90,7 @@ function telas(cfg, icBarra) {
     r(2, '<span class="aj-mk-4"><span><small>Vendas</small><b class="pos">3,8/dia</b></span><span><small>RAP</small><b class="aj-rap">9.100</b></span>' +
       '<span><small>Value</small><b>9.000</b></span><span><small>Best</small><b class="aj-best">9.600 ▲</b></span></span>') +
     r(3, '<span class="aj-mk-graf"><svg viewBox="0 0 120 30" preserveAspectRatio="none"><polyline points="0,22 20,20 40,24 60,15 80,17 100,9 120,11" style="fill:none;stroke:var(--rap);stroke-width:2"/></svg></span>'),
-    ['Foto, nome e <b>Marcar alvo</b> (aceso quando o item é alvo).',
+    ['Foto, nome e <b>Marcar alvo</b> (aceso quando o item é alvo). No Perfil, embaixo do nome, o conselho na cor dele e o motivo.',
       'Os números da decisão: vendas por dia (cor do giro), RAP, Value e Best.',
       'O RAP dos últimos ' + dias + ' dias; embaixo, o OP para dar e para pedir, a demanda e os alertas. Fecha no <b>‹ Voltar</b>.'],
     'aj-cartao', 'Ver tudo sobre a tela do item');
