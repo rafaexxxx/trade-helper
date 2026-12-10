@@ -517,11 +517,13 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 /* v8.8.0: área de toque de 44 px sem esticar a linha (a caixa invisível passa do botão). */
 .sp-x::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 /* Perfil: Robux para trade (v8.3.0) */
-.rb-card{display:flex;align-items:center;gap:12px;margin:10px 0}
-.rb-card .rb-t{flex:1;min-width:0}
-.rb-card .rb-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:22px;margin-top:3px}
-.rb-card input{width:100%;box-sizing:border-box;height:44px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 17px/1.2 var(--f-ui);padding:0 12px}
-.rb-card button{flex:none;min-height:44px}
+/* v8.21: numa linha só (48px como o Resumo): rótulo + valor juntos à esquerda, botão em pílula pequena. */
+.rb-card{display:flex;align-items:center;gap:12px;margin:10px 0;min-height:48px;padding:0 14px}
+.rb-card .rb-t{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.rb-card .rb-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px;margin:0;display:inline-flex;align-items:center;gap:4px}
+.rb-card input{flex:1;min-width:0;width:auto;box-sizing:border-box;height:34px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 16px/1.2 var(--f-ui);padding:0 10px}
+.rb-card button{flex:none;position:relative;min-height:30px;height:30px;padding:0 14px;border-radius:999px;font-size:12px}
+.rb-card button::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 `;
 }
 

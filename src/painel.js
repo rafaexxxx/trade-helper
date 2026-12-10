@@ -329,7 +329,7 @@ async function executar(ctx) {
 
   // v8.18: resumo dos itens (linha "Resumo" no Perfil; a folha abre no toque).
   try {
-    resultado.resumo = resumo.paraPagina({ store, itens, totais, dia, fonte, agora, linhas: resultado.linhas, disparos: resultado.disparos });
+    resultado.resumo = resumo.paraPagina({ store, itens, totais, dia, fonte, agora, linhas: resultado.linhas, disparos: resultado.disparos, miniaturas });
   } catch (e) {
     resultado.resumo = null;
     resultado.diag.resumo = 'erro: ' + (e.message || String(e));
