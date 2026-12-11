@@ -221,12 +221,12 @@ function encontrarMudancas(itens, anterior, cfg) {
     // v6.2.5: sem value, a linha "Value" repetiria a do RAP.
     const dv = i.value != null ? pct(p.valorEfetivo, i.valorEfetivo) : null;
     if (dv != null && Math.abs(dv) >= lim) {
-      m.push({ texto: 'Value ' + fmtNum(p.valorEfetivo) + ' → ' + fmtNum(i.valorEfetivo) + ' (' + fmtPctSinal(dv) + ')', dir: dv > 0 ? 'sobe' : 'desce',
+      m.push({ texto: 'Value ' + fmtNum(p.valorEfetivo) + ' → ' + fmtNum(i.valorEfetivo) + ' (' + fmtVar(dv) + ')', dir: dv > 0 ? 'sobe' : 'desce',
         campo: 'value', antes: p.valorEfetivo, depois: i.valorEfetivo, pct: dv });
     }
     const dr = pct(p.rap, i.rap);
     if (dr != null && Math.abs(dr) >= lim) {
-      m.push({ texto: 'RAP ' + fmtNum(p.rap) + ' → ' + fmtNum(i.rap) + ' (' + fmtPctSinal(dr) + ')', dir: dr > 0 ? 'sobe' : 'desce',
+      m.push({ texto: 'RAP ' + fmtNum(p.rap) + ' → ' + fmtNum(i.rap) + ' (' + fmtVar(dr) + ')', dir: dr > 0 ? 'sobe' : 'desce',
         campo: 'rap', antes: p.rap, depois: i.rap, pct: dr });
     }
     if (p.demanda !== undefined && p.demanda !== i.demanda) {

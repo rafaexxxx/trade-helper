@@ -13,6 +13,7 @@ const cartao = require('cartao');
 const fmtNum = a.fmtNum;
 const fmtPct = a.fmtPct;
 const fmtPctSinal = a.fmtPctSinal;
+const fmtVar = a.fmtVar;
 
 // Endereço falso usado pela página para pedir miniaturas ao Scriptable
 // (interceptado em painel.js; nunca sai do iPhone).
@@ -720,13 +721,13 @@ function paginaAvaliador(D, P) {
       if (i.tend === 0) add(i, 'tendência de queda', 'warn');
       if (i.hyped) add(i, 'hyped: o preço pode estar inflado pela moda', 'warn');
       if (i.rap24 != null && i.rap24 >= P.alertaRap24) add(i, 'RAP subiu ' + fmtPct(i.rap24) + ' em 24h (pode ser manipulação)', 'neg');
-      if (i.val24) add(i, 'value mudou ' + fmtPctSinal(i.val24) + ' em 24h', i.val24 > 0 ? 'pos' : 'warn');
+      if (i.val24 && fmtVar(i.val24)) add(i, 'value mudou ' + fmtVar(i.val24) + ' em 24h', i.val24 > 0 ? 'pos' : 'warn');
     });
     dou.forEach(function (i) {
       if (i.hold) add(i, 'está em hold e não pode ser trocado agora', 'neg');
       if (!i.doInventario) add(i, 'não está no seu inventário (simulação)', 'sub');
       if (i.dem >= 3 && i.tend === 3) add(i, 'você está dando um item com demanda alta e em alta', 'warn');
-      if (i.val24) add(i, 'value mudou ' + fmtPctSinal(i.val24) + ' em 24h', 'sub');
+      if (i.val24 && fmtVar(i.val24)) add(i, 'value mudou ' + fmtVar(i.val24) + ' em 24h', 'sub');
     });
     // v7.0: as explicações da régua (upgrade/downgrade) e da taxa do Robux
     // foram para a Ajuda; aqui ficam só os alertas.
@@ -1142,6 +1143,7 @@ function script(json, cfg) {
     a.fmtNum.toString() + '\n' +
     a.fmtPct.toString() + '\n' +
     a.fmtPctSinal.toString() + '\n' +
+    a.fmtVar.toString() + '\n' +
     valorEfetivo.toString() + '\n' +
     itemDoCatalogo.toString() + '\n' +
     somarLado.toString() + '\n' +

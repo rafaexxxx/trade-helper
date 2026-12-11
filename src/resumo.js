@@ -220,7 +220,7 @@ function script(res) {
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function f(n){ return Math.round(n).toLocaleString('pt-BR'); }
-  function sg(p){ return (p >= 0 ? '▲ ' : '▼ ') + p.toFixed(1).replace('.', ',') + '%'; }
+  function sg(p){ return (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(1).replace('.', ',') + '%'; }
   function cl(p){ return p > 0.05 ? 'pos' : p < -0.05 ? 'neg' : 'mut'; }
   function dia(t){ var d = new Date(t); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   var LK = '<svg class="rs-lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';

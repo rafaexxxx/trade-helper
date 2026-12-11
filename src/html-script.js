@@ -265,9 +265,14 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       eb.classList.toggle('on', acima);
     }
   }
-  window.receberLinhas = function(mapa, diag){
+  window.receberLinhas = function(mapa, diag, fim){
     var dl = $('diag-linhas');
     if (dl && diag) dl.textContent = diag;
+    // v8.22 (GL-4): fim da fila = o que ainda está "…" não vem mais: vira "—".
+    if (fim) {
+      var pend = document.querySelectorAll('.inv-lista .li-vd .num, .inv-lista .li-b .num');
+      for (var z = 0; z < pend.length; z++) if (pend[z].textContent === '…') pend[z].textContent = '—';
+    }
     for (var id in mapa || {}) {
       if (!/^\\d+$/.test(id)) continue;
       var ln = mapa[id];

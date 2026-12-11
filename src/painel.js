@@ -731,14 +731,14 @@ async function executar(ctx) {
   // as linhas pelo data-asset) e o resumo da fila para o Diagnóstico.
   // v6.12: semDado = manda null quando não há nada guardado (o Avaliar para de
   // mostrar "…/dia" naquele item).
-  async function enviarLinha(id, semDado) {
+  async function enviarLinha(id, semDado, fim) {
     const mapa = {};
     const l = cartao.linha(guardados, id);
     if (l) mapa[id] = l;
     else if (semDado) mapa[id] = null;
     try {
       await wv.evaluateJavaScript(
-        'window.receberLinhas && window.receberLinhas(' + avaliador.serializar(mapa) + ',' + avaliador.serializar(resumoFila()) + ')',
+        'window.receberLinhas && window.receberLinhas(' + avaliador.serializar(mapa) + ',' + avaliador.serializar(resumoFila()) + (fim ? ',true' : '') + ')',
         false
       );
     } catch (e) {
@@ -898,7 +898,7 @@ async function executar(ctx) {
       }
     }
     fila.rodando = false;
-    await enviarLinha('0');
+    await enviarLinha('0', false, true);
   }
 
   function atenderLinhas(url) {
