@@ -162,7 +162,8 @@ module.exports = {
   // value menos de ANUNCIO_RISCO_VALUE_PCT acima do RAP. Upgrade: você paga de
   // MIN a MAX % de OP. Downgrade: 1 seu por 2 ou 3, ganhando de MIN a MAX %.
   // ALVOS_MAX_BUSCA: de quantos itens o app busca as vendas/dia por abertura.
-  // ALVOS_META_MAX_PCT: meta = item acima do total dos seus livres, até tanto %.
+  // ALVOS_META_MAX_PCT: meta = item acima da soma dos seus MAX_ITENS_POR_LADO
+  // maiores livres, até tanto %.
   // ALVOS_DESCONTO_PCT: com Robux, oferecer até tanto % abaixo do value.
   ALVOS_META_MAX_PCT: 20,
   ALVOS_DESCONTO_PCT: 3,

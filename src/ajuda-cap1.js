@@ -236,8 +236,8 @@ function capitulo2(cfg) {
   </div>
   <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item do cartão para abrir a tela dele. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Boas para você". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
 
-  <h3 id="aj-plano">O conselho de cada item (Perfil)</h3>
-  <p>A aba Plano saiu na versão 8.0: as melhores trades e os seus alvos já estão na aba <b>Anúncios</b> (a parte <b>Alvos</b> fica no topo). O que o Plano dizia de cada item agora fica no <b>Perfil</b> e funciona mesmo sem anúncio.</p>
+  <h3 id="aj-conselho">O conselho de cada item (Perfil)</h3>
+  <p>O conselho fica no <b>Perfil</b> e funciona mesmo sem anúncio. A aba <b>Plano</b> voltou na v8.24, com outro conteúdo (ver <b>Plano</b> no capítulo 4).</p>
   <ul class="aj-lista">
     <li><b>O conselho</b> não aparece mais escrito no cartão do item. Ele fica na <b>tela do item</b> (toque no item), logo embaixo do nome: um ícone, a palavra na cor dela (Travado em lilás, Passar adiante em laranja, Segurar em verde) e o motivo embaixo. Os Alertas não repetem o conselho (sem alerta, o bloco some). Os conselhos: <b>Travado</b> (em hold), <b>Segurar</b>, <b>Passar adiante</b>, <b>Descer</b> ou <b>Juntar</b>.</li>
     <li><b>24h</b> (no selo da foto do cartão): quanto o RAP do item mudou em 24h, com ▲ ou ▼ (sem RAP de 24 h atrás para comparar, o selo não aparece).</li>

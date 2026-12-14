@@ -70,10 +70,12 @@ function css() {
 .pl-pc{font-size:22px;color:var(--sub);white-space:nowrap}
 .pl-pc.g{color:var(--pos)}
 #aba-plano .pl-eq .an-trade{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;margin-top:10px;padding:10px;font-size:14px}
-.pl-meta{border:1px solid #333a66;border-radius:18px;background:linear-gradient(180deg,#10122a,#0e0e10 70%);padding:14px}
+.pl-meta{position:relative;isolation:isolate;border:1px solid var(--borda);border-radius:18px;background:var(--card);padding:14px}
+.pl-meta::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,var(--rap),transparent 70%);opacity:.1;pointer-events:none}
+.pl-meta::after{content:"";position:absolute;inset:-1px;border:1px solid var(--rap);border-radius:inherit;opacity:.3;pointer-events:none}
 .pl-mt{display:flex;align-items:center;gap:12px;--s:72px}
 .pl-mt>div{flex:1;min-width:0}
-.pl-tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--rap);color:#0b0d1f;font-size:10px;font-weight:800}
+.pl-tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--rap);color:var(--on-acc);font-size:10px;font-weight:800}
 .pl-nm{margin-top:4px;font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .pl-mt .pl-num{font-size:24px}
 .pl-trk{display:flex;height:14px;margin-top:12px;overflow:hidden;border-radius:99px;background:var(--card2)}
@@ -128,7 +130,8 @@ function paginaPlano(A, SALDO0) {
     if (c && c.meus === AN.meusOrdenados && c.saldo === s) return c;
     var total = soma(AN.meus);
     var topo = AN.somaTopo();
-    var metas = total > 0 ? AN.candidatos(total * (1 + PA.rec.metaMax / 100)).filter(function (i) { return i.vb > total; }) : [];
+    // Meta: medida pelo que cabe no seu lado (os maxItens maiores livres).
+    var metas = topo > 0 ? AN.candidatos(topo * (1 + PA.rec.metaMax / 100)).filter(function (i) { return i.vb > topo; }) : [];
     metas.sort(function (a, b) {
       return b.dem - a.dem || (a.tend === 0 ? 1 : 0) - (b.tend === 0 ? 1 : 0) || a.vb - b.vb;
     });
@@ -357,20 +360,20 @@ function paginaPlano(A, SALDO0) {
     var maxR = Math.max(0, Math.min(d.saldo, Math.floor(d.topo * 0.5)));
     var precisa = Math.min(maxR, Math.max(0, Math.ceil((alvo - d.topo) / fica / 10) * 10));
     if (d.topo + fica * precisa >= alvo) return { n: 1, r: precisa };
-    var base = (alvo - fica * maxR) / d.total;
+    var base = (alvo - fica * maxR) / d.topo;
     var n = base > 1 ? Math.ceil(Math.log(base) / Math.log(1 + PA.rec.downMin / 100)) : 1;
     return { n: Math.max(1, n) + 1, r: maxR };
   }
   function meta(i, d) {
     var V = i.vb;
     var r = rota(V, d);
-    var tem = Math.min(100, (d.total / V) * 100);
+    var tem = Math.min(100, (d.topo / V) * 100);
     var cobre = Math.max(0, Math.min(d.saldo, Math.floor(d.topo * 0.5)));
     var robux = Math.min(100 - tem, ((1 - A.P.taxaRobux) * cobre / V) * 100);
     var foto = '<button type="button" class="pl-it" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '" aria-label="' + esc(i.nome) + '">' + A.miniatura(i.id) + '</button>';
     return '<div class="pl-meta"><div class="pl-mt">' + foto + '<div><span class="pl-tag">META</span><div class="pl-nm">' + esc(i.nome) + '</div><div class="pl-num">' + fmtNum(V) + '</div></div></div>' +
       '<div class="pl-trk"><i class="a" style="width:' + tem.toFixed(1) + '%"></i><i class="b" style="width:' + robux.toFixed(1) + '%"></i></div>' +
-      '<div class="pl-fal"><span>faltam <b class="pl-num">' + fmtNum(V - d.total) + '</b></span>' + icones([i]) + '</div>' +
+      '<div class="pl-fal"><span>faltam <b class="pl-num">' + fmtNum(V - d.topo) + '</b></span>' + icones([i]) + '</div>' +
       '<div class="pl-rota"><span class="pl-tr">' + ico('sw') + (r.n > 1 ? '~' + r.n + ' trocas' : '1 troca') + '</span>' +
       (r.r >= 10 ? '<span class="pl-op">+</span>' + moeda(0, true) + '<span class="pl-ln">' + fmtNum(r.r) + '</span>' : '') +
       '<span class="pl-op">→</span>' + foto + '</div></div>';
