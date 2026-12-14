@@ -250,19 +250,23 @@ function criarAnalisador(D, P, PA) {
     return { dou: melhor.dou, rec: melhor.rec, segundo: t ? { dou: t.itens, rec: melhor.rec } : null };
   }
 
-  // ---------- v8.23: "Alvos para você" (itens do catálogo para correr atrás) ----------
+  // ---------- v8.23/8.24: itens do catálogo para correr atrás (aba Plano) ----------
   // Aqui só o que o catálogo do Rolimon's diz. As vendas/dia não vêm no catálogo:
   // a página confere o giro depois, item por item, em poucos candidatos.
-  // PA.rec = { upMin, upMax, downMin, downMax, demMin, maxBusca }.
+  // PA.rec = { upMin, upMax, downMin, downMax, demMin, maxBusca, metaMax, desconto }.
   // Candidato: você não tem, demanda Alta/Incrível, sem projected, value sem
   // passar muito do RAP e RAP sem disparar em 24h. Os melhores primeiro (demanda,
   // depois quem não está caindo, depois o maior value).
-  // Teto: acima da soma dos seus maxItens maiores livres / (1 − upMax%) não há
-  // combinação sua que pague (piso: ANUNCIO_ADD_MAX_VALUE, abaixo é add).
-  A.candidatos = function () {
+  // Teto padrão: acima da soma dos seus maxItens maiores livres / (1 − upMax%) não
+  // há combinação sua que pague (piso: ANUNCIO_ADD_MAX_VALUE, abaixo é add). Metas
+  // e trocas com Robux passam o próprio teto.
+  // Soma dos seus maxItens maiores livres (o máximo que cabe no seu lado).
+  A.somaTopo = function () {
+    return A.meusOrdenados.slice(0, P.maxItens).reduce(function (s, x) { return s + (x.vb > 0 ? x.vb : 0); }, 0);
+  };
+  A.candidatos = function (teto) {
     var lista = [];
-    var soma = A.meusOrdenados.slice(0, P.maxItens).reduce(function (s, x) { return s + (x.vb > 0 ? x.vb : 0); }, 0);
-    var teto = soma / (1 - PA.rec.upMax / 100);
+    if (!teto) teto = A.somaTopo() / (1 - PA.rec.upMax / 100);
     for (var id in C) {
       if (A.donos[id]) continue;
       var i = itemDoCatalogo(C, id);
@@ -285,6 +289,29 @@ function criarAnalisador(D, P, PA) {
     proibidos[alvo.id] = true;
     var c = melhorCombinacao(alvo.vb, 2, P.maxItens, -PA.rec.upMax, -PA.rec.upMin, -PA.upAbertura, proibidos, '');
     return c ? { dou: c.itens, pct: c.pct } : null;
+  };
+
+  // Robux cobrindo a diferença: você dá de 2 a maxItens itens livres (1 se só tiver
+  // 1) + Robux pelo alvo. A oferta = itens + os Robux que chegam (o Roblox tira a
+  // taxa) e fica em value do alvo + opPct% (positivo = paga um pouco; negativo =
+  // desconto pedido). Os itens somam menos que o alvo e os Robux não passam de 50%
+  // deles. Usa o menor add possível. Volta { dou, robux, chega, pct } ou null.
+  A.contaRobux = function (alvo, saldo, opPct) {
+    var fica = 1 - P.taxaRobux;
+    var meta = alvo.vb * (1 + opPct / 100);
+    var sMin = Math.max(meta - fica * saldo, meta / (1 + fica * 0.5));
+    var sMax = Math.min(meta, alvo.vb) - fica * 10;
+    if (!(saldo >= 10) || !(sMin > 0) || sMax < sMin) return null;
+    var proibidos = {};
+    proibidos[alvo.id] = true;
+    var lo = (meta / sMax - 1) * 100;
+    var c = melhorCombinacao(meta, A.meus.length > 1 ? 2 : 1, P.maxItens, lo, (meta / sMin - 1) * 100, lo, proibidos, '');
+    if (!c) return null;
+    var soma = c.itens.reduce(function (s, x) { return s + x.vb; }, 0);
+    var robux = Math.ceil((meta - soma) / fica / 10 - 1e-9) * 10;
+    if (robux < 10 || robux > saldo || robux > soma * 0.5) return null;
+    var chega = soma + fica * robux;
+    return { dou: c.itens, robux: robux, chega: chega, pct: ((alvo.vb - chega) / chega) * 100 };
   };
 
   // Downgrade: você dá 1 item livre e recebe 2 (ou 3) candidatos que somam de

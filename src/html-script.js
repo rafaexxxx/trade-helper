@@ -26,9 +26,9 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
 
   // Abas (Perfil / Avaliar trade / Anúncios).
   // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
-  // v8.0: a aba Plano saiu (uma aba "plano" lembrada volta para o Perfil).
   // v8.4: a aba Sniper saiu (uma aba "spam" lembrada volta para o Perfil).
-  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios' };
+  // v8.24: a aba Plano voltou (plano.js).
+  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', plano: 'Plano' };
   function aba(x){
     if (!TITULOS[x]) x = 'inv';
     abaAtual = x;
@@ -48,6 +48,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     if (x === 'inv') { var ri = $('inv-1'); if (ri && ri.thRebalancar) ri.thRebalancar(); }
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
+    if (x === 'plano' && window.thAbrirPlano) window.thAbrirPlano();
     // v6.12: o Avaliar pede as vendas/dia dos itens da proposta quando é aberto.
     if (x === 'avaliar' && window.thAbrirAvaliar) { try { window.thAbrirAvaliar(); } catch (e) {} }
   }

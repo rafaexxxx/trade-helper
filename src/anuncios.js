@@ -50,8 +50,6 @@ function secao(cfg, erro) {
     '<div class="an-sel"><button type="button" class="an-ord" id="an-ordem"></button>' +
     '<button type="button" class="an-filtrar" id="an-filtrar"></button></div>' +
     '</div>' +
-    // v8.23 (protótipo REC-B): cartão recolhido "Alvos para você ›".
-    '<button type="button" class="an-rec oculto" id="rec-card"></button>' +
     '<p class="aviso oculto" id="an-erro"></p>' +
     '<div id="an-lista"></div>' +
     // v5.4: as regras desta aba ficam na Ajuda (a tag é do dono do anúncio etc.).
@@ -64,12 +62,6 @@ function secao(cfg, erro) {
 // (v7.4: de volta ao desenho da v6.21.)
 function folha() {
   return (
-    // v8.23: folha "Alvos para você" (mesmo modelo de folha, ✕ redondo).
-    '<div id="rec-fundo" class="fundo oculto"></div>' +
-    '<div id="rec-folha" class="an-fl oculto">' +
-    '<div class="an-fl-topo"><b>Alvos para você</b><button type="button" id="rec-fechar" aria-label="Fechar">✕</button></div>' +
-    '<div class="rec-corpo" id="rec-corpo"></div>' +
-    '</div>' +
     // v8.0.2 (H3): folha "Filtrar" com os dois filtros de antes (mesmos botões).
     '<div id="af-fundo" class="fundo oculto"></div>' +
     '<div id="af-folha" class="an-fl oculto">' +

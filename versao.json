@@ -19,6 +19,7 @@
     "src/anuncios-regras.js",
     "src/anuncios-pagina.js",
     "src/anuncios.js",
+    "src/plano.js",
     "src/cartao.js",
     "src/spam.js",
     "src/chegada.js",

@@ -156,12 +156,16 @@ module.exports = {
   // (arquivo dados/abertos.json). O app só sabe que você tocou, não se enviou.
   ANUNCIO_JA_ABRI_DIAS: 4,
 
-  // ===== "Alvos para você" (v8.23, cartão no topo dos Anúncios) =====
+  // ===== Aba Plano (v8.24, protótipo PL-H) =====
   // Itens do catálogo do Rolimon's na faixa do seu inventário: demanda Alta ou
   // Incrível (ALVOS_DEMANDA_MIN 3), giro verde pela régua acima, sem projected,
   // value menos de ANUNCIO_RISCO_VALUE_PCT acima do RAP. Upgrade: você paga de
   // MIN a MAX % de OP. Downgrade: 1 seu por 2 ou 3, ganhando de MIN a MAX %.
   // ALVOS_MAX_BUSCA: de quantos itens o app busca as vendas/dia por abertura.
+  // ALVOS_META_MAX_PCT: meta = item acima do total dos seus livres, até tanto %.
+  // ALVOS_DESCONTO_PCT: com Robux, oferecer até tanto % abaixo do value.
+  ALVOS_META_MAX_PCT: 20,
+  ALVOS_DESCONTO_PCT: 3,
   ALVOS_UP_OP_MIN_PCT: 1,
   ALVOS_UP_OP_MAX_PCT: 5,
   ALVOS_DOWN_MIN_PCT: 9.5,

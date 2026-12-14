@@ -24,6 +24,7 @@ const cartao = require('cartao');
 const spam = require('spam');
 const chegada = require('chegada');
 const resumo = require('resumo');
+const plano = require('plano');
 const { esc, quando } = require('html-item');
 const { inventario, linhaMeta } = require('html-inventario');
 const { CSS_BASE, CSS_G1 } = require('html-css');
@@ -35,6 +36,8 @@ const ICONES = {
   inv: 'M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zM3.5 21c.6-4.6 4.2-7.5 8.5-7.5s7.9 2.9 8.5 7.5z',
   avaliar: 'M11 3h2v2l7 1.5v2L23 14h-8l3-5.5-5-1V19h4v2H7v-2h4V7.5l-5 1L9 14H1l3-5.5v-2L11 5z',
   anuncios: 'M4 9v6h4l9 5V4L8 9zM19 8.5a5 5 0 010 7z',
+  // v8.24: alvo (anéis; o miolo vazado sai do fill-rule evenodd).
+  plano: 'M12 3a9 9 0 110 18 9 9 0 010-18zM12 5a7 7 0 100 14 7 7 0 000-14zM12 8a4 4 0 110 8 4 4 0 010-8zM12 10a2 2 0 100 4 2 2 0 000-4z',
   mais: 'M5 10a2 2 0 110 4 2 2 0 010-4zM12 10a2 2 0 110 4 2 2 0 010-4zM19 10a2 2 0 110 4 2 2 0 010-4z'
 };
 
@@ -54,10 +57,11 @@ function barra() {
   // v7.1: ordem escolhida pelo Rafael (da direita para a esquerda, com o Inventário na ponta).
   // v8.0: o Plano saiu (4 abas). v8.4: a aba Sniper saiu; o "Caçar donos" é um botão
   // em cada item e a fila abre por cima de tudo, sem aba própria.
+  // v8.24: o Plano volta como aba própria (5 abas).
   return '<div class="barra" id="barra"><nav class="seg abas" id="abas">' +
     botaoBarra('mais', 'Mais', false) +
     botaoBarra('avaliar', 'Avaliar', true) +
-    botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('inv', 'Perfil', true) +
+    botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('plano', 'Plano', true) + botaoBarra('inv', 'Perfil', true) +
     '</nav></div>';
 }
 
@@ -82,6 +86,7 @@ function gerar(r, cfg) {
 ${CSS_BASE}
 ${avaliador.css()}
 ${anuncios.css()}
+${plano.css()}
 ${spam.css()}
 ${chegada.css()}
 ${ajuda.css()}
@@ -106,6 +111,7 @@ ${inv.html}
 
 ${avaliador.secao(cfg, av.base, av.erro)}
 ${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
+${plano.secao(av.erro)}
 
 </div>
 
@@ -149,7 +155,7 @@ ${av.erro ? '' : avaliador.folhas() + anuncios.folha()}
 ${ajuda.secao(cfg, ICONES)}
 
 ${scriptPrincipal(r, cfg, menu, tituloMud)}
-${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
+${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos) + plano.script(r.spam && r.spam.robux) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
 ${chegada.script(r.chegadas)}
 ${resumo.script(r.resumo)}
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fecha]');if(b){var t=document.getElementById(b.getAttribute('data-fecha'));if(t)t.click();}});</script>

@@ -1476,6 +1476,9 @@ function paginaSpam(D, P, PS) {
           RB_EDITA = false;
           el.innerHTML = rbHtml();
           pedir('robux', 'v=' + ROBUX);
+          // v8.24: a aba Plano refaz as trocas com Robux.
+          window.thSaldoRobux = ROBUX;
+          if (window.thPlanoMudou) window.thPlanoMudou();
         }
       });
     } catch (e) {}

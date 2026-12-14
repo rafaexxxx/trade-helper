@@ -1,0 +1,492 @@
+// Aba "Plano" (v8.24, protótipo PL-H): Metas, trocas com Robux, itens bons e os
+// anúncios que fazem o inventário crescer. Um assunto por vez; abre em Metas.
+// As contas (combinações, candidatos, vendas/dia) são as da aba Anúncios: a
+// página usa window.thAN (fim de anuncios-pagina.js). Aqui só escolha e desenho.
+const ajuda = require('ajuda');
+
+function secao(erro) {
+  if (erro) {
+    return '<div id="aba-plano" class="aba oculto"><p class="aviso">A aba Plano não pôde ser montada.</p></div>';
+  }
+  const seg = [['metas', 'tg', 'Metas'], ['robux', 'rb', 'Robux'], ['itens', 'star', 'Itens'], ['anuncios', 'meg', 'Anúncios']];
+  return (
+    '<div id="aba-plano" class="aba oculto">' +
+    '<div class="pl-head" id="pl-head"></div>' +
+    '<div class="pl-leg" id="pl-leg"></div>' +
+    '<div class="pl-seg">' +
+    seg.map((s, k) => '<button type="button" data-pl="' + s[0] + '"' + (k ? '' : ' class="on" aria-pressed="true"') + '><i data-ic="' + s[1] + '"></i>' + s[2] + '</button>').join('') +
+    '</div>' +
+    '<div class="pl-pane" id="pl-pane"><p class="pl-vazio">…</p></div>' +
+    ajuda.link('aj-plano', 'Como o Plano funciona?') +
+    '</div>'
+  );
+}
+
+function css() {
+  return `
+/* ===== v8.24: aba Plano (protótipo PL-H) ===== */
+#aba-plano{gap:12px}
+#aba-plano svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pl-head{display:flex;align-items:flex-end;gap:8px;padding:0 4px}
+.pl-head small{display:block;font-size:11px;font-weight:600;color:var(--sub)}
+.pl-num{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.1;font-variant-numeric:tabular-nums}
+.pl-head .pl-num{font-size:28px}
+.pl-head .pl-y{color:var(--pos)}
+#aba-plano .pl-seta{flex:none;width:20px;height:20px;margin-bottom:6px;color:var(--pos)}
+.pl-saldo{display:flex;align-items:center;gap:6px;margin-left:auto;padding-bottom:2px}
+.pl-saldo .pl-num{font-size:17px}
+.pl-leg{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:0 4px;font-size:11px;font-weight:600;color:var(--sub)}
+.pl-leg>span{display:flex;align-items:center;gap:5px}
+.pl-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pl-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:56px;margin:0;padding:4px 2px;border-radius:14px;border:1px solid var(--borda);background:none;box-shadow:none;color:var(--sub);font:inherit;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;-webkit-tap-highlight-color:transparent}
+.pl-seg button.on{color:var(--fg);border-color:var(--pos)}
+.pl-seg i{display:block;width:18px;height:18px}
+.pl-seg svg{display:block;width:18px;height:18px}
+.pl-pane{display:flex;flex-direction:column;gap:12px}
+.pl-vazio{margin:0;padding:18px 12px;border:1px dashed var(--borda);border-radius:16px;text-align:center;font-size:12.5px;font-weight:600;color:var(--sub)}
+.pl-gi{display:inline-flex;color:var(--pos)}
+#aba-plano .pl-gi svg{width:14px;height:14px;fill:currentColor;stroke:none}
+#aba-plano .pl-gi svg.off{fill:var(--fg);opacity:.16}
+.pl-de{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
+.pl-de i{width:3px;border-radius:2px;background:var(--fg);opacity:.18}
+.pl-de i.on{opacity:1}
+#aba-plano .pl-esc{width:15px;height:15px;color:var(--pos);fill:var(--pos-bg)}
+#aba-plano .pl-al{width:15px;height:15px;color:var(--warn)}
+.pl-med{display:flex;align-items:center;gap:8px}
+.pl-it{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;flex:none;min-width:var(--s);min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:0;text-transform:none;-webkit-tap-highlight-color:transparent}
+.pl-it .thumb{width:var(--s);height:var(--s);border-radius:calc(var(--s) * .28);background:radial-gradient(75% 70% at 50% 45%,rgba(255,255,255,.16),transparent 75%),var(--card2)}
+.pl-it small{font-size:10.5px;font-weight:700;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-coin{display:grid;place-items:center;width:var(--s);height:var(--s);box-sizing:border-box;border-radius:50%;border:2px solid var(--pos);background:var(--pos-bg);color:var(--pos)}
+.pl-coin svg,.pl-coin .rbx{width:52%;height:52%}
+.pl-op{margin-top:calc(var(--s) / 2 - 12px);font-size:18px;font-weight:800;line-height:1.3;color:var(--sub)}
+.pl-eq{--s:40px;border:1px solid var(--borda);border-radius:16px;background:var(--card);padding:12px 10px 10px}
+.pl-eqr{display:flex;align-items:flex-start;justify-content:space-between;gap:4px}
+.pl-gr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;min-width:0}
+.pl-gr.fim{justify-content:flex-end}
+#aba-plano .pl-arw{flex:none;width:18px;height:18px;margin-top:calc(var(--s) / 2 - 9px);color:var(--pos)}
+.pl-eqb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--borda)}
+.pl-ln{min-width:0;font-size:11.5px;font-weight:700;color:var(--sub)}
+.pl-ln.ok{color:var(--pos)}
+.pl-pc{font-size:22px;color:var(--sub);white-space:nowrap}
+.pl-pc.g{color:var(--pos)}
+#aba-plano .pl-eq .an-trade{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;margin-top:10px;padding:10px;font-size:14px}
+.pl-meta{border:1px solid #333a66;border-radius:18px;background:linear-gradient(180deg,#10122a,#0e0e10 70%);padding:14px}
+.pl-mt{display:flex;align-items:center;gap:12px;--s:72px}
+.pl-mt>div{flex:1;min-width:0}
+.pl-tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--rap);color:#0b0d1f;font-size:10px;font-weight:800}
+.pl-nm{margin-top:4px;font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.pl-mt .pl-num{font-size:24px}
+.pl-trk{display:flex;height:14px;margin-top:12px;overflow:hidden;border-radius:99px;background:var(--card2)}
+.pl-trk i{display:block;height:100%}
+.pl-trk .a{background:var(--fg)}
+.pl-trk .b{background:repeating-linear-gradient(135deg,var(--pos) 0 4px,transparent 4px 8px)}
+.pl-fal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--sub)}
+.pl-fal b{font-size:14px;color:var(--rap)}
+.pl-rota{--s:32px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--borda)}
+.pl-rota .pl-op{margin:0;font-size:15px}
+.pl-rota .pl-it{justify-content:center;min-width:44px}
+.pl-tr{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:99px;background:var(--card2);font-size:11.5px;font-weight:800}
+#aba-plano .pl-tr svg{width:14px;height:14px;color:var(--pos)}
+`;
+}
+
+// ---------- Código que roda DENTRO da página (toString) ----------
+// A = window.thAN. SALDO0 = Robux salvos quando a tela foi montada (o cartão do
+// Perfil atualiza window.thSaldoRobux). Usa as globais do avaliador.
+function paginaPlano(A, SALDO0) {
+  var AN = A.AN;
+  var PA = A.PA;
+  var esc = A.esc;
+  var P_ = {
+    fl: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/>',
+    sh: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    al: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/>',
+    rb: '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><rect x="9.5" y="9.5" width="5" height="5"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    meg: '<path d="M4 10v4h3l8 4V6l-8 4z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+    tg: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    ar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    sw: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
+  };
+  // Vendas/dia: no máximo PA.rec.maxBusca itens novos por abertura, repartidos.
+  var cotas = { metas: Math.ceil(PA.rec.maxBusca * 0.4), itens: Math.floor(PA.rec.maxBusca * 0.4) };
+  cotas.robux = Math.max(0, PA.rec.maxBusca - cotas.metas - cotas.itens);
+  var est = {
+    sec: 'metas', ativo: false, cache: null, timer: null, abertas: {},
+    pedidos: {}, gasto: { metas: 0, robux: 0, itens: 0 }, por: { metas: [], robux: [], itens: [] },
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function ico(k, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + P_[k] + '</svg>'; }
+  function saldo() { return typeof window.thSaldoRobux === 'number' ? window.thSaldoRobux : SALDO0; }
+  function soma(l) { return l.reduce(function (s, i) { return s + valorEfetivo(i); }, 0); }
+
+  // ---------- Contas (sem vendas): refeitas quando mudam os itens ou os Robux ----------
+  function dados() {
+    var s = saldo();
+    var c = est.cache;
+    if (c && c.meus === AN.meusOrdenados && c.saldo === s) return c;
+    var total = soma(AN.meus);
+    var topo = AN.somaTopo();
+    var metas = total > 0 ? AN.candidatos(total * (1 + PA.rec.metaMax / 100)).filter(function (i) { return i.vb > total; }) : [];
+    metas.sort(function (a, b) {
+      return b.dem - a.dem || (a.tend === 0 ? 1 : 0) - (b.tend === 0 ? 1 : 0) || a.vb - b.vb;
+    });
+    var cands = AN.candidatos();
+    var up = [];
+    for (var k = 0; k < cands.length && up.length < 30; k++) {
+      var u = AN.contaUpgrade(cands[k]);
+      if (u) up.push({ item: cands[k], dou: u.dou, pct: u.pct });
+    }
+    var robA = [];
+    var robB = [];
+    if (s >= 10 && topo > 0) {
+      var teto = (topo + (1 - A.P.taxaRobux) * Math.min(s, topo * 0.5)) / (1 - PA.rec.desconto / 100);
+      var comR = AN.candidatos(teto);
+      for (var j = 0; j < comR.length && j < 80 && (robA.length < 20 || robB.length < 20); j++) {
+        var i = comR[j];
+        var a = robA.length < 20 ? AN.contaRobux(i, s, PA.rec.upMin) : null;
+        if (a) robA.push({ item: i, dou: a.dou, robux: a.robux, pct: a.pct });
+        var b = robB.length < 20 ? AN.contaRobux(i, s, -PA.rec.desconto) : null;
+        if (b) robB.push({ item: i, dou: b.dou, robux: b.robux, pct: b.pct });
+      }
+    }
+    est.cache = {
+      meus: AN.meusOrdenados, saldo: s, total: total, topo: topo,
+      metas: metas, up: up, down: AN.contasDowngrade(cands), robA: robA, robB: robB,
+    };
+    return est.cache;
+  }
+
+  // ---------- Giro (vendas/dia) dos candidatos ----------
+  function verde(i) {
+    var v = A.vendas(i);
+    return v != null && giroCor(v, valorEfetivo(i), PA.giro) === 'pos';
+  }
+  // Ainda pode ser verde: verde, ou sem vendas e ainda não buscado (ou buscando).
+  function pode(i) {
+    if (A.vendas(i) != null) return verde(i);
+    return est.pedidos[i.id] || A.jaPedido(i.id) ? A.pendente(i.id) : true;
+  }
+  // Até n downgrades sem repetir item recebido; o mesmo item seu, no máximo 2 vezes.
+  function pares(lista, vale, n) {
+    var usados = {};
+    var meus = {};
+    var saida = [];
+    for (var k = 0; k < lista.length && saida.length < n; k++) {
+      var c = lista[k];
+      if ((meus[c.dar.id] || 0) >= 2) continue;
+      if (!c.rec.every(function (i) { return !usados[i.id] && vale(i); })) continue;
+      c.rec.forEach(function (i) { usados[i.id] = 1; });
+      meus[c.dar.id] = (meus[c.dar.id] || 0) + 1;
+      saida.push(c);
+    }
+    return saida;
+  }
+  function item(x) { return x.item; }
+  // Pede as vendas que faltam do assunto aberto (grupos = itens que só servem juntos).
+  function conferir(sec, grupos) {
+    var livre = cotas[sec] - est.gasto[sec];
+    var ids = [];
+    grupos.forEach(function (g) {
+      var falta = [];
+      g.forEach(function (i) {
+        if (A.vendas(i) != null) return;
+        if (A.pendente(i.id)) { if (est.por[sec].indexOf(i.id) < 0) est.por[sec].push(i.id); return; }
+        if (!est.pedidos[i.id] && !A.jaPedido(i.id) && ids.indexOf(i.id) < 0) falta.push(i.id);
+      });
+      if (ids.length + falta.length <= livre) ids = ids.concat(falta);
+    });
+    if (!ids.length) return;
+    est.gasto[sec] += ids.length;
+    ids.forEach(function (id) { est.pedidos[id] = 1; est.por[sec].push(id); });
+    A.pedirLinhas(ids);
+  }
+  function buscar(sec, d) {
+    var grupos = [];
+    var k;
+    if (sec === 'metas') {
+      grupos = d.metas.filter(pode).slice(0, 4).map(function (i) { return [i]; });
+    } else if (sec === 'robux') {
+      var a = d.robA.filter(function (x) { return pode(x.item); }).slice(0, 2);
+      var b = d.robB.filter(function (x) { return pode(x.item); }).slice(0, 2);
+      for (k = 0; k < 2; k++) {
+        if (a[k]) grupos.push([a[k].item]);
+        if (b[k]) grupos.push([b[k].item]);
+      }
+    } else if (sec === 'itens') {
+      var up = d.up.filter(function (x) { return pode(x.item); }).slice(0, 2).map(item);
+      var down = pares(d.down, pode, 2);
+      for (k = 0; k < 2; k++) {
+        if (up[k]) grupos.push([up[k]]);
+        if (down[k]) grupos.push(down[k].rec);
+      }
+    }
+    if (grupos.length) conferir(sec, grupos);
+  }
+  // A linha única do assunto sem nada para mostrar.
+  function motivo(sec, vazio) {
+    var ids = est.por[sec];
+    if (ids.some(A.pendente)) return '…';
+    var semGiro = ids.length && ids.every(function (id) { var l = A.linha(id); return !(l && l.v != null); });
+    if (!semGiro) return vazio;
+    // sv = a página respondeu sem vendas; sem sv, a busca falhou ou não voltou.
+    return ids.every(function (id) { var l = A.linha(id); return !!(l && l.sv); }) ? 'Candidatos sem vendas recentes' : 'Não deu para ver o giro agora';
+  }
+
+  // ---------- O que cada assunto mostra ----------
+  function listaRobux(d) {
+    var usados = {};
+    function pega(l, n, ln, ok) {
+      var r = [];
+      for (var k = 0; k < l.length && r.length < n; k++) {
+        var x = l[k];
+        if (usados[x.item.id] || !verde(x.item)) continue;
+        usados[x.item.id] = 1;
+        r.push({ dou: x.dou, robuxDou: x.robux, rec: [x.item], pct: x.pct, ln: ln, ok: ok });
+      }
+      return r;
+    }
+    var a = pega(d.robA, 2, 'Chance boa', true);
+    return a.concat(pega(d.robB, 2, 'Chance baixa', false));
+  }
+  function listaItens(d) {
+    var up = d.up.filter(function (x) { return verde(x.item); }).slice(0, 3).map(function (x) {
+      return { dou: x.dou, rec: [x.item], pct: x.pct, ln: 'Sobe de item', ok: true };
+    });
+    var down = pares(d.down, verde, 3).map(function (x) {
+      return { dou: [x.dar], rec: x.rec, pct: x.pct, ln: 'Vira ' + x.rec.length + ' itens', ok: true };
+    });
+    return up.concat(down);
+  }
+  // Anúncios já analisados (os mesmos da aba Anúncios) em que os itens que você
+  // recebe somam mais que os que dá, sem item de giro vermelho no Recebo.
+  function listaAnuncios() {
+    var st = A.estado;
+    if (!st.carregou) return [];
+    var l = st.formas.todos.filter(function (r) {
+      var g = A.primeiro(r);
+      return g.pct > 0.049 && soma(g.rec) > soma(g.dou) && A.parte(r) !== 'outros' && (!A.jaAbri(r) || est.abertas[A.chaveDe(r)]);
+    });
+    l.sort(function (x, y) {
+      return (y.pedeMeu ? 1 : 0) - (x.pedeMeu ? 1 : 0) ||
+        (A.parte(x) === 'bons' ? 0 : 1) - (A.parte(y) === 'bons' ? 0 : 1) ||
+        A.primeiro(y).pct - A.primeiro(x).pct;
+    });
+    return l.slice(0, 5).map(function (r) {
+      var g = A.primeiro(r);
+      var min = Math.max(0, Math.round((Date.now() - (r.ad[1] || 0)) / 60000));
+      var ha = min < 60 ? 'há ' + min + ' min' : 'há ' + Math.floor(min / 60) + 'h';
+      return {
+        dou: g.dou, rec: g.rec, robuxRec: g === r ? r.robux || 0 : 0, pct: g.pct,
+        ln: r.pedeMeu ? 'Pede seu item' : 'Anúncio ' + ha, ok: !!r.pedeMeu, ad: r,
+      };
+    });
+  }
+
+  // ---------- Desenho ----------
+  function tile(i) {
+    return '<button type="button" class="pl-it" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '" aria-label="' + esc(i.nome) + '">' +
+      A.miniatura(i.id) + '<small>' + fmtNum(valorEfetivo(i)) + '</small></button>';
+  }
+  function moeda(n, semNumero) {
+    return '<span class="pl-it"><span class="pl-coin">' + window.TH_RBX + '</span>' + (semNumero ? '' : '<small>' + fmtNum(n) + '</small>') + '</span>';
+  }
+  // Chamas (0 a 3): vermelho 0, cinza 1, verde 2, verde com o dobro do mínimo 3.
+  function chamas(i) {
+    var v = A.vendas(i);
+    if (v == null) return null;
+    var G = PA.giro;
+    var base = valorEfetivo(i);
+    var cor = giroCor(v, base, G);
+    if (cor === 'neg') return 0;
+    if (cor !== 'pos') return 1;
+    var k = base <= G.verdeAte[0] ? 0 : base <= G.verdeAte[1] ? 1 : 2;
+    return v >= 2 * G.verdeVendas[k] ? 3 : 2;
+  }
+  function seguro(i) {
+    var l = A.linha(i.id);
+    var b = l && l.b > 0 ? l.b : 0;
+    return !i.projected && !(i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * Math.max(i.rap || 0, b));
+  }
+  function barras(n) {
+    var h = '<span class="pl-de">';
+    for (var k = 1; k <= 4; k++) h += '<i' + (k <= n ? ' class="on"' : '') + ' style="height:' + (3 + k * 2.5) + 'px"></i>';
+    return h + '</span>';
+  }
+  // Os três ícones do que você recebe: com 2 ou mais itens, vale o pior.
+  function icones(itens) {
+    if (!itens.length) return '<span class="pl-med"></span>';
+    var gs = itens.map(chamas);
+    var g = gs.indexOf(null) >= 0 ? null : Math.min.apply(null, gs);
+    var dem = Math.min.apply(null, itens.map(function (i) { return i.dem > 0 ? i.dem : 0; }));
+    var ok = itens.every(seguro);
+    var fogo = '<span class="pl-gi">';
+    for (var k = 1; k <= 3; k++) fogo += ico('fl', g != null && k <= g ? '' : 'off');
+    fogo += '</span>';
+    var rotulo = (g == null ? 'vendas ainda não vistas' : 'giro ' + g + ' de 3') + ', demanda ' + dem + ' de 4, ' + (ok ? 'seguro' : 'cuidado');
+    return '<span class="pl-med" role="img" aria-label="' + rotulo + '">' + fogo + barras(dem) + ico(ok ? 'sh' : 'al', ok ? 'pl-esc' : 'pl-al') + '</span>';
+  }
+  function pctPlano(p) {
+    var t = fmtPct(Math.abs(p)).replace(',0%', '%');
+    return p > 0.049 ? '+' + t : p < -0.049 ? '−' + t : '0%';
+  }
+  function troca(t) {
+    var n = t.dou.length + t.rec.length + (t.robuxDou || t.robuxRec ? 1 : 0);
+    var mais = n <= 4 ? '<span class="pl-op">+</span>' : '';
+    var dou = t.dou.map(tile);
+    if (t.robuxDou) dou.push(moeda(t.robuxDou));
+    var rec = t.rec.map(tile);
+    if (t.robuxRec) rec.push(moeda(t.robuxRec));
+    var botao = '';
+    if (t.ad) {
+      var feita = A.jaAbri(t.ad);
+      botao = '<a class="btn an-trade' + (feita ? ' sec' : '') + '" href="https://www.roblox.com/users/' + esc(t.ad.ad[2]) + '/trade" data-abrir="' + esc(A.chaveDe(t.ad)) +
+        '" data-u="' + esc(t.ad.ad[2]) + '">' + (feita ? '✓ Aberta' : 'Abrir trade') + '</a>';
+    }
+    return '<div class="pl-eq"' + (n <= 4 ? ' style="--s:44px"' : '') + '><div class="pl-eqr"><div class="pl-gr">' + dou.join(mais) + '</div>' + ico('ar', 'pl-arw') +
+      '<div class="pl-gr fim">' + rec.join(mais) + '</div></div>' +
+      '<div class="pl-eqb">' + icones(t.rec) + '<span class="pl-ln' + (t.ok ? ' ok' : '') + '">' + esc(t.ln) + '</span>' +
+      '<span class="pl-num pl-pc' + (t.pct > 0.049 ? ' g' : '') + '">' + pctPlano(t.pct) + '</span></div>' + botao + '</div>';
+  }
+  // Caminho até a meta: 1 troca se os seus maiores + Robux já cobrem com 1% de OP;
+  // senão, estimativa (~) de quantos downgrades no mínimo + o upgrade final.
+  function rota(V, d) {
+    var fica = 1 - A.P.taxaRobux;
+    var alvo = V * (1 + PA.rec.upMin / 100);
+    var maxR = Math.max(0, Math.min(d.saldo, Math.floor(d.topo * 0.5)));
+    var precisa = Math.min(maxR, Math.max(0, Math.ceil((alvo - d.topo) / fica / 10) * 10));
+    if (d.topo + fica * precisa >= alvo) return { n: 1, r: precisa };
+    var base = (alvo - fica * maxR) / d.total;
+    var n = base > 1 ? Math.ceil(Math.log(base) / Math.log(1 + PA.rec.downMin / 100)) : 1;
+    return { n: Math.max(1, n) + 1, r: maxR };
+  }
+  function meta(i, d) {
+    var V = i.vb;
+    var r = rota(V, d);
+    var tem = Math.min(100, (d.total / V) * 100);
+    var cobre = Math.max(0, Math.min(d.saldo, Math.floor(d.topo * 0.5)));
+    var robux = Math.min(100 - tem, ((1 - A.P.taxaRobux) * cobre / V) * 100);
+    var foto = '<button type="button" class="pl-it" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '" aria-label="' + esc(i.nome) + '">' + A.miniatura(i.id) + '</button>';
+    return '<div class="pl-meta"><div class="pl-mt">' + foto + '<div><span class="pl-tag">META</span><div class="pl-nm">' + esc(i.nome) + '</div><div class="pl-num">' + fmtNum(V) + '</div></div></div>' +
+      '<div class="pl-trk"><i class="a" style="width:' + tem.toFixed(1) + '%"></i><i class="b" style="width:' + robux.toFixed(1) + '%"></i></div>' +
+      '<div class="pl-fal"><span>faltam <b class="pl-num">' + fmtNum(V - d.total) + '</b></span>' + icones([i]) + '</div>' +
+      '<div class="pl-rota"><span class="pl-tr">' + ico('sw') + (r.n > 1 ? '~' + r.n + ' trocas' : '1 troca') + '</span>' +
+      (r.r >= 10 ? '<span class="pl-op">+</span>' + moeda(0, true) + '<span class="pl-ln">' + fmtNum(r.r) + '</span>' : '') +
+      '<span class="pl-op">→</span>' + foto + '</div></div>';
+  }
+  function vazio(t) {
+    return '<p class="pl-vazio">' + esc(t) + '</p>';
+  }
+  function pane(d) {
+    var l;
+    if (est.sec === 'metas') {
+      l = d.metas.filter(verde).slice(0, 3).sort(function (a, b) { return a.vb - b.vb; });
+      return l.length ? l.map(function (i) { return meta(i, d); }).join('') : vazio(motivo('metas', 'Nenhuma meta boa até +' + PA.rec.metaMax + '% agora'));
+    }
+    if (est.sec === 'robux') {
+      if (!(d.saldo >= 10)) return vazio('Salve seus Robux no Perfil para ver trocas com Robux');
+      l = listaRobux(d);
+      return l.length ? l.map(troca).join('') : vazio(motivo('robux', 'Nenhuma troca com Robux agora'));
+    }
+    if (est.sec === 'itens') {
+      l = listaItens(d);
+      return l.length ? l.map(troca).join('') : vazio(motivo('itens', 'Nenhum alvo bom na sua faixa agora'));
+    }
+    var st = A.estado;
+    l = listaAnuncios();
+    if (l.length) return l.map(troca).join('');
+    if (st.res && st.res.erro && !(st.res.lista || []).length) return vazio('Não deu para buscar os anúncios. Tente no ↻ da aba Anúncios');
+    if (!st.carregou) return vazio('…');
+    return vazio('Nenhum anúncio faz o inventário crescer agora');
+  }
+  // "Seu inventário X → pode chegar a Y": Y = o melhor resultado entre as trocas
+  // que aparecem na aba (itens que ficam, sem contar os Robux).
+  function cabeca(d) {
+    var y = d.total;
+    if (d.total > 0) {
+      listaRobux(d).concat(listaItens(d), listaAnuncios()).forEach(function (t) {
+        y = Math.max(y, d.total - soma(t.dou) + soma(t.rec));
+      });
+    }
+    var todos = AN.meus.length === AN.todosOrdenados.length && !Object.keys(AN.emHold).length;
+    return '<div><small>' + (todos ? 'Seu inventário' : 'Itens livres') + '</small><span class="pl-num">' + fmtNum(d.total) + '</span></div>' +
+      (y > d.total + 0.5 ? ico('ar', 'pl-seta') + '<div><small>pode chegar a</small><span class="pl-num pl-y">' + fmtNum(y) + '</span></div>' : '') +
+      '<div class="pl-saldo">' + window.TH_RBX + '<span class="pl-num">' + fmtNum(d.saldo) + '</span></div>';
+  }
+  function marcarSec() {
+    var bs = document.querySelectorAll('#aba-plano [data-pl]');
+    for (var k = 0; k < bs.length; k++) {
+      var on = bs[k].getAttribute('data-pl') === est.sec;
+      bs[k].classList.toggle('on', on);
+      bs[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function desenhar() {
+    if (!est.ativo || $('aba-plano').classList.contains('oculto')) return;
+    var d = dados();
+    if (!AN.meus.length) {
+      $('pl-head').innerHTML = '';
+      $('pl-pane').innerHTML = vazio('Sem itens livres para dar agora');
+      return;
+    }
+    if (est.sec === 'anuncios') A.buscarAnuncios();
+    else buscar(est.sec, d);
+    $('pl-head').innerHTML = cabeca(d);
+    $('pl-pane').innerHTML = pane(d);
+    var ids = [];
+    var bs = $('pl-pane').querySelectorAll('[data-item]');
+    for (var k = 0; k < bs.length; k++) ids.push(bs[k].getAttribute('data-item'));
+    if (ids.length) A.pedirMiniaturas(ids);
+  }
+  // Primeira vez: mostra a aba com "…" e só depois faz as contas.
+  function abrir() {
+    if (est.ativo) { desenhar(); return; }
+    est.ativo = true;
+    setTimeout(desenhar, 60);
+  }
+  window.thAbrirPlano = abrir;
+  // Vendas, miniaturas, anúncios ou Robux novos: várias chamadas = um redesenho.
+  window.thPlanoMudou = function () {
+    if (!est.ativo) return;
+    clearTimeout(est.timer);
+    est.timer = setTimeout(desenhar, 250);
+  };
+
+  var ics = document.querySelectorAll('#aba-plano [data-ic]');
+  for (var n = 0; n < ics.length; n++) ics[n].innerHTML = ico(ics[n].getAttribute('data-ic'));
+  $('pl-leg').innerHTML = '<span><span class="pl-gi">' + ico('fl') + ico('fl') + ico('fl', 'off') + '</span>vende rápido</span><span>' + barras(3) + 'demanda</span>' +
+    '<span>' + ico('sh', 'pl-esc') + 'seguro</span><span>' + ico('al', 'pl-al') + 'cuidado</span>';
+
+  $('aba-plano').addEventListener('click', function (ev) {
+    var s = ev.target.closest('[data-pl]');
+    if (s) {
+      est.sec = s.getAttribute('data-pl');
+      marcarSec();
+      desenhar();
+      return;
+    }
+    var at = ev.target.closest('a[data-abrir]');
+    if (at) {
+      ev.preventDefault();
+      // A troca continua na tela (marcada) para você lembrar o que mandar.
+      est.abertas[at.getAttribute('data-abrir')] = 1;
+      A.abrirTrade(at.getAttribute('data-abrir'), at.getAttribute('data-u'));
+      desenhar();
+      return;
+    }
+    var bi = ev.target.closest('[data-item]');
+    if (bi) A.abrirItem(bi);
+  });
+  // Painel aberto direto nesta aba (aba lembrada).
+  if (!$('aba-plano').classList.contains('oculto')) abrir();
+}
+
+// <script> da aba. Vem depois do script dos Anúncios (window.thAN).
+function script(saldoRobux) {
+  return '<script>\n' +
+    'if (window.thAN) (' + paginaPlano.toString() + ')(window.thAN, ' + (Math.floor(Number(saldoRobux)) || 0) + ');\n' +
+    '</script>';
+}
+
+module.exports = { secao, css, script };
