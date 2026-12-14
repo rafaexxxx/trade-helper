@@ -736,6 +736,9 @@ async function executar(ctx) {
     const l = cartao.linha(guardados, id);
     if (l) mapa[id] = l;
     else if (semDado) mapa[id] = null;
+    // v8.23: sv = a página do item foi lida e não trouxe vendas/dia (não é falha de busca).
+    const pg = guardados.itens[id] && guardados.itens[id].p;
+    if (semDado && pg && typeof pg.vendasDia !== 'number') mapa[id] = Object.assign({ v: null, c: '', tv: null, tb: null, b: null }, l, { sv: 1 });
     try {
       await wv.evaluateJavaScript(
         'window.receberLinhas && window.receberLinhas(' + avaliador.serializar(mapa) + ',' + avaliador.serializar(resumoFila()) + (fim ? ',true' : '') + ')',

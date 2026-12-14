@@ -257,8 +257,12 @@ function criarAnalisador(D, P, PA) {
   // Candidato: você não tem, demanda Alta/Incrível, sem projected, value sem
   // passar muito do RAP e RAP sem disparar em 24h. Os melhores primeiro (demanda,
   // depois quem não está caindo, depois o maior value).
+  // Teto: acima da soma dos seus maxItens maiores livres / (1 − upMax%) não há
+  // combinação sua que pague (piso: ANUNCIO_ADD_MAX_VALUE, abaixo é add).
   A.candidatos = function () {
     var lista = [];
+    var soma = A.meusOrdenados.slice(0, P.maxItens).reduce(function (s, x) { return s + (x.vb > 0 ? x.vb : 0); }, 0);
+    var teto = soma / (1 - PA.rec.upMax / 100);
     for (var id in C) {
       if (A.donos[id]) continue;
       var i = itemDoCatalogo(C, id);
@@ -266,7 +270,7 @@ function criarAnalisador(D, P, PA) {
       if (i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * i.rap) continue;
       if (i.rap24 != null && i.rap24 >= P.alertaRap24) continue;
       i.vb = valorEfetivo(i);
-      if (i.vb > PA.addMax) lista.push(i);
+      if (i.vb > PA.addMax && i.vb <= teto) lista.push(i);
     }
     lista.sort(function (a, b) {
       return b.dem - a.dem || (a.tend === 0 ? 1 : 0) - (b.tend === 0 ? 1 : 0) || b.vb - a.vb;
@@ -284,9 +288,10 @@ function criarAnalisador(D, P, PA) {
   };
 
   // Downgrade: você dá 1 item livre e recebe 2 (ou 3) candidatos que somam de
-  // downMin a downMax % a mais. Trios só entre os 40 primeiros (senão são
-  // milhões de contas). Ordem: 2 itens antes de 3, a pior demanda do par mais
-  // alta, e o ganho mais perto do meio da faixa.
+  // downMin a downMax % a mais. Pares só entre os 150 primeiros menores que o seu
+  // item e trios entre os 40 primeiros (senão são milhões de contas). Ordem: 2
+  // itens antes de 3, a pior demanda do par mais alta, e o ganho mais perto do
+  // meio da faixa.
   A.contasDowngrade = function (cands) {
     var saida = [];
     var meio = (PA.rec.downMin + PA.rec.downMax) / 2;
@@ -299,22 +304,29 @@ function criarAnalisador(D, P, PA) {
       usados++;
       var min = x.vb * (1 + PA.rec.downMin / 100) - 1e-6;
       var max = x.vb * (1 + PA.rec.downMax / 100) + 1e-6;
-      var menores = cands.filter(function (i) { return i.vb < x.vb && i.id !== x.id; });
+      var menores = cands.filter(function (i) { return i.vb < x.vb && i.id !== x.id; }).slice(0, 150);
+      // Só é chamada com a soma já dentro da faixa (não cria array à toa).
       function guarda(rec, soma) {
-        if (soma < min || soma > max) return;
         var dem = Math.min.apply(null, rec.map(function (i) { return i.dem; }));
         saida.push({ dar: x, rec: rec, soma: soma, pct: ((soma - x.vb) / x.vb) * 100, dem: dem });
       }
       var a;
       var b;
       var c;
+      var s;
       for (a = 0; a < menores.length; a++) {
-        for (b = a + 1; b < menores.length; b++) guarda([menores[a], menores[b]], menores[a].vb + menores[b].vb);
+        for (b = a + 1; b < menores.length; b++) {
+          s = menores[a].vb + menores[b].vb;
+          if (s >= min && s <= max) guarda([menores[a], menores[b]], s);
+        }
       }
       var n = Math.min(menores.length, 40);
       for (a = 0; a < n; a++) {
         for (b = a + 1; b < n; b++) {
-          for (c = b + 1; c < n; c++) guarda([menores[a], menores[b], menores[c]], menores[a].vb + menores[b].vb + menores[c].vb);
+          for (c = b + 1; c < n; c++) {
+            s = menores[a].vb + menores[b].vb + menores[c].vb;
+            if (s >= min && s <= max) guarda([menores[a], menores[b], menores[c]], s);
+          }
         }
       }
     });

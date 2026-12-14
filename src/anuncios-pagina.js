@@ -1488,7 +1488,9 @@ function paginaAnuncios(D, P, PA) {
     if (recPendente()) return '…';
     var ids = Object.keys(estado.recPedidos);
     var semGiro = ids.length && ids.every(function (id) { return !(LN[id] && LN[id].v != null); });
-    return semGiro ? 'Não deu para ver o giro agora' : 'Nenhum alvo bom na sua faixa agora';
+    if (!semGiro) return 'Nenhum alvo bom na sua faixa agora';
+    // sv = a página respondeu sem vendas; sem sv, a busca falhou ou não voltou.
+    return ids.every(function (id) { return !!(LN[id] && LN[id].sv); }) ? 'Candidatos sem vendas recentes' : 'Não deu para ver o giro agora';
   }
   function recDesenhar() {
     var card = $('rec-card');
