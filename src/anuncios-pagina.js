@@ -260,6 +260,8 @@ function paginaAnuncios(D, P, PA) {
     return {
       modo: 'alvo', ad: ad, dou: dou, rec: rec, robux: 0, robuxDou: melhor.c.robux, falta: melhor.c.falta,
       td: td, tr: tr, tipo: tipo, v: v, pct: melhor.c.pct,
+      // Do resultado original: o pedido de item seu e a outra forma (filtros).
+      pedeMeu: !!r.pedeMeu, alt: r.alt,
     };
   }
   function saldoAn() {
@@ -565,7 +567,7 @@ function paginaAnuncios(D, P, PA) {
       if (formas[r.tipo]) formas[r.tipo].push(r);
       // v8.16: a análise já traz a outra forma (r.alt, só quando também passou em
       // "Vale a pena"); não refaz a conta.
-      if (!r.velho && r.modo === 'tag' && r.alt && formas[r.alt.tipo] && r.alt.tipo !== r.tipo) {
+      if (!r.velho && sugerida(r) && r.alt && formas[r.alt.tipo] && r.alt.tipo !== r.tipo) {
         formas[r.alt.tipo].push(r.alt);
         nRefeitos++;
       }

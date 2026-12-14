@@ -121,7 +121,7 @@ function paginaPlano(A, SALDO0) {
   var est = {
     sec: 'metas', ativo: false, cache: null, timer: null, abertas: {},
     pedidos: {}, gasto: { metas: 0, robux: 0, itens: 0, anuncios: 0 }, por: { metas: [], robux: [], itens: [], anuncios: [] },
-    rodando: {}, livreEm: 0, proxima: null, aguarda: null,
+    rodando: false,livreEm: 0, proxima: null, aguarda: null,
   };
 
   function $(id) { return document.getElementById(id); }
@@ -209,7 +209,7 @@ function paginaPlano(A, SALDO0) {
     if (!ids.length) return;
     est.gasto[sec] += ids.length;
     ids.forEach(function (id) { est.pedidos[id] = 1; est.por[sec].push(id); });
-    est.rodando[sec] = true;
+    est.rodando = true;
     A.pedirLinhas(ids);
   }
   // Já tem o bastante na tela: não busca mais.
@@ -217,7 +217,8 @@ function paginaPlano(A, SALDO0) {
     if (sec === 'metas') return d.metas.filter(verde).length >= 3;
     if (sec === 'robux') return listaRobux(d).length >= 4;
     if (sec === 'itens') return listaItens(d).length >= 4;
-    return listaAnuncios().length >= 5;
+    // Os Alvos entram sempre: só os outros dizem se ainda falta procurar.
+    return listaAnuncios().filter(function (t) { return !t.alvo; }).length >= 5;
   }
   function candidatosDe(sec, d) {
     var grupos = [];
@@ -246,9 +247,13 @@ function paginaPlano(A, SALDO0) {
   // Uma rodada por vez: espera a anterior responder, dá a pausa e só então pede.
   function buscar(sec, d) {
     est.aguarda = null;
-    if (est.por[sec].some(A.pendente)) return;
-    if (est.rodando[sec]) {
-      est.rodando[sec] = false;
+    // Rodada no ar, deste ou de outro assunto: espera (a pausa vale para todos).
+    if (est.por[sec].some(A.pendente) || Object.keys(est.pedidos).some(A.pendente)) {
+      est.aguarda = sec;
+      return;
+    }
+    if (est.rodando) {
+      est.rodando = false;
       est.livreEm = Date.now() + PA.rec.buscaPausa;
     }
     if (est.gasto[sec] >= PA.rec.buscaTeto || cheio(sec, d)) return;
@@ -341,7 +346,7 @@ function paginaPlano(A, SALDO0) {
     var ha = min < 60 ? 'há ' + min + ' min' : 'há ' + Math.floor(min / 60) + 'h';
     return {
       dou: g.dou, robuxDou: g.robuxDou || 0, rec: g.rec, robuxRec: g === r ? r.robux || 0 : 0, pct: g.pct,
-      ln: r.falta ? 'Não alcança' : r.pedeMeu ? 'Pede seu item' : 'Anúncio ' + ha, ok: !!r.pedeMeu,
+      ln: r.falta ? 'Ainda não alcança' : r.pedeMeu ? 'Pede seu item' : 'Anúncio ' + ha, ok: !!r.pedeMeu,
       ad: r, alvo: alvo, longe: !!r.falta, nota: A.notaAlvo(r),
     };
   }
