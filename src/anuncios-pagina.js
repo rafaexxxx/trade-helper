@@ -337,6 +337,9 @@ function paginaAnuncios(D, P, PA) {
     AN.montarMeus(inv, estado.ocultos);
     // v8.16: as análises guardadas valiam para o inventário/itens desmarcados anteriores.
     estado.cacheAn = {};
+    // v8.23: os "Alvos para você" também (refaz depois, se o cartão já apareceu).
+    estado.recCache = null;
+    if (estado.recAtivo) setTimeout(recAtualizar, 0);
     // O item salvo no filtro pode ter saído do inventário (ou entrado em hold).
     if (estado.item && !AN.porAsset[estado.item]) estado.item = '';
   }
@@ -828,6 +831,7 @@ function paginaAnuncios(D, P, PA) {
     if (!mexeu) return;
     // v7.8: a tela Alvos usa as vendas mesmo sem os anúncios buscados.
     if (!estado.carregou) {
+      recAtualizar();
       if (alvosAberta()) desenharAlvos();
       // v8.0: o conselho de cada item do Perfil também (não depende dos anúncios).
       desenharConselhos();
@@ -838,6 +842,7 @@ function paginaAnuncios(D, P, PA) {
     vendasAn.redesenho = setTimeout(function () {
       desenharListaFundo();
       desenharConselhos();
+      recAtualizar();
       if (alvosAberta()) desenharAlvos();
     }, 300);
   };
@@ -1370,17 +1375,222 @@ function paginaAnuncios(D, P, PA) {
     processar();
   };
   window.thAbrirAnuncios = function () {
+    recIniciar();
     if (!estado.carregou && !estado.carregando) pedir(false);
   };
   window.thAoReceberMiniaturas = function () {
     if (estado.carregou) desenhar();
     else desenharFiltro();
+    recDesenhar();
     if (!$('an-folha').classList.contains('oculto')) desenharFolha();
     if (!$('am-folha').classList.contains('oculto')) desenharMeus();
     // v7.8: tela Alvos e a busca dela.
     if (alvosAberta()) desenharAlvos();
     if (!$('alb-folha').classList.contains('oculto')) listarBuscaAlvos();
   };
+
+  // ---------- v8.23 (protótipo REC-B): "Alvos para você" ----------
+  // As contas sobre o catálogo ficam em estado.recCache (zerado no montarMeus).
+  // O giro (vendas/dia) não vem no catálogo: só os melhores candidatos entram na
+  // fila das linhas, no máximo PA.rec.maxBusca por abertura (o que já está
+  // guardado no iPhone não conta).
+  estado.recPedidos = {};
+  estado.recN = 0;
+  function recDados() {
+    if (!estado.recCache) {
+      var cands = AN.candidatos();
+      var up = [];
+      cands.forEach(function (i) {
+        var c = AN.contaUpgrade(i);
+        if (c) up.push({ item: i, dou: c.dou, pct: c.pct });
+      });
+      estado.recCache = { up: up, down: AN.contasDowngrade(cands) };
+    }
+    return estado.recCache;
+  }
+  function recVerde(i) {
+    var v = vendasDe(i);
+    return v != null && giroCor(v, valorEfetivo(i), PA.giro) === 'pos';
+  }
+  // Ainda pode ser verde: verde, ou sem vendas e ainda não buscado (ou buscando).
+  function recPodeSer(i) {
+    var v = vendasDe(i);
+    if (v != null) return recVerde(i);
+    return !estado.recPedidos[i.id] || !!vendasAn.pendentes[i.id];
+  }
+  // Até n downgrades sem repetir item recebido; o mesmo item seu, no máximo 2 vezes.
+  function recPares(lista, vale, n) {
+    var usados = {};
+    var dados = {};
+    var saida = [];
+    for (var k = 0; k < lista.length && saida.length < n; k++) {
+      var c = lista[k];
+      if ((dados[c.dar.id] || 0) >= 2) continue;
+      if (!c.rec.every(function (i) { return !usados[i.id] && vale(i); })) continue;
+      c.rec.forEach(function (i) { usados[i.id] = 1; });
+      dados[c.dar.id] = (dados[c.dar.id] || 0) + 1;
+      saida.push(c);
+    }
+    return saida;
+  }
+  function recPendente() {
+    return Object.keys(estado.recPedidos).some(function (id) { return !!vendasAn.pendentes[id]; });
+  }
+  // Escolhe quem vale a busca (1º upgrade, 1º downgrade, 2º upgrade...) e pede.
+  function recPedir() {
+    if (!AN.meus.length || recPendente()) return;
+    var livre = PA.rec.maxBusca - estado.recN;
+    var d = recDados();
+    var up = d.up.filter(function (x) { return recPodeSer(x.item); }).slice(0, 3);
+    var down = recPares(d.down, recPodeSer, 3);
+    var ids = [];
+    function quer(itens) {
+      var falta = itens.filter(function (i) { return vendasDe(i) == null && !estado.recPedidos[i.id] && ids.indexOf(i.id) < 0; });
+      if (ids.length + falta.length <= livre) falta.forEach(function (i) { ids.push(i.id); });
+    }
+    for (var k = 0; k < 3; k++) {
+      if (up[k]) quer([up[k].item]);
+      if (down[k]) quer(down[k].rec);
+    }
+    if (!ids.length) return;
+    estado.recN += ids.length;
+    // O que os anúncios já pediram está a caminho: não pede de novo.
+    var novos = ids.filter(function (id) { return !vendasAn.pedidosPor[id]; });
+    ids.forEach(function (id) { estado.recPedidos[id] = 1; });
+    novos.forEach(function (id) { vendasAn.pedidosPor[id] = 1; vendasAn.pendentes[id] = 1; });
+    var tam = Math.max(1, (P.maxItens || 4) * 2);
+    for (var j = 0; j < novos.length; j += tam) {
+      (function (p, n) {
+        setTimeout(function () {
+          var f = document.createElement('iframe');
+          f.style.display = 'none';
+          f.src = P.ponte + 'linhas?ids=' + p.join(',') + '&t=' + Date.now() + n;
+          document.body.appendChild(f);
+          setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+        }, n * 400);
+      })(novos.slice(j, j + tam), j / tam);
+    }
+    // Sem resposta (fila ocupada ou Rolimon's pausado): tira os "…".
+    setTimeout(function () {
+      ids.forEach(function (id) { delete vendasAn.pendentes[id]; });
+      recDesenhar();
+    }, 240000 + ids.length * 3000);
+  }
+  function recIdeias() {
+    var d = recDados();
+    return {
+      up: d.up.filter(function (x) { return recVerde(x.item); }).slice(0, 3),
+      down: recPares(d.down, recVerde, 3),
+    };
+  }
+  // Linha discreta quando não há ideia para mostrar.
+  function recMotivo() {
+    if (recPendente()) return '…';
+    var ids = Object.keys(estado.recPedidos);
+    var semGiro = ids.length && ids.every(function (id) { return !(LN[id] && LN[id].v != null); });
+    return semGiro ? 'Não deu para ver o giro agora' : 'Nenhum alvo bom na sua faixa agora';
+  }
+  function recDesenhar() {
+    var card = $('rec-card');
+    if (!card || !estado.recAtivo) return;
+    var livres = AN.meus.length;
+    var id = livres ? recIdeias() : { up: [], down: [] };
+    var n = id.up.length + id.down.length;
+    card.classList.remove('oculto');
+    card.classList.toggle('quieto', !n);
+    card.disabled = !n;
+    if (!n) {
+      card.innerHTML = '<span>Alvos para você</span><span class="r">' + esc(livres ? recMotivo() : 'Sem itens livres para dar agora') + '</span>';
+    } else {
+      var fotos = [];
+      id.up.forEach(function (x) { fotos.push(x.item.id); });
+      id.down.forEach(function (x) { x.rec.forEach(function (i) { fotos.push(i.id); }); });
+      card.innerHTML = '<span>Alvos para você ›</span><span class="r">' + n + (n === 1 ? ' ideia' : ' ideias') + (recPendente() ? ' …' : '') +
+        '<span class="rec-pilha">' + fotos.slice(0, 4).map(miniatura).join('') + '</span></span>';
+      var pedir = fotos.slice();
+      id.up.forEach(function (x) { x.dou.forEach(function (i) { pedir.push(i.id); }); });
+      id.down.forEach(function (x) { pedir.push(x.dar.id); });
+      var faltam = pedir.filter(function (a) { return !THUMBS[a]; });
+      if (faltam.length) pedirMiniaturas(faltam);
+    }
+    if (!$('rec-folha').classList.contains('oculto')) recFolha();
+  }
+  // Uma linha de item dentro da folha (o toque abre a tela do item).
+  function recItem(i) {
+    var s = [];
+    var ln = LN[i.id];
+    if (ln && ln.v != null && ln.tv) s.push('<span class="an-gt ' + corGiro(i) + '">' + esc(ln.tv) + '</span>');
+    if (i.dem >= 0) s.push('<span class="' + corDem(i.dem) + '">demanda ' + esc(String(P.demandaCurta[i.dem]).toLowerCase()) + '</span>');
+    return '<button type="button" class="rec-it" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' + miniatura(i.id) +
+      '<span class="t"><span class="nm">' + esc(i.nome) + '</span><small>' + s.join(' · ') + '</small></span>' +
+      '<span class="v">' + fmtNum(valorEfetivo(i)) + '</span></button>';
+  }
+  function recDou(itens, texto, pct, tipo) {
+    return '<div class="rec-dou"><span>Dou</span>' + itens.map(function (i) { return miniatura(i.id); }).join('') +
+      '<b>' + texto + '</b><span class="rec-chip">' + esc(pctTxt(pct, tipo)) + '</span></div>';
+  }
+  function recNum(v) {
+    return String(Math.round(v * 10) / 10).replace('.', ',');
+  }
+  function recFolha() {
+    var id = recIdeias();
+    var vazio = recPendente() ? 'Conferindo o giro…' : 'Nenhum alvo bom na sua faixa agora';
+    var h = '<div class="rec-sec"><b>Para upgrade</b><span>dou vários, levo 1</span></div>';
+    h += id.up.map(function (x) {
+      var i = x.item;
+      var porque = i.dem >= 4 ? '<b>Demanda incrível</b>: quase sempre tem quem queira.' :
+        '<b>Vende ' + recNum(vendasDe(i)) + ' por dia</b>: fácil de repassar depois.';
+      var soma = x.dou.reduce(function (s, d) { return s + valorEfetivo(d); }, 0);
+      return '<div class="rec-bl">' + recItem(i) + '<p class="rec-pq">' + porque + '</p>' +
+        recDou(x.dou, esc(x.dou.map(function (d) { return d.nome; }).join(' + ')) + ' (' + fmtNum(soma) + ')', x.pct, 'upgrade') + '</div>';
+    }).join('') || '<p class="rec-vazio">' + vazio + '</p>';
+    h += '<div class="rec-sec"><b>Para downgrade</b><span>dou 1, levo 2 ou 3</span></div>';
+    h += id.down.map(function (x) {
+      var vs = x.rec.map(vendasDe);
+      var min = Math.min.apply(null, vs);
+      var max = Math.max.apply(null, vs);
+      var porque = '<b>' + (x.rec.length === 2 ? 'Dois' : 'Três') + ' itens que giram ' +
+        (recNum(min) === recNum(max) ? recNum(min) : recNum(min) + '–' + recNum(max)) + ' por dia</b> no lugar de um.';
+      return '<div class="rec-bl">' + x.rec.map(recItem).join('') + '<p class="rec-pq">' + porque + ' Somam ' + fmtNum(x.soma) + '.</p>' +
+        recDou([x.dar], esc(x.dar.nome) + ' (' + fmtNum(x.dar.vb) + ')', x.pct, 'downgrade') + '</div>';
+    }).join('') || '<p class="rec-vazio">' + vazio + '</p>';
+    $('rec-corpo').innerHTML = h;
+  }
+  function recFechar() {
+    $('rec-fundo').classList.add('oculto');
+    $('rec-folha').classList.add('oculto');
+  }
+  function recAtualizar() {
+    if (!estado.recAtivo) return;
+    recPedir();
+    recDesenhar();
+  }
+  // Chamado quando a aba Anúncios aparece (não pesa na abertura do app).
+  function recIniciar() {
+    if (estado.recAtivo || !$('rec-card')) return;
+    estado.recAtivo = true;
+    var card = $('rec-card');
+    card.className = 'an-rec quieto';
+    card.disabled = true;
+    card.innerHTML = '<span>Alvos para você</span><span class="r">…</span>';
+    setTimeout(recAtualizar, 60);
+  }
+  function recLigar() {
+    if (!$('rec-card')) return;
+    $('rec-card').addEventListener('click', function () {
+      $('rec-fundo').classList.remove('oculto');
+      $('rec-folha').classList.remove('oculto');
+      recFolha();
+    });
+    $('rec-fundo').addEventListener('click', recFechar);
+    $('rec-fechar').addEventListener('click', recFechar);
+    $('rec-corpo').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-item]');
+      if (!b) return;
+      recFechar();
+      abrirItem(b);
+    });
+  }
 
   // ---------- v7.8: alvos (protótipo M3: botão na tela do item + tela "Alvos") ----------
   // window.thAlvos é usado pela tela do item (cartao.js). Toda mudança grava no
@@ -1799,9 +2009,13 @@ function paginaAnuncios(D, P, PA) {
   $('an-atualizar').addEventListener('click', function () { pedir(true); });
 
   // ---------- Início ----------
+  recLigar();
   desenhar();
   // Se o painel abriu direto nesta aba (aba lembrada), já busca.
-  if (!$('aba-anuncios').classList.contains('oculto')) pedir(false);
+  if (!$('aba-anuncios').classList.contains('oculto')) {
+    recIniciar();
+    pedir(false);
+  }
 }
 
 module.exports = { paginaAnuncios };

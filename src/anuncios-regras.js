@@ -20,6 +20,9 @@ function criarAnalisador(D, P, PA) {
   var A = { meus: [], porAsset: {}, emHold: {}, meusOrdenados: [], todosOrdenados: [], ocultos: {}, meuId: PA.meuId };
   var memoCombinacao = {};
 
+  // v8.23: donos = assetIds que você tem (todos: hold e desmarcados também).
+  A.donos = {};
+
   // Seus itens disponíveis (sem hold e com dados no Rolimon's).
   // v6.20 (filtro "Meus itens"), ocultos opcional = { assetId: 1 } itens que você
   // desmarcou: não entram em nenhuma sugestão (nem como add) nem no Plano.
@@ -30,7 +33,9 @@ function criarAnalisador(D, P, PA) {
     var todos = [];
     var porAsset = {};
     var emHold = {};
+    var donos = {};
     inv.forEach(function (x) {
+      donos[x[1]] = 1;
       if (x[3]) {
         emHold[x[1]] = (emHold[x[1]] || 0) + 1;
         return;
@@ -50,6 +55,7 @@ function criarAnalisador(D, P, PA) {
     A.meus = meus;
     A.porAsset = porAsset;
     A.emHold = emHold;
+    A.donos = donos;
     A.ocultos = ocultos;
     A.meusOrdenados = meus.slice().sort(function (x, y) { return y.vb - x.vb; });
     A.todosOrdenados = todos.sort(function (x, y) { return y.vb - x.vb; });
@@ -243,6 +249,80 @@ function criarAnalisador(D, P, PA) {
     var t = melhorCombinacao(melhor.vb, 2, P.maxItens, -PA.upTeto, melhor.pct - PA.degrauDist, -PA.upTeto, melhor.proibidos, fixo, opT);
     return { dou: melhor.dou, rec: melhor.rec, segundo: t ? { dou: t.itens, rec: melhor.rec } : null };
   }
+
+  // ---------- v8.23: "Alvos para você" (itens do catálogo para correr atrás) ----------
+  // Aqui só o que o catálogo do Rolimon's diz. As vendas/dia não vêm no catálogo:
+  // a página confere o giro depois, item por item, em poucos candidatos.
+  // PA.rec = { upMin, upMax, downMin, downMax, demMin, maxBusca }.
+  // Candidato: você não tem, demanda Alta/Incrível, sem projected, value sem
+  // passar muito do RAP e RAP sem disparar em 24h. Os melhores primeiro (demanda,
+  // depois quem não está caindo, depois o maior value).
+  A.candidatos = function () {
+    var lista = [];
+    for (var id in C) {
+      if (A.donos[id]) continue;
+      var i = itemDoCatalogo(C, id);
+      if (!i || i.projected || !(i.dem >= PA.rec.demMin) || !(i.rap > 0)) continue;
+      if (i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * i.rap) continue;
+      if (i.rap24 != null && i.rap24 >= P.alertaRap24) continue;
+      i.vb = valorEfetivo(i);
+      if (i.vb > PA.addMax) lista.push(i);
+    }
+    lista.sort(function (a, b) {
+      return b.dem - a.dem || (a.tend === 0 ? 1 : 0) - (b.tend === 0 ? 1 : 0) || b.vb - a.vb;
+    });
+    return lista;
+  };
+
+  // Upgrade: você dá de 2 a maxItens itens livres pelo alvo, pagando de upMin a
+  // upMax % de OP. Volta { dou, pct } (pct negativo = você paga) ou null.
+  A.contaUpgrade = function (alvo) {
+    var proibidos = {};
+    proibidos[alvo.id] = true;
+    var c = melhorCombinacao(alvo.vb, 2, P.maxItens, -PA.rec.upMax, -PA.rec.upMin, -PA.upAbertura, proibidos, '');
+    return c ? { dou: c.itens, pct: c.pct } : null;
+  };
+
+  // Downgrade: você dá 1 item livre e recebe 2 (ou 3) candidatos que somam de
+  // downMin a downMax % a mais. Trios só entre os 40 primeiros (senão são
+  // milhões de contas). Ordem: 2 itens antes de 3, a pior demanda do par mais
+  // alta, e o ganho mais perto do meio da faixa.
+  A.contasDowngrade = function (cands) {
+    var saida = [];
+    var meio = (PA.rec.downMin + PA.rec.downMax) / 2;
+    var vistos = {};
+    var usados = 0;
+    A.meusOrdenados.forEach(function (x) {
+      // item que não paga 2 médios não entra; no máximo os 30 maiores (tempo).
+      if (!(x.vb > 0) || vistos[x.id] || x.vb * (1 + PA.rec.downMax / 100) <= 2 * PA.addMax || usados >= 30) return;
+      vistos[x.id] = 1;
+      usados++;
+      var min = x.vb * (1 + PA.rec.downMin / 100) - 1e-6;
+      var max = x.vb * (1 + PA.rec.downMax / 100) + 1e-6;
+      var menores = cands.filter(function (i) { return i.vb < x.vb && i.id !== x.id; });
+      function guarda(rec, soma) {
+        if (soma < min || soma > max) return;
+        var dem = Math.min.apply(null, rec.map(function (i) { return i.dem; }));
+        saida.push({ dar: x, rec: rec, soma: soma, pct: ((soma - x.vb) / x.vb) * 100, dem: dem });
+      }
+      var a;
+      var b;
+      var c;
+      for (a = 0; a < menores.length; a++) {
+        for (b = a + 1; b < menores.length; b++) guarda([menores[a], menores[b]], menores[a].vb + menores[b].vb);
+      }
+      var n = Math.min(menores.length, 40);
+      for (a = 0; a < n; a++) {
+        for (b = a + 1; b < n; b++) {
+          for (c = b + 1; c < n; c++) guarda([menores[a], menores[b], menores[c]], menores[a].vb + menores[b].vb + menores[c].vb);
+        }
+      }
+    });
+    saida.sort(function (p, q) {
+      return p.rec.length - q.rec.length || q.dem - p.dem || Math.abs(p.pct - meio) - Math.abs(q.pct - meio);
+    });
+    return saida;
+  };
 
   // ---------- Análise de um anúncio ----------
   // ad = [id, criadoMs, userId, username, oferta[], robux, pedido[], tags[]]

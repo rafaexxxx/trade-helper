@@ -343,6 +343,37 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-tt b{padding:2px 10px;font-size:13.5px;font-weight:800;text-align:right;white-space:nowrap}
 .an-tt b.rp{padding-bottom:7px;font-size:13px;font-weight:700;color:var(--rap)}
 .an-tt .rt.rp{padding-bottom:7px}
+/* ===== v8.23 (protótipo REC-B): "Alvos para você" ===== */
+/* Cartão recolhido: da família do cartão do Resumo (raio 10, borda, degrau de 4px). */
+.an-rec{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;margin:0;padding:6px 14px;border-radius:10px;background:var(--card);border:1px solid var(--borda);border-bottom:4px solid var(--degrau);color:var(--fg);font:inherit;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;text-align:left;-webkit-tap-highlight-color:transparent}
+.an-rec.oculto{display:none}
+.an-rec>span:first-child{flex:none}
+.an-rec .r{display:flex;align-items:center;gap:8px;min-width:0;color:var(--sub);font-size:12px;font-weight:600}
+.an-rec.quieto{flex-wrap:wrap;gap:2px 10px;border-bottom-width:1px}
+.an-rec.quieto .r{flex:1 1 auto;justify-content:flex-end;text-align:right}
+.rec-pilha{display:flex;flex:none;padding-left:8px}
+.rec-pilha .thumb{width:28px;height:28px;margin-left:-8px;border-radius:8px;background:var(--card2);box-shadow:0 0 0 2px var(--card)}
+/* Folha: duas partes, um bloco por ideia. */
+#rec-folha{max-height:88vh}
+.rec-corpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding:6px 12px 8px}
+.rec-corpo>*{flex:none}
+.rec-sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;font-size:12px;font-weight:700;color:var(--sub)}
+.rec-sec b{font-family:var(--f-grifo,inherit);font-weight:800;font-size:16px;color:var(--fg)}
+.rec-bl{border:1px solid var(--borda);border-radius:16px;background:var(--card);padding:4px 12px 12px}
+.rec-it{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:0;padding:6px 0;border:0;background:none;color:inherit;font:inherit;letter-spacing:0;text-transform:none;text-align:left;-webkit-tap-highlight-color:transparent}
+.rec-it+.rec-it{border-top:1px solid var(--borda)}
+.rec-it .thumb{flex:none;width:44px;height:44px;border-radius:10px;background:var(--card2)}
+.rec-it .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rec-it .nm{font-size:13.5px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.rec-it small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
+.rec-it .v{flex:none;font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.rec-pq{margin:2px 0 0;font-size:12px;line-height:1.4;color:var(--sub)}
+.rec-pq b{color:var(--fg);font-weight:600}
+.rec-dou{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--borda);font-size:12px;color:var(--sub)}
+.rec-dou .thumb{flex:none;width:28px;height:28px;border-radius:8px;background:var(--card2)}
+.rec-dou>b{flex:1 1 120px;min-width:0;color:var(--fg);font-weight:600;line-height:1.3}
+.rec-chip{flex:none;margin-left:auto;padding:2px 9px;border:1px solid var(--pos);border-radius:999px;color:var(--pos);font-size:11.5px;font-weight:800;white-space:nowrap}
+.rec-vazio{margin:0;padding:0 4px;font-size:12.5px;color:var(--sub)}
 `;
 }
 

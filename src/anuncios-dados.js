@@ -165,6 +165,16 @@ function parametros(cfg, meuId) {
     giro: cartao.parametrosGiro(cfg),
     // v7.8: dias da marca "já abri".
     jaAbriDias: cfg.ANUNCIO_JA_ABRI_DIAS > 0 ? cfg.ANUNCIO_JA_ABRI_DIAS : 4,
+    // v8.23: "Alvos para você" (OP que você paga no upgrade, ganho no downgrade,
+    // demanda mínima e quantos itens têm as vendas/dia buscadas por abertura).
+    rec: {
+      upMin: cfg.ALVOS_UP_OP_MIN_PCT != null ? cfg.ALVOS_UP_OP_MIN_PCT : 1,
+      upMax: cfg.ALVOS_UP_OP_MAX_PCT != null ? cfg.ALVOS_UP_OP_MAX_PCT : 5,
+      downMin: cfg.ALVOS_DOWN_MIN_PCT != null ? cfg.ALVOS_DOWN_MIN_PCT : 9.5,
+      downMax: cfg.ALVOS_DOWN_MAX_PCT != null ? cfg.ALVOS_DOWN_MAX_PCT : 12,
+      demMin: cfg.ALVOS_DEMANDA_MIN != null ? cfg.ALVOS_DEMANDA_MIN : 3,
+      maxBusca: cfg.ALVOS_MAX_BUSCA != null ? cfg.ALVOS_MAX_BUSCA : 10,
+    },
   };
 }
 
