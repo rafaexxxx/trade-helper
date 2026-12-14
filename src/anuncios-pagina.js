@@ -233,6 +233,52 @@ function paginaAnuncios(D, P, PA) {
   function temAlvo(r) {
     return primeiro(r).rec.some(function (i) { return ehAlvo(i.id); });
   }
+  // v8.24: o anúncio oferece um alvo seu e a análise não o trouxe no Recebo
+  // (descartou, ou pediu outra parte da oferta): monta a conta do alvo (seus itens
+  // + Robux). null = fica como estava.
+  function comAlvo(ad, r) {
+    if (!ALVOS.length || (AN.meuId && ad[2] === AN.meuId) || !(ad[4] || []).some(ehAlvo)) return null;
+    if (!r.descarte && temAlvo(r)) return null;
+    var vv = velhoDe(ad);
+    if (vv && vv.own === false) return null;
+    var melhor = null;
+    ad[4].forEach(function (id) {
+      if (!ehAlvo(id)) return;
+      var t = itemDoCatalogo(D.catalogo, id);
+      var c = t && AN.contaAlvo(t, estado.item);
+      if (!c) return;
+      if (!melhor || (!c.falta && melhor.c.falta) || (!c.falta === !melhor.c.falta && valorEfetivo(t) > valorEfetivo(melhor.t))) melhor = { t: t, c: c };
+    });
+    if (!melhor) return null;
+    var dou = melhor.c.dou;
+    var rec = [melhor.t];
+    var td = somarLado(dou, melhor.c.robux, true, P);
+    var tr = somarLado(rec, 0, true, P);
+    var tipo = tipoTrocaLados(td, tr);
+    // Sem alcançar, a % "boa" enganaria: sem veredito, só o quanto falta.
+    var v = melhor.c.falta ? { titulo: 'Ainda não alcança', nivel: null, motivos: [] } : calcularVeredito(dou, rec, td, tr, tipo, 0, P);
+    return {
+      modo: 'alvo', ad: ad, dou: dou, rec: rec, robux: 0, robuxDou: melhor.c.robux, falta: melhor.c.falta,
+      td: td, tr: tr, tipo: tipo, v: v, pct: melhor.c.pct,
+    };
+  }
+  function saldoAn() {
+    return typeof window.thSaldoRobux === 'number' ? window.thSaldoRobux : PA.robux || 0;
+  }
+  // Texto da conta do alvo: Robux a colocar, o que falta no saldo e em value.
+  function notaAlvo(r) {
+    if (r.modo !== 'alvo') return '';
+    var s = [];
+    if (r.robuxDou) s.push('Coloque ' + fmtNum(r.robuxDou) + ' Robux');
+    var m = (r.robuxDou || 0) - saldoAn();
+    if (m > 0) s.push('faltam ' + fmtNum(m) + ' Robux');
+    if (r.falta) s.push('ainda faltam ' + fmtNum(r.falta) + ' de value');
+    return s.join(' · ');
+  }
+  // Sugestão montada pelo app (Dou tracejado e "sugerido").
+  function sugerida(r) {
+    return r.modo === 'tag' || r.modo === 'alvo';
+  }
   function jaAbri(r) {
     if (ABERTOS[estado.chaves[r.ad[0]] || chaveAnuncio(r.ad)]) return true;
     // v8.7.2: a pessoa também conta como aberta se abriu outro anúncio dela que virou a mesma trade.
@@ -365,7 +411,7 @@ function paginaAnuncios(D, P, PA) {
   function chaveTrade(r) {
     var g = primeiro(r);
     function ids(l) { return l.map(function (i) { return i.id; }).sort().join(','); }
-    return ids(g.rec) + '|' + (g === r ? r.robux || 0 : 0) + '|' + ids(g.dou);
+    return ids(g.rec) + '|' + (g === r ? r.robux || 0 : 0) + '|' + ids(g.dou) + '|' + (g.robuxDou || 0);
   }
   function pessoa(ad) {
     return ad[2] ? 'u' + ad[2] : 'n' + String(ad[3] || ad[0]).toLowerCase();
@@ -505,6 +551,7 @@ function paginaAnuncios(D, P, PA) {
         });
       }
       var r = analisarComVelho(ad);
+      r = comAlvo(ad, r) || r;
       if (r.descarte) {
         if (r.filtro) foraDoFiltro++;
         else descartes[r.descarte] = (descartes[r.descarte] || 0) + 1;
@@ -902,8 +949,10 @@ function paginaAnuncios(D, P, PA) {
     h += itens.map(function (i) { return itemCartao(i, lado); }).join('');
     if (robux) {
       var liquido = Math.floor(robux * (1 - P.taxaRobux));
+      var taxa = Math.round(P.taxaRobux * 100) + '%';
       h += '<div class="an-ci"><span class="an-ft"><span class="thumb an-rbx2">' + window.TH_RBX + '</span></span>' +
-        '<span class="t"><span class="nm">+ ' + fmtNum(robux) + ' Robux</span><small>já sem a taxa de ' + Math.round(P.taxaRobux * 100) + '%</small></span>' +
+        '<span class="t"><span class="nm">+ ' + fmtNum(robux) + ' Robux</span><small>' +
+        (lado === 'dou' ? 'ele recebe sem a taxa de ' + taxa : 'já sem a taxa de ' + taxa) + '</small></span>' +
         '<span class="n"><span><i>Líquido</i><b>' + fmtNum(liquido) + '</b></span></span></div>';
     }
     return h + '</div>';
@@ -953,7 +1002,7 @@ function paginaAnuncios(D, P, PA) {
     function aprox(itens) {
       return itens.some(function (i) { return i.value == null; }) ? '≈' : '';
     }
-    h += '<div class="an-tt' + (r.modo === 'tag' ? ' sug' : '') + '"><span class="rt"></span><span class="ch d">Dou</span><span class="ch r">Recebo</span>' +
+    h += '<div class="an-tt' + (sugerida(r) ? ' sug' : '') + '"><span class="rt"></span><span class="ch d">Dou</span><span class="ch r">Recebo</span>' +
       '<span class="rt">Value</span><b class="d">' + aprox(g.dou) + fmtNum(g.td.value) + '</b><b class="r2">' + aprox(g.rec) + fmtNum(g.tr.value) + '</b>' +
       '<span class="rt rp">RAP</span><b class="d rp">' + fmtNum(g.td.rap) + '</b><b class="r2 rp">' + fmtNum(g.tr.rap) + '</b></div>';
     h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
@@ -965,7 +1014,8 @@ function paginaAnuncios(D, P, PA) {
     g.dou.forEach(function (i) { if (noRec[i.id] && mesmo.indexOf(i.nome) < 0) mesmo.push(i.nome); });
     if (mesmo.length) h += '<p class="an-aviso">Tem <b>' + esc(mesmo.join(', ')) + '</b> dos dois lados.</p>';
     // v8.8.0: Dou primeiro, Recebo depois (igual ao Avaliar, Sniper e Diário).
-    h += ladoCartao('dou', 'Dou', g.dou, 0, r.modo === 'tag');
+    if (notaAlvo(r)) h += '<p class="an-alvo-nota">' + esc(notaAlvo(r)) + '</p>';
+    h += ladoCartao('dou', 'Dou', g.dou, g.robuxDou || 0, sugerida(r));
     h += ladoCartao('rec', 'Recebo', g.rec, robux);
     // v8.10.1 (A2/E2): já aberto: "✓ Aberta" (o menu tem "Abrir de novo" e "Desmarcar").
     h += jaAbri(r) ? botaoFeito(r, '') : botaoTrade(r, '');
@@ -987,7 +1037,8 @@ function paginaAnuncios(D, P, PA) {
     var r0 = L.rs[0];
     var g = primeiro(r0);
     var robux = g === r0 ? r0.robux : 0;
-    var itens = '<div class="an-gi">' + ladoCartao('dou', 'Dou', g.dou, 0, r0.modo === 'tag') + ladoCartao('rec', 'Recebo', g.rec, robux) + '</div>';
+    var itens = (notaAlvo(r0) ? '<p class="an-alvo-nota">' + esc(notaAlvo(r0)) + '</p>' : '') +
+      '<div class="an-gi">' + ladoCartao('dou', 'Dou', g.dou, g.robuxDou || 0, sugerida(r0)) + ladoCartao('rec', 'Recebo', g.rec, robux) + '</div>';
     // v8.7.0: quem já foi aberto vai para o FIM; as pessoas novas ficam em cima
     // (dentro de cada parte, a ordem de sempre: da mais recente para a mais antiga).
     // v8.11.1 (pedido do Rafael): a ordem é tirada quando o grupo ABRE e fica
@@ -1055,7 +1106,10 @@ function paginaAnuncios(D, P, PA) {
       return '<span class="an-l3-it">' + fotoRisco(i, lado) +
         '<span class="an-gv ' + (corGiro(i) || 'sem') + '">' + esc(giroCurto(i)) + '</span></span>';
     }).join('');
-    if (robux) fotos += '<span class="an-l3-it"><span class="an-ft"><span class="thumb an-rbx2">' + window.TH_RBX + '</span></span></span>';
+    if (robux) {
+      fotos += '<span class="an-l3-it"><span class="an-ft"><span class="thumb an-rbx2">' + window.TH_RBX + '</span></span>' +
+        (lado === 'dou' ? '<span class="an-gv cin">+' + fmtNum(robux) + '</span>' : '') + '</span>';
+    }
     return '<span class="an-l3-c ' + lado + (sug ? ' sug' : '') + '"><span class="an-l3-h"><small>' + rotulo + '</small>' +
       '<b>' + fmtNum(total.value) + '</b></span><span class="an-l3-f">' + fotos + '</span></span>';
   }
@@ -1084,7 +1138,7 @@ function paginaAnuncios(D, P, PA) {
     var r = L.rs[0];
     var ad = r.ad;
     var aberto = estado.aberto === L.id;
-    var sug = r.modo === 'tag';
+    var sug = sugerida(r);
     var g = primeiro(r);
     var robux = g === r ? r.robux : 0;
     var ja = jaAbriLinha(L);
@@ -1104,14 +1158,15 @@ function paginaAnuncios(D, P, PA) {
       '<div class="an-it' + (aberto ? ' aberto' : '') + (ja ? ' ja' : '') + '">' +
       '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
       '<span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n">' + (temAlvo(r) ? miraHtml('') : '') +
-      nomeHtml + (ja ? '<span class="an-ja">já abri</span>' : '') + '</span>' +
+      nomeHtml + (temAlvo(r) ? '<span class="an-selo-alvo">Alvo</span>' : '') + (ja ? '<span class="an-ja">já abri</span>' : '') + '</span>' +
       '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
       '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
       '<span class="an-chev">›</span></span>' +
       (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
       (soTopo ? '' : '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
       '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>') +
-      (aberto ? '' : '<span class="an-l3">' + ladoL3('dou', 'Dou', g.dou, 0, g.td, sug) + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + '</span>') + '</button>' +
+      (aberto ? '' : '<span class="an-l3">' + ladoL3('dou', 'Dou', g.dou, g.robuxDou || 0, g.td, sug) + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + '</span>') +
+      (!aberto && notaAlvo(r) ? '<span class="an-alvo-nota">' + esc(notaAlvo(r)) + '</span>' : '') + '</button>' +
       (aberto ? (L.grupo ? sublista(L) : detalhe(r)) : '') + '</div>'
     );
   }
@@ -1202,7 +1257,9 @@ function paginaAnuncios(D, P, PA) {
     }
     // v7.8: as linhas com alvo entram primeiro no limite da lista (não ficam de fora).
     // v8.16: depois dos alvos entram as linhas que pedem item seu (pedeMeu).
+    // v8.24: entre os alvos, os que o seu lado alcança vêm antes.
     estado.linhasMostradas = lista.filter(function (L) { return temAlvo(L.rs[0]); })
+      .sort(function (a, b) { return (a.rs[0].falta ? 1 : 0) - (b.rs[0].falta ? 1 : 0); })
       .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && pedeMeuL(L); }))
       .concat(lista.filter(function (L) { return !temAlvo(L.rs[0]) && !pedeMeuL(L); })).slice(0, (PA.maxLista || 40) + (estado.extra || 0));
     estado.linhasMostradas.forEach(function (L) { L.rs.forEach(function (r) { estado.mostrados.push(r); }); });
@@ -1423,7 +1480,7 @@ function paginaAnuncios(D, P, PA) {
     pendente: function (id) { return !!vendasAn.pendentes[id]; },
     jaPedido: function (id) { return !!vendasAn.pedidosPor[id]; },
     pedirLinhas: pedirLinhas, pedirMiniaturas: pedirMiniaturas, primeiro: primeiro, parte: parteDe,
-    jaAbri: jaAbri, chaveDe: chaveDe, abrirTrade: abrirTrade, abrirItem: abrirItem,
+    jaAbri: jaAbri, chaveDe: chaveDe, abrirTrade: abrirTrade, abrirItem: abrirItem, temAlvo: temAlvo, notaAlvo: notaAlvo,
     // Mesma busca da aba Anúncios; se já falhou, não insiste sozinha.
     buscarAnuncios: function () {
       if (!estado.carregou && !estado.carregando && !(estado.res && estado.res.erro)) pedir(false);
@@ -1435,9 +1492,14 @@ function paginaAnuncios(D, P, PA) {
   // iPhone (ponte 'alvos') e redesenha a lista e a tela Alvos.
   function aoMudarAlvos() {
     gravarAlvos();
-    if (estado.carregou) desenharListaFundo();
+    // v8.24: alvo novo muda a análise (entra a conta do alvo), não só o desenho.
+    if (estado.carregou) processar();
     if (alvosAberta()) desenharAlvos();
   }
+  // v8.24: Robux salvos no Perfil mudaram (o "faltam N Robux" da conta do alvo).
+  window.thAnunciosSaldo = function () {
+    if (estado.carregou) desenharListaFundo();
+  };
   window.thAlvos = {
     tem: ehAlvo,
     qtd: function () { return ALVOS.length; },

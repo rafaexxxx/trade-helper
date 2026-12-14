@@ -161,7 +161,11 @@ module.exports = {
   // Incrível (ALVOS_DEMANDA_MIN 3), giro verde pela régua acima, sem projected,
   // value menos de ANUNCIO_RISCO_VALUE_PCT acima do RAP. Upgrade: você paga de
   // MIN a MAX % de OP. Downgrade: 1 seu por 2 ou 3, ganhando de MIN a MAX %.
-  // ALVOS_MAX_BUSCA: de quantos itens o app busca as vendas/dia por abertura.
+  // Vendas/dia: a aba busca em rodadas de ALVOS_MAX_BUSCA itens, com
+  // ALVOS_BUSCA_PAUSA_MS entre elas, só no assunto aberto e até
+  // ALVOS_BUSCA_TETO itens por assunto em cada abertura.
+  // ALVOS_ANUNCIO_DEMANDA_MIN: Plano > Anúncios só mostra trade em que todo item
+  // recebido tem pelo menos essa demanda (2 = Normal) e giro não vermelho.
   // ALVOS_META_MAX_PCT: meta = item acima da soma dos seus MAX_ITENS_POR_LADO
   // maiores livres, até tanto %.
   // ALVOS_DESCONTO_PCT: com Robux, oferecer até tanto % abaixo do value.
@@ -172,7 +176,10 @@ module.exports = {
   ALVOS_DOWN_MIN_PCT: 9.5,
   ALVOS_DOWN_MAX_PCT: 12,
   ALVOS_DEMANDA_MIN: 3,
-  ALVOS_MAX_BUSCA: 10,
+  ALVOS_MAX_BUSCA: 4,
+  ALVOS_BUSCA_TETO: 20,
+  ALVOS_BUSCA_PAUSA_MS: 4000,
+  ALVOS_ANUNCIO_DEMANDA_MIN: 2,
 
   // ===== Notificações (v6.2) =====
   // Quando o widget atualiza, manda UMA notificação-resumo (só a conta principal):

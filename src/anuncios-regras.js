@@ -314,6 +314,51 @@ function criarAnalisador(D, P, PA) {
     return { dou: c.itens, robux: robux, chega: chega, pct: ((alvo.vb - chega) / chega) * 100 };
   };
 
+  // v8.24: alvo (item marcado em "É alvo") que um anúncio oferece: a sua melhor
+  // combinação de até maxItens itens livres, completada com Robux (o Roblox tira a taxa do que chega; Robux até 50% do value dos itens
+  // que você dá). Chega o mais perto possível de value + upMin%; no empate, a que
+  // gasta menos. fixo = item que tem que ir (filtro). Volta
+  // { dou, robux, chega, falta, pct } ou null; falta = value que ainda não cobre.
+  A.contaAlvo = function (alvo, fixo) {
+    var V = valorEfetivo(alvo);
+    if (!(V > 0)) return null;
+    var chave = 'alvo|' + alvo.id + '|' + V + '|' + (fixo || '');
+    if (chave in memoCombinacao) return memoCombinacao[chave];
+    var fica = 1 - P.taxaRobux;
+    var meta = V * (1 + PA.rec.upMin / 100);
+    var teto = V * (1 + PA.rec.upMax / 100);
+    var pool = A.meusOrdenados.filter(function (x) { return x.id !== alvo.id && x.vb > 0; }).slice(0, PA.pool);
+    var melhor = null;
+    var escolha = [];
+    function testar(soma) {
+      if (!escolha.length) return;
+      if (fixo && !escolha.some(function (x) { return x.id === fixo; })) return;
+      var robux = 0;
+      if (soma < meta) robux = Math.min(Math.ceil((meta - soma) / fica / 10 - 1e-9) * 10, Math.floor(soma * 0.5 / 10) * 10);
+      var chega = soma + fica * robux;
+      var dif = soma > teto ? soma - meta : Math.max(0, meta - chega);
+      if (dif < 0.5) dif = 0;
+      var gasto = soma + robux;
+      var troca = !melhor || dif < melhor.dif - 0.5 ||
+        (dif <= melhor.dif + 0.5 && (gasto < melhor.gasto - 1e-9 || (gasto <= melhor.gasto + 1e-9 && escolha.length < melhor.dou.length)));
+      if (!troca) return;
+      var falta = meta - chega > 0.5 ? Math.ceil(meta - chega) : 0;
+      melhor = { dif: dif, gasto: gasto, dou: escolha.slice(), robux: robux, chega: chega, falta: falta, pct: ((V - chega) / chega) * 100 };
+    }
+    function descer(inicio, soma) {
+      testar(soma);
+      if (escolha.length >= P.maxItens) return;
+      for (var k = inicio; k < pool.length; k++) {
+        escolha.push(pool[k]);
+        descer(k + 1, soma + pool[k].vb);
+        escolha.pop();
+      }
+    }
+    descer(0, 0);
+    memoCombinacao[chave] = melhor;
+    return melhor;
+  };
+
   // Downgrade: você dá 1 item livre e recebe 2 (ou 3) candidatos que somam de
   // downMin a downMax % a mais. Pares só entre os 150 primeiros menores que o seu
   // item e trios entre os 40 primeiros (senão são milhões de contas). Ordem: 2

@@ -220,6 +220,10 @@ button.an-ci:active{background:var(--card2)}
 .an-mira.no-titulo .mira{width:16px;height:16px}
 .an-lx-n{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
 .an-lx-n b{min-width:0}
+/* v8.24: selo de Alvo ao lado do nome e a conta do alvo (Robux a colocar). */
+.an-selo-alvo{flex:none;display:inline-block;padding:1px 7px;border-radius:99px;background:var(--rap);color:var(--on-acc);font-size:11px;font-weight:800;line-height:1.4;white-space:nowrap}
+.an-alvo-nota{display:block;margin:8px 0 0;font-size:12.5px;font-weight:700;line-height:1.35;text-align:left;color:var(--rap)}
+.an-cd .an-alvo-nota{margin:0}
 /* "já abri": selo ao lado do nome; a linha fica apagada e desce para o fim da parte. */
 .an-ja{flex:none;display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid var(--borda);font-size:11px;font-weight:700;line-height:1.4;color:var(--sub);white-space:nowrap}
 .an-it.ja:not(.aberto)>.an-lx{opacity:.45}

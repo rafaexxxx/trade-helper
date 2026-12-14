@@ -1478,6 +1478,7 @@ function paginaSpam(D, P, PS) {
           pedir('robux', 'v=' + ROBUX);
           // v8.24: a aba Plano refaz as trocas com Robux.
           window.thSaldoRobux = ROBUX;
+          if (window.thAnunciosSaldo) window.thAnunciosSaldo();
           if (window.thPlanoMudou) window.thPlanoMudou();
         }
       });

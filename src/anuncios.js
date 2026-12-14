@@ -117,8 +117,10 @@ function folha() {
 // v6.2: criarAnalisador vai junto (é o mesmo código que o widget usa nas notificações).
 // v6.21: meusItens = { userId: [assetIds desmarcados em "Meus itens"] }.
 // v7.8: alvos = [assetIds]; abertos = { chaveDoAnuncio: ms } (lerAbertos).
-function script(cfg, meuId, meusItens, alvos, abertos) {
+function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux) {
   const PA = parametros(cfg, meuId);
+  // v8.24: Robux salvos no Perfil (a conta do alvo avisa quanto falta).
+  PA.robux = Math.floor(Number(saldoRobux)) || 0;
   PA.meusItens = meusItens || {};
   PA.alvos = Array.isArray(alvos) ? alvos : [];
   PA.abertos = abertos && typeof abertos === 'object' ? abertos : {};

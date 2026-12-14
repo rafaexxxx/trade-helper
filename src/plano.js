@@ -89,6 +89,11 @@ function css() {
 .pl-rota .pl-it{justify-content:center;min-width:44px}
 .pl-tr{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:99px;background:var(--card2);font-size:11.5px;font-weight:800}
 #aba-plano .pl-tr svg{width:14px;height:14px;color:var(--pos)}
+.pl-rota .pl-pc{margin-left:auto;font-size:20px}
+.pl-meta .pl-eqr{--s:40px;margin-top:10px}
+.pl-selo{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--rap);color:var(--on-acc);font-size:10px;font-weight:800;line-height:1.4}
+.pl-nota{margin:8px 0 0;font-size:12px;font-weight:700;line-height:1.35;color:var(--rap)}
+.pl-eq>.pl-selo{margin-bottom:8px}
 `;
 }
 
@@ -110,12 +115,13 @@ function paginaPlano(A, SALDO0) {
     ar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     sw: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
   };
-  // Vendas/dia: no máximo PA.rec.maxBusca itens novos por abertura, repartidos.
-  var cotas = { metas: Math.ceil(PA.rec.maxBusca * 0.4), itens: Math.floor(PA.rec.maxBusca * 0.4) };
-  cotas.robux = Math.max(0, PA.rec.maxBusca - cotas.metas - cotas.itens);
+  // Vendas/dia: cada assunto busca em rodadas de até PA.rec.maxBusca itens
+  // novos, com pausa, enquanto a aba está aberta nele e ainda falta o que
+  // mostrar, até PA.rec.buscaTeto por abertura (sem rajada).
   var est = {
     sec: 'metas', ativo: false, cache: null, timer: null, abertas: {},
-    pedidos: {}, gasto: { metas: 0, robux: 0, itens: 0 }, por: { metas: [], robux: [], itens: [] },
+    pedidos: {}, gasto: { metas: 0, robux: 0, itens: 0, anuncios: 0 }, por: { metas: [], robux: [], itens: [], anuncios: [] },
+    rodando: {}, livreEm: 0, proxima: null, aguarda: null,
   };
 
   function $(id) { return document.getElementById(id); }
@@ -189,7 +195,7 @@ function paginaPlano(A, SALDO0) {
   function item(x) { return x.item; }
   // Pede as vendas que faltam do assunto aberto (grupos = itens que só servem juntos).
   function conferir(sec, grupos) {
-    var livre = cotas[sec] - est.gasto[sec];
+    var livre = Math.min(PA.rec.maxBusca, PA.rec.buscaTeto - est.gasto[sec]);
     var ids = [];
     grupos.forEach(function (g) {
       var falta = [];
@@ -203,34 +209,71 @@ function paginaPlano(A, SALDO0) {
     if (!ids.length) return;
     est.gasto[sec] += ids.length;
     ids.forEach(function (id) { est.pedidos[id] = 1; est.por[sec].push(id); });
+    est.rodando[sec] = true;
     A.pedirLinhas(ids);
   }
-  function buscar(sec, d) {
+  // Já tem o bastante na tela: não busca mais.
+  function cheio(sec, d) {
+    if (sec === 'metas') return d.metas.filter(verde).length >= 3;
+    if (sec === 'robux') return listaRobux(d).length >= 4;
+    if (sec === 'itens') return listaItens(d).length >= 4;
+    return listaAnuncios().length >= 5;
+  }
+  function candidatosDe(sec, d) {
     var grupos = [];
     var k;
     if (sec === 'metas') {
-      grupos = d.metas.filter(pode).slice(0, 4).map(function (i) { return [i]; });
+      grupos = d.metas.filter(pode).map(function (i) { return [i]; });
     } else if (sec === 'robux') {
-      var a = d.robA.filter(function (x) { return pode(x.item); }).slice(0, 2);
-      var b = d.robB.filter(function (x) { return pode(x.item); }).slice(0, 2);
-      for (k = 0; k < 2; k++) {
+      var a = d.robA.filter(function (x) { return pode(x.item); });
+      var b = d.robB.filter(function (x) { return pode(x.item); });
+      for (k = 0; k < Math.max(a.length, b.length); k++) {
         if (a[k]) grupos.push([a[k].item]);
         if (b[k]) grupos.push([b[k].item]);
       }
     } else if (sec === 'itens') {
-      var up = d.up.filter(function (x) { return pode(x.item); }).slice(0, 2).map(item);
-      var down = pares(d.down, pode, 2);
-      for (k = 0; k < 2; k++) {
+      var up = d.up.filter(function (x) { return pode(x.item); }).map(item);
+      var down = pares(d.down, pode, 10);
+      for (k = 0; k < Math.max(up.length, down.length); k++) {
         if (up[k]) grupos.push([up[k]]);
         if (down[k]) grupos.push(down[k].rec);
       }
+    } else {
+      grupos = anunciosSemVendas().map(function (r) { return A.primeiro(r).rec; });
     }
-    if (grupos.length) conferir(sec, grupos);
+    return grupos;
+  }
+  // Uma rodada por vez: espera a anterior responder, dá a pausa e só então pede.
+  function buscar(sec, d) {
+    est.aguarda = null;
+    if (est.por[sec].some(A.pendente)) return;
+    if (est.rodando[sec]) {
+      est.rodando[sec] = false;
+      est.livreEm = Date.now() + PA.rec.buscaPausa;
+    }
+    if (est.gasto[sec] >= PA.rec.buscaTeto || cheio(sec, d)) return;
+    var grupos = candidatosDe(sec, d);
+    var falta = grupos.some(function (g) {
+      return g.some(function (i) { return A.vendas(i) == null && !est.pedidos[i.id] && !A.jaPedido(i.id); });
+    });
+    if (!falta) {
+      // Nada novo a pedir; o que a aba Anúncios já pediu ainda pode chegar.
+      if (grupos.some(function (g) { return g.some(function (i) { return A.pendente(i.id); }); })) est.aguarda = sec;
+      return;
+    }
+    var espera = est.livreEm - Date.now();
+    if (espera > 0) {
+      est.aguarda = sec;
+      clearTimeout(est.proxima);
+      est.proxima = setTimeout(window.thPlanoMudou, espera);
+      return;
+    }
+    conferir(sec, grupos);
   }
   // A linha única do assunto sem nada para mostrar.
   function motivo(sec, vazio) {
     var ids = est.por[sec];
-    if (ids.some(A.pendente)) return '…';
+    if (ids.some(A.pendente) || est.aguarda === sec) return '…';
     var semGiro = ids.length && ids.every(function (id) { var l = A.linha(id); return !(l && l.v != null); });
     if (!semGiro) return vazio;
     // sv = a página respondeu sem vendas; sem sv, a busca falhou ou não voltou.
@@ -262,29 +305,60 @@ function paginaPlano(A, SALDO0) {
     });
     return up.concat(down);
   }
-  // Anúncios já analisados (os mesmos da aba Anúncios) em que os itens que você
-  // recebe somam mais que os que dá, sem item de giro vermelho no Recebo.
+  // Anúncios já analisados (os mesmos da aba Anúncios). Primeiro os que oferecem
+  // um alvo seu (sempre entram). Depois, os em que você recebe mais do que dá e
+  // todos os recebidos são bons: giro não vermelho (já conferido), demanda a
+  // partir de Normal e sem projected. Ganho acima da faixa do downgrade só com
+  // recebidos muito bons (giro verde e demanda Alta/Incrível).
+  function interessa(r) {
+    var g = A.primeiro(r);
+    return g.rec.length > 0 && g.pct > 0.049 && soma(g.rec) > soma(g.dou) &&
+      g.rec.every(function (i) { return !i.projected && i.dem >= PA.rec.anDemMin; });
+  }
+  function aberto(r) { return !A.jaAbri(r) || est.abertas[A.chaveDe(r)]; }
+  function anunciosSemVendas() {
+    var st = A.estado;
+    if (!st.carregou) return [];
+    return st.formas.todos.filter(function (r) { return interessa(r) && A.parte(r) === 'busca' && aberto(r); });
+  }
+  // Qualidade do que você recebe: o pior giro e a pior demanda.
+  function qualidade(r) {
+    var rec = A.primeiro(r).rec;
+    var g = Math.min.apply(null, rec.map(function (i) { return chamas(i) || 0; }));
+    var dem = Math.min.apply(null, rec.map(function (i) { return i.dem > 0 ? i.dem : 0; }));
+    return { g: g, dem: dem };
+  }
+  function bom(r) {
+    if (!interessa(r) || A.parte(r) !== 'bons') return false;
+    if (A.primeiro(r).pct <= PA.rec.downMax) return true;
+    var q = qualidade(r);
+    return q.g >= 2 && q.dem >= PA.rec.demMin;
+  }
+  function cartaoAnuncio(r) {
+    var g = A.primeiro(r);
+    var alvo = A.temAlvo(r);
+    var min = Math.max(0, Math.round((Date.now() - (r.ad[1] || 0)) / 60000));
+    var ha = min < 60 ? 'há ' + min + ' min' : 'há ' + Math.floor(min / 60) + 'h';
+    return {
+      dou: g.dou, robuxDou: g.robuxDou || 0, rec: g.rec, robuxRec: g === r ? r.robux || 0 : 0, pct: g.pct,
+      ln: r.falta ? 'Não alcança' : r.pedeMeu ? 'Pede seu item' : 'Anúncio ' + ha, ok: !!r.pedeMeu,
+      ad: r, alvo: alvo, longe: !!r.falta, nota: A.notaAlvo(r),
+    };
+  }
   function listaAnuncios() {
     var st = A.estado;
     if (!st.carregou) return [];
-    var l = st.formas.todos.filter(function (r) {
-      var g = A.primeiro(r);
-      return g.pct > 0.049 && soma(g.rec) > soma(g.dou) && A.parte(r) !== 'outros' && (!A.jaAbri(r) || est.abertas[A.chaveDe(r)]);
+    var alvos = st.formas.todos.filter(function (r) { return A.temAlvo(r) && aberto(r); });
+    alvos.sort(function (x, y) {
+      return (x.falta ? 1 : 0) - (y.falta ? 1 : 0) || A.primeiro(y).pct - A.primeiro(x).pct;
     });
+    var l = st.formas.todos.filter(function (r) { return !A.temAlvo(r) && aberto(r) && bom(r); });
     l.sort(function (x, y) {
-      return (y.pedeMeu ? 1 : 0) - (x.pedeMeu ? 1 : 0) ||
-        (A.parte(x) === 'bons' ? 0 : 1) - (A.parte(y) === 'bons' ? 0 : 1) ||
-        A.primeiro(y).pct - A.primeiro(x).pct;
+      var a = qualidade(x);
+      var b = qualidade(y);
+      return b.g - a.g || b.dem - a.dem || (y.pedeMeu ? 1 : 0) - (x.pedeMeu ? 1 : 0) || A.primeiro(y).pct - A.primeiro(x).pct;
     });
-    return l.slice(0, 5).map(function (r) {
-      var g = A.primeiro(r);
-      var min = Math.max(0, Math.round((Date.now() - (r.ad[1] || 0)) / 60000));
-      var ha = min < 60 ? 'há ' + min + ' min' : 'há ' + Math.floor(min / 60) + 'h';
-      return {
-        dou: g.dou, rec: g.rec, robuxRec: g === r ? r.robux || 0 : 0, pct: g.pct,
-        ln: r.pedeMeu ? 'Pede seu item' : 'Anúncio ' + ha, ok: !!r.pedeMeu, ad: r,
-      };
-    });
+    return alvos.slice(0, 5).concat(l.slice(0, 5)).map(cartaoAnuncio);
   }
 
   // ---------- Desenho ----------
@@ -347,36 +421,49 @@ function paginaPlano(A, SALDO0) {
       botao = '<a class="btn an-trade' + (feita ? ' sec' : '') + '" href="https://www.roblox.com/users/' + esc(t.ad.ad[2]) + '/trade" data-abrir="' + esc(A.chaveDe(t.ad)) +
         '" data-u="' + esc(t.ad.ad[2]) + '">' + (feita ? '✓ Aberta' : 'Abrir trade') + '</a>';
     }
-    return '<div class="pl-eq"' + (n <= 4 ? ' style="--s:44px"' : '') + '><div class="pl-eqr"><div class="pl-gr">' + dou.join(mais) + '</div>' + ico('ar', 'pl-arw') +
+    return '<div class="pl-eq"' + (n <= 4 ? ' style="--s:44px"' : '') + '>' + (t.alvo ? '<span class="pl-selo">Alvo</span>' : '') + '<div class="pl-eqr"><div class="pl-gr">' + dou.join(mais) + '</div>' + ico('ar', 'pl-arw') +
       '<div class="pl-gr fim">' + rec.join(mais) + '</div></div>' +
       '<div class="pl-eqb">' + icones(t.rec) + '<span class="pl-ln' + (t.ok ? ' ok' : '') + '">' + esc(t.ln) + '</span>' +
-      '<span class="pl-num pl-pc' + (t.pct > 0.049 ? ' g' : '') + '">' + pctPlano(t.pct) + '</span></div>' + botao + '</div>';
+      '<span class="pl-num pl-pc' + (t.pct > 0.049 && !t.longe ? ' g' : '') + '">' + pctPlano(t.pct) + '</span></div>' +
+      (t.nota ? '<p class="pl-nota">' + esc(t.nota) + '</p>' : '') + botao + '</div>';
   }
-  // Caminho até a meta: 1 troca se os seus maiores + Robux já cobrem com 1% de OP;
-  // senão, estimativa (~) de quantos downgrades no mínimo + o upgrade final.
-  function rota(V, d) {
+  // Caminho até a meta: 1 troca quando a mesma conta da aba Robux fecha (chance
+  // boa, senão chance baixa); senão, estimativa (~) de quantos downgrades no
+  // mínimo + o upgrade final.
+  function rota(i, d) {
+    var a = d.saldo >= 10 ? AN.contaRobux(i, d.saldo, PA.rec.upMin) : null;
+    var ok = !!a;
+    if (!a && d.saldo >= 10) a = AN.contaRobux(i, d.saldo, -PA.rec.desconto);
+    if (a) return { n: 1, r: a.robux, dou: a.dou, pct: a.pct, ok: ok };
     var fica = 1 - A.P.taxaRobux;
-    var alvo = V * (1 + PA.rec.upMin / 100);
+    var alvo = i.vb * (1 + PA.rec.upMin / 100);
     var maxR = Math.max(0, Math.min(d.saldo, Math.floor(d.topo * 0.5)));
-    var precisa = Math.min(maxR, Math.max(0, Math.ceil((alvo - d.topo) / fica / 10) * 10));
-    if (d.topo + fica * precisa >= alvo) return { n: 1, r: precisa };
     var base = (alvo - fica * maxR) / d.topo;
     var n = base > 1 ? Math.ceil(Math.log(base) / Math.log(1 + PA.rec.downMin / 100)) : 1;
     return { n: Math.max(1, n) + 1, r: maxR };
   }
   function meta(i, d) {
     var V = i.vb;
-    var r = rota(V, d);
+    var r = rota(i, d);
     var tem = Math.min(100, (d.topo / V) * 100);
-    var cobre = Math.max(0, Math.min(d.saldo, Math.floor(d.topo * 0.5)));
-    var robux = Math.min(100 - tem, ((1 - A.P.taxaRobux) * cobre / V) * 100);
+    var robux = Math.min(100 - tem, ((1 - A.P.taxaRobux) * r.r / V) * 100);
     var foto = '<button type="button" class="pl-it" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '" aria-label="' + esc(i.nome) + '">' + A.miniatura(i.id) + '</button>';
+    var caminho;
+    if (r.n > 1) {
+      caminho = '<div class="pl-rota"><span class="pl-tr">' + ico('sw') + '~' + r.n + ' trocas</span>' +
+        (r.r >= 10 ? '<span class="pl-op">+</span>' + moeda(0, true) + '<span class="pl-ln">' + fmtNum(r.r) + '</span>' : '') +
+        '<span class="pl-op">→</span>' + foto + '</div>';
+    } else {
+      var dou = r.dou.map(tile).concat(moeda(r.r));
+      caminho = '<div class="pl-rota"><span class="pl-tr">' + ico('sw') + '1 troca</span>' +
+        '<span class="pl-ln' + (r.ok ? ' ok' : '') + '">' + (r.ok ? 'Chance boa' : 'Chance baixa') + '</span>' +
+        '<span class="pl-num pl-pc' + (r.pct > 0.049 ? ' g' : '') + '">' + pctPlano(r.pct) + '</span></div>' +
+        '<div class="pl-eqr"><div class="pl-gr">' + dou.join('') + '</div>' + ico('ar', 'pl-arw') + '<div class="pl-gr fim">' + tile(i) + '</div></div>';
+    }
     return '<div class="pl-meta"><div class="pl-mt">' + foto + '<div><span class="pl-tag">META</span><div class="pl-nm">' + esc(i.nome) + '</div><div class="pl-num">' + fmtNum(V) + '</div></div></div>' +
       '<div class="pl-trk"><i class="a" style="width:' + tem.toFixed(1) + '%"></i><i class="b" style="width:' + robux.toFixed(1) + '%"></i></div>' +
       '<div class="pl-fal"><span>faltam <b class="pl-num">' + fmtNum(V - d.topo) + '</b></span>' + icones([i]) + '</div>' +
-      '<div class="pl-rota"><span class="pl-tr">' + ico('sw') + (r.n > 1 ? '~' + r.n + ' trocas' : '1 troca') + '</span>' +
-      (r.r >= 10 ? '<span class="pl-op">+</span>' + moeda(0, true) + '<span class="pl-ln">' + fmtNum(r.r) + '</span>' : '') +
-      '<span class="pl-op">→</span>' + foto + '</div></div>';
+      caminho + '</div>';
   }
   function vazio(t) {
     return '<p class="pl-vazio">' + esc(t) + '</p>';
@@ -400,8 +487,9 @@ function paginaPlano(A, SALDO0) {
     l = listaAnuncios();
     if (l.length) return l.map(troca).join('');
     if (st.res && st.res.erro && !(st.res.lista || []).length) return vazio('Não deu para buscar os anúncios. Tente no ↻ da aba Anúncios');
-    if (!st.carregou) return vazio('…');
-    return vazio('Nenhum anúncio faz o inventário crescer agora');
+    var vendo = anunciosSemVendas().some(function (r) { return A.primeiro(r).rec.some(function (i) { return A.pendente(i.id); }); });
+    if (!st.carregou || vendo || est.aguarda === 'anuncios') return vazio('…');
+    return vazio('Nenhum anúncio bom para o inventário crescer agora');
   }
   // "Seu inventário X → pode chegar a Y": Y = o melhor resultado entre as trocas
   // que aparecem na aba (itens que ficam, sem contar os Robux).
@@ -409,7 +497,7 @@ function paginaPlano(A, SALDO0) {
     var y = d.total;
     if (d.total > 0) {
       listaRobux(d).concat(listaItens(d), listaAnuncios()).forEach(function (t) {
-        y = Math.max(y, d.total - soma(t.dou) + soma(t.rec));
+        if (!t.longe) y = Math.max(y, d.total - soma(t.dou) + soma(t.rec));
       });
     }
     var todos = AN.meus.length === AN.todosOrdenados.length && !Object.keys(AN.emHold).length;
@@ -434,7 +522,7 @@ function paginaPlano(A, SALDO0) {
       return;
     }
     if (est.sec === 'anuncios') A.buscarAnuncios();
-    else buscar(est.sec, d);
+    buscar(est.sec, d);
     $('pl-head').innerHTML = cabeca(d);
     $('pl-pane').innerHTML = pane(d);
     var ids = [];
