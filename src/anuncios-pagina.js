@@ -1160,7 +1160,7 @@ function paginaAnuncios(D, P, PA) {
       '<div class="an-it' + (aberto ? ' aberto' : '') + (ja ? ' ja' : '') + '">' +
       '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
       '<span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n">' + (temAlvo(r) ? miraHtml('') : '') +
-      nomeHtml + (temAlvo(r) ? '<span class="an-selo-alvo">Alvo</span>' : '') + (ja ? '<span class="an-ja">já abri</span>' : '') + '</span>' +
+      nomeHtml + (temAlvo(r) ? '<span class="an-selo-alvo">Alvo</span>' : '') + (ja ? '<span class="an-ja">Aberta</span>' : '') + '</span>' +
       '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
       '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
       '<span class="an-chev">›</span></span>' +
@@ -1206,7 +1206,7 @@ function paginaAnuncios(D, P, PA) {
     // v8.0.2 (H3): o botão Filtrar diz o que está ativo (item e/ou "2 de 3 para dar").
     var ativos = [];
     if (estado.item && AN.porAsset[estado.item]) ativos.push(AN.porAsset[estado.item][0].nome);
-    if (nUsa < nTodos) ativos.push('dou ' + nUsa + ' de ' + nTodos);
+    if (nUsa < nTodos) ativos.push(nUsa + ' de ' + nTodos + ' para dar');
     var bf = $('an-filtrar');
     bf.className = 'an-filtrar' + (ativos.length ? ' on' : '');
     bf.setAttribute('aria-label', 'Filtrar' + (ativos.length ? ': ' + ativos.join(', ') : ''));

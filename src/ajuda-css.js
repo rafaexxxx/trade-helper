@@ -86,13 +86,13 @@ function css() {
 
 .aj-cap{display:flex;flex-direction:column;gap:14px;scroll-margin-top:80px}
 .aj-cab{display:flex;flex-direction:column;gap:4px;padding-top:8px}
-.aj-eb{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--acc-t)}
+.aj-eb{font-size:12px;font-weight:700;color:var(--acc-t)}
 .aj-cab h2{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:23px;line-height:1.2;letter-spacing:-.01em}
 .aj-cap h3{margin:10px 0 0;font-size:18px;font-weight:700;line-height:1.25;scroll-margin-top:80px}
 .aj-cap p{margin:0;font-size:16px;line-height:1.45}
 .aj-lista,.aj-check{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.45}
 .aj-legenda{margin-top:-4px!important;font-size:13px!important;color:var(--sub);text-align:center}
-.aj-exemplo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--sub)}
+.aj-exemplo{font-size:11px;font-weight:700;color:var(--sub)}
 .aj-dica{padding:12px 14px;border-radius:14px;background:var(--card2);font-size:15px;line-height:1.45}
 .aj-dica b{color:var(--acc-t)}
 .aj-ir{display:inline;padding:0;border:0;background:none;color:var(--acc-t);font-size:inherit;font-weight:600;text-decoration:underline;text-align:left}
@@ -153,7 +153,7 @@ span.thumb.aj-mini{display:grid;place-items:center;font-size:13px;font-weight:70
 .aj-escada li{display:flex;flex-direction:column;gap:1px;width:calc(100% - var(--d) * 9%);margin-left:calc(var(--d) * 9%);padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra)}
 .aj-escada li.up{background:var(--dou-bg)}
 .aj-escada li.down{background:var(--rec-bg)}
-.aj-pas{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}
+.aj-pas{font-size:12px;font-weight:700;color:var(--sub)}
 .aj-escada li.up .aj-pas{color:var(--acc-t)}
 .aj-escada li.down .aj-pas{color:var(--pos)}
 .aj-escada b{font-size:22px;line-height:1.15}

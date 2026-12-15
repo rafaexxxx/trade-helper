@@ -163,7 +163,7 @@ function css() {
 .rs-linha .rs-seta{flex:none;color:var(--sub);font-size:20px;font-weight:500;line-height:1;margin-top:-2px}
 .rs-linha .rs-ico{position:relative;width:26px;height:26px;border-radius:8px;background:var(--card2);display:grid;place-items:center;flex:none}
 .rs-linha .rs-ico svg{width:15px;height:15px;stroke:var(--sub);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rs-nv{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#3bd61a;box-shadow:0 0 0 2px var(--card),0 0 8px rgba(59,214,26,.7)}
+.rs-nv{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--card),0 0 8px var(--acc)}
 .rs-linha .rs-pill{margin-left:auto}
 .rs-linha .rs-pill+.rs-seta{margin-left:2px}
 .rs-linha .rs-ico+span+.rs-seta{margin-left:auto}
@@ -342,6 +342,8 @@ function script(res) {
     el.id = 'rs-linha';
     el.className = 'rs-linha';
     el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
     var p24 = R.totais ? R.totais.r24 : null;
     el.innerHTML = '<div class="rs-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>' + (R.desde && R.mudou.length ? '<i class="rs-nv"></i>' : '') + '</div><span>Resumo</span>' +
       (p24 != null && Math.abs(p24) >= 0.05 ? pil(p24) : '') + '<span class="rs-seta">›</span>';

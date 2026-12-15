@@ -70,7 +70,9 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     var bs = document.querySelectorAll('#abas button[data-aba]');
     for (var k = 0; k < bs.length; k++) {
       var b = bs[k].getAttribute('data-aba');
-      bs[k].classList.toggle('on', !menuAberto && b === abaAtual);
+      var ativa = !menuAberto && b === abaAtual;
+      bs[k].classList.toggle('on', ativa);
+      if (ativa) bs[k].setAttribute('aria-current', 'page'); else bs[k].removeAttribute('aria-current');
     }
     var m = $('mais');
     if (m) m.classList.toggle('on', menuAberto);

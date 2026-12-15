@@ -16,7 +16,7 @@ function sinais(cfg) {
   <p>A cor diz se é <b>bom</b> ou <b>ruim para você</b>; a seta diz para onde o número vai. O laranja é só para <b>risco</b>; o <b>hold</b> é sempre lilás.</p>
   <ul class="aj-sl">
     ${lin(giro('pos', '3,8/d') + giro('cin', '1,2/d') + giro('neg', '0,4/d'), '<b>Vendas por dia</b>, em todas as telas: verde gira bem, cinza é o meio, vermelho trava. A régua junta as vendas com o value: até ' + num(gv[0]) + ' pede ' + vv[0] + '/dia; até ' + num(gv[1]) + ', ' + vv[1] + '/dia; acima, ' + vv[2] + '/dia.')}
-    ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre lilás e sempre antes do Value. "—" no Value = item sem value.')}
+    ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre azul-lilás e sempre antes do Value. "—" no Value = item sem value.')}
     ${lin('<b class="aj-best">12.400 ▲</b>', '<b>Best acima do RAP</b>: o item está sendo vendido mais caro; o RAP deve subir.')}
     ${lin('<span class="pos">Alta</span> · Normal · <span class="neg">Baixa</span>', '<b>Demanda</b>: Baixa e Terrível ficam vermelhas.')}
     ${lin(cartao.ic('cadeado', 'hold', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Na linha do item, o cadeado marca o item e você recebe o aviso quando ele sair do hold.')}

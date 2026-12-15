@@ -339,7 +339,7 @@ function bloco(lado, titulo, phRobux) {
 // os alertas. O painel começa fechado e não fica salvo.
 function secao(cfg, baseData, erro) {
   if (erro) {
-    return '<div id="aba-avaliar" class="aba oculto"><p class="aviso">O avaliador não pôde ser montado: ' + esc(erro) + '</p></div>';
+    return '<div id="aba-avaliar" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar o Avaliar. Feche e abra o app de novo; se repetir, copie o Diagnóstico no menu Mais.</p></div>';
   }
   return (
     '<div id="aba-avaliar" class="aba oculto">' +
@@ -406,7 +406,7 @@ function css() {
 .av-tile .t small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
 .av-tile .n{flex:none;display:flex;gap:10px}
 .av-tile .n>span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:52px}
-.av-tile .n i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.av-tile .n i{font-style:normal;font-size:11px;font-weight:700;color:var(--sub)}
 .av-tile .n b{font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap}
 .av-tile .n b.r{color:var(--rap)}
 .av-tile .n b.sem{color:var(--sub)}
@@ -422,7 +422,7 @@ function css() {
 .av-rbx{width:100%;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;font-weight:700;padding:9px 10px;border-radius:calc(var(--r-card,16px) * .6);border:1px solid var(--borda);background:var(--card2);color:var(--fg);-webkit-appearance:none}
 /* v7.6 (F2): linha fina com o RAP total de cada lado, logo embaixo do Recebo. */
 .av-rapt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 2px 0;border-top:1px solid var(--borda);font-size:14px;font-weight:700}
-.av-rapt .rot{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.av-rapt .rot{font-size:11px;font-weight:700;color:var(--sub)}
 .av-rapt .ld{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .av-rapt small{font-size:11.5px;font-weight:600;color:var(--sub)}
 .av-rapt b{font-weight:800;color:var(--rap)}
@@ -431,7 +431,7 @@ function css() {
 /* v7.6 (B3 + C1 + E2): a barra do veredito, presa embaixo acima da navegação,
    é um botão; "Motivos ▴" abre o painel logo acima dela (motivos curtos, linha
    fina e alertas). Tudo some com o teclado aberto. */
-.av-fixo{position:fixed;left:0;right:0;bottom:calc(68px + max(8px,env(safe-area-inset-bottom)));z-index:19}
+.av-fixo{position:fixed;left:0;right:0;bottom:calc(var(--barra-h,68px) + max(8px,env(safe-area-inset-bottom)));z-index:19}
 .av-painel{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));background:var(--folha);border-top:1px solid var(--borda);box-shadow:0 -10px 24px rgba(0,0,0,.25)}
 .av-mot,.av-alertas{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35}
 .av-mot li,.av-alertas li{display:flex;gap:8px}

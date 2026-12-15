@@ -6,7 +6,7 @@ function css() {
    v7.4: de volta ao desenho da v6.21. */
 .an-topo{display:flex;flex-direction:column;gap:8px}
 #an-forma button{flex:auto;white-space:nowrap;font-size:13px;padding:7px 4px}
-#an-forma small{margin-left:4px;font-size:11px;font-weight:700;opacity:.7;font-variant-numeric:tabular-nums}
+#an-forma small{margin-left:4px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 #an-forma small:empty{display:none}
 .an-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
 .an-status{display:flex;align-items:center;gap:10px}
@@ -70,7 +70,7 @@ function css() {
 .an-tb{display:flex;flex-direction:column}
 .an-tb>div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--borda)}
 .an-tb>div:last-child{border-bottom:0}
-.an-tb>div>span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);text-align:center}
+.an-tb>div>span{font-size:11px;font-weight:700;color:var(--sub);text-align:center}
 .an-tb b{min-width:0;font-size:14.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .an-tb b:last-child{text-align:right}
 .an-um .an-acoes .btn{padding:14px 8px;font-size:15px;font-weight:700}
@@ -104,7 +104,7 @@ function css() {
 .an-l3-c.rec{border-left:1px solid var(--borda)}
 .an-l3-c.sug{outline:1.5px dashed var(--borda);outline-offset:-1.5px}
 .an-l3-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.an-l3-h small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.an-l3-h small{font-size:11px;font-weight:700;color:var(--sub)}
 .an-l3-h b{font-size:16px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .an-l3-f{display:flex;flex-wrap:wrap;gap:3px}
 .an-l3-it{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
@@ -123,7 +123,7 @@ function css() {
 /* Cartão aberto C1 + D3: um item por linha, a caixa da Abertura e "Abrir trade". */
 .an-cd{display:flex;flex-direction:column;gap:12px;padding:4px 14px 14px;background:var(--card2)}
 .an-cl{border-radius:14px;overflow:hidden;background:var(--card)}
-.an-cl-h{padding:9px 12px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.an-cl-h{padding:9px 12px 5px;font-size:11px;font-weight:700;color:var(--sub)}
 .an-ci{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 button.an-ci:active{background:var(--card2)}
 .an-ci+.an-ci{border-top:1px solid var(--borda)}
@@ -133,12 +133,12 @@ button.an-ci:active{background:var(--card2)}
 .an-ci .t small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
 .an-ci .n{flex:none;display:flex;gap:8px}
 .an-ci .n>span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:40px}
-.an-ci .n i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.an-ci .n i{font-style:normal;font-size:11px;font-weight:700;color:var(--sub)}
 .an-ci .n b{font-size:13px;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .an-ci .n b.r{color:var(--rap)}
 .an-ci .n b.sem{color:var(--sub)}
 .an-of{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;background:var(--card)}
-.an-of small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.an-of small{font-size:11px;font-weight:700;color:var(--sub)}
 .an-of .l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .an-of b{font-size:22px;font-weight:800;line-height:1.1;letter-spacing:-.01em;color:var(--c)}
 .an-of em{font-style:normal;font-size:13px;font-weight:700;color:var(--c)}
@@ -226,7 +226,8 @@ button.an-ci:active{background:var(--card2)}
 .an-cd .an-alvo-nota{margin:0}
 /* "já abri": selo ao lado do nome; a linha fica apagada e desce para o fim da parte. */
 .an-ja{flex:none;display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid var(--borda);font-size:11px;font-weight:700;line-height:1.4;color:var(--sub);white-space:nowrap}
-.an-it.ja:not(.aberto)>.an-lx{opacity:.45}
+.an-it.ja:not(.aberto)>.an-lx img,.an-it.ja:not(.aberto)>.an-lx .thumb{opacity:.5}
+.an-it.ja:not(.aberto)>.an-lx .an-nm,.an-it.ja:not(.aberto)>.an-lx b{color:var(--sub)}
 /* G1: sublista do grupo (uma linha por pessoa, com o próprio "Abrir trade"). */
 .an-sp{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .an-sp+.an-sp{border-top:1px solid var(--borda)}
@@ -236,7 +237,7 @@ button.an-ci:active{background:var(--card2)}
 .an-trade.an-mini{flex:none;min-height:44px;padding:8px 14px;font-size:13px}
 /* v8.10.1 (A2/E2): pessoa já aberta. Nome e hora apagados; o botão vira "✓ Aberta" só
    com contorno fino cinza (mesma altura, 44 px) e o toque abre o mini-menu. */
-.an-sp.an-ab .t{opacity:.55}
+.an-sp.an-ab .t b{color:var(--sub)}
 .an-trade.an-feito{min-height:44px;background:none!important;background-image:none!important;box-shadow:none!important;text-shadow:none;border:1px solid var(--sub);color:var(--sub);opacity:.75;text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer}
 .an-trade.an-feito i{font-style:normal}
 .an-trade.an-feito:not(.an-mini){display:block;width:100%}

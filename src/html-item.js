@@ -140,6 +140,7 @@ function linhaItem(i, miniatura, motivos, ln, G, selo) {
   const seloHtml = selo ? '<span class="vit-up">' + esc(selo) + '</span>' : '';
   return (
     '<div class="item grupo vit' + (i.hold ? ' h' : '') + (selo ? ' up' : '') + (seloRap ? ' up-rap' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
+    '" role="button" tabindex="0" aria-label="' + esc(i.nome + ', RAP ' + a.fmtNum(i.rap)) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
     '" data-vendas="' + (ln && ln.v != null ? ln.v : -1) +
     // v7.5.4 (Ordem): data-v é o value real (vazio = sem value; o data-value

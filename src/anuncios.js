@@ -28,7 +28,7 @@ function esc(s) {
 // da v7 ficou ruim). Topo em três linhas, lista de cartões e o chip "Um item".
 function secao(cfg, erro) {
   if (erro) {
-    return '<div id="aba-anuncios" class="aba oculto"><p class="aviso">A aba Anúncios não pôde ser montada: ' + esc(erro) + '</p></div>';
+    return '<div id="aba-anuncios" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar a aba Anúncios. Feche e abra o app de novo; se repetir, copie o Diagnóstico no menu Mais.</p></div>';
   }
   return (
     '<div id="aba-anuncios" class="aba oculto">' +
@@ -53,7 +53,7 @@ function secao(cfg, erro) {
     '<p class="aviso oculto" id="an-erro"></p>' +
     '<div id="an-lista"></div>' +
     // v5.4: as regras desta aba ficam na Ajuda (a tag é do dono do anúncio etc.).
-    ajuda.link('aj-tags', 'Como as contas funcionam?') +
+    ajuda.link('aj-tags', 'O que são as tags?') +
     '</div>'
   );
 }

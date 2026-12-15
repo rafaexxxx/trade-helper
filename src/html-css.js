@@ -16,7 +16,7 @@ body{margin:0;min-height:100vh;color:var(--fg);font:16px/1.4 var(--f-ui);font-va
   padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 button{font:inherit;color:inherit}
 .app{display:flex;flex-direction:column;gap:22px}
-.aba{display:flex;flex-direction:column;gap:22px}
+.aba{display:flex;flex-direction:column;gap:12px}
 .oculto{display:none!important}
 .pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:var(--warn)}.sub{color:var(--sub)}.acc{color:var(--acc-t)}
 /* v7.9 (etapa 1.5, estilo S1): bolinha de cor cheia com o desenho por cima, na
@@ -59,7 +59,7 @@ h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:
 .f-tot{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .f-col{display:flex;flex-direction:column;gap:3px;min-width:0}
 .f-col+.f-col{padding-left:14px;border-left:1px solid var(--heroi-linha)}
-.f-rot{font-size:12px;font-weight:600;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
+.f-rot{font-size:12px;font-weight:600;opacity:.8}
 .f-var.f-sobe{color:var(--pos)}.f-var.f-desce{color:var(--neg)}
 .f-num{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
 .f-var{font-size:13px;font-weight:600;opacity:.92}
@@ -250,14 +250,14 @@ ${temasEscuros}{--realce:rgba(255,255,255,.09)}
   .inv-lista.pisca[data-campo=rap] .li-r,.inv-lista.pisca[data-campo=value] .li-v{animation:thRealce .6s ease-out}
 }
 @keyframes thRealce{0%{filter:brightness(1.6)}100%{filter:none}}
-:root{--best:#7c3aed}
 ${temasEscuros}{--best:#c084fc}
 
 /* v7.0: barra de navegação presa embaixo. O .seg.abas de dentro é o mesmo de
    antes, então cada tema continua pintando o botão da tela atual. */
+:root{--barra-h:68px}
 .barra{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background-color:var(--bg);background-image:linear-gradient(var(--folha),var(--folha));border-top:1px solid var(--borda);box-shadow:0 -4px 18px rgba(0,0,0,.12)}
 .barra .seg.abas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px}
-.barra .seg.abas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 2px 6px;font-size:11.5px;font-weight:700;line-height:1.1;letter-spacing:0;color:var(--sub);-webkit-tap-highlight-color:transparent}
+.barra .seg.abas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 2px 6px;font-size:12px;font-weight:700;line-height:1.1;letter-spacing:0;color:var(--sub);-webkit-tap-highlight-color:transparent}
 .barra .seg.abas button svg{display:block;width:24px;height:24px;fill:currentColor}
 .barra .seg.abas button.on{color:var(--on-acc)}
 .fundo{z-index:30}
@@ -268,7 +268,6 @@ ${temasEscuros}{--best:#c084fc}
    pequena (.thumb); nas fotos grandes das telas novas isso sai. */
 :is(.vit-ft,.an-fts,.av-tile,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
-:root{--c-up:#7c3aed;--c-down:#d9620b}
 ${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .f-up{color:var(--c-up)}.f-down{color:var(--c-down)}
 
@@ -308,7 +307,7 @@ footer{color:var(--sub);font-size:13px;text-align:center}
 .folha .cancelar{font-weight:700;border-bottom:0}
 .folha{max-height:85vh;overflow-y:auto}
 .folha-bloco{padding:12px 16px;border-bottom:1px solid var(--borda);display:flex;flex-direction:column;gap:8px;text-align:left}
-.folha-bloco h3{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.folha-bloco h3{margin:0;font-size:12px;font-weight:700;color:var(--sub)}
 .motivo{display:flex;gap:10px;align-items:center;font-size:15px}
 
 /* Topo: título e a hora. (v8.14.0: o alternador de conta e a cor da conta 2 saíram.) */
@@ -333,7 +332,7 @@ footer{color:var(--sub);font-size:13px;text-align:center}
 // Vem DEPOIS de todo o CSS dos módulos. Só usa as variáveis dos temas: cada um
 // dos 21 continua pintando as peças do seu jeito (cor, cantos, moldura); o G1
 // acrescenta o degrau, a tipografia e o grifo.
-const PECAS = '.grupo,.an-grupo,.faixa,.av-proposta,.veredito,.dia-card,.dia-lucro,p.vazio,.folha .blocos button';
+const PECAS = '.grupo,.an-grupo,.faixa,.av-proposta,.veredito,.dia-card,.dia-lucro,p.vazio,.folha .blocos button,.ti-nums,.ti-graf,.ti-lst,.ti-bloco,.an-cl,.dia-tr,.dia-placar,.rs-tile';
 const CSS_G1 = `
 /* Degrau: a cor da borda do tema (neutra em todos); no OLED, o cinza do G1. */
 :root,[data-tema]{--degrau:var(--borda)}
@@ -381,7 +380,7 @@ const CSS_G1 = `
 .mk.cs{padding:1px 6px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .mk.cs.cs-trav{--mk:var(--hold);--mk-fg:var(--on-hold,var(--on-status))}
 .mk.cs.cs-pass{--mk:var(--neg);--mk-fg:var(--on-status)}
-.mk.cs.cs-desc{--mk:#9cc8ff;--mk-fg:var(--on-status)}
+.mk.cs.cs-desc{--mk:var(--rap);--mk-fg:var(--on-status)}
 .mk.cs.cs-junt{--mk:var(--pos);--mk-fg:var(--on-status)}
 /* Segurar: na cor do texto (grifo neutro). */
 .mk.cs.cs-sg{--mk:var(--fg);--mk-fg:var(--bg)}

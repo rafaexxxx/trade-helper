@@ -1,4 +1,4 @@
-// v8.2.0: "tem há N dias" / "libera em 1d 4h" (contagem regressiva, v8.3) na linha de cada item do Perfil.
+// v8.2.0: "chegou há N dias" na linha de cada item do Perfil (item em hold fica só com o cadeado, sem texto de tempo desde a v8.18.2).
 // A hora em que o item chegou na conta vem do campo `updated` do inventário do
 // Roblox (inventory.roblox.com/v2/users/{id}/inventory/{assetTypeId}, sem login).
 // A chegada não muda, então fica guardada para sempre por uaid em dados/chegadas.json:
@@ -291,7 +291,7 @@ function paginaChegada(PONTE, INI) {
     }
     var n = Math.floor((agora - t) / DIA);
     if (n < 1) return 'chegou hoje';
-    return 'tem há ' + n + (n === 1 ? ' dia' : ' dias');
+    return 'chegou há ' + n + (n === 1 ? ' dia' : ' dias');
   }
   // v8.10 (L1): selo "liberou" (cadeado aberto) nas 24 h depois de sair do hold.
   var LIB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 7.7-1.5"/></svg>liberou';

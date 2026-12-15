@@ -3,8 +3,8 @@
 // só alimenta o histórico por hora.
 // v8.15.0 (protótipo W2): os três tamanhos seguem o mesmo desenho: o RAP grande no
 // topo (com a variação de 24h) e uma lista de itens com as colunas RAP, Value e 24h.
-// A coluna Value só existe quando algum item tem value. Item em hold leva uma
-// etiqueta lilás "libera 1d 4h" (ou só "hold", sem a hora da chegada guardada).
+// A coluna Value só existe quando algum item tem value. Item em hold leva só a
+// etiqueta lilás "hold" (sem texto de tempo desde a v8.18.2).
 // Só o tema OLED: os temas claro/iphone/vidro do campo Parameter saíram (quem
 // tinha um deles salvo cai no OLED, o campo é ignorado).
 const a = require('analise');
@@ -78,7 +78,7 @@ function texto(pilha, conteudo, fonte, cor, escala) {
 }
 
 function rotulo(pilha, conteudo, cor) {
-  return texto(pilha, conteudo, Font.semiboldSystemFont(9), cor || CORES.rotulo);
+  return texto(pilha, conteudo, Font.semiboldSystemFont(10), cor || CORES.rotulo);
 }
 
 // Variação com seta: "▲ 2,1%".
@@ -157,13 +157,18 @@ function textoHold() {
   return 'hold';
 }
 
+// v8.26 (GL-8): mesma cor do app: alerta grave vermelho, o resto laranja.
+function corAlerta(motivos) {
+  return motivos.some((m) => m.grav === 'alta') ? CORES.neg : CORES.warn;
+}
+
 // Etiqueta lilás do hold.
 function etiquetaHold(pilha, txt) {
   const s = pilha.addStack();
   s.backgroundColor = K.holdFundo;
   s.cornerRadius = 4;
   s.setPadding(1, 4, 1, 4);
-  texto(s, txt, Font.heavySystemFont(8.5), K.hold, 0.8);
+  texto(s, txt, Font.heavySystemFont(10), K.hold, 0.8);
 }
 
 // SF Symbol do iPhone pintado na cor pedida (sem o símbolo, segue sem ele).
@@ -312,9 +317,9 @@ function cabTabela(w, o) {
     rotulo(s, o.titulo);
   }
   s.addSpacer();
-  coluna(s, o.larg.rap, 'RAP', Font.semiboldSystemFont(9), K.sub);
-  if (o.valor) coluna(s, o.larg.val, 'Value', Font.semiboldSystemFont(9), K.sub);
-  coluna(s, o.larg.var, '24h', Font.semiboldSystemFont(9), K.sub);
+  coluna(s, o.larg.rap, 'RAP', Font.semiboldSystemFont(10), K.sub);
+  if (o.valor) coluna(s, o.larg.val, 'Value', Font.semiboldSystemFont(10), K.sub);
+  coluna(s, o.larg.var, '24h', Font.semiboldSystemFont(10), K.sub);
 }
 
 // Linha da tabela: [foto] nome (e a etiqueta de hold) ...... RAP  Value  24h
@@ -340,7 +345,7 @@ function linhaTabela(w, i, o) {
       etiquetaHold(meio, textoHold(i, o.r));
     } else if (o.detalhe) {
       const d = detalhe(i);
-      if (d.t) texto(meio, d.t, Font.systemFont(9.5), d.cor, 0.8);
+      if (d.t) texto(meio, d.t, Font.systemFont(10), d.cor, 0.8);
     }
   }
   s.addSpacer();
@@ -379,7 +384,7 @@ function grande(w, r, cfg) {
   });
   if (r.itens.length > lista.length) {
     w.addSpacer(4);
-    texto(w, '+ ' + (r.itens.length - lista.length) + ' itens no painel', Font.systemFont(10), CORES.apagado);
+    texto(w, '+ ' + (r.itens.length - lista.length) + ' itens no app', Font.systemFont(10), CORES.apagado);
   }
 
   w.addSpacer(8);
@@ -399,13 +404,13 @@ function grande(w, r, cfg) {
 
   if (livres < 2) {
     const resumo = 'Alertas ' + alertas.length + ' · Mudanças ' + per + ' ' + (nMud == null ? '—' : nMud);
-    texto(w, resumo, Font.systemFont(11), alertas.length ? CORES.warn : CORES.apagado);
+    texto(w, resumo, Font.systemFont(11), alertas.length ? corAlerta(alertas.map((x) => x.motivos).flat()) : CORES.apagado);
   } else {
     const maxLinhas = Math.min(3, Math.floor(livres / 2) + 1);
     rotulo(w, 'Alertas ' + alertas.length);
     if (!alertas.length) texto(w, 'Nenhum alerta', Font.systemFont(11), CORES.apagado);
     for (const x of alertas.slice(0, maxLinhas)) {
-      texto(w, x.item.nome + ': ' + x.motivos.map((m) => m.texto).join(', '), Font.systemFont(11), CORES.warn, 0.8);
+      texto(w, x.item.nome + ': ' + x.motivos.map((m) => m.texto).join(', '), Font.systemFont(11), corAlerta(x.motivos), 0.8);
     }
     w.addSpacer(6);
     rotulo(w, 'Mudanças ' + per + (nMud == null ? '' : ' ' + nMud));
@@ -466,7 +471,7 @@ function pequeno(w, r) {
   const l = w.addStack();
   l.layoutHorizontally();
   l.spacing = 4;
-  texto(l, 'RAP', Font.semiboldSystemFont(9), K.sub, 0.8);
+  texto(l, 'RAP', Font.semiboldSystemFont(10), K.sub, 0.8);
   if (v != null) texto(l, textoVar(v), Font.semiboldSystemFont(10), corVarK(v), 0.8);
   w.addSpacer();
   const o = {
@@ -485,15 +490,15 @@ function bloqueio(w, r, familia) {
   const pv = c.var && c.var.value && c.var.value.pct != null && a.fmtVar(c.var.value.pct) ? ' ' + a.fmtVar(c.var.value.pct) : '';
   const pr = c.var && c.var.rap && c.var.rap.pct != null && a.fmtVar(c.var.rap.pct) ? ' ' + a.fmtVar(c.var.rap.pct) : '';
   if (familia === 'accessoryInline') {
-    texto(w, 'Value ' + a.abreviar(valorTotal(r)) + pv, Font.systemFont(12), Color.white());
+    texto(w, 'RAP ' + a.abreviar(r.totais.rap) + pr, Font.systemFont(12), Color.white());
     return;
   }
   if (familia === 'accessoryCircular') {
-    texto(w, a.abreviar(valorTotal(r)), Font.semiboldSystemFont(14), Color.white());
+    texto(w, a.abreviar(r.totais.rap), Font.semiboldSystemFont(14), Color.white());
     return;
   }
-  if (r.totais.comValue) texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.semiboldSystemFont(14), Color.white());
-  texto(w, 'RAP ' + a.fmtNum(r.totais.rap) + pr, Font.systemFont(12), Color.white());
+  texto(w, 'RAP ' + a.fmtNum(r.totais.rap) + pr, Font.semiboldSystemFont(14), Color.white());
+  if (r.totais.comValue) texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.systemFont(12), Color.white());
   texto(w, rodapeContagem(r) + ' · ' + hora(r.agora), Font.systemFont(11), Color.white());
 }
 

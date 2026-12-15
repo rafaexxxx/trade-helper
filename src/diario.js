@@ -400,7 +400,7 @@ function css() {
 .dq-det{border-top:1px solid var(--borda)}
 .dia-card.aberta .dia-bts{padding-top:12px}
 /* v6.13: tela do Diário */
-.dt-pend{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:600}
+.dt-pend{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--card2);color:var(--fg);font-size:14px;font-weight:600}
 .dt-pend button{margin-left:auto;min-height:44px;margin-top:-10px;margin-bottom:-10px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline}
 .dia-lucro{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 .dia-lucro .rot{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -422,7 +422,8 @@ function css() {
 .dia-apagar{align-self:flex-start;min-height:44px;padding:2px 0;border:0;background:none;color:var(--neg);font-size:14px;font-weight:600}
 /* v7.0 (protótipo A · Frente a frente): na tela do Diário, a pergunta é um
    duelo Saiu | Entrou; o lucro fica no bloco herói; cada trade é um mini duelo. */
-#dia-secao{gap:14px}
+#dia-secao{gap:12px}
+.ti-leg.q4{grid-template-columns:repeat(4,1fr);gap:4px}
 .dd{display:flex;flex-direction:column}
 .dd-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px 10px}
 .dd-cab b{font-size:16px;font-weight:800}
@@ -672,7 +673,7 @@ function script(dadosJson, ponteJson, miniJson) {
       var acc = 0, antigas = l.slice().reverse(), serie = [[antigas[0].data - 86400000, 0]];
       antigas.forEach(function(t){ acc += lucro(t); serie.push([t.data, acc]); });
       h += '<div class="ti-graf"><small>Lucro acumulado</small>' + grafico(serie) +
-        '<div class="ti-leg"><span><small>Melhor</small><b class="' + cor(melhor) + '">' + sinal(melhor) + '</b></span>' +
+        '<div class="ti-leg q4"><span><small>Melhor</small><b class="' + cor(melhor) + '">' + sinal(melhor) + '</b></span>' +
         '<span><small>Pior</small><b class="' + cor(pior) + '">' + sinal(pior) + '</b></span>' +
         '<span><small>Média</small><b class="' + cor(total / n) + '">' + sinal(total / n) + '</b></span>' +
         '<span><small>Com lucro</small><b>' + ganhou + ' de ' + n + '</b></span></div></div>';
@@ -681,7 +682,7 @@ function script(dadosJson, ponteJson, miniJson) {
       h += '<div class="dia-trs">' + l.map(function(t){
         var lu = lucro(t);
         var x = new Date(t.data);
-        var rb = t.robux ? (t.robux > 0 ? 'recebi ' : 'dei ') + fmt(Math.abs(t.robux)) + ' Robux' : '';
+        var rb = t.robux ? (t.robux > 0 ? 'Recebo ' : 'Dou ') + fmt(Math.abs(t.robux)) + ' Robux' : '';
         if (t.manual) rb = rb ? rb + ' · à mão' : 'à mão';
         return '<div class="dia-tr"><button type="button" class="dt-ab" data-abrir="' + t.id + '" aria-expanded="' + (aberta === t.id) + '">' +
           '<span class="dt-cab"><span class="d">' + x.getDate() + ' ' + MESES[x.getMonth()] + '</span><span class="rb">' + rb + '</span>' +
@@ -694,7 +695,7 @@ function script(dadosJson, ponteJson, miniJson) {
       }).join('') + '</div>';
     }
     h += '<p class="nota">' + (n || np
-      ? 'Value de hoje do que entrou − value de hoje do que saiu + Robux. Toque numa trade para ver os itens. Se o que saiu e o que entrou aparecerem em consultas diferentes, o app junta os dois numa pergunta só (em até ${janelaH()}h). Duas trades entre consultas aparecem juntas; compra e venda também podem gerar pergunta.'
+      ? 'Lucro = value de hoje do que entrou − do que saiu + Robux. Toque numa trade para ver os itens. Mais detalhes na Ajuda.'
       : D.comecou
         ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.'
         : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.') + '</p>';

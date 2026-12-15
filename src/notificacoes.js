@@ -191,7 +191,7 @@ function nomesLado(itens) {
 function pctPov(p, tipo) {
   if (p > 0.049) return 'ganho ' + analise.fmtPct(p);
   if (p < -0.049) return (tipo === 'upgrade' ? 'pago ' : 'perco ') + analise.fmtPct(-p);
-  return analise.fmtPct(0);
+  return 'sem diferença';
 }
 
 // Ganho que ordena os avisos.

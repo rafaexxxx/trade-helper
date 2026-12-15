@@ -231,7 +231,7 @@ async function executar(ctx) {
 
   if (noWidget) {
     resultado.imagens = await imagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
-    // v8.15.0: quando cada item chegou (só o guardado), para "libera 1d 4h" no hold.
+    // v8.15.0: quando cada item chegou (só o guardado), para "chegou há N dias" (o hold fica só com o cadeado).
     try {
       resultado.chegadas = chegada.ler(store, itens);
     } catch (e) {

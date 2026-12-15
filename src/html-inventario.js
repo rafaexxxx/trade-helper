@@ -65,7 +65,7 @@ function inventario(r, cfg) {
 ${temAvisos ? '<div class="inv-avisos f-aviso oculto">' + avisos + '</div>' : ''}
 
 <div class="inv-lista${r.itens.length ? '' : ' oculto'}" data-campo="rap" data-dir="desc">${linhas}</div>
-${r.itens.length ? '' : '<p class="vazio">Nenhum item.</p>'}
+${r.itens.length ? '' : '<p class="vazio">Nenhum Limited nesta conta. Toque em ↻ para buscar de novo.</p>'}
 ${ajuda.link('aj-sinais', 'O que significam as cores e os sinais?')}`;
   return { html, menu: dadosDoMenu(alertas, d), titulo: per ? per.longo : 'Mudanças' };
 }

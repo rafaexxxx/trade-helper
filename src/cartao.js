@@ -533,7 +533,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .ti-nums>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 8px 11px}
 .ti-nums>span+span{border-left:1px solid var(--borda)}
-.ti-nums small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
+.ti-nums small{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
 .ti-nums b{font-size:17px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ti-nums .rap{color:var(--rap)}.ti-nums .pos{color:var(--pos)}.ti-nums .neg{color:var(--neg)}.ti-nums .best{color:var(--best)}
 .ti-nums .sem{color:var(--sub);font-weight:600}
@@ -547,11 +547,11 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-lst .sem{font-size:15px;font-weight:600;color:var(--sub)}
 #ti-card{display:flex;flex-direction:column;gap:10px}
 .ti-graf{display:flex;flex-direction:column;gap:6px;padding:12px 12px 8px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda)}
-.ti-graf small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub)}
+.ti-graf small{font-size:11px;font-weight:700;color:var(--sub)}
 .ti-graf svg{display:block;width:100%;height:auto;overflow:visible}
 .ti-grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ct-c{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--card-borda)}
-.ct-c small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub)}
+.ct-c small{font-size:11px;font-weight:700;color:var(--sub)}
 .ct-c b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .ct-c span{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .ct-c em{font-style:normal;font-size:11px;line-height:1.3;color:var(--sub)}
@@ -565,11 +565,11 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ct-nota b{font-weight:700}
 .ti-leg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:8px;border-top:1px solid var(--borda)}
 .ti-leg span{display:flex;flex-direction:column;gap:1px;min-width:0}
-.ti-leg small{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
+.ti-leg small{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
 .ti-leg b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ct-esq{height:150px;border-radius:16px;background:var(--card);opacity:.6}
 .ti-bloco{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda)}
-.ti-bloco h3{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.ti-bloco h3{margin:0;font-size:12px;font-weight:700;color:var(--sub)}
 .ti-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* v8.8.0: o visual dos botões vem da classe .btn (um estilo só em todos os temas);
    aqui só o tamanho (44 px) e o encaixe. */
@@ -637,9 +637,9 @@ function paginaItem(PONTE, G) {
       // v7.9 (IT-2): maior e menor em cinza; o menor RAP não é "ruim".
       '<line x1="0" x2="' + W + '" y1="' + y(max).toFixed(1) + '" y2="' + y(max).toFixed(1) + '" style="stroke:var(--sub);opacity:.6" stroke-dasharray="3 3"/>' +
       '<line x1="0" x2="' + W + '" y1="' + y(min).toFixed(1) + '" y2="' + y(min).toFixed(1) + '" style="stroke:var(--sub);opacity:.6" stroke-dasharray="3 3"/>' +
-      '<path d="' + area + '" style="fill:var(--acc-t);opacity:.12"/>' +
-      '<path d="' + linha + '" style="fill:none;stroke:var(--acc-t)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
-      '<circle cx="' + x(ult[0]).toFixed(1) + '" cy="' + y(ult[1]).toFixed(1) + '" r="4" style="fill:var(--acc-t);stroke:var(--card)" stroke-width="2"/>' +
+      '<path d="' + area + '" style="fill:var(--rap);opacity:.12"/>' +
+      '<path d="' + linha + '" style="fill:none;stroke:var(--rap)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + x(ult[0]).toFixed(1) + '" cy="' + y(ult[1]).toFixed(1) + '" r="4" style="fill:var(--rap);stroke:var(--card)" stroke-width="2"/>' +
       '<text x="' + E + '" y="' + (BAIXO - 1) + '" ' + txt + '>' + dataCurta(t0) + '</text>' +
       '<text x="' + (W / 2) + '" y="' + (BAIXO - 1) + '" text-anchor="middle" ' + txt + '>' + dataCurta(tm) + '</text>' +
       '<text x="' + (W - E) + '" y="' + (BAIXO - 1) + '" text-anchor="end" ' + txt + '>' + dataCurta(t1) + '</text>' +
@@ -732,7 +732,7 @@ function paginaItem(PONTE, G) {
       h += li('RAP se vender no Best', S);
     }
     h += li('Demanda', res.demanda ? '<span class="' + corDemanda(res.demandaN) + '">' + esc(res.demanda) + '</span>' : S,
-      res.demanda ? (res.demandaEstimada ? 'estimada pelas vendas' : "do Rolimon's") : '');
+      res.demanda && res.demandaEstimada ? 'estimada pelas vendas' : '');
     if (op) {
       h += li('OP para dar', faixa(op.dar.pct, pct) + '%', faixa(op.dar.robux, num) + ' · você paga a mais');
       h += li('OP para pedir', '<span class="pos">' + faixa(op.pedir.pct, pct) + '%</span>', faixa(op.pedir.robux, num) + ' · você pede a mais');
@@ -743,7 +743,7 @@ function paginaItem(PONTE, G) {
     if (op) {
       var aj = Math.round((op.mult - 1) * 100);
       var ca = aj > 0 ? 'pos' : aj < 0 ? 'neg' : '';
-      h += '<div class="ct-nota">OP ' + (res.demanda ? 'ajustado pela demanda: <b class="' + ca + '">' + (aj > 0 ? '+' : aj < 0 ? '−' : '') + Math.abs(aj) + '%</b>' : 'sem ajuste (sem dado de demanda)') +
+      h += '<div class="ct-nota">OP ' + (res.demanda ? '<b class="' + ca + '">' + (aj > 0 ? '+' : aj < 0 ? '−' : '') + Math.abs(aj) + '%</b> pela demanda' : 'sem ajuste (sem dado de demanda)') +
         ', sobre o ' + (res.semValue ? 'RAP (item sem value)' : 'value') + ' de ' + num(op.base) + '.</div>';
     }
     return h;
@@ -787,17 +787,13 @@ function paginaItem(PONTE, G) {
     });
     return { cs: cs, resto: resto };
   }
-  // v8.18.2: o hold não mostra mais tempo; nada a acrescentar ao conselho.
-  function liberaDe(id) {
-    return '';
-  }
   function mostrarConselho(id, alertas) {
     var sep = separarConselho(alertas);
     var el = $('ti-cs');
     var c = sep.cs;
     if (!c) { el.className = 'ti-cs oculto'; el.innerHTML = ''; return alertas; }
     var mot = c.t.charAt(0).toUpperCase() + c.t.slice(1);
-    if (c.k === 'trav') mot = mot.replace(/\.?$/, '.') + liberaDe(id);
+    if (c.k === 'trav') mot = mot.replace(/\.?$/, '.');
     el.className = 'ti-cs ' + c.k;
     el.innerHTML = '<div class="ti-cs-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CS_IC[c.k] + '"/></svg>' +
       esc(c.rot) + '</div><div class="ti-cs-m">' + esc(mot) + '</div>';
@@ -851,7 +847,7 @@ function paginaItem(PONTE, G) {
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     timer = setTimeout(function () {
       if (atual && atual.id === id) $('ti-card').innerHTML = erroHtml('Os dados deste item não chegaram.');
-    }, 60000);
+    }, 20000);
   }
 
   // v7.8: botão de alvo. Os alvos ficam na aba Anúncios (window.thAlvos, que
@@ -862,7 +858,8 @@ function paginaItem(PONTE, G) {
     var on = window.thAlvos.tem(atual.id);
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    $('ti-alvo-t').textContent = on ? 'É alvo' : 'Marcar alvo';
+    $('ti-alvo-t').textContent = on ? 'Alvo ✓' : 'Marcar alvo';
+    b.setAttribute('aria-label', on ? 'Tirar dos alvos' : 'Marcar alvo');
     b.classList.remove('oculto');
   }
   $('ti-alvo').addEventListener('click', function () {
