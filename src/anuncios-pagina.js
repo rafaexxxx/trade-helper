@@ -267,15 +267,25 @@ function paginaAnuncios(D, P, PA) {
   function saldoAn() {
     return typeof window.thSaldoRobux === 'number' ? window.thSaldoRobux : PA.robux || 0;
   }
-  // Texto da conta do alvo: Robux a colocar, o que falta no saldo e em value.
+  // Texto da conta do alvo, numa frase só. robuxDou = Robux que a trade leva (já
+  // no Dou); m = o que passa do seu saldo; falta = value que ainda não cobre a sua
+  // régua mesmo com esses Robux (eles já estão no limite: o resto tem que ser item).
   function notaAlvo(r) {
     if (r.modo !== 'alvo') return '';
-    var s = [];
-    if (r.robuxDou) s.push('Coloque ' + fmtNum(r.robuxDou) + ' Robux');
-    var m = (r.robuxDou || 0) - saldoAn();
-    if (m > 0) s.push('faltam ' + fmtNum(m) + ' Robux');
-    if (r.falta) s.push('ainda faltam ' + fmtNum(r.falta) + ' de value');
-    return s.join(' · ');
+    var rb = r.robuxDou || 0;
+    var tem = saldoAn();
+    var m = rb - tem;
+    var falta = r.falta ? fmtNum(r.falta) + ' de value em itens' : '';
+    if (m > 0) {
+      var s = 'Faltam ' + fmtNum(m) + ' Robux (a trade leva ' + fmtNum(rb) + ', você tem ' + fmtNum(tem) + ')';
+      return s + (falta ? ' e mais ' + falta : '') + '.';
+    }
+    if (falta) return (rb ? 'Mesmo com os ' + fmtNum(rb) + ' Robux, faltam ' : 'Faltam ') + falta + '.';
+    return rb ? 'Coloque ' + fmtNum(rb) + ' Robux (você tem ' + fmtNum(tem) + ').' : '';
+  }
+  // Sem alcançar, a % fica pequena e neutra: o ganho só existiria se ele aceitasse.
+  function longe(r) {
+    return r.modo === 'alvo' && !!r.falta;
   }
   // Sugestão montada pelo app (Dou tracejado e "sugerido").
   function sugerida(r) {
@@ -1007,8 +1017,13 @@ function paginaAnuncios(D, P, PA) {
     h += '<div class="an-tt' + (sugerida(r) ? ' sug' : '') + '"><span class="rt"></span><span class="ch d">Dou</span><span class="ch r">Recebo</span>' +
       '<span class="rt">Value</span><b class="d">' + aprox(g.dou) + fmtNum(g.td.value) + '</b><b class="r2">' + aprox(g.rec) + fmtNum(g.tr.value) + '</b>' +
       '<span class="rt rp">RAP</span><b class="d rp">' + fmtNum(g.td.rap) + '</b><b class="r2 rp">' + fmtNum(g.tr.rap) + '</b></div>';
-    h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
-      '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '</b> · ' : '') + dif + '</p></div>';
+    if (longe(r)) {
+      h += '<div class="an-of an-longe"><b class="an-lg-t">Ainda não alcança</b>' +
+        '<p class="an-lg-p">' + pctTxt(g.pct, r.tipo) + ' se ele aceitasse</p></div>';
+    } else {
+      h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
+        '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '</b> · ' : '') + dif + '</p></div>';
+    }
     // O mesmo item dos dois lados, na Abertura.
     var noRec = {};
     g.rec.forEach(function (i) { noRec[i.id] = 1; });
@@ -1165,7 +1180,9 @@ function paginaAnuncios(D, P, PA) {
       '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
       '<span class="an-chev">›</span></span>' +
       (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
-      (soTopo ? '' : '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
+      (soTopo ? '' : longe(r) ? '<span class="an-g1 an-longe"><b class="an-lg-t">Ainda não alcança</b>' +
+      '<span class="an-lg-p">' + pctTxt(g.pct, r.tipo) + ' se ele aceitasse</span></span>' :
+      '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
       '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>') +
       (aberto ? '' : '<span class="an-l3">' + ladoL3('dou', 'Dou', g.dou, g.robuxDou || 0, g.td, sug) + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + '</span>') +
       (!aberto && notaAlvo(r) ? '<span class="an-alvo-nota">' + esc(notaAlvo(r)) + '</span>' : '') + '</button>' +

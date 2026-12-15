@@ -339,6 +339,12 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-of-p b{font-size:inherit;line-height:1.05;color:var(--mk-fg)}
 .an-of-f{margin:0;font-size:16px;line-height:1.4;color:var(--fg)}
 .an-of-f .vd{color:var(--c);font-weight:800}
+/* Alvo que ainda não alcança: o veredito é o título; a % fica pequena e neutra. */
+.an-g1.an-longe{flex-direction:column;align-items:flex-start;gap:2px}
+.an-longe .an-lg-t,.an-of.an-longe .an-lg-t{font-size:19px;font-weight:800;line-height:1.2;letter-spacing:0;color:var(--fg)}
+.an-of.an-longe .an-lg-t{font-size:24px}
+.an-longe .an-lg-p{margin:0;font-size:13px;font-weight:600;line-height:1.35;color:var(--sub)}
+.an-of.an-longe{gap:4px}
 .an-cl{background:none;border:1px solid var(--borda);border-radius:10px}
 .an-cl-h{padding:9px 12px 4px;color:var(--sub)}
 .an-trade{padding:16px;font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
