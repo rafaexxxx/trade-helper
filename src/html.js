@@ -98,10 +98,6 @@ ${CSS_G1}
 ${temas.ceu()}
 <div class="app">
 
-<div class="cab">
-  <h1 id="titulo">Perfil</h1>${linhaMeta(hora)}
-</div>
-
 <div id="aba-inv" class="aba">
 <div class="inv aba" id="inv-1">
 ${dia ? diario.topo() : ''}

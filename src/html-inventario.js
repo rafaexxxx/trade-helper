@@ -2,7 +2,7 @@
 const a = require('analise');
 const ajuda = require('ajuda');
 const cartao = require('cartao');
-const { esc, periodoReal, alertasPorUaid, linhaItem, dadosDoMenu, varTotal } = require('html-item');
+const { esc, periodoReal, alertasPorUaid, linhaItem, dadosDoMenu, varTotal, quando } = require('html-item');
 
 // Bloco do Inventário de uma conta (faixa de totais, busca, chips e lista).
 // v8.14.0: só a sua conta (a conta 2 saiu).
@@ -13,6 +13,7 @@ function inventario(r, cfg) {
   // v5.1: o Inventário compara sempre com 24h atrás (sem seletor de período).
   const d = r.comparacoes.dia;
   const per = periodoReal(d.base, r.agora);
+  const hora = quando(r.agora, r.agora);
 
   // Avisos gerais (cache, fonte que não respondeu...): "!" discreto na faixa; o toque mostra o texto.
   const temAvisos = r.avisos.length > 0;
@@ -44,7 +45,7 @@ function inventario(r, cfg) {
   // v8.10.3 (protótipo H1): topo mais baixo. Nome e ↻ numa linha só (v8.14.0: sem
   // o "⇄ Trocar", a conta 2 saiu), em cima; embaixo, a skin (ocupa a altura toda, sem vazio em cima) e os números.
   const html = `<div class="faixa pf">
-  <div class="pf-linha pf-topo"><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
+  <div class="pf-linha pf-topo"><span class="pf-hora" aria-label="Atualizado às ${esc(hora)}">${esc(hora)}</span><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
   <div class="pf-corpo">
   <div class="pf-palco">${skin}</div>
   <div class="pf-info">

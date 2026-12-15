@@ -162,6 +162,7 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 .pf-topo{min-height:0;padding-left:44px;padding-right:44px}
 .faixa.pf .pf-topo .pf-atualizar{position:absolute;top:5px;right:12px}
 .pf-topo .pf-nome{flex:1 1 auto}
+.faixa.pf .pf-topo .pf-hora{position:absolute;top:5px;left:12px;height:44px;display:flex;align-items:center;font-size:12px;font-weight:600;color:var(--sub)}
 .pf-aviso{margin:0 0 8px}
 .pf-num{display:flex;flex-direction:column;gap:1px;min-width:0}
 /* v7.5.1: o RAP é o número grande (em cima); o Value vem embaixo, menor. */
