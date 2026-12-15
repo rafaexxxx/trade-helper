@@ -70,11 +70,11 @@ function folha() {
     '<div class="seg peq" id="af-modo"><button type="button" data-m="item" class="on">Só com um item</button>' +
     '<button type="button" data-m="dar">Itens para dar</button></div>' +
     '<div id="af-p-item">' +
-    '<p class="an-fl-info">Mostra só os anúncios em que esse item seu vai no Dou. Nos de upgrade e downgrade, a sugestão é refeita com ele.</p>' +
+    '<p class="an-fl-info">Mostra só os anúncios com esse item no seu Dou.</p>' +
     '<div class="an-fl-lista" id="an-fl-lista"></div>' +
     '</div>' +
     '<div id="af-p-dar" class="oculto">' +
-    '<p class="an-fl-info">Só os itens marcados podem ir no seu Dou das sugestões (inclusive como add): aqui e nos avisos. Fica salvo. Toque para marcar ou desmarcar.</p>' +
+    '<p class="an-fl-info">Marque os itens que podem ir no seu Dou. Vale aqui e nos avisos.</p>' +
     '<div class="an-fl-lista" id="am-lista"></div>' +
     '</div>' +
     '</div>' +

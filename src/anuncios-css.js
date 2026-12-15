@@ -16,7 +16,7 @@ function css() {
 /* v7.9 (AN-3): ícone S1 nos chips (v8.0.2: os chips moram na folha Filtrar). */
 /* v7.9 (AN-2 / AN-4 / AN-6 / AN-8): palavras no cartão aberto, "Desmarcar" e "Ver mais". */
 .an-rkw{color:var(--warn);font-weight:700;white-space:nowrap}
-.an-sugw{display:inline-block;margin-left:8px;padding:0 7px;border:1.5px dashed var(--borda);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--sub);vertical-align:1px}
+.an-sugw{display:inline-flex;align-items:center;margin-left:8px;height:20px;padding:0 8px;border:1px solid var(--borda);border-radius:999px;font-size:12px;font-weight:600;line-height:18px;letter-spacing:0;text-transform:none;color:var(--sub);vertical-align:1px}
 .an-vermais{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}
 .an-vermais p{margin:0;font-size:12px;color:var(--sub)}
 .an-vermais .btn{width:100%}
@@ -103,7 +103,7 @@ function css() {
 .an-l3-c.rec{border-left:1px solid var(--borda)}
 .an-l3-c.sug{outline:1.5px dashed var(--borda);outline-offset:-1.5px}
 .an-l3-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.an-l3-h small{font-size:11px;font-weight:700;color:var(--sub)}
+.an-l3-h small{font-size:12px;font-weight:700;color:var(--sub)}
 .an-l3-h b{font-size:16px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .an-l3-f{display:flex;flex-wrap:wrap;gap:3px}
 .an-l3-it{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
@@ -183,8 +183,9 @@ button.an-ci:active{background:var(--card2)}
 .an-nota{margin:0;font-size:13px;color:var(--sub)}
 .an-aviso{margin:0;padding:8px 10px;border-radius:10px;background:var(--card);font-size:13px;color:var(--sub)}
 .an-aviso b{color:var(--fg)}
+.an-cd .an-aviso{background:none;border:1px solid var(--borda);border-radius:10px;padding:10px 12px}
 .an-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.an-acoes .btn{display:block;padding:10px 8px;font-size:14px;text-align:center;text-decoration:none}
+.an-acoes .btn{display:flex;align-items:center;justify-content:center;padding:0 8px;font-size:var(--fs-2);text-align:center;text-decoration:none}
 .an-mais{margin:8px 0 0;font-size:13px;color:var(--sub)}
 /* v6.16: degraus (abertura + teto/mínimo). v7.7: só o Plano mostra o 2º degrau. */
 .an-pct b{white-space:nowrap}
@@ -195,9 +196,10 @@ button.an-ci:active{background:var(--card2)}
 .an-fl-topo b{font-size:var(--fs-5);font-weight:700}
 .an-fl-topo button{border:0;background:none;min-width:44px;min-height:44px;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
 .an-fl-info{margin:0 16px 10px;font-size:13px;color:var(--sub)}
-.an-fl-lista{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 12px;border-radius:16px;background:var(--card)}
-.an-fl-op{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--borda);background:none;text-align:left;-webkit-tap-highlight-color:transparent}
+.an-fl-lista{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 16px;border-radius:16px;background:var(--card)}
+.an-fl-op{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 12px;border:0;border-bottom:1px solid var(--borda);background:none;text-align:left;-webkit-tap-highlight-color:transparent}
 .an-fl-op:last-child{border-bottom:0}
+#an-fl-lista .an-fl-op.on::after{content:"✓";flex:none;font-size:16px;font-weight:700;color:var(--fg)}
 .an-fl-op:active{background:var(--card2)}
 .an-fl-op.on{background:var(--dou-bg)}
 .an-fl-op .thumb{width:38px;height:38px;border-radius:10px}
@@ -205,7 +207,8 @@ button.an-ci:active{background:var(--card2)}
 .an-fl-txt b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .an-fl-txt span{font-size:12px;color:var(--sub)}
 /* v6.20: folha "Meus itens" (marcado = entra nas sugestões). */
-#am-lista .an-fl-op:not(.on) :is(.thumb,.an-fl-txt){opacity:.5}
+#am-lista .an-fl-op:not(.on) .thumb{opacity:.5}
+#am-lista .an-fl-op:not(.on) .an-fl-txt{color:var(--sub)}
 .am-ck{flex:none;display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--borda);border-radius:50%;font-size:13px;font-weight:700;color:transparent}
 #am-lista .an-fl-op.on .am-ck{background:var(--acc-fundo);border-color:var(--acc);color:var(--on-acc)}
 #diag-anuncios{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -220,11 +223,11 @@ button.an-ci:active{background:var(--card2)}
 .an-lx-n{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
 .an-lx-n b{min-width:0}
 /* v8.24: selo de Alvo ao lado do nome e a conta do alvo (Robux a colocar). */
-.an-selo-alvo{flex:none;display:inline-block;padding:1px 7px;border-radius:99px;background:var(--rap);color:var(--on-acc);font-size:11px;font-weight:800;line-height:1.4;white-space:nowrap}
+.an-selo-alvo{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border:0;border-radius:999px;background:var(--rap);color:var(--on-acc);font-size:12px;font-weight:700;line-height:18px;white-space:nowrap}
 .an-alvo-nota{display:block;margin:8px 0 0;font-size:12.5px;font-weight:700;line-height:1.35;text-align:left;color:var(--rap)}
 .an-cd .an-alvo-nota{margin:0}
 /* "já abri": selo ao lado do nome; a linha fica apagada e desce para o fim da parte. */
-.an-ja{flex:none;display:inline-block;padding:1px 6px;border-radius:6px;border:1px solid var(--borda);font-size:11px;font-weight:700;line-height:1.4;color:var(--sub);white-space:nowrap}
+.an-ja{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;border:1px solid var(--borda);font-size:12px;font-weight:600;line-height:18px;color:var(--sub);white-space:nowrap}
 .an-it.ja:not(.aberto)>.an-lx img,.an-it.ja:not(.aberto)>.an-lx .thumb{opacity:.5}
 .an-it.ja:not(.aberto)>.an-lx .an-nm,.an-it.ja:not(.aberto)>.an-lx b{color:var(--sub)}
 /* G1: sublista do grupo (uma linha por pessoa, com o próprio "Abrir trade"). */
@@ -237,7 +240,7 @@ button.an-ci:active{background:var(--card2)}
 /* v8.10.1 (A2/E2): pessoa já aberta. Nome e hora apagados; o botão vira "✓ Aberta" só
    com contorno fino cinza (mesma altura, 44 px) e o toque abre o mini-menu. */
 .an-sp.an-ab .t b{color:var(--sub)}
-.an-trade.an-feito{min-height:44px;background:none!important;background-image:none!important;box-shadow:none!important;text-shadow:none;border:1px solid var(--sub);color:var(--sub);opacity:.75;text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer}
+.an-trade.an-feito{min-height:44px;background:none!important;background-image:none!important;box-shadow:none!important;text-shadow:none;border:1px solid var(--sub);color:var(--sub);text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer}
 .an-trade.an-feito i{font-style:normal}
 .an-trade.an-feito:not(.an-mini){display:block;width:100%}
 .an-trade.an-feito.an-mini{min-width:112px}
@@ -290,9 +293,18 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 #af-p-item,#af-p-dar{flex:1;min-height:0;display:flex;flex-direction:column}
 /* Cada anúncio é uma peça (.an-grupo + degrau); o vão entre elas é de 12px. */
 #an-lista{gap:12px}
-.an-parte{margin-top:6px;justify-content:flex-start;padding:0 6px}
+.an-parte{margin-top:12px;margin-bottom:-4px;justify-content:flex-start;padding:0 4px}
+#an-lista>.an-parte:first-child{margin-top:0}
 .an-parte h2{font-size:19px}
-.an-parte span{text-align:left}
+.an-parte span{font-size:13px;text-align:left}
+/* v8.26.4 (AN-R1): esqueleto enquanto busca os anúncios. */
+.an-esq{height:148px;padding:14px;gap:10px}
+.an-esq i{display:block;height:12px;border-radius:6px;background:var(--card2);animation:anEsq 1.4s ease-in-out infinite}
+.an-esq i:nth-child(1){width:60%}
+.an-esq i:nth-child(2){width:35%}
+.an-esq i:nth-child(3){width:100%;height:56px}
+@keyframes anEsq{50%{opacity:.5}}
+@media (prefers-reduced-motion: reduce){.an-esq i{animation:none}}
 .an-lx{gap:0;padding:12px 14px}
 .an-lx:active,.an-it.aberto>.an-lx{background:none}
 /* v8.0.1 (T1): o topo numa linha só: nome (encolhe, com "…"), etiqueta, tempo e a seta. */
@@ -304,7 +316,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-lx-q b{font-size:15px;font-weight:600}
 .an-lx-s{flex:none;flex-wrap:nowrap;gap:8px}
 .an-lx-s .an-tempo{flex:none;white-space:nowrap}
-.an-etq,.an-etq.seus{flex:none;padding:1px 6px;border:1px solid var(--borda);border-radius:4px;background:none;color:var(--sub);font-size:12px;font-weight:600;letter-spacing:0;white-space:nowrap}/* A % grifada na cor do veredito, e o veredito escrito ao lado. */
+.an-etq,.an-etq.seus{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--borda);border-radius:999px;background:none;color:var(--sub);font-size:12px;font-weight:600;line-height:18px;letter-spacing:0;white-space:nowrap}/* A % grifada na cor do veredito, e o veredito escrito ao lado. */
 .an-g1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:7px 0 10px}
 .an-g1 .an-pct{display:inline;font-size:26px}
 .an-g1 .an-pct b{font-size:inherit;font-weight:800;color:var(--mk-fg)}
@@ -317,7 +329,8 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-l3-h{justify-content:flex-start;gap:6px}
 .an-l3-h b{font-size:14px;font-family:var(--f-ui);font-stretch:100%;font-weight:700}
 .an-l3-f{gap:8px}
-.an-gv,.an-gv.pos,.an-gv.neg{padding:0;background:none}
+.an-gv,.an-gv.pos,.an-gv.neg{padding:0;background:none;font-size:12px;letter-spacing:0}
+[data-tema=oled] .an-l3-c.rec,[data-tema=oled] .an-cl{border-color:color-mix(in srgb,var(--sub) 35%,transparent)}
 /* Cartão aberto: a Oferta em cima, com a % grande grifada. */
 .an-cd{gap:12px;padding:2px 14px 16px;background:none;border-top:1px solid var(--borda)}
 .an-of{gap:10px;padding:14px 0 2px;border-radius:0;background:none}

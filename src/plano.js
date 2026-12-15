@@ -16,7 +16,7 @@ function secao(erro) {
     '<div class="pl-seg">' +
     seg.map((s, k) => '<button type="button" data-pl="' + s[0] + '"' + (k ? '' : ' class="on" aria-pressed="true"') + '><i data-ic="' + s[1] + '"></i>' + s[2] + '</button>').join('') +
     '</div>' +
-    '<div class="pl-pane" id="pl-pane"><p class="pl-vazio">…</p></div>' +
+    '<div class="pl-pane" id="pl-pane">' + '<div class="pl-eq an-esq" aria-hidden="true"><i></i><i></i><i></i></div>'.repeat(2) + '</div>' +
     ajuda.link('aj-plano', 'Como o Plano funciona?') +
     '</div>'
   );
@@ -28,22 +28,23 @@ function css() {
 #aba-plano{gap:12px}
 #aba-plano svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pl-head{display:flex;align-items:flex-end;gap:8px;padding:0 4px}
-.pl-head small{display:block;font-size:11px;font-weight:600;color:var(--sub)}
+.pl-head small{display:block;font-size:var(--fs-1);font-weight:600;color:var(--sub)}
 .pl-num{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.1;font-variant-numeric:tabular-nums}
-.pl-head .pl-num{font-size:28px}
+.pl-head .pl-num{font-size:var(--fs-6)}
 .pl-head .pl-y{color:var(--pos)}
 #aba-plano .pl-seta{flex:none;width:20px;height:20px;margin-bottom:6px;color:var(--pos)}
 .pl-saldo{display:flex;align-items:center;gap:6px;margin-left:auto;padding-bottom:2px}
-.pl-saldo .pl-num{font-size:17px}
-.pl-leg{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:0 4px;font-size:11px;font-weight:600;color:var(--sub)}
+.pl-saldo .pl-num{font-size:var(--fs-4)}
+.pl-leg{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:0 4px;font-size:var(--fs-1);font-weight:600;color:var(--sub)}
 .pl-leg>span{display:flex;align-items:center;gap:5px}
 .pl-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.pl-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:56px;margin:0;padding:4px 2px;border-radius:14px;border:1px solid var(--borda);background:none;box-shadow:none;color:var(--sub);font:inherit;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;-webkit-tap-highlight-color:transparent}
-.pl-seg button.on{color:var(--fg);border-color:var(--pos)}
+.pl-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:56px;margin:0;padding:4px 2px;border-radius:var(--r-peca);border:1px solid var(--borda);background:none;box-shadow:none;color:var(--sub);font:inherit;font-size:var(--fs-1);font-weight:700;letter-spacing:0;text-transform:none;-webkit-tap-highlight-color:transparent}
+.pl-seg button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .pl-seg i{display:block;width:18px;height:18px}
 .pl-seg svg{display:block;width:18px;height:18px}
 .pl-pane{display:flex;flex-direction:column;gap:12px}
-.pl-vazio{margin:0;padding:18px 12px;border:1px dashed var(--borda);border-radius:16px;text-align:center;font-size:12.5px;font-weight:600;color:var(--sub)}
+.pl-vazio{margin:0;padding:14px 16px;border:0;border-radius:var(--r-card);background:var(--card);text-align:left;font-size:var(--fs-2);font-weight:500;color:var(--sub)}
+.pl-eq.an-esq{display:flex;flex-direction:column;height:132px;padding:14px;gap:10px}
 .pl-gi{display:inline-flex;color:var(--pos)}
 #aba-plano .pl-gi svg{width:14px;height:14px;fill:currentColor;stroke:none}
 #aba-plano .pl-gi svg.off{fill:var(--fg);opacity:.16}
@@ -55,43 +56,42 @@ function css() {
 .pl-med{display:flex;align-items:center;gap:8px}
 .pl-it{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;flex:none;min-width:var(--s);min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:0;text-transform:none;-webkit-tap-highlight-color:transparent}
 .pl-it .thumb{width:var(--s);height:var(--s);border-radius:calc(var(--s) * .28);background:radial-gradient(75% 70% at 50% 45%,rgba(255,255,255,.16),transparent 75%),var(--card2)}
-.pl-it small{font-size:10.5px;font-weight:700;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-it small{font-size:var(--fs-1);font-weight:700;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
 .pl-coin{display:grid;place-items:center;width:var(--s);height:var(--s);box-sizing:border-box;border-radius:50%;border:2px solid var(--pos);background:var(--pos-bg);color:var(--pos)}
 .pl-coin svg,.pl-coin .rbx{width:52%;height:52%}
 .pl-op{margin-top:calc(var(--s) / 2 - 12px);font-size:18px;font-weight:800;line-height:1.3;color:var(--sub)}
-.pl-eq{--s:40px;border:1px solid var(--borda);border-radius:16px;background:var(--card);padding:12px 10px 10px}
+.pl-eq{--s:40px;border:1px solid var(--borda);border-radius:var(--r-card);background:var(--card);padding:12px 10px 10px}
 .pl-eqr{display:flex;align-items:flex-start;justify-content:space-between;gap:4px}
 .pl-gr{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;min-width:0}
 .pl-gr.fim{justify-content:flex-end}
 #aba-plano .pl-arw{flex:none;width:18px;height:18px;margin-top:calc(var(--s) / 2 - 9px);color:var(--pos)}
 .pl-eqb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--borda)}
-.pl-ln{min-width:0;font-size:11.5px;font-weight:700;color:var(--sub)}
+.pl-ln{min-width:0;font-size:var(--fs-1);font-weight:700;color:var(--sub)}
 .pl-ln.ok{color:var(--pos)}
-.pl-pc{font-size:22px;color:var(--sub);white-space:nowrap}
+.pl-pc{font-size:var(--fs-5);color:var(--sub);white-space:nowrap}
 .pl-pc.g{color:var(--pos)}
 #aba-plano .pl-eq .an-trade{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;margin-top:10px;padding:10px;font-size:14px}
-.pl-meta{position:relative;isolation:isolate;border:1px solid var(--borda);border-radius:18px;background:var(--card);padding:14px}
+.pl-meta{position:relative;isolation:isolate;border:1px solid var(--borda);border-radius:var(--r-card);background:var(--card);padding:14px}
 .pl-meta::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,var(--rap),transparent 70%);opacity:.1;pointer-events:none}
 .pl-meta::after{content:"";position:absolute;inset:-1px;border:1px solid var(--rap);border-radius:inherit;opacity:.3;pointer-events:none}
 .pl-mt{display:flex;align-items:center;gap:12px;--s:72px}
 .pl-mt>div{flex:1;min-width:0}
-.pl-tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--rap);color:var(--on-acc);font-size:10px;font-weight:800}
-.pl-nm{margin-top:4px;font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.pl-tag,.pl-selo{display:inline-flex;align-items:center;height:20px;padding:0 8px;border:0;border-radius:var(--r-pilula);background:var(--rap);color:var(--on-acc);font-size:var(--fs-1);font-weight:700;line-height:18px}
+.pl-nm{margin-top:4px;font-size:var(--fs-2);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .pl-mt .pl-num{font-size:24px}
-.pl-trk{display:flex;height:14px;margin-top:12px;overflow:hidden;border-radius:99px;background:var(--card2)}
+.pl-trk{display:flex;height:14px;margin-top:12px;overflow:hidden;border-radius:var(--r-pilula);background:var(--card2)}
 .pl-trk i{display:block;height:100%}
 .pl-trk .a{background:var(--fg)}
 .pl-trk .b{background:repeating-linear-gradient(135deg,var(--pos) 0 4px,transparent 4px 8px)}
-.pl-fal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--sub)}
+.pl-fal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:var(--fs-1);font-weight:700;color:var(--sub)}
 .pl-fal b{font-size:14px;color:var(--rap)}
 .pl-rota{--s:32px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--borda)}
 .pl-rota .pl-op{margin:0;font-size:15px}
 .pl-rota .pl-it{justify-content:center;min-width:44px}
-.pl-tr{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:99px;background:var(--card2);font-size:11.5px;font-weight:800}
+.pl-tr{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:var(--r-pilula);background:var(--card2);font-size:var(--fs-1);font-weight:800}
 #aba-plano .pl-tr svg{width:14px;height:14px;color:var(--pos)}
-.pl-rota .pl-pc{margin-left:auto;font-size:20px}
+.pl-rota .pl-pc{margin-left:auto;font-size:var(--fs-5)}
 .pl-meta .pl-eqr{--s:40px;margin-top:10px}
-.pl-selo{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--rap);color:var(--on-acc);font-size:10px;font-weight:800;line-height:1.4}
 .pl-nota{margin:8px 0 0;font-size:12px;font-weight:700;line-height:1.35;color:var(--rap)}
 .pl-eq>.pl-selo{margin-bottom:8px}
 `;
@@ -423,7 +423,7 @@ function paginaPlano(A, SALDO0) {
     var botao = '';
     if (t.ad) {
       var feita = A.jaAbri(t.ad);
-      botao = '<a class="btn an-trade' + (feita ? ' sec' : '') + '" href="https://www.roblox.com/users/' + esc(t.ad.ad[2]) + '/trade" data-abrir="' + esc(A.chaveDe(t.ad)) +
+      botao = '<a class="btn an-trade' + (feita ? ' an-feito' : '') + '" href="https://www.roblox.com/users/' + esc(t.ad.ad[2]) + '/trade" data-abrir="' + esc(A.chaveDe(t.ad)) +
         '" data-u="' + esc(t.ad.ad[2]) + '">' + (feita ? '✓ Aberta' : 'Abrir trade') + '</a>';
     }
     return '<div class="pl-eq"' + (n <= 4 ? ' style="--s:44px"' : '') + '>' + (t.alvo ? '<span class="pl-selo">Alvo</span>' : '') + '<div class="pl-eqr"><div class="pl-gr">' + dou.join(mais) + '</div>' + ico('ar', 'pl-arw') +
@@ -465,12 +465,13 @@ function paginaPlano(A, SALDO0) {
         '<span class="pl-num pl-pc' + (r.pct > 0.049 ? ' g' : '') + '">' + pctPlano(r.pct) + '</span></div>' +
         '<div class="pl-eqr"><div class="pl-gr">' + dou.join('') + '</div>' + ico('ar', 'pl-arw') + '<div class="pl-gr fim">' + tile(i) + '</div></div>';
     }
-    return '<div class="pl-meta"><div class="pl-mt">' + foto + '<div><span class="pl-tag">META</span><div class="pl-nm">' + esc(i.nome) + '</div><div class="pl-num">' + fmtNum(V) + '</div></div></div>' +
+    return '<div class="pl-meta"><div class="pl-mt">' + foto + '<div><span class="pl-tag">Meta</span><div class="pl-nm">' + esc(i.nome) + '</div><div class="pl-num">' + fmtNum(V) + '</div></div></div>' +
       '<div class="pl-trk"><i class="a" style="width:' + tem.toFixed(1) + '%"></i><i class="b" style="width:' + robux.toFixed(1) + '%"></i></div>' +
       '<div class="pl-fal"><span>faltam <b class="pl-num">' + fmtNum(V - d.topo) + '</b></span>' + icones([i]) + '</div>' +
       caminho + '</div>';
   }
   function vazio(t) {
+    if (t === '…') return '<div class="pl-eq an-esq" aria-hidden="true"><i></i><i></i><i></i></div><div class="pl-eq an-esq" aria-hidden="true"><i></i><i></i><i></i></div>';
     return '<p class="pl-vazio">' + esc(t) + '</p>';
   }
   function pane(d) {

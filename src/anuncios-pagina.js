@@ -1222,7 +1222,9 @@ function paginaAnuncios(D, P, PA) {
     estado.linhasMostradas = [];
     // v7.9 (AN-8): antes da 1ª busca, uma frase que diz o que fazer (era "—").
     if (!estado.carregou) {
-      $('an-lista').innerHTML = '<p class="vazio">' + (estado.carregando ? 'Buscando os anúncios das últimas ' + PA.horas + 'h...' : 'Ainda sem anúncios. Toque em ↻ para buscar.') + '</p>';
+      $('an-lista').innerHTML = estado.carregando
+        ? '<div class="an-grupo an-esq" aria-hidden="true"><i></i><i></i><i></i></div>'.repeat(3)
+        : '<p class="vazio">Ainda sem anúncios. Toque em ↻ para buscar.</p>';
       return;
     }
     if (!lista.length) {
@@ -1303,7 +1305,7 @@ function paginaAnuncios(D, P, PA) {
     var res = estado.res;
     var info;
     var hh = '';
-    if (estado.carregando) info = 'Buscando anúncios...';
+    if (estado.carregando) info = 'Buscando anúncios…';
     else if (!res) info = 'Os anúncios são buscados quando você abre esta aba.';
     else {
       // v7.8: sem contar as repostagens da mesma pessoa (B · sem repetidos).
