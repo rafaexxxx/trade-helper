@@ -66,24 +66,17 @@ function folha() {
     '<div id="af-fundo" class="fundo oculto"></div>' +
     '<div id="af-folha" class="an-fl oculto">' +
     '<div class="an-fl-topo"><b>Filtrar</b><button type="button" id="af-fechar" aria-label="Fechar">✕</button></div>' +
-    '<div class="af-ops"><button type="button" class="chip" id="an-filtro"></button>' +
-    // v6.20: quais itens seus entram nas sugestões (aqui e nos avisos).
-    '<button type="button" class="chip" id="an-meus"></button></div>' +
-    '</div>' +
-    '<div id="an-fundo" class="fundo oculto"></div>' +
-    '<div id="an-folha" class="an-fl oculto">' +
-    // v7.9 (AN-3): os nomes dizem o que os chips fazem ("Filtrar por item" e
-    // "Itens para dar"), cada um com o seu ícone S1.
-    '<div class="an-fl-topo"><b>Filtrar por item</b><button type="button" id="an-fechar" aria-label="Fechar">✕</button></div>' +
+    // v8.26 (AN-3): uma folha só, com dois painéis trocados pelo seletor.
+    '<div class="seg peq" id="af-modo"><button type="button" data-m="item" class="on">Só com um item</button>' +
+    '<button type="button" data-m="dar">Itens para dar</button></div>' +
+    '<div id="af-p-item">' +
     '<p class="an-fl-info">Mostra só os anúncios em que esse item seu vai no Dou. Nos de upgrade e downgrade, a sugestão é refeita com ele.</p>' +
     '<div class="an-fl-lista" id="an-fl-lista"></div>' +
     '</div>' +
-    // v6.20: folha "Meus itens" (marca e desmarca os itens que entram nas sugestões).
-    '<div id="am-fundo" class="fundo oculto"></div>' +
-    '<div id="am-folha" class="an-fl oculto">' +
-    '<div class="an-fl-topo"><b>Itens para dar</b><button type="button" id="am-fechar" aria-label="Fechar">✕</button></div>' +
+    '<div id="af-p-dar" class="oculto">' +
     '<p class="an-fl-info">Só os itens marcados podem ir no seu Dou das sugestões (inclusive como add): aqui e nos avisos. Fica salvo. Toque para marcar ou desmarcar.</p>' +
     '<div class="an-fl-lista" id="am-lista"></div>' +
+    '</div>' +
     '</div>' +
     '<div id="ao-fundo" class="fundo oculto"></div>' +
     '<div id="ao-folha" class="folha oculto">' +

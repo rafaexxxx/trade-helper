@@ -51,8 +51,7 @@ function script() {
   function irPara(topico){
     var el = document.getElementById(topico === 'indice' ? 'aj-indice' : topico);
     if (!el) { tela.scrollTop = 0; return; }
-    var barra = tela.querySelector('.aj-barra');
-    var y = el.getBoundingClientRect().top - tela.getBoundingClientRect().top + tela.scrollTop - (barra ? barra.offsetHeight : 0) - 12;
+    var y = el.getBoundingClientRect().top - tela.getBoundingClientRect().top + tela.scrollTop - 12;
     tela.scrollTop = Math.max(0, y);
     el.classList.remove('aj-destaque');
     void el.offsetWidth;

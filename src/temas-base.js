@@ -4,6 +4,7 @@
 // v8.15: volta o OLED (preto liso); o <html> leva data-tema="darkaero" ou "oled".
 
 const CSS_TEMAS = `
+:root{--fs-1:12px;--fs-2:13.5px;--fs-3:15px;--fs-4:17px;--fs-5:20px;--fs-6:28px;--r-grifo:3px;--r-peca:10px;--r-card:16px;--r-pilula:999px}
 :root,[data-tema]{
   --body-fundo:linear-gradient(180deg,var(--topo),var(--bg) 640px) no-repeat,var(--bg);
   --ceu:none;--ceu-giro:none;--estrelas:none;--estrelas-tam:auto;--estrelas2:none;--estrelas2-tam:auto;
@@ -94,8 +95,8 @@ body>.ceu>span{position:absolute;display:block;pointer-events:none}
 :root:not(.th0)[data-tema=darkaero] .btn:not(.sec){padding-left:34px;
   background:radial-gradient(circle 6px at 17px 50%,#ffffff,#c8ffae 35%,rgba(70,255,30,.6) 70%,rgba(70,255,30,0) 100%),var(--acc-fundo)}
 [data-tema=darkaero] .btn,[data-tema=darkaero] .seg.abas button.on{position:relative;overflow:hidden;border-radius:999px;box-shadow:0 0 14px var(--p-brilho),inset 0 1px 0 rgba(255,255,255,.4)}
-[data-tema=darkaero] :is(.btn,.seg.abas button.on)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(230,255,215,.55),transparent);transform:translateX(-120%);animation:pCorre 3.2s ease-in-out infinite}
-[data-tema=darkaero] .btn.sec::after{opacity:.35}
+[data-tema=darkaero] :is(.btn,.seg.abas button.on)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(230,255,215,.55),transparent);transform:translateX(-120%);animation:pCorre 1.4s ease-out 1 both}
+[data-tema=darkaero] .btn.sec::after{display:none}
 [data-tema=darkaero] .chip.on{box-shadow:0 0 10px var(--p-brilho)}
 [data-tema=darkaero] .seg,[data-tema=darkaero] .seg button,[data-tema=darkaero] input[type=search]{border-radius:999px}
 [data-tema=darkaero] .grupo{border-radius:18px}

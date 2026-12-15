@@ -6,8 +6,8 @@ function css() {
 .ver-ajuda b{color:var(--acc-t);font-weight:600}
 .ver-ajuda::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 .aj-tela{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--fg)}
-.aj-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--borda)}
-.aj-barra h1{font-size:28px}
+.aj-barra{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.aj-barra h1{font-size:var(--fs-6)}
 .aj-fechar{border:0;background:none;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
 /* v7.9 (auditoria GL-6): tela cheia fecha com "‹ Voltar" fixo embaixo, como a
    tela do item, os Alvos e o Diário (antes era "Fechar" no topo). */

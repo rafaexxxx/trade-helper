@@ -423,6 +423,8 @@ function css() {
 /* v7.0 (protótipo A · Frente a frente): na tela do Diário, a pergunta é um
    duelo Saiu | Entrou; o lucro fica no bloco herói; cada trade é um mini duelo. */
 #dia-secao{gap:12px}
+#tela-dia .ti-corpo,#tela-dman .ti-corpo{padding-top:12px}
+.ti-titulo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:20px}
 .ti-leg.q4{grid-template-columns:repeat(4,1fr);gap:4px}
 .dd{display:flex;flex-direction:column}
 .dd-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px 10px}

@@ -490,11 +490,12 @@ function tela() {
     // embaixo do nome, sem caixa: ícone + palavra na cor e o motivo embaixo.
     '<div id="ti-cs" class="ti-cs oculto"></div>' +
     '<div class="ti-nums" id="ti-nums"></div>' +
+    // v8.4: abre a fila de donos Premium deste item (window.thCacar, spam.js).
+    // v8.26 (IT-2): logo depois dos números.
+    '<button type="button" class="btn ti-acao oculto" id="ti-cacar">Caçar donos</button>' +
     '<div id="ti-card"></div>' +
     '<div id="ti-alertas" class="ti-bloco oculto"></div>' +
     '<div id="ti-mud" class="ti-bloco oculto"></div>' +
-    // v8.4: abre a fila de donos Premium deste item (window.thCacar, spam.js).
-    '<button type="button" class="btn ti-acao oculto" id="ti-cacar">Caçar donos</button>' +
     '<div class="ti-links"><a class="btn sec ti-acao" id="ti-rol" href="#">Ver no Rolimon\'s</a><a class="btn sec ti-acao" id="ti-rbx" href="#">Ver no Roblox</a></div>' +
     '<button type="button" class="btn sec ti-acao ti-perigo oculto" id="ti-remover">Remover da proposta</button>' +
     '</div>' +
@@ -507,19 +508,19 @@ function css() {
   return `
 .ti{position:fixed;top:0;left:0;right:0;bottom:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);color:var(--fg)}
 html.ti-aberta,html.ti-aberta body{overflow:hidden}
-.ti-barra{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 16px 12px;background:var(--bg);border-bottom:1px solid var(--borda)}
+.ti-barra{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 0}
 .ti-titulo{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .ti-pe{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--borda)}
-.ti-voltar{display:block;width:100%;max-width:640px;margin:0 auto;padding:14px 16px;border-radius:14px;border:1px solid var(--card-borda);background:var(--card2);font:inherit;font-size:17px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
+.ti-voltar{display:block;width:100%;max-width:640px;margin:0 auto;padding:14px 16px;border-radius:var(--r-card);border:1px solid var(--card-borda);background:var(--card2);font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
 .ti-voltar:active{opacity:.7}
-.ti-titulo .thumb{flex:none;width:34px;height:34px;border-radius:9px}
+.ti-titulo .thumb{flex:none;width:34px;height:34px;border-radius:var(--r-peca)}
 .ti-titulo b{min-width:0;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ti-corpo{display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
 /* v7.0: topo (foto 64px + nome no título do tema) e a lista grande de números. */
 .ti-topo{display:flex;align-items:center;gap:12px}
-.ti-topo .thumb{flex:none;width:64px;height:64px;padding:5px;border-radius:var(--r-thumb,12px);background:var(--card2);object-fit:contain}
+.ti-topo .thumb{flex:none;width:88px;height:88px;padding:6px;border-radius:10px;background:var(--card2);object-fit:contain}
 .ti-topo .t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
-.ti-topo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+.ti-topo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:var(--fs-5);line-height:1.1;overflow-wrap:anywhere}
 /* Protótipo C2: conselho embaixo do nome, sem caixa. Travado lilás, Passar
    adiante laranja, Segurar verde; Descer e Juntar na cor do texto. */
 .ti-cs{display:flex;flex-direction:column;gap:4px;padding:0 2px}
@@ -533,7 +534,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .ti-nums>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 8px 11px}
 .ti-nums>span+span{border-left:1px solid var(--borda)}
-.ti-nums small{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
+.ti-nums small{font-size:var(--fs-1);font-weight:700;color:var(--sub);white-space:nowrap}
 .ti-nums b{font-size:17px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ti-nums .rap{color:var(--rap)}.ti-nums .pos{color:var(--pos)}.ti-nums .neg{color:var(--neg)}.ti-nums .best{color:var(--best)}
 .ti-nums .sem{color:var(--sub);font-weight:600}

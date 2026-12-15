@@ -399,7 +399,7 @@ const CSS_G1 = `
 .folha-busca{padding:12px 12px 0}
 .an-fl-topo,.fb-topo,.fo-topo{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 4px}
 .fb-topo{padding:0 0 4px}
-.an-fl-topo b,.fb-topo b,.fo-topo b{font-family:var(--f-grifo,inherit);font-weight:800;font-size:20px;color:var(--fg)}
+.an-fl-topo b,.fb-topo b,.fo-topo b{font-family:var(--f-grifo,inherit);font-weight:800;font-size:var(--fs-5);color:var(--fg)}
 .an-fl-topo button,.fb-topo button,.folha .fo-x{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font-size:18px;font-weight:500}
 .folha .cancelar{display:none}
 .folha .blocos{gap:12px}

@@ -239,8 +239,9 @@ function montarTexto(bons, riscos, disp) {
     const n = riscos.length - 2;
     linhas.push('+' + n + (n === 1 ? ' outro alerta de risco' : ' outros alertas de risco'));
   }
-  const total = bons.length + riscos.length + (disp ? disp.length : 0);
-  return { titulo: 'Trade Helper · ' + total + (total === 1 ? ' aviso' : ' avisos'), corpo: linhas.join('\n') };
+  // v8.26 (NT-1): o título é o 1º aviso; o corpo traz o resto.
+  const todas = linhas.join('\n').split('\n');
+  return { titulo: todas[0], corpo: todas.slice(1).join('\n') };
 }
 
 async function enviar(texto, aba) {

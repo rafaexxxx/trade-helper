@@ -14,7 +14,6 @@ function css() {
 /* v7.9 (AN-1): a hora da busca, colada no ↻. */
 .an-hora{flex:none;margin-right:-4px;font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap}
 /* v7.9 (AN-3): ícone S1 nos chips (v8.0.2: os chips moram na folha Filtrar). */
-.af-ops .chip .s1{margin-left:-5px}
 /* v7.9 (AN-2 / AN-4 / AN-6 / AN-8): palavras no cartão aberto, "Desmarcar" e "Ver mais". */
 .an-rkw{color:var(--warn);font-weight:700;white-space:nowrap}
 .an-sugw{display:inline-block;margin-left:8px;padding:0 7px;border:1.5px dashed var(--borda);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--sub);vertical-align:1px}
@@ -193,7 +192,7 @@ button.an-ci:active{background:var(--card2)}
 
 .an-fl{position:fixed;left:0;right:0;bottom:0;max-height:75vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:var(--bg);box-shadow:0 -6px 24px rgba(0,0,0,.25);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .an-fl-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
-.an-fl-topo b{font-size:19px;font-weight:700}
+.an-fl-topo b{font-size:var(--fs-5);font-weight:700}
 .an-fl-topo button{border:0;background:none;min-width:44px;min-height:44px;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
 .an-fl-info{margin:0 16px 10px;font-size:13px;color:var(--sub)}
 .an-fl-lista{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 12px;border-radius:16px;background:var(--card)}
@@ -286,12 +285,9 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-filtrar .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}
 .an-filtrar.on{border-color:var(--fg)}
 .an-filtrar.on .t{color:var(--fg);font-weight:600}
-.af-ops{display:flex;flex-direction:column;gap:8px;padding:2px 16px 6px}
-.af-ops .chip{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:44px;padding:10px 14px;font-size:15px;text-align:left}
-.af-ops .chip .thumb{flex:none;width:24px;height:24px;border-radius:6px}
-.af-ops .chip .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.af-ops .chip .v{flex:none;font-size:12px;opacity:.75}
-.af-ops .chip .x{flex:none;padding:0 4px;font-weight:700}
+#af-modo{margin:2px 16px 10px}
+#af-modo button{min-height:44px}
+#af-p-item,#af-p-dar{flex:1;min-height:0;display:flex;flex-direction:column}
 /* Cada anúncio é uma peça (.an-grupo + degrau); o vão entre elas é de 12px. */
 #an-lista{gap:12px}
 .an-parte{margin-top:6px;justify-content:flex-start;padding:0 6px}

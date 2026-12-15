@@ -1177,29 +1177,10 @@ function paginaAnuncios(D, P, PA) {
     return l && l[0] ? l[0].nome : '';
   }
   function desenharFiltro() {
-    // v6.13: chips pequenos. Com item escolhido, o chip mostra o item e um ✕.
-    var b = $('an-filtro');
-    if (estado.item && AN.porAsset[estado.item]) {
-      var i = AN.porAsset[estado.item][0];
-      b.className = 'chip on com-item';
-      b.setAttribute('aria-label', 'Só anúncios com ' + i.nome);
-      b.innerHTML = miniatura(i.id) + '<span class="t">' + esc(i.nome) + '</span>' +
-        '<span class="x" data-limpar="1" role="button" aria-label="Tirar filtro">✕</span>';
-    } else {
-      b.className = 'chip';
-      b.setAttribute('aria-label', 'Filtrar por um item seu');
-      b.innerHTML = (PA.ic ? PA.ic.cubo : '') + '<span class="t">Filtrar por item</span><span class="v" aria-hidden="true">▾</span>';
-    }
-    // v6.20: chip "Meus itens". Com algum desmarcado, destaca e mostra "2 de 3 itens".
-    // v7.9 (AN-3): virou "Itens para dar" (o que ele faz: quais itens seus podem
-    // ir no Dou das sugestões); com algum desmarcado, "2 de 3 para dar".
+    // v8.26 (AN-3): os dois filtros moram na folha única "Filtrar" (#af-folha).
+    // Com algum item desmarcado, o botão Filtrar mostra "2 de 3 para dar".
     var nTodos = distintos(AN.todosOrdenados).length;
     var nUsa = distintos(AN.meusOrdenados).length;
-    var bm = $('an-meus');
-    bm.className = nUsa < nTodos ? 'chip filtro on' : 'chip';
-    bm.setAttribute('aria-label', 'Escolher quais itens seus podem ir nas sugestões');
-    bm.innerHTML = (PA.ic ? PA.ic.mochila : '') + '<span class="t">' + (nUsa < nTodos ? nUsa + ' de ' + nTodos + ' para dar' : 'Itens para dar') +
-      '</span><span class="v" aria-hidden="true">▾</span>';
     // v8.0.2 (H3): a Ordem fica à vista, em texto ("Ordem: Maior ganho ▾").
     $('an-ordem').setAttribute('aria-label', 'Ordem: ' + NOMES_ORDEM[estado.ordem] + '. Trocar a ordem');
     $('an-ordem').innerHTML = '<span class="r">Ordem:</span><b>' + esc(NOMES_ORDEM[estado.ordem]) + '</b><span class="v" aria-hidden="true">▾</span>';
@@ -1441,8 +1422,7 @@ function paginaAnuncios(D, P, PA) {
     if (estado.carregou) desenhar();
     else desenharFiltro();
     avisarPlano();
-    if (!$('an-folha').classList.contains('oculto')) desenharFolha();
-    if (!$('am-folha').classList.contains('oculto')) desenharMeus();
+    if (!$('af-folha').classList.contains('oculto')) { desenharFolha(); desenharMeus(); }
     // v7.8: tela Alvos e a busca dela.
     if (alvosAberta()) desenharAlvos();
     if (!$('alb-folha').classList.contains('oculto')) listarBuscaAlvos();
@@ -1702,16 +1682,6 @@ function paginaAnuncios(D, P, PA) {
     });
     $('am-lista').innerHTML = h || '<p class="vazio">Nenhum item seu fora de hold.</p>';
   }
-  function abrirMeus() {
-    desenharMeus();
-    $('am-fundo').classList.remove('oculto');
-    $('am-folha').classList.remove('oculto');
-    pedirMiniaturas(distintos(AN.todosOrdenados).map(function (i) { return i.id; }));
-  }
-  function fecharMeus() {
-    $('am-fundo').classList.add('oculto');
-    $('am-folha').classList.add('oculto');
-  }
   function alternarMeu(id) {
     if (!id) return;
     if (estado.ocultos[id]) delete estado.ocultos[id];
@@ -1725,18 +1695,6 @@ function paginaAnuncios(D, P, PA) {
     if (estado.carregou) processar();
     else desenhar();
   }
-  function abrirFolha() {
-    desenharFolha();
-    $('an-fundo').classList.remove('oculto');
-    $('an-folha').classList.remove('oculto');
-    var ids = [];
-    AN.meusOrdenados.forEach(function (i) { ids.push(i.id); });
-    pedirMiniaturas(ids);
-  }
-  function fecharFolha() {
-    $('an-fundo').classList.add('oculto');
-    $('an-folha').classList.add('oculto');
-  }
   function escolherItem(id) {
     estado.item = id && AN.porAsset[id] ? id : '';
     estado.aberto = null;
@@ -1746,11 +1704,21 @@ function paginaAnuncios(D, P, PA) {
   }
 
   // ---------- Toques ----------
-  // v8.0.2 (H3): o botão Filtrar abre a folha com "Filtrar por item" e "Itens
-  // para dar"; cada um fecha esta folha e abre a sua (as de antes).
+  // v8.26 (AN-3): folha única "Filtrar" com dois painéis (Só com um item / Itens
+  // para dar), trocados pelo seletor #af-modo; abre sempre no painel "item".
+  function modoFiltrar(m) {
+    var bs = document.querySelectorAll('#af-modo button');
+    for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('on', bs[k].getAttribute('data-m') === m);
+    $('af-p-item').classList.toggle('oculto', m !== 'item');
+    $('af-p-dar').classList.toggle('oculto', m !== 'dar');
+  }
   function abrirFiltrar() {
+    desenharFolha();
+    desenharMeus();
+    modoFiltrar('item');
     $('af-fundo').classList.remove('oculto');
     $('af-folha').classList.remove('oculto');
+    pedirMiniaturas(distintos(AN.todosOrdenados).map(function (i) { return i.id; }));
   }
   function fecharFiltrar() {
     $('af-fundo').classList.add('oculto');
@@ -1759,33 +1727,21 @@ function paginaAnuncios(D, P, PA) {
   $('an-filtrar').addEventListener('click', abrirFiltrar);
   $('af-fundo').addEventListener('click', fecharFiltrar);
   $('af-fechar').addEventListener('click', fecharFiltrar);
-  $('an-filtro').addEventListener('click', function (ev) {
-    if (ev.target.closest('[data-limpar]')) {
-      escolherItem('');
-      return;
-    }
-    fecharFiltrar();
-    abrirFolha();
+  $('af-modo').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-m]');
+    if (b) modoFiltrar(b.getAttribute('data-m'));
   });
   $('an-fl-lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('.an-fl-op');
     if (!b) return;
-    fecharFolha();
+    fecharFiltrar();
     escolherItem(b.getAttribute('data-id'));
   });
-  $('an-fundo').addEventListener('click', fecharFolha);
-  $('an-fechar').addEventListener('click', fecharFolha);
-  // v6.20: chip e folha "Meus itens".
-  $('an-meus').addEventListener('click', function () {
-    fecharFiltrar();
-    abrirMeus();
-  });
+  // A folha fica aberta ao marcar/desmarcar os itens para dar.
   $('am-lista').addEventListener('click', function (ev) {
     var b = ev.target.closest('.an-fl-op');
     if (b) alternarMeu(b.getAttribute('data-id'));
   });
-  $('am-fundo').addEventListener('click', fecharMeus);
-  $('am-fechar').addEventListener('click', fecharMeus);
   // v6.13: a ordem fica numa folha pequena (chip "Ordem ▾").
   function fecharOrdem() {
     $('ao-fundo').classList.add('oculto');
