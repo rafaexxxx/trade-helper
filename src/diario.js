@@ -523,7 +523,8 @@ function script(dadosJson, ponteJson, miniJson) {
   function sinal(n){ n = Math.round(n); return (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(n); }
   function cor(n){ n = Math.round(n); return n > 0 ? 'pos' : n < 0 ? 'neg' : 'sub'; }
   function soma(l){ var s = 0; for (var k = 0; k < l.length; k++) s += l[k].v || 0; return s; }
-  function lucro(t){ return soma(t.entrou) - soma(t.saiu) + (t.robux || 0); }
+  // v8.27.1: mesma conta do placar (value de hoje; Robux recebido × 0,7, dado cheio).
+  function lucro(t){ var r = t.robux || 0; return somaHoje(t.entrou) - somaHoje(t.saiu) + (r > 0 ? r * 0.7 : r); }
   function dois(n){ return (n < 10 ? '0' : '') + n; }
   var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   function quando(ms){
@@ -654,10 +655,8 @@ function script(dadosJson, ponteJson, miniJson) {
     var luc = 0, dou = 0, n = 0;
     D.trades.forEach(function(t){
       if (!(t.data >= desde)) return;
-      var r = t.robux || 0;
-      var d = somaHoje(t.saiu);
-      luc += somaHoje(t.entrou) - d + (r > 0 ? r * 0.7 : r);
-      dou += d;
+      luc += lucro(t);
+      dou += somaHoje(t.saiu);
       n++;
     });
     var rot = periodo === 'tudo' ? 'tudo' : periodo;
@@ -700,15 +699,15 @@ function script(dadosJson, ponteJson, miniJson) {
         return '<div class="dia-tr"><button type="button" class="dt-ab" data-abrir="' + t.id + '" aria-expanded="' + (aberta === t.id) + '">' +
           '<span class="dt-cab"><span class="d">' + x.getDate() + ' ' + MESES[x.getMonth()] + '</span><span class="rb">' + rb + '</span>' +
           '<span class="l ' + cor(lu) + '">' + sinal(lu) + '</span></span>' +
-          '<span class="dt-duelo"><span class="dt-l"><small>Dou</small><span class="m">' + mini(t.saiu) + '</span><b>' + fmt(soma(t.saiu)) + '</b></span>' +
-          '<span class="dt-l r"><small>Recebo</small><span class="m">' + mini(t.entrou) + '</span><b>' + fmt(soma(t.entrou)) + '</b></span></span></button>' +
+          '<span class="dt-duelo"><span class="dt-l"><small>Dou</small><span class="m">' + mini(t.saiu) + '</span><b>' + fmt(somaHoje(t.saiu)) + '</b></span>' +
+          '<span class="dt-l r"><small>Recebo</small><span class="m">' + mini(t.entrou) + '</span><b>' + fmt(somaHoje(t.entrou)) + '</b></span></span></button>' +
           // Trade à mão recém-salva (id < 0) só pode ser apagada depois que a ponte devolve o id.
           (aberta === t.id && t.id > 0 ? '<button type="button" class="dia-apagar" data-apagar="' + t.id + '">' + (apagarArmado ? 'Toque de novo para apagar' : 'Apagar do diário') + '</button>' : '') +
           '</div>';
       }).join('') + '</div>';
     }
     if (n || np) {
-      h += '<p class="nota">Lucro = value de hoje do que entrou − do que saiu + Robux. Toque numa trade para ver os itens. Mais detalhes na Ajuda.</p>';
+      h += '<p class="nota">Lucro = value de hoje do que entrou − do que saiu + Robux (recebido conta 70%). Toque numa trade para ver os itens. Mais detalhes na Ajuda.</p>';
     } else {
       h += '<div class="dia-vazio"><b>Nenhuma trade ainda</b><span>' + (D.comecou
         ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade. Para registrar uma trade antiga, toque no + lá em cima.'
