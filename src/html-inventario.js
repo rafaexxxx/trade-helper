@@ -71,10 +71,4 @@ ${ajuda.link('aj-sinais', 'O que significam as cores e os sinais?')}`;
   return { html, menu: dadosDoMenu(alertas, d), titulo: per ? per.longo : 'Mudanças' };
 }
 
-// Linha embaixo do título: "Atualizado HH:MM", à direita do título.
-// v8.14.0: sem a conta 2, o chip de trocar de conta saiu.
-function linhaMeta(hora) {
-  return '<p class="meta"><span class="sub" id="meta-hora" data-hora="' + esc(hora) + '">Atualizado ' + esc(hora) + '</span></p>';
-}
-
-module.exports = { inventario, linhaMeta };
+module.exports = { inventario };

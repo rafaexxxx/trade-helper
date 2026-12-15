@@ -159,7 +159,7 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 /* v8.19.1: o ↻ (44px) sai do fluxo e fica no canto de cima à direita, centrado na linha do nome
    (topo do cartão 16px = recuo lateral; nome 19px x 1.15; centro do nome = 16 + 11 = 27px, botão: top 5px).
    Assim o botão não segura a altura do cartão. padding-left 44px: nome depois do X do Scriptable. */
-.pf-topo{min-height:0;padding-left:44px;padding-right:44px}
+.pf-topo{min-height:0;padding-left:56px;padding-right:56px}
 .faixa.pf .pf-topo .pf-atualizar{position:absolute;top:5px;right:12px}
 .pf-topo .pf-nome{flex:1 1 auto}
 .faixa.pf .pf-topo .pf-hora{position:absolute;top:5px;left:12px;height:44px;display:flex;align-items:center;font-size:12px;font-weight:600;color:var(--sub)}
@@ -173,8 +173,6 @@ button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!imp
 .chip.inv-o{min-height:44px}
 /* v8.8.0: hold é sempre lilás (--rap, a cor do cadeado), sem amarelo. */
 .pf-hold{color:var(--hold)}
-/* v8.0.2 (H3): nos Anúncios o cabeçalho (título grande) sai. */
-body.an-h3 .cab{display:none}
 
 .inv-barra{display:flex;align-items:center;gap:10px}
 /* v7.5.6: a Ordem são 2 botões na tela, "Por RAP" e "Por value". O ativo fica
@@ -311,12 +309,6 @@ footer{color:var(--sub);font-size:13px;text-align:center}
 .folha-bloco h3{margin:0;font-size:12px;font-weight:700;color:var(--sub)}
 .motivo{display:flex;gap:10px;align-items:center;font-size:15px}
 
-/* Topo: título e a hora. (v8.14.0: o alternador de conta e a cor da conta 2 saíram.) */
-.cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 10px}
-/* v7.1: o título nunca passa da largura da tela; se ele e a conta não cabem
-   juntos, a conta e a hora descem para a linha de baixo (à direita). */
-.cab h1{min-width:0;max-width:100%;font-size:min(var(--t-tam),11vw);overflow-wrap:anywhere;padding-right:.08em}
-.cab .meta{margin:0 0 0 auto;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12.5px;text-align:right}
 .av{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--on-acc);background:var(--acc-fundo)}
 .esq{height:56px;border-radius:14px;background:var(--card)}
 .esq.alto{height:118px;border-radius:18px;background:var(--heroi);opacity:.35}

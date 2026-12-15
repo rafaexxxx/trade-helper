@@ -25,8 +25,8 @@ const spam = require('spam');
 const chegada = require('chegada');
 const resumo = require('resumo');
 const plano = require('plano');
-const { esc, quando } = require('html-item');
-const { inventario, linhaMeta } = require('html-inventario');
+const { esc } = require('html-item');
+const { inventario } = require('html-inventario');
 const { CSS_BASE, CSS_G1 } = require('html-css');
 const { scriptPrincipal } = require('html-script');
 
@@ -66,7 +66,6 @@ function barra() {
 }
 
 function gerar(r, cfg) {
-  const hora = quando(r.agora, r.agora);
   const av = r.avaliador || { erro: 'dados não preparados' };
   const inv = inventario(r, cfg);
   const menu = inv.menu;
