@@ -505,8 +505,8 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .sp-rbx{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:12.5px;font-weight:700;border:1.5px solid var(--sub);border-radius:4px;padding:1px 6px;color:var(--fg)}
 .sp-nota{margin-top:10px;padding-top:8px;border-top:1px solid var(--borda);font-size:13px;color:var(--sub)}
 .sp-nota b{color:var(--fg)}
-.sp-feito{display:flex;align-items:center;gap:12px;background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.sp-feito svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sp-feito{display:flex;align-items:center;gap:12px;background:var(--pos-bg);color:var(--fg);border-color:var(--pos)}
+.sp-feito svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--pos);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .sp-feito div{flex:1;font-size:15px;line-height:1.35}
 .sp-prox{display:flex;align-items:center;gap:12px;padding:10px 14px}
 .sp-av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--card2)}
@@ -514,8 +514,21 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .sp-msg{margin:0;padding:0 8px;color:var(--sub);font-size:13.5px;line-height:1.4}
 .sp-msg.cen{text-align:center}
 .sp-msg.cola{padding:8px 0 0}
-.sp-tit{font-size:20px}
-.sp-tit2{font-size:22px}
+.sp-tit,.sp-tit2,.sp-dono .sp-u{font-size:var(--fs-5)}
+.sp-tag,.sp-rbx{border-radius:var(--r-grifo)}
+.sp-top,.sp-msg,.sp-it,.sp-sec{padding-left:2px;padding-right:2px}
+.sp-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sp-pct{font-size:var(--fs-6)}
+.sp-cx{flex:1;min-width:0}
+.sp-k.em{margin-top:4px}
+#sp-ach{color:var(--fg);font-weight:600}
+.sp-esq{background:var(--card2);animation:pisca 1.2s ease-in-out infinite alternate}
+.sp-esq1{height:168px}
+.sp-esq2{height:134px}
+@media (prefers-reduced-motion:reduce){.sp-esq{animation:none}}
+.sp-fora{margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--borda);list-style:none;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-2);color:var(--sub)}
+.sp-fora b{color:var(--fg)}
+.sp-pc .sp-btn{margin-top:12px}
 .sp-prox.sp-apagada{opacity:1}
 .sp-prox.sp-apagada .sp-av{opacity:.55}
 .sp-prox.sp-apagada .sp-k{color:var(--sub)}
@@ -1166,13 +1179,14 @@ function paginaSpam(D, P, PS) {
     // v8.8.0: só o nome do item (o voltar ficou embaixo, fixo).
     return '<div class="sp-top"><b class="sp-nome">' + esc(itemDe(S.item).nome) + '</b>';
   }
+  var ESQUELETOS = '<div class="sp-pc sp-esq sp-esq1"></div><div class="sp-pc sp-esq sp-esq2"></div>';
   function telaCarregando() {
     var it = itemDe(S.item);
-    var h = topoBase() + '</div><div class="sp-it">' + imagem(S.item, 'sp-img') + '<div style="flex:1;min-width:0"><div class="sp-gx sp-tit2">' + esc(it.nome) + '</div>' +
-      '<div class="sp-k" style="margin-top:4px">Value ' + (it.value ? num(it.value) : 'sem value') + ' · RAP ' + num(it.rap) + '</div></div></div>';
+    var h = topoBase() + '</div><div class="sp-it">' + imagem(S.item, 'sp-img') + '<div class="sp-cx"><div class="sp-gx sp-tit2">' + esc(it.nome) + '</div>' +
+      '<div class="sp-k em">Value ' + (it.value ? num(it.value) : 'sem value') + ' · RAP ' + num(it.rap) + '</div></div></div>';
     if (S.pausa) return h + pausaHtml();
     if (S.erro) return h + '<p class="sp-msg">Não consegui ler os donos deste item. Toque em Tentar de novo.</p><button type="button" class="btn sp-btn" data-sp="tentar">Tentar de novo</button>';
-    return h + '<p class="sp-msg cen">Lendo os donos do item…</p>';
+    return h + '<p class="sp-msg cen" aria-live="polite">Lendo os donos do item…</p>' + ESQUELETOS;
   }
 
   function progresso() {
@@ -1203,7 +1217,16 @@ function paginaSpam(D, P, PS) {
       : (S.nAuto
         ? 'Conferi todos os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias) e nenhum fecha uma trade boa com seus itens.'
         : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.')));
-    h += '<div class="sp-pc"><div class="sp-gx sp-tit2">' + titulo + '</div><p class="sp-msg cola">' + txt + (partes.length ? ' Ficaram de fora: ' + esc(partes.join('; ')) + '.' : '') + ' Volte mais tarde.</p></div>';
+    var curto = vazio ? txt : (S.achou
+      ? 'Achei ' + S.achou + ' de ' + meta + ' com trade boa. Conferi os donos que pegaram o item há até ' + FILTROS.recenteDias + ' dias.'
+      : (S.nAuto ? 'Conferi os donos que pegaram o item há até ' + FILTROS.recenteDias + ' dias.' : txt));
+    var lis = '';
+    if (S.nEnv) lis += '<li><b>' + S.nEnv + '</b> já receberam sua trade (marca de ' + (PS.dias || 4) + ' dias)</li>';
+    if (S.hold.length) lis += '<li><b>' + S.hold.length + '</b> em hold (o primeiro ' + esc(liberaTxt(S.hold[0].b + HOLD_DIAS * DIA)) + ')</li>';
+    if (S.nParado) lis += '<li><b>' + S.nParado + '</b> parados (sem mexer no item há mais de ' + FILTROS.ativoDias + ' dias e sem anúncio)</li>';
+    if (partes.length) lis += '<li>Volte mais tarde.</li>';
+    h += '<div class="sp-pc"><div class="sp-gx sp-tit2">' + titulo + '</div><p class="sp-msg cola">' + curto + (partes.length ? '' : ' Volte mais tarde.') + '</p>' +
+      (lis ? '<ul class="sp-fora">' + lis + '</ul>' : '') + '</div>';
     if (S.base) h += '<button type="button" class="btn sec sp-btn" data-sp="recomecar">Recomeçar a fila</button>';
     return h;
   }
@@ -1212,7 +1235,7 @@ function paginaSpam(D, P, PS) {
     var t = det.trade;
     if (det.falha) {
       return '<div class="sp-pc"><div class="sp-gx sp-tit">Não consegui conferir este dono</div><p class="sp-msg cola">Toque em Tentar de novo.</p>' +
-        '<button type="button" class="sp-x" style="margin-top:10px" data-sp="refazer">Tentar de novo</button></div>';
+        '<button type="button" class="btn sec sp-btn" data-sp="refazer">Tentar de novo</button></div>';
     }
     if (t.vazio) {
       return '<div class="sp-pc"><div class="sp-gx sp-tit">Sem trade boa com este dono</div><p class="sp-msg cola">' +
@@ -1222,8 +1245,8 @@ function paginaSpam(D, P, PS) {
     if (t.livre) {
       return '<div class="sp-pc"><div class="sp-gx sp-tit">Item sem value</div><p class="sp-msg cola">Não dá para sugerir a trade. Abra e monte na mão.</p></div>';
     }
-    return '<div class="sp-pc"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="sp-k">' + (t.tipo === 'down' ? 'Seu downgrade' : 'Seu upgrade') + '</span>' +
-      '<span class="sp-gx" style="font-size:26px"><span class="mk">' + esc(pctTxt(t)) + '</span></span></div>' + tradeGrade(t) + notaRobux(t) +
+    return '<div class="sp-pc"><div class="sp-cab"><span class="sp-k">' + (t.tipo === 'down' ? 'Seu downgrade' : 'Seu upgrade') + '</span>' +
+      '<span class="sp-gx sp-pct"><span class="mk">' + esc(pctTxt(t)) + '</span></span></div>' + tradeGrade(t) + notaRobux(t) +
       (det.falhaInv && t.tipo === 'up' && S.plano.precisaInv ? '<div class="sp-nota">Não consegui ler o inventário dele; este é o upgrade.</div>' : '') + '</div>';
   }
 
@@ -1233,17 +1256,17 @@ function paginaSpam(D, P, PS) {
     var d = dono(u), det = detDe(u);
     // Enquanto o inventário do dono da vez não chegou (só quando há downgrade possível), um indicador simples.
     if (!det) {
-      return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen">Procurando dono com trade… <span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span></p>');
+      return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen" aria-live="polite">Procurando dono com trade… <span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span></p>' + ESQUELETOS);
     }
-    var h = topoBase() + '</div>';
-    h += '<div class="sp-msg">' + num(S.donos.length) + ' donos Premium · anunciantes primeiro · <span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span>' +
-      (S.base ? ' · ' + S.base + ' já vistos <button type="button" class="sp-x" data-sp="recomecar">Recomeçar</button>' : '') + '</div>';
+    var h = topoFila();
+    h += '<div class="sp-msg"><span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span>' +
+      (S.base ? ' <button type="button" class="sp-x" data-sp="recomecar">Recomeçar</button>' : '') + '</div>';
     var podeAbrir = !det.falha && !!det.trade && !det.trade.vazio;
     h += cartaoTrade(u, det);
     if (S.pausa) h += pausaHtml();
     h += '<div class="sp-pc sp-dono">' + fotoDono(u, 'sp-skin') + '<div class="sp-cx">' +
       '<div class="sp-gx sp-u">' + esc(d.n || u) + '</div>' +
-      '<div class="sp-k" style="margin-top:4px">' + esc(temHa(d.b)) + '</div>' +
+      '<div class="sp-k em">' + esc(temHa(d.b)) + '</div>' +
       tagsHtml(u) + '</div></div>';
     h += '<div class="sp-botoes"><button type="button" class="btn sec sp-btn" data-sp="pular">Pular</button><button type="button" class="btn sp-btn" data-sp="abrir"' + (podeAbrir ? '' : ' disabled') + '>Abrir trade</button></div>' +
       '<p class="sp-msg cen">Pular tira da fila de hoje</p>';
@@ -1254,9 +1277,9 @@ function paginaSpam(D, P, PS) {
     var u = S.depois;
     var d = dono(u), det = detDe(u);
     var h = topoBase() + '</div>';
-    h += '<div class="sp-pc sp-prox sp-apagada"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(d.n || u) + '</div>' +
-      '<div class="sp-k">' + esc(det && det.trade && det.trade.dou ? resumoTrade(det.trade) : 'trade aberta') + '</div></div></div>';
-    h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Aberta.</b> A trade ficou marcada. Fica marcada por ' + (PS.dias || 4) + ' dias e não volta para a fila. Se você não chegou a mandar, toque em <b>Não mandei</b>: a marca sai e esta pessoa continua na fila.</div></div>';
+    h += '<div class="sp-pc sp-prox sp-apagada"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div class="sp-cx"><div class="sp-v">' + esc(d.n || u) + '</div>' +
+      '<div class="sp-k">' + esc(det && det.trade && det.trade.dou ? resumoTrade(det.trade) : 'Trade aberta') + '</div></div></div>';
+    h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Aberta.</b> Fica marcada por ' + (PS.dias || 4) + ' dias e sai da fila. Não chegou a mandar? Toque em <b>Não mandei</b>.</div></div>';
     // v8.5.0: "A seguir" mostra só donos já conferidos e aprovados (nada de "conferindo…").
     var prox = [];
     for (var q = S.pos + 1; q < S.fila.length && prox.length < 2; q++) {
@@ -1267,7 +1290,7 @@ function paginaSpam(D, P, PS) {
       h += '<div class="sp-sec"><b>A seguir</b></div>';
       prox.forEach(function (p) {
         var dp = dono(p);
-        h += '<div class="sp-pc sp-prox"><span class="sp-av">' + (AV[p] ? '<img src="' + esc(AV[p]) + '" alt="">' : '') + '</span><div style="flex:1;min-width:0"><div class="sp-v">' + esc(dp.n || p) + '</div>' +
+        h += '<div class="sp-pc sp-prox"><span class="sp-av">' + (AV[p] ? '<img src="' + esc(AV[p]) + '" alt="">' : '') + '</span><div class="sp-cx"><div class="sp-v">' + esc(dp.n || p) + '</div>' +
           '<div class="sp-k">' + esc(temHa(dp.b)) + '</div>' + tagsHtml(p) + '</div></div>';
       });
     }

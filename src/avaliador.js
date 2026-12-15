@@ -346,10 +346,10 @@ function secao(cfg, baseData, erro) {
     // v8.12.0: no Recebo digita o que chega (o número que o Roblox mostra).
     bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux que chega') +
     '<div class="av-rapt oculto" id="av-rapt"><span class="rot">RAP total</span><span class="ld">' +
-    '<small>Dou</small><b id="rapt-dou">0</b><small>· Recebo</small><b id="rapt-recebo">0</b></span></div>' +
+    '<small>Dou</small><b id="rapt-dou">0</b><small>Recebo</small><b id="rapt-recebo">0</b></span></div>' +
     // v5.4: atalho para a régua do veredito na tela de Ajuda.
-    ajuda.link('aj-regua', 'Como o veredito funciona?') +
-    '<button class="btn sec av-limpar" id="av-limpar">Limpar proposta</button>' +
+    '<div class="av-pe">' + ajuda.link('aj-regua', 'Como o veredito funciona?') +
+    '<button class="av-limpar" id="av-limpar">Limpar proposta</button></div>' +
     '<div class="av-fixo" id="av-veredito" data-cor="vazio">' +
     // v7.9 (AV-1): depois do ✕ da linha, uma faixa com "Desfazer" por 6 s.
     '<div class="av-desf oculto" id="av-desf" role="status"><span id="av-desf-t"></span>' +
@@ -359,8 +359,8 @@ function secao(cfg, baseData, erro) {
     '<ul class="av-alertas oculto" id="av-alertas"></ul>' +
     '</div>' +
     '<button type="button" class="av-barra" id="av-barra" aria-expanded="false">' +
-    '<b id="av-ver-pct">—</b><span class="s"><span class="selo oculto" id="av-ver-titulo"></span>' +
-    '<small id="av-ver-sub">Monte os dois lados</small></span>' +
+    '<b id="av-ver-pct" class="oculto"></b><span class="s"><span class="selo oculto" id="av-ver-titulo"></span>' +
+    '<small id="av-ver-sub">Adicione itens nos dois lados para ver o veredito</small></span>' +
     '<span class="av-mbt oculto" id="av-mbt">Motivos <i>▴</i></span></button>' +
     '</div>' +
     '</div>'
@@ -392,9 +392,9 @@ function css() {
    inteiro, "vendas/dia · demanda" embaixo e, à direita, RAP e Value. */
 #aba-avaliar{gap:12px}
 .av-lado{display:flex;flex-direction:column;gap:6px;min-width:0}
-.av-lado h3{margin:0;padding:0 2px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px;font-weight:700;opacity:.9}
-.av-lado h3 b{font-size:22px;font-weight:800;letter-spacing:-.02em;opacity:1;white-space:nowrap}
-.av-lado-sub{margin-top:-5px;padding:0 2px;font-size:11.5px;text-align:right;color:var(--sub)}
+.av-lado h3{margin:0;padding:0 2px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:var(--fs-2);font-weight:700;opacity:1}
+.av-lado h3 b{font-size:var(--fs-5);font-weight:800;letter-spacing:-.02em;opacity:1;white-space:nowrap}
+.av-lado-sub{margin-top:-5px;padding:0 2px;font-size:var(--fs-1);text-align:right;color:var(--sub)}
 .av-lado-sub:empty{display:none}
 .av-itens:empty{display:none}
 .av-tile{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 12px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
@@ -403,10 +403,10 @@ function css() {
 .av-tile .thumb{flex:none;width:34px;height:34px;border-radius:8px;background:none;object-fit:contain}
 .av-tile .t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .av-tile .nm{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.av-tile .t small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
+.av-tile .t small{font-size:var(--fs-1);font-weight:600;line-height:1.3;color:var(--sub)}
 .av-tile .n{flex:none;display:flex;gap:10px}
 .av-tile .n>span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:52px}
-.av-tile .n i{font-style:normal;font-size:11px;font-weight:700;color:var(--sub)}
+.av-tile .n i{font-style:normal;font-size:var(--fs-1);font-weight:700;color:var(--sub)}
 .av-tile .n b{font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap}
 .av-tile .n b.r{color:var(--rap)}
 .av-tile .n b.sem{color:var(--sub)}
@@ -422,11 +422,12 @@ function css() {
 .av-rbx{width:100%;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;font-weight:700;padding:9px 10px;border-radius:calc(var(--r-card,16px) * .6);border:1px solid var(--borda);background:var(--card2);color:var(--fg);-webkit-appearance:none}
 /* v7.6 (F2): linha fina com o RAP total de cada lado, logo embaixo do Recebo. */
 .av-rapt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 2px 0;border-top:1px solid var(--borda);font-size:14px;font-weight:700}
-.av-rapt .rot{font-size:11px;font-weight:700;color:var(--sub)}
+.av-rapt .rot{font-size:var(--fs-1);font-weight:700;color:var(--sub)}
 .av-rapt .ld{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.av-rapt small{font-size:11.5px;font-weight:600;color:var(--sub)}
+.av-rapt small{font-size:var(--fs-1);font-weight:600;color:var(--sub)}
 .av-rapt b{font-weight:800;color:var(--rap)}
-.av-limpar{width:100%;color:var(--neg)}
+.av-pe{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.av-limpar{width:auto;min-height:44px;padding:0 4px;background:none;border:0;box-shadow:none;font-size:var(--fs-2);font-weight:700;color:var(--neg)}
 .av-vazio{margin:0;padding:14px 4px;font-size:13px;color:var(--sub)}
 /* v7.6 (B3 + C1 + E2): a barra do veredito, presa embaixo acima da navegação,
    é um botão; "Motivos ▴" abre o painel logo acima dela (motivos curtos, linha
@@ -473,13 +474,17 @@ body.digitando .barra,body.digitando .av-fixo{display:none}
 .fb-topo button{font:inherit;font-size:16px;font-weight:600;color:var(--acc-t);background:none;border:0;min-width:44px;min-height:44px;padding:4px 0}
 .fb-info{color:var(--sub);font-size:14px;margin:0}
 .fb-info:empty{display:none}
+.fb-info{padding:24px 8px;text-align:center;font-size:var(--fs-2)}
+.fb-lista:empty{background:none}
 .fb-lista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px 16px 0 0;background:var(--card);padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .fb-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--borda);background:none;color:var(--fg);font:inherit;font-size:15px;text-align:left;-webkit-tap-highlight-color:transparent}
 .fb-item:active{background:var(--card2)}
-.fb-item .thumb{width:40px;height:40px;border-radius:10px}
+.fb-item .nome{font-size:14px;font-weight:700}
+.fb-item .thumb{width:34px;height:34px;border-radius:8px}
 .fb-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.fb-num{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:58px;font-weight:700;white-space:nowrap}
-.fb-rot{font-size:12px;font-weight:500;color:var(--sub)}
+.fb-num{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:52px;font-size:15px;font-weight:800;white-space:nowrap}
+.fb-num .sem{color:var(--sub)}
+.fb-rot{font-size:var(--fs-1);font-weight:500;color:var(--sub)}
 .folha .remover{color:var(--neg)}
 `;
 }
@@ -771,13 +776,15 @@ function paginaAvaliador(D, P) {
     $('av-mbt').classList.toggle('oculto', !v);
     if (!v) {
       el.setAttribute('data-cor', 'vazio');
-      $('av-ver-pct').textContent = '—';
-      $('av-ver-sub').textContent = 'Monte os dois lados';
+      $('av-ver-pct').textContent = '';
+      $('av-ver-pct').classList.add('oculto');
+      $('av-ver-sub').textContent = 'Adicione itens nos dois lados para ver o veredito';
       mot.innerHTML = '';
       abrirMotivos(false);
       return;
     }
     var cor = corVeredito(v);
+    $('av-ver-pct').classList.remove('oculto');
     el.setAttribute('data-cor', cor);
     $('av-ver-titulo').setAttribute('data-cor', cor);
     $('av-ver-titulo').textContent = tituloWFL(v);
@@ -856,7 +863,7 @@ function paginaAvaliador(D, P) {
         ? function (r) { return r.i.rap; }
         : function (r) { return valorEfetivo(r.i); };
       res.sort(function (x, y) { return chave(y) - chave(x); });
-      if (!res.length) info = q ? 'Nada encontrado no seu inventário.' : 'Todos os seus itens já estão na proposta.';
+      if (!res.length) info = q ? 'Nada com esse nome no seu inventário.' : 'Todos os seus itens já estão na proposta.';
     } else if (q.length < 2) {
       info = 'Digite pelo menos 2 letras do nome ou a sigla.';
     } else {
@@ -872,7 +879,7 @@ function paginaAvaliador(D, P) {
       exatos.concat(outros).slice(0, P.maxBusca).forEach(function (id) {
         res.push({ e: { id: id }, i: deCatalogo(id) });
       });
-      if (!res.length) info = 'Nada encontrado no catálogo.';
+      if (!res.length) info = 'Nada com esse nome no catálogo. Tente a sigla.';
     }
     busca.resultados = res;
     $('fb-info').textContent = info;
@@ -881,7 +888,7 @@ function paginaAvaliador(D, P) {
       return '<button class="fb-item" data-k="' + k + '">' + miniatura(i.id) +
         '<span class="fb-txt"><span class="nome">' + esc(i.nome) + '</span><span class="det">' + esc(detalheBusca(i)) + '</span></span>' +
         '<span class="fb-num"><span class="fb-rot">RAP</span><span class="r">' + fmtNum(i.rap) + '</span></span>' +
-        '<span class="fb-num"><span class="fb-rot">Value</span>' + (i.value != null ? fmtNum(i.value) : '—') + '</span></button>';
+        '<span class="fb-num"><span class="fb-rot">Value</span>' + (i.value != null ? fmtNum(i.value) : '<span class="sem">—</span>') + '</span></button>';
     }).join('');
     if (busca.fonte === 'cat') pedirMiniaturas(res.map(function (r) { return r.i.id; }));
   }
