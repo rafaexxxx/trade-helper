@@ -318,7 +318,7 @@ function serializar(dados) {
 // um .grupo (cada tema pinta como pinta os cartões); "+ Adicionar" e o campo de
 // Robux ficam lado a lado, numa linha só, embaixo do lado.
 // v7.9 (AV-3): no Recebo, o campo de Robux dizia a taxa. v8.12.0: "Robux que chega".
-function bloco(lado, titulo, phRobux) {
+function bloco(lado, titulo, phRobux, rotuloRobux) {
   return (
     '<div class="av-lado av-' + lado + '">' +
     '<h3>' + titulo + '<b id="tot-' + lado + '">—</b></h3>' +
@@ -326,7 +326,7 @@ function bloco(lado, titulo, phRobux) {
     '<div class="grupo av-itens" id="av-' + lado + '"></div>' +
     '<div class="av-acoes">' +
     '<button type="button" class="av-add" id="add-' + lado + '">+ Adicionar</button>' +
-    '<input class="av-rbx" id="rb-' + lado + '" type="number" inputmode="numeric" min="0" step="1" placeholder="' + (phRobux || 'Robux') + '">' +
+    '<input class="av-rbx" id="rb-' + lado + '" type="number" inputmode="numeric" min="0" step="1" aria-label="' + (rotuloRobux || 'Robux') + '" placeholder="' + (phRobux || 'Robux') + '">' +
     '</div></div>'
   );
 }
@@ -344,7 +344,7 @@ function secao(cfg, baseData, erro) {
   return (
     '<div id="aba-avaliar" class="aba oculto">' +
     // v8.12.0: no Recebo digita o que chega (o número que o Roblox mostra).
-    bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux que chega') +
+    bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux', 'Robux que chega') +
     '<div class="av-rapt oculto" id="av-rapt"><span class="rot">RAP total</span><span class="ld">' +
     '<small>Dou</small><b id="rapt-dou">0</b><small>Recebo</small><b id="rapt-recebo">0</b></span></div>' +
     // v5.4: atalho para a régua do veredito na tela de Ajuda.
