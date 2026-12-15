@@ -532,10 +532,11 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-cs.sg .ti-cs-l{color:var(--pos)}
 /* v7.9 (IT-1): faixa com os números da decisão, logo abaixo do nome. */
 .ti-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
-.ti-nums>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 8px 11px}
+.ti-nums>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 6px 11px}
 .ti-nums>span+span{border-left:1px solid var(--borda)}
-.ti-nums small{font-size:var(--fs-1);font-weight:700;color:var(--sub);white-space:nowrap}
-.ti-nums b{font-size:17px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti-nums small{font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap}
+.ti-nums b{font-size:16px;letter-spacing:-.01em;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti-nums b i{font-style:normal;font-size:.7em;margin-left:2px}
 .ti-nums .rap{color:var(--rap)}.ti-nums .pos{color:var(--pos)}.ti-nums .neg{color:var(--neg)}.ti-nums .best{color:var(--best)}
 .ti-nums .sem{color:var(--sub);font-weight:600}
 .ti-lst{display:flex;flex-direction:column;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
@@ -546,13 +547,13 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-lst>div>b small{display:block;font-size:11.5px;font-weight:600;color:var(--sub)}
 .ti-lst .pos{color:var(--pos)}.ti-lst .warn{color:var(--warn)}.ti-lst .neg{color:var(--neg)}.ti-lst .rap{color:var(--rap)}
 .ti-lst .sem{font-size:15px;font-weight:600;color:var(--sub)}
-#ti-card{display:flex;flex-direction:column;gap:10px}
-.ti-graf{display:flex;flex-direction:column;gap:6px;padding:12px 12px 8px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda)}
-.ti-graf small{font-size:11px;font-weight:700;color:var(--sub)}
+#ti-card{display:flex;flex-direction:column;gap:12px}
+.ti-graf{display:flex;flex-direction:column;gap:6px;padding:12px 12px 8px;border-radius:var(--r-card);background:var(--card);border:1px solid var(--card-borda)}
+.ti-graf small{font-size:12.5px;font-weight:700;color:var(--sub)}
 .ti-graf svg{display:block;width:100%;height:auto;overflow:visible}
-.ti-grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ct-c{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--card-borda)}
-.ct-c small{font-size:11px;font-weight:700;color:var(--sub)}
+.ti-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ct-c{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border-radius:var(--r-card);background:var(--card);border:1px solid var(--card-borda)}
+.ct-c small{font-size:12.5px;font-weight:700;color:var(--sub)}
 .ct-c b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
 .ct-c span{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .ct-c em{font-style:normal;font-size:11px;line-height:1.3;color:var(--sub)}
@@ -566,12 +567,13 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ct-nota b{font-weight:700}
 .ti-leg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:8px;border-top:1px solid var(--borda)}
 .ti-leg span{display:flex;flex-direction:column;gap:1px;min-width:0}
-.ti-leg small{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
+.ti-leg small{font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap}
 .ti-leg b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ct-esq{height:150px;border-radius:16px;background:var(--card);opacity:.6}
-.ti-bloco{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda)}
-.ti-bloco h3{margin:0;font-size:12px;font-weight:700;color:var(--sub)}
-.ti-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ct-esq{height:190px;border-radius:var(--r-card);background:var(--card);opacity:.6}
+@media (prefers-reduced-motion:no-preference){.ct-esq{animation:ctPulsa 1.2s ease-in-out infinite alternate}@keyframes ctPulsa{from{opacity:.45}to{opacity:.7}}}
+.ti-bloco{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:var(--r-card);background:var(--card);border:1px solid var(--card-borda)}
+.ti-bloco h3{margin:0;font-size:12.5px;font-weight:700;color:var(--sub)}
+.ti-links{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* v8.8.0: o visual dos botões vem da classe .btn (um estilo só em todos os temas);
    aqui só o tamanho (44 px) e o encaixe. */
 .ti-acao{display:block;width:100%;min-height:44px;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -581,7 +583,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-alvo{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font:inherit;font-size:13.5px;font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
 .ti-alvo .mira{flex:none;width:17px;height:17px}
 .ti-alvo.on{background:var(--acc-fundo);border-color:var(--acc);color:var(--on-acc)}
-.ti-erro{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);font-size:14px;color:var(--sub)}
+.ti-erro{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:var(--r-card);background:var(--card);border:1px solid var(--card-borda);font-size:14px;color:var(--sub)}
 .ti-erro b{color:var(--fg);font-size:15px}
 .ti-alvo:active{opacity:.75}
 #diag-cartao{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -619,7 +621,7 @@ function paginaItem(PONTE, G) {
   // v6.10.1: os números saíram de dentro do gráfico (se atravessavam) e foram
   // para a legenda colorida logo abaixo (legenda()).
   function grafico(serie) {
-    var W = 320, H = 132, E = 2, BAIXO = H + 18;
+    var W = 320, H = 132, E = 2, BAIXO = H + 20;
     var t0 = serie[0][0], t1 = serie[serie.length - 1][0];
     var min = Infinity, max = -Infinity;
     serie.forEach(function (p) { if (p[1] < min) min = p[1]; if (p[1] > max) max = p[1]; });
@@ -633,7 +635,7 @@ function paginaItem(PONTE, G) {
     var ult = serie[serie.length - 1];
     var tm = t0 + (t1 - t0) / 2;
     // Cores por style (var() em atributo de SVG não é garantido no WebKit).
-    var txt = 'font-size="10" style="fill:var(--sub)"';
+    var txt = 'font-size="12" style="fill:var(--sub)"';
     return '<svg viewBox="0 0 ' + W + ' ' + BAIXO + '" role="img" aria-label="Gráfico do RAP">' +
       // v7.9 (IT-2): maior e menor em cinza; o menor RAP não é "ruim".
       '<line x1="0" x2="' + W + '" y1="' + y(max).toFixed(1) + '" y2="' + y(max).toFixed(1) + '" style="stroke:var(--sub);opacity:.6" stroke-dasharray="3 3"/>' +
@@ -688,7 +690,7 @@ function paginaItem(PONTE, G) {
     return cel('Vendas', res.vendasDia != null ? '<b class="' + (cg === 'pos' || cg === 'neg' ? cg : '') + '">' + vendasTxt(res.vendasDia) + '</b>' : semDado) +
       cel('RAP', res.rap != null ? '<b class="rap">' + num(res.rap) + '</b>' : semDado) +
       cel('Value', res.value != null ? '<b>' + num(res.value) + '</b>' : semDado) +
-      cel('Best', res.best ? '<b' + (acima ? ' class="best"' : '') + '>' + num(res.best) + (acima ? ' ▲' : '') + '</b>' : semDado);
+      cel('Best', res.best ? '<b' + (acima ? ' class="best"' : '') + '>' + num(res.best) + (acima ? '<i>▲</i>' : '') + '</b>' : semDado);
   }
 
   // v7.9 (ES-3): erro em português simples, com "Tentar de novo"; o detalhe

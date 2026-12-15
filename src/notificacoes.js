@@ -240,13 +240,16 @@ function montarTexto(bons, riscos, disp) {
     linhas.push('+' + n + (n === 1 ? ' outro alerta de risco' : ' outros alertas de risco'));
   }
   // v8.26 (NT-1): o título é o 1º aviso; o corpo traz o resto.
+  // v8.26.3 (NT-R2): quando o 1º aviso é um anúncio, a 2ª linha dele vira o subtítulo.
   const todas = linhas.join('\n').split('\n');
-  return { titulo: todas[0], corpo: todas.slice(1).join('\n') };
+  const sub = bons.length && todas.length > 1 ? todas[1] : '';
+  return { titulo: todas[0], subtitulo: sub, corpo: todas.slice(sub ? 2 : 1).join('\n') };
 }
 
 async function enviar(texto, aba) {
   const n = new Notification();
   n.title = texto.titulo;
+  n.subtitle = texto.subtitulo || '';
   n.body = texto.corpo;
   n.threadIdentifier = 'trade-helper';
   n.userInfo = { aba: aba || 'inv' };

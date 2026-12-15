@@ -49,7 +49,7 @@ const K = {
   hold: new Color(P.hold),
   holdFundo: new Color(P.hold, 0.2),
   veu: new Color('#000000', 0.6),
-  cadeado: new Color('#8e8e93'),
+  cadeado: new Color(P.hold),
 };
 
 // Size pode não existir em algum contexto; sem ele, seguimos sem.
@@ -189,17 +189,20 @@ function simbolo(pilha, nome, px, cor) {
 }
 
 // Selo vermelho com o número de alertas (todo risco conta, como na v6.3). Sem alerta, nada.
-function seloAlerta(pilha, n) {
+// v8.26.3 (WG-R2): vermelho só com alerta grave; senão laranja (mesma cor do texto de alerta).
+function seloAlerta(pilha, riscos) {
+  const n = riscos ? riscos.length : 0;
   if (!n) return;
+  const c = corAlerta(riscos.flatMap((x) => x.motivos));
   const s = pilha.addStack();
   s.layoutHorizontally();
   s.centerAlignContent();
-  s.backgroundColor = K.negFundo;
+  s.backgroundColor = c === CORES.neg ? K.negFundo : new Color(P.warn, 0.18);
   s.cornerRadius = 8;
   s.setPadding(2, 6, 2, 6);
   s.spacing = 3;
-  simbolo(s, 'exclamationmark.triangle.fill', 9, K.neg);
-  texto(s, String(n), Font.boldSystemFont(10), K.neg, 1);
+  simbolo(s, 'exclamationmark.triangle.fill', 9, c);
+  texto(s, String(n), Font.boldSystemFont(10), c, 1);
 }
 
 // Foto do item em hold: apagada por um véu e com um cadeado no canto, tudo
@@ -287,7 +290,7 @@ function topoRap(w, r, c, o) {
     rotulo(vb, 'Value');
     texto(vb, a.fmtNum(valorTotal(r)), Font.boldSystemFont(15), K.fg, 0.7);
   }
-  seloAlerta(d, r.riscos.length);
+  seloAlerta(d, r.riscos);
   if (o.hora) texto(d, hora(r.agora), Font.semiboldSystemFont(11), K.sub, 0.8);
 }
 
@@ -353,8 +356,8 @@ function linhaTabela(w, i, o) {
   coluna(s, o.larg.rap, num(i.rap), Font.boldSystemFont(o.fonte), K.rap);
   if (o.valor) coluna(s, o.larg.val, i.value != null ? num(i.value) : '—', Font.semiboldSystemFont(o.fonte), cinza ? K.sub : K.fg);
   const vr = varRap(i, o.base);
-  if (vr != null) coluna(s, o.larg.var, a.fmtVar(vr),Font.semiboldSystemFont(o.fonte - 1.5), corVarK(vr));
-  else coluna(s, o.larg.var, '—', Font.semiboldSystemFont(o.fonte - 1.5), K.sub);
+  if (vr != null) coluna(s, o.larg.var, a.fmtVar(vr),Font.semiboldSystemFont(Math.max(10, o.fonte - 1)), corVarK(vr));
+  else coluna(s, o.larg.var, '—', Font.semiboldSystemFont(Math.max(10, o.fonte - 1)), K.sub);
 }
 
 // ---------- Grande ----------
@@ -463,7 +466,7 @@ function pequeno(w, r) {
   topo.centerAlignContent();
   texto(topo, hora(r.agora), Font.semiboldSystemFont(10), K.sub);
   topo.addSpacer();
-  seloAlerta(topo, r.riscos.length);
+  seloAlerta(topo, r.riscos);
   w.addSpacer(2);
   const rap = r.itens.length ? a.abreviar(r.totais.rap) : '—';
   texto(w, rap, Font.heavySystemFont(30), K.fg, 0.6);

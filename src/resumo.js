@@ -171,27 +171,27 @@ function css() {
 .rs-pill.pos{background:var(--pos-bg);color:var(--pos)}
 .rs-pill.neg{background:var(--neg-bg);color:var(--neg)}
 .rs-pill.mut{background:var(--card2);color:var(--sub)}
-#rs-fundo{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.55)}
-#rs-folha{position:fixed;left:0;right:0;bottom:0;height:88%;box-sizing:border-box;z-index:70;background:var(--folha);border-top:1px solid var(--heroi-borda,var(--borda));border-radius:22px 22px 0 0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 20px);overflow:auto;transform:translateY(105%);transition:transform .3s;color:var(--fg)}
+#rs-fundo{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.4)}
+#rs-folha{position:fixed;left:0;right:0;bottom:0;height:auto;max-height:88%;box-sizing:border-box;z-index:70;background:var(--folha);border-top:1px solid var(--heroi-borda,var(--borda));border-radius:var(--r-folha,22px) var(--r-folha,22px) 0 0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 20px);overflow:auto;transform:translateY(105%);transition:transform .3s;color:var(--fg)}
 #rs-folha.v{transform:none}
 #rs-fundo.oculto{display:none}
 /* v8.23 (protótipo R-A): frase no topo, blocos empilhados, ritmo de 12px. */
-.rs-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
-.rs-topo h4{margin:0;padding-top:13px;font-size:12.5px;font-weight:600;color:var(--sub)}
-.rs-x{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font-size:16px;cursor:pointer}
+.rs-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rs-topo h4{margin:0;padding-top:0;font-family:var(--f-grifo);font-weight:800;font-size:var(--fs-5);color:var(--fg)}
+.rs-x{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font-size:18px;font-weight:500;cursor:pointer}
 #rs-corpo{display:flex;flex-direction:column;gap:12px}
 .rs-fr{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:25px;line-height:1.15;letter-spacing:-.01em}
 .rs-fr em{font-style:normal;color:var(--pos)}
 .rs-fr s{text-decoration:none;color:var(--neg)}
 .rs-bl{border:1px solid var(--borda);border-radius:16px;padding:14px;background:var(--bg)}
-.rs-bt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:700;color:var(--sub)}
+.rs-bt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:12.5px;font-weight:500;color:var(--sub)}
 .rs-bt svg{width:16px;height:16px;margin-right:6px;vertical-align:-3px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .rs-tt{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.rs-tt .k{font-size:12px;font-weight:700;color:var(--sub)}
-.rs-tt .n{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:32px;line-height:1.05;letter-spacing:-.01em;margin:2px 0 8px}
+.rs-tt .k{font-size:12.5px;font-weight:500;color:var(--sub)}
+.rs-tt .n{font-family:var(--f-grifo,inherit);font-stretch:125%;font-weight:800;font-size:30px;line-height:1.05;letter-spacing:-.01em;margin:2px 0 8px}
 .rs-tt .n.rap{color:var(--rap)}
-.rs-tt .d7{margin-top:6px;font-size:11.5px;color:var(--sub)}
-.rs-alb{border-color:rgba(255,143,163,.3);background:linear-gradient(180deg,var(--neg-bg),var(--bg))}
+.rs-tt .d7{margin-top:6px;font-size:12.5px;color:var(--sub)}
+.rs-alb{border-color:color-mix(in srgb,var(--neg) 30%,transparent);background:linear-gradient(180deg,var(--neg-bg),var(--bg))}
 .rs-alb .rs-bt{color:var(--neg)}
 .rs-al{display:flex;gap:12px;align-items:flex-start}
 .rs-al+.rs-al{margin-top:12px;padding-top:12px;border-top:1px solid var(--borda)}
@@ -204,13 +204,13 @@ function css() {
 .rs-tl{width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;font-weight:800;font-size:16px;background:var(--card2);color:var(--fg);overflow:hidden;position:relative}
 .rs-tl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--card2)}
 .rs-fl{flex:1;min-width:0}
-.rs-nm{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.rs-nm{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rs-nm small{display:block;font-weight:500;color:var(--sub);font-size:11.5px;margin-top:2px;white-space:normal}
 .rs-nm small b{color:var(--rap)}
 .rs-chips{display:flex;flex-wrap:wrap;gap:8px}
-.rs-hc{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;background:rgba(184,166,255,.1);border:1px solid rgba(184,166,255,.24);color:var(--hold,var(--sub));font-weight:700;font-size:12.5px}
+.rs-hc{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;background:color-mix(in srgb,var(--hold) 10%,transparent);border:1px solid color-mix(in srgb,var(--hold) 24%,transparent);color:var(--hold,var(--sub));font-weight:700;font-size:12.5px}
 .rs-hc svg,.rs-lk{width:12px;height:12px;stroke:var(--hold,var(--sub));fill:none;stroke-width:2.2;flex:none}
-.rs-quieto{display:flex;align-items:center;gap:8px;padding:2px 4px;font-size:12px;color:var(--sub)}
+.rs-quieto{display:flex;align-items:center;gap:8px;padding:0 15px;font-size:12px;color:var(--sub)}
 .rs-quieto svg{width:16px;height:16px;flex:none;stroke:var(--pos);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 `;
 }
@@ -278,7 +278,7 @@ function script(res) {
   }
   function frase(lista){
     var T = R.totais, p = T ? T.r24 : null, h = 'Seu inventário';
-    if (p != null) h += !tem(p) ? ' está estável hoje' : p > 0 ? ' <em>subiu ' + num1(p) + '%</em> hoje' : ' <s>caiu ' + num1(p) + '%</s> hoje';
+    if (p != null) h += !tem(p) ? ' está estável em 24h' : p > 0 ? ' <em>subiu ' + num1(p) + '%</em> em 24h' : ' <s>caiu ' + num1(p) + '%</s> em 24h';
     else h += ' agora';
     if (lista.length) h += ' · <s>' + lista.length + (lista.length === 1 ? ' alerta' : ' alertas') + '</s>';
     return '<div class="rs-fr">' + h + '</div>';
@@ -288,7 +288,7 @@ function script(res) {
     var T = R.totais;
     function col(k, n, cls, p24, p7){
       return '<div><div class="k">' + k + '</div><div class="n ' + cls + '">' + f(n) + '</div>' +
-        (tem(p24) ? pil(p24) : '') + (tem(p7) ? '<div class="d7">7d ' + pil(p7) + '</div>' : '') + '</div>';
+        (tem(p24) ? pil(p24) : '') + (tem(p7) ? '<div class="d7">7 dias ' + pil(p7) + '</div>' : '') + '</div>';
     }
     return '<div class="rs-bl"><div class="rs-bt"><span>Quanto vale</span>' + (tem(T.r24) || tem(T.v24) ? '<span>últimas 24h</span>' : '') + '</div>' +
       '<div class="rs-tt">' + col('RAP', T.rap, 'rap', T.r24, T.r7) + col('Value', T.value, '', T.v24, T.v7) + '</div></div>';

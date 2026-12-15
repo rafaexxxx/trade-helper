@@ -133,8 +133,8 @@ function principal(a, so, selo) {
 }
 
 function textoAviso(m, x) {
-  if (m === 'rap') return 'RAP +' + Math.round(x.pct) + '% em 24 h';
-  if (m === 'queda') return 'RAP caiu ' + Math.round(-x.pct) + '% em 24 h';
+  if (m === 'rap') return 'RAP ▲ ' + Math.round(x.pct) + '% em 24h';
+  if (m === 'queda') return 'RAP ▼ ' + Math.round(-x.pct) + '% em 24h';
   if (m === 'valuecaiu') return 'value caiu ' + Math.round(-x.pct) + '%';
   if (m === 'value') return 'value subiu';
   if (m === 'projected') return 'virou projected';
