@@ -345,7 +345,7 @@ const CSS_G1 = `
 .f-rot,.tf .rp,.folha-bloco h3,.an-tb>div>span,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,
 .av-tile .n i,.av-rapt .rot,.ti-nums small,.ti-graf small,.ct-c small,.ti-leg small,.ti-bloco h3,.dia-rot,.dia-heroi .rot small,
 .aj-eb,.aj-exemplo,.aj-pas{text-transform:none!important;letter-spacing:0!important;font-weight:500}
-.f-rot,.tf .rp,.an-l3-h small,.an-cl-h,.an-ci .n i,.an-of small,.av-tile .n i,.av-rapt .rot{font-size:12.5px}
+.f-rot,.tf .rp,.an-cl-h,.an-ci .n i,.an-of small{font-size:12.5px}
 /* Números grandes na letra larga. */
 .f-num,.av-lado h3 b,.av-barra>b,.an-l3-h b,.an-of b{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em}
 /* Barra de baixo (G1): linha fina em cima, sem sombra; o nome da tela na letra
@@ -384,7 +384,7 @@ const CSS_G1 = `
 /* A diferença na barra presa embaixo fica grifada na cor do veredito. */
 .av-barra>b{padding:0 6px;border-radius:3px;background:var(--c);color:var(--on-status);font-size:26px;line-height:1.1}
 .av-lado h3{font-size:13.5px;font-weight:600}
-.av-lado h3 b{font-size:22px}
+.av-lado h3 b{font-size:var(--fs-5)}
 /* ===== Mais, Ajuda e Diagnóstico (G1) ===== */
 #m-folha>p,#c-folha>p{padding:16px 16px 10px;text-align:left;border-bottom:0;color:var(--fg);font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:20px}
 /* v8.22 (GL-1): um modelo de folha: colada embaixo, raio 22 em cima, título à esquerda e ✕ redondo de 44px. */

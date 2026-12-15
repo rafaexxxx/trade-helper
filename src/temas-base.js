@@ -101,6 +101,7 @@ body>.ceu>span{position:absolute;display:block;pointer-events:none}
 [data-tema=darkaero] .chip.on{box-shadow:0 0 10px var(--p-brilho)}
 [data-tema=darkaero] .seg,[data-tema=darkaero] .seg button,[data-tema=darkaero] input[type=search]{border-radius:999px}
 [data-tema=darkaero] .grupo:not(.vit){border-radius:var(--r-card)}
+[data-tema=darkaero] .grupo.vit{border-radius:18px}
 [data-tema=darkaero] body>.ceu :is(.k3,.k4,.k5){border-radius:50%;opacity:0;will-change:transform,opacity;background:radial-gradient(circle,transparent 0 58%,rgba(120,255,60,.38) 62%,rgba(255,255,255,.25) 63.5%,rgba(60,200,20,.12) 66%,transparent 70%)}
 [data-tema=darkaero] body>.ceu :is(.k3,.k4){right:-90px;bottom:70px;width:320px;height:320px;animation:pAnel 5s ease-out infinite}
 [data-tema=darkaero] body>.ceu .k4{animation-delay:-2.5s}
