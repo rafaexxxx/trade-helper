@@ -128,9 +128,13 @@ input[type=search]::placeholder{color:var(--sub)}
 .faixa.pf{gap:8px;padding-top:16px;position:relative}
 .pf-corpo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:stretch}
 .pf-palco{position:relative;overflow:hidden;min-width:0;min-height:96px}
-/* v8.10.5: mais "teto" acima do chapéu (pedido dele): a skin ocupa 100% da altura,
-   presa embaixo, então aparece a folga de cima da própria imagem. */
-.pf-corpo .pf-skin{position:absolute;bottom:0;left:50%;width:auto;max-width:none;height:100%;transform:translateX(-50%)}
+/* v8.10.5: mais "teto" acima do chapéu (pedido dele).
+   Skin maior: o thumbnail 420x420 do Roblox tem muita margem transparente em volta
+   do boneco (ele fica com ~60-65% da altura da imagem). A imagem passa de 100% para
+   135% da altura do palco, centrada na vertical: o excesso cortado pelo overflow é
+   só a margem vazia de cima e de baixo, e o boneco fica com ~85% da altura. Na
+   largura cabe (135% de ~96px < 150px), então acessórios largos não são cortados. */
+.pf-corpo .pf-skin{position:absolute;top:50%;left:50%;width:auto;max-width:none;height:135%;transform:translate(-50%,-50%)}
 .pf-corpo .pf-sem{position:absolute;top:0;left:0;right:0;bottom:0;width:auto;aspect-ratio:auto}
 .pf-palco::before{content:"";position:absolute;left:8%;right:8%;bottom:2px;height:26px;border-radius:50%;pointer-events:none;
   background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}
