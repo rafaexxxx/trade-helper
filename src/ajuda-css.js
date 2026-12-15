@@ -85,18 +85,20 @@ function css() {
 .aj-c{color:var(--sub);font-size:22px;line-height:1}
 
 .aj-cap{display:flex;flex-direction:column;gap:14px;scroll-margin-top:80px}
-.aj-cab{display:flex;flex-direction:column;gap:4px;padding-top:8px}
+.aj-cab{display:flex;flex-direction:column;gap:4px;padding-top:0}
+.aj-cap+.aj-cap{padding-top:20px;border-top:1px solid var(--borda)}
+.aj-ir::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 .aj-eb{font-size:12px;font-weight:700;color:var(--acc-t)}
 .aj-cab h2{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:23px;line-height:1.2;letter-spacing:-.01em}
 .aj-cap h3{margin:10px 0 0;font-size:18px;font-weight:700;line-height:1.25;scroll-margin-top:80px}
 .aj-cap p{margin:0;font-size:16px;line-height:1.45}
 .aj-lista,.aj-check{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.45}
-.aj-legenda{margin-top:-4px!important;font-size:13px!important;color:var(--sub);text-align:center}
-.aj-exemplo{font-size:11px;font-weight:700;color:var(--sub)}
+.aj-legenda{margin-top:-4px!important;font-size:13px!important;color:var(--sub);text-align:left;line-height:1.45}
+.aj-exemplo{font-size:var(--fs-1);font-weight:700;color:var(--sub)}
 .aj-dica{padding:12px 14px;border-radius:14px;background:var(--card2);font-size:15px;line-height:1.45}
 .aj-dica b{color:var(--acc-t)}
-.aj-ir{display:inline;padding:0;border:0;background:none;color:var(--acc-t);font-size:inherit;font-weight:600;text-decoration:underline;text-align:left}
-.aj-subir{align-self:flex-start;padding:0;border:0;background:none;color:var(--acc-t);font-size:14px;font-weight:600}
+.aj-ir{position:relative;display:inline;padding:0;border:0;background:none;color:var(--acc-t);font-size:inherit;font-weight:600;text-decoration:underline;text-align:left}
+.aj-subir{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;margin-left:-4px;align-self:flex-start;border:0;background:none;color:var(--acc-t);font-size:14px;font-weight:600}
 .aj-destaque{animation:aj-pisca 1.8s ease-out 1}
 @keyframes aj-pisca{0%{background:transparent}25%{background:var(--card2)}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){.aj-destaque{animation:none}}

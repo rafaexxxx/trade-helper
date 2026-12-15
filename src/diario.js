@@ -394,7 +394,7 @@ function css() {
 .dq-mini .seta,.dt-mini .seta{margin:0 4px;color:var(--sub);font-size:13px}
 .dq-dif{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
 .dq-dif b{font-size:19px;font-weight:700;line-height:1;white-space:nowrap}
-.dq-dif small{font-size:11px;font-weight:600;color:var(--sub);white-space:nowrap}
+.dq-dif small{font-size:var(--fs-1);font-weight:600;color:var(--sub);white-space:nowrap}
 .dq-chev{flex:none;color:var(--sub);font-size:20px;line-height:1;transition:transform .15s}
 .dia-card.aberta .dq-chev{transform:rotate(90deg)}
 .dq-det{border-top:1px solid var(--borda)}
@@ -424,15 +424,15 @@ function css() {
    duelo Saiu | Entrou; o lucro fica no bloco herói; cada trade é um mini duelo. */
 #dia-secao{gap:12px}
 #tela-dia .ti-corpo,#tela-dman .ti-corpo{padding-top:12px}
-.ti-titulo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:20px}
+#tela-dia .ti-titulo b,#tela-dman .ti-titulo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:var(--fs-5)}
 .ti-leg.q4{grid-template-columns:repeat(4,1fr);gap:4px}
 .dd{display:flex;flex-direction:column}
 .dd-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px 10px}
 .dd-cab b{font-size:16px;font-weight:800}
 .dd-cab small{font-size:12px;color:var(--sub);white-space:nowrap}
-.dd-duelo,.dt-duelo{display:grid;grid-template-columns:1fr 1fr}
-.dd-l,.dt-l{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px 12px;background:var(--card2)}
-.dd-l.r,.dt-l.r{background:var(--heroi);color:var(--on-heroi);text-align:right}
+.dd-duelo,.dt-duelo{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--borda)}
+.dd-l,.dt-l{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:var(--dou-bg)}
+.dd-l.r,.dt-l.r{background:var(--rec-bg);color:var(--fg);text-align:right}
 .dd-l small,.dt-l small{font-size:12px;font-weight:600;opacity:.85}
 .dd-l b{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .dd-fts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px 0}
@@ -445,10 +445,10 @@ function css() {
 .dia-heroi .rot small{font-size:12px;font-weight:600;opacity:.85}
 .dia-heroi .rot span{font-size:13px;opacity:.85}
 .dia-heroi b{font-size:34px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
-.dia-trs{display:flex;flex-direction:column;gap:10px}
+.dia-trs{display:flex;flex-direction:column;gap:12px}
 .dia-tr{display:flex;flex-direction:column;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .dt-ab{display:flex;flex-direction:column;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.dt-cab{display:flex;align-items:baseline;gap:8px;padding:10px 13px}
+.dt-cab{display:flex;align-items:baseline;gap:8px;padding:12px 14px}
 .dt-cab .d{font-size:14px;font-weight:700}
 .dt-cab .rb{flex:1;font-size:12.5px;color:var(--sub)}
 .dt-cab .l{font-size:18px;font-weight:800;white-space:nowrap}
@@ -456,7 +456,11 @@ function css() {
 .dt-l.r .m{justify-content:flex-end}
 .dt-l .m .thumb{width:36px;height:36px;border-radius:0;background:none;object-fit:contain}
 .dt-l b{font-size:16px;font-weight:800}
-.dia-tr .dia-apagar{margin:10px 13px}
+.dia-tr .dia-apagar{margin:0 14px 4px}
+#dia-secao .ti-graf small,#dia-secao .ti-leg small{font-size:var(--fs-1)}
+.dia-vazio{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:var(--r-card);background:var(--card);border:1px dashed var(--borda)}
+.dia-vazio b{font-size:var(--fs-3)}
+.dia-vazio span{font-size:var(--fs-2);color:var(--sub);line-height:1.4}
 /* v8.10 (protótipo P3): placar de lucro numa faixa compacta. */
 .dia-placar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 14px;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 .dp-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -469,7 +473,7 @@ function css() {
 /* v8.10 (protótipo T2): trade antiga à mão. */
 .dm-mais{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--heroi);color:var(--on-heroi);-webkit-tap-highlight-color:transparent}
 .dm-mais:active,.dm-val:active{opacity:.7}
-.dm-pe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:640px;margin:0 auto}
+.dm-pe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:640px;margin:0 auto}
 .dm-pe .ti-voltar{margin:0}
 .dm-salvar{min-height:50px;font-size:17px}
 .dm-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px}
@@ -612,7 +616,8 @@ function script(dadosJson, ponteJson, miniJson) {
     if (hi === lo) hi = lo + 1;
     function x(t){ return E + ((t - t0) / (t1 - t0 || 1)) * (W - 2 * E); }
     function y(v){ return 8 + (1 - (v - lo) / (hi - lo)) * (H - 16); }
-    var c = serie[serie.length - 1][1] < 0 ? 'var(--neg)' : 'var(--pos)';
+    function cs(v){ return v < 0 ? 'var(--neg)' : 'var(--pos)'; }
+    var y0 = y(0).toFixed(1);
     var linha = '';
     serie.forEach(function(p, k){ linha += (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1); });
     var area = linha + 'L' + x(t1).toFixed(1) + ' ' + y(0).toFixed(1) + 'L' + x(t0).toFixed(1) + ' ' + y(0).toFixed(1) + 'Z';
@@ -620,11 +625,17 @@ function script(dadosJson, ponteJson, miniJson) {
     var txt = 'font-size="10" style="fill:var(--sub)"';
     function dc(t){ var d = new Date(t); return dois(d.getDate()) + '/' + dois(d.getMonth() + 1); }
     return '<svg viewBox="0 0 ' + W + ' ' + BAIXO + '" role="img" aria-label="Gráfico do lucro acumulado">' +
+      '<defs><clipPath id="dia-cp"><rect x="0" y="0" width="' + W + '" height="' + y0 + '"/></clipPath>' +
+      '<clipPath id="dia-cn"><rect x="0" y="' + y0 + '" width="' + W + '" height="' + (BAIXO - y(0)).toFixed(1) + '"/></clipPath></defs>' +
       '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" style="stroke:var(--sub);opacity:.45" stroke-dasharray="3 3"/>' +
-      '<path d="' + area + '" style="fill:' + c + ';opacity:.14"/>' +
-      '<path d="' + linha + '" style="fill:none;stroke:' + c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
-      serie.slice(1, -1).map(function(p){ return '<circle cx="' + x(p[0]).toFixed(1) + '" cy="' + y(p[1]).toFixed(1) + '" r="2.5" style="fill:' + c + '"/>'; }).join('') +
-      '<circle cx="' + x(ult[0]).toFixed(1) + '" cy="' + y(ult[1]).toFixed(1) + '" r="4" style="fill:' + c + ';stroke:var(--card)" stroke-width="2"/>' +
+      '<path d="' + area + '" clip-path="url(#dia-cp)" style="fill:var(--pos);opacity:.14"/>' +
+      '<path d="' + area + '" clip-path="url(#dia-cn)" style="fill:var(--neg);opacity:.14"/>' +
+      '<path d="' + linha + '" clip-path="url(#dia-cp)" style="fill:none;stroke:var(--pos)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="' + linha + '" clip-path="url(#dia-cn)" style="fill:none;stroke:var(--neg)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      (serie.length <= 16 ? serie.slice(1, -1).map(function(p){ return '<circle cx="' + x(p[0]).toFixed(1) + '" cy="' + y(p[1]).toFixed(1) + '" r="2.5" style="fill:' + cs(p[1]) + '"/>'; }).join('') : '') +
+      '<circle cx="' + x(ult[0]).toFixed(1) + '" cy="' + y(ult[1]).toFixed(1) + '" r="4" style="fill:' + cs(ult[1]) + ';stroke:var(--card)" stroke-width="2"/>' +
+      '<text x="' + (x(ult[0]) - 6).toFixed(1) + '" y="' + (y(ult[1]) - 8).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="700" style="fill:' + cs(ult[1]) + '">' + sinal(ult[1]) + '</text>' +
+      '<text x="' + E + '" y="' + (y(0) - 3).toFixed(1) + '" font-size="10" style="fill:var(--sub)">0</text>' +
       '<text x="' + E + '" y="' + (BAIXO - 1) + '" ' + txt + '>' + dc(t0) + '</text>' +
       '<text x="' + (W - E) + '" y="' + (BAIXO - 1) + '" text-anchor="end" ' + txt + '>' + dc(t1) + '</text></svg>';
   }
@@ -656,7 +667,7 @@ function script(dadosJson, ponteJson, miniJson) {
       return '<button type="button" class="dp-chip' + (p === periodo ? ' on' : '') + '" data-periodo="' + p + '" aria-pressed="' + (p === periodo) + '">' + (p === 'tudo' ? 'Tudo' : p) + '</button>';
     }).join('');
     var linha = ['Lucro', seta.trim() + (pct && seta ? ' ' : '') + pct].filter(function(x){ return x; }).join(' ');
-    return '<div class="dia-placar"><div class="dp-txt"><small>' + (n ? linha : rot === 'tudo' ? 'nenhuma trade ainda' : 'nenhuma trade em ' + rot) + '</small>' +
+    return '<div class="dia-placar"><div class="dp-txt"><small>' + (n ? linha : rot === 'tudo' ? 'Nenhuma trade ainda' : 'Nenhuma trade nos últimos ' + dias + ' dias') + '</small>' +
       '<b class="' + (n ? cor(luc) : 'sub') + '">' + (n ? sinal(luc) : '—') + '</b></div>' +
       '<div class="dp-chips" role="group" aria-label="Período do lucro">' + chips + '</div></div>';
   }
@@ -666,8 +677,8 @@ function script(dadosJson, ponteJson, miniJson) {
     var total = 0, melhor = -Infinity, pior = Infinity, ganhou = 0;
     l.forEach(function(t){ var x = lucro(t); total += x; if (x > melhor) melhor = x; if (x < pior) pior = x; if (Math.round(x) > 0) ganhou++; });
     // v8.10 (protótipo P3): o placar do período fica no topo, no lugar do antigo "Lucro até hoje".
-    var h = placar();
     var np = D.pendentes.length;
+    var h = (!n && !np) ? '' : placar();
     // v7.0: as perguntas são respondidas aqui mesmo, como duelos.
     if (np) h += D.pendentes.map(duelo).join('');
     if (n) {
@@ -696,11 +707,13 @@ function script(dadosJson, ponteJson, miniJson) {
           '</div>';
       }).join('') + '</div>';
     }
-    h += '<p class="nota">' + (n || np
-      ? 'Lucro = value de hoje do que entrou − do que saiu + Robux. Toque numa trade para ver os itens. Mais detalhes na Ajuda.'
-      : D.comecou
-        ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.'
-        : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.') + '</p>';
+    if (n || np) {
+      h += '<p class="nota">Lucro = value de hoje do que entrou − do que saiu + Robux. Toque numa trade para ver os itens. Mais detalhes na Ajuda.</p>';
+    } else {
+      h += '<div class="dia-vazio"><b>Nenhuma trade ainda</b><span>' + (D.comecou
+        ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade. Para registrar uma trade antiga, toque no + lá em cima.'
+        : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.') + '</span></div>';
+    }
     $('dia-secao').innerHTML = h;
   }
   function tudo(){

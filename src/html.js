@@ -120,7 +120,7 @@ ${spam.tela(cfg, av.erro)}
   <div class="fo-topo"><b>Mais</b><button type="button" class="fo-x" data-fecha="m-cancelar" aria-label="Fechar">✕</button></div>
   <div class="blocos">
     ${dia ? '<button type="button" id="m-diario"><span class="ic">' + icBloco('lapis') + '</span><b>Diário de trades</b><small id="m-dia-n">Lucro e trades</small></button>' : ''}
-    <button type="button" id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
+    <button type="button"${dia ? '' : ' class="cheio"'} id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
     ${av.erro ? '' : '<button type="button" class="lg al" id="m-alvos"><span class="ic">' + cartao.MIRA + '</span><span><b>Alvos</b><small id="m-alvos-sub">Itens que você quer</small></span></button>'}
   </div>
   <p class="t-rot">Tema</p>

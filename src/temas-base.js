@@ -4,7 +4,7 @@
 // v8.15: volta o OLED (preto liso); o <html> leva data-tema="darkaero" ou "oled".
 
 const CSS_TEMAS = `
-:root{--fs-1:12px;--fs-2:13.5px;--fs-3:15px;--fs-4:17px;--fs-5:20px;--fs-6:28px;--r-grifo:3px;--r-peca:10px;--r-card:16px;--r-pilula:999px}
+:root{--fs-1:12px;--fs-2:13.5px;--fs-3:15px;--fs-4:17px;--fs-5:20px;--fs-6:28px;--r-grifo:3px;--r-peca:10px;--r-card:16px;--r-folha:22px;--r-pilula:999px}
 :root,[data-tema]{
   --body-fundo:linear-gradient(180deg,var(--topo),var(--bg) 640px) no-repeat,var(--bg);
   --ceu:none;--ceu-giro:none;--estrelas:none;--estrelas-tam:auto;--estrelas2:none;--estrelas2-tam:auto;
@@ -47,7 +47,7 @@ const CSS_TEMAS = `
   --card-borda:#232327;--heroi-borda:#2a2a2e;--folha:#0e0e10;
   --pos:#7ee0ae;--pos-bg:#0f2219;--warn:#ff9f5a;--warn-bg:#35251c;--neg:#ff8fa3;--neg-bg:#2a1218;
   --on-status:#000000;--dou-bg:#111116;--rec-bg:#0c1712;--sombra:none;--degrau:#2e2e34}
-[data-tema=oled] .btn{background:transparent;color:var(--acc-t);border:1px solid var(--acc);border-radius:999px}
+[data-tema=oled] .btn{background:transparent;color:var(--acc-t);border:1px solid var(--acc)}
 [data-tema=oled] .btn.sec{border-color:#3a3a3f;color:var(--sub)}
 [data-tema=oled] :is(.chip,.mais,input[type=search]){background:transparent;border-color:#2a2a2e}
 [data-tema=oled] .chip.on{background:transparent;color:var(--acc-t);border-color:var(--acc);border-radius:999px}
@@ -58,6 +58,7 @@ const CSS_TEMAS = `
 [data-tema=oled] .barra{background:#000;border-top-color:#232323}
 [data-tema=oled] .barra .seg.abas{background:none;border:0}
 [data-tema=oled] .barra .seg.abas button.on{box-shadow:none;background:none;color:var(--fg)}
+[data-tema=oled] .barra .seg.abas button.on .lb{padding:1px 8px;border-radius:var(--r-pilula);background:var(--card2);box-shadow:inset 0 0 0 1px var(--borda)}
 [data-tema=oled] .toque{animation:none}
 
 /* v8.15: escolha do tema no menu Mais (2 botões, toque de 44 px). */
@@ -94,12 +95,12 @@ body>.ceu>span{position:absolute;display:block;pointer-events:none}
 :root:not(.th0)[data-tema=darkaero] :is(.grupo,.an-grupo,.av-proposta){background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 30%),var(--card);border-top-color:rgba(160,255,120,.35)}
 :root:not(.th0)[data-tema=darkaero] .btn:not(.sec){padding-left:34px;
   background:radial-gradient(circle 6px at 17px 50%,#ffffff,#c8ffae 35%,rgba(70,255,30,.6) 70%,rgba(70,255,30,0) 100%),var(--acc-fundo)}
-[data-tema=darkaero] .btn,[data-tema=darkaero] .seg.abas button.on{position:relative;overflow:hidden;border-radius:999px;box-shadow:0 0 14px var(--p-brilho),inset 0 1px 0 rgba(255,255,255,.4)}
+[data-tema=darkaero] .btn,[data-tema=darkaero] .seg.abas button.on{position:relative;overflow:hidden;box-shadow:0 0 14px var(--p-brilho),inset 0 1px 0 rgba(255,255,255,.4)}
 [data-tema=darkaero] :is(.btn,.seg.abas button.on)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(230,255,215,.55),transparent);transform:translateX(-120%);animation:pCorre 1.4s ease-out 1 both}
 [data-tema=darkaero] .btn.sec::after{display:none}
 [data-tema=darkaero] .chip.on{box-shadow:0 0 10px var(--p-brilho)}
 [data-tema=darkaero] .seg,[data-tema=darkaero] .seg button,[data-tema=darkaero] input[type=search]{border-radius:999px}
-[data-tema=darkaero] .grupo{border-radius:18px}
+[data-tema=darkaero] .grupo:not(.vit){border-radius:var(--r-card)}
 [data-tema=darkaero] body>.ceu :is(.k3,.k4,.k5){border-radius:50%;opacity:0;will-change:transform,opacity;background:radial-gradient(circle,transparent 0 58%,rgba(120,255,60,.38) 62%,rgba(255,255,255,.25) 63.5%,rgba(60,200,20,.12) 66%,transparent 70%)}
 [data-tema=darkaero] body>.ceu :is(.k3,.k4){right:-90px;bottom:70px;width:320px;height:320px;animation:pAnel 5s ease-out infinite}
 [data-tema=darkaero] body>.ceu .k4{animation-delay:-2.5s}
