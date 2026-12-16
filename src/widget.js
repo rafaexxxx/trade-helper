@@ -128,13 +128,23 @@ function rotuloPeriodo(c, agora) {
   return agora - c.base.data >= 23 * 3600000 ? '24h' : 'desde ' + hora(c.base.data);
 }
 
+// DD-2: hora DOS DADOS (api.carregarTudo: origem.dadosEm), não a hora em que o
+// widget rodou. Cache antigo com mais de 30 min: "!" na frente e vermelho-suave.
+function horaDados(r) {
+  const og = (r.diag && r.diag.origem) || {};
+  const em = og.dadosEm > 0 ? og.dadosEm : r.agora;
+  const velho = !!og.dadosVelhos;
+  return { txt: (velho ? '! ' : '') + hora(em), hora: hora(em), velho, cor: velho ? K.neg : K.sub };
+}
+
 function cabecalho(pilha, r, tamanho) {
   const s = pilha.addStack();
   s.layoutHorizontally();
   s.bottomAlignContent();
   texto(s, r.usuario.nome, Font.boldSystemFont(tamanho), CORES.texto);
   s.addSpacer();
-  texto(s, 'atualizado ' + hora(r.agora), Font.systemFont(10), CORES.apagado);
+  const h = horaDados(r);
+  texto(s, (h.velho ? '! ' : '') + 'dados das ' + h.hora, Font.systemFont(10), h.velho ? K.neg : CORES.apagado);
 }
 
 // v6.2.3: quantas cópias estão em hold (não podem ser trocadas agora).
@@ -291,7 +301,10 @@ function topoRap(w, r, c, o) {
     texto(vb, a.fmtNum(valorTotal(r)), Font.boldSystemFont(15), K.fg, 0.7);
   }
   seloAlerta(d, r.riscos);
-  if (o.hora) texto(d, hora(r.agora), Font.semiboldSystemFont(11), K.sub, 0.8);
+  if (o.hora) {
+    const h = horaDados(r);
+    texto(d, h.txt, Font.semiboldSystemFont(11), h.cor, 0.8);
+  }
 }
 
 // Coluna de número, alinhada à direita, com largura fixa.
@@ -464,7 +477,8 @@ function pequeno(w, r) {
   const topo = w.addStack();
   topo.layoutHorizontally();
   topo.centerAlignContent();
-  texto(topo, hora(r.agora), Font.semiboldSystemFont(10), K.sub);
+  const hd = horaDados(r);
+  texto(topo, hd.txt, Font.semiboldSystemFont(10), hd.cor);
   topo.addSpacer();
   seloAlerta(topo, r.riscos);
   w.addSpacer(2);
@@ -502,7 +516,7 @@ function bloqueio(w, r, familia) {
   }
   texto(w, 'RAP ' + a.fmtNum(r.totais.rap) + pr, Font.semiboldSystemFont(14), Color.white());
   if (r.totais.comValue) texto(w, 'Value ' + a.fmtNum(valorTotal(r)) + pv, Font.systemFont(12), Color.white());
-  texto(w, rodapeContagem(r) + ' · ' + hora(r.agora), Font.systemFont(11), Color.white());
+  texto(w, rodapeContagem(r) + ' · ' + horaDados(r).txt, Font.systemFont(11), Color.white());
 }
 
 function montar(r, cfg) {

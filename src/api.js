@@ -137,22 +137,27 @@ async function requisitar(url, opcoes) {
 }
 
 // Usa o dado salvo se for recente; se a rede falhar, usa o salvo mesmo que antigo.
+// DD-2: devolve também salvoEm (ms de quando o dado foi salvo = a hora DOS DADOS).
 async function comCache(store, chave, minutos, buscar, avisos, rotulo) {
   const salvo = store.ler(chave);
   const idadeMin = salvo ? (Date.now() - salvo.salvoEm) / 60000 : Infinity;
-  if (salvo && idadeMin < minutos) return { dados: salvo.dados, origem: 'cache' };
+  if (salvo && idadeMin < minutos) return { dados: salvo.dados, origem: 'cache', salvoEm: Number(salvo.salvoEm) || 0 };
   try {
     const dados = await buscar();
-    store.gravar(chave, { salvoEm: Date.now(), dados });
-    return { dados, origem: 'rede' };
+    const agora = Date.now();
+    store.gravar(chave, { salvoEm: agora, dados });
+    return { dados, origem: 'rede', salvoEm: agora };
   } catch (e) {
     if (salvo) {
       avisos.push('Não consegui atualizar ' + rotulo + ' (' + e.message + '). Mostrando dados salvos de ' + Math.round(idadeMin) + ' min atrás.');
-      return { dados: salvo.dados, origem: 'cache-antigo' };
+      return { dados: salvo.dados, origem: 'cache-antigo', salvoEm: Number(salvo.salvoEm) || 0 };
     }
     throw e;
   }
 }
+
+// DD-2: cache antigo com mais de 30 min = "dados velhos" (hora em vermelho com "!").
+const DADOS_VELHOS_MIN = 30;
 
 async function buscarUsuario(username) {
   const j = await requisitar('https://users.roblox.com/v1/usernames/users', {
@@ -379,9 +384,12 @@ async function carregarTudo(store, ajustes, opcoes) {
   let roblox = null;
   let erroJogador = null;
   let erroRoblox = null;
+  // DD-6: o salvo de antes, para voltar a ele se o Rolimon's responder a lista vazia.
+  const chaveJogador = 'cache_jogador_' + usuario.id;
+  const jogadorAntes = store.ler(chaveJogador);
   try {
     jogador = await comCache(
-      store, 'cache_jogador_' + usuario.id, minInv,
+      store, chaveJogador, minInv,
       async () => {
         // v8.7.1: recarga forçada segue o ritmo global do Rolimon's.
         if (forcar) await pausarRede('rolimons');
@@ -396,7 +404,7 @@ async function carregarTudo(store, ajustes, opcoes) {
   // idade, só para completar os holds. Sem Rolimon's, busca normalmente (reserva).
   const salvoRoblox = noWidget && jogador ? store.ler('cache_inventario_' + usuario.id) : null;
   if (salvoRoblox && salvoRoblox.dados) {
-    roblox = { dados: salvoRoblox.dados, origem: 'cache-widget' };
+    roblox = { dados: salvoRoblox.dados, origem: 'cache-widget', salvoEm: Number(salvoRoblox.salvoEm) || 0 };
   } else {
     try {
       roblox = await comCache(
@@ -405,6 +413,24 @@ async function carregarTudo(store, ajustes, opcoes) {
       );
     } catch (e) {
       erroRoblox = e;
+    }
+  }
+  // DD-6: "playerAssets" vazio enquanto o Roblox tem coletáveis = falha parcial do
+  // Rolimon's, não verdade. Volta ao salvo anterior (se tinha itens) ou fica só com o Roblox.
+  const robloxQtd = roblox && roblox.dados && Array.isArray(roblox.dados.itens) ? roblox.dados.itens.length : 0;
+  if (jogador && !Object.keys(jogador.dados.assets || {}).length && robloxQtd) {
+    const antesOk = jogador.origem === 'rede' && jogadorAntes && jogadorAntes.dados && Object.keys(jogadorAntes.dados.assets || {}).length;
+    if (antesOk) {
+      try {
+        store.gravar(chaveJogador, jogadorAntes);
+      } catch (e) {
+        // sem regravar: o próximo pedido corrige
+      }
+      jogador = { dados: jogadorAntes.dados, origem: 'cache-antigo', salvoEm: Number(jogadorAntes.salvoEm) || 0 };
+      avisos.push("O Rolimon's devolveu o inventário vazio, mas o Roblox tem " + robloxQtd + ' itens. Mostrando a lista salva.');
+    } else {
+      erroJogador = new Error("o Rolimon's devolveu o inventário vazio, mas o Roblox tem " + robloxQtd + ' itens');
+      jogador = null;
     }
   }
   if (!jogador && !roblox) throw erroJogador || erroRoblox;
@@ -423,6 +449,21 @@ async function carregarTudo(store, ajustes, opcoes) {
     avisos.push("Catálogo novo do Rolimon's indisponível, usando o antigo. Itens recentes podem ficar sem dados.");
   }
 
+  // DD-2: hora DOS DADOS = a mais antiga entre a lista de itens (Rolimon's; sem ele, Roblox)
+  // e os values. "Velhos" = alguma das duas veio de cache antigo com mais de 30 min.
+  const fonteItens = jogador || roblox;
+  const agora = Date.now();
+  const dadosEm = Math.min(fonteItens.salvoEm || agora, rol.salvoEm || agora);
+  const velhoDe = (x) => !!x && x.origem === 'cache-antigo' && agora - (x.salvoEm || 0) > DADOS_VELHOS_MIN * 60000;
+  const dadosVelhos = velhoDe(fonteItens) || velhoDe(rol);
+
+  // DD-14: itens ou values de cache antigo não entram no histórico por hora, no
+  // retrato da "última consulta" nem na série de 7 dias (dados com a data errada).
+  // A trava fica no store (historico.js) e vale até a próxima carga (o ↻ recarrega).
+  const deCacheAntigo = fonteItens.origem === 'cache-antigo' || rol.origem === 'cache-antigo';
+  const pausados = deCacheAntigo ? ['historico_horario', 'snapshot', 'resumo_total'] : [];
+  if (typeof store.segurar === 'function') store.segurar(pausados);
+
   return {
     usuario,
     jogador: jogador ? jogador.dados : null,
@@ -434,6 +475,13 @@ async function carregarTudo(store, ajustes, opcoes) {
       jogador: jogador ? jogador.origem : 'falhou',
       roblox: roblox ? roblox.origem : 'falhou',
       values: rol.origem,
+      // DD-2/DD-6/DD-17: quando cada dado foi salvo (ms) e o resumo para a tela.
+      jogadorEm: jogador ? jogador.salvoEm || 0 : 0,
+      robloxEm: roblox ? roblox.salvoEm || 0 : 0,
+      valuesEm: rol.salvoEm || 0,
+      dadosEm,
+      dadosVelhos,
+      gravacaoPausada: pausados.length ? pausados.join(', ') + ' (cache antigo)' : '',
     },
     avisos,
   };

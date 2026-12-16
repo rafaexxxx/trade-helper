@@ -59,13 +59,21 @@ function pct(antes, depois) {
   return ((depois - antes) / antes) * 100;
 }
 
+// DD-17: o inventário do Roblox guardado há mais de 6 h não vale para hold nem
+// para incluir itens (o widget usa o que o app salvou, de qualquer idade).
+const ROBLOX_VALIDO_H = 6;
+
 // Monta a lista de itens. Fonte principal: Rolimon's (jogador); se falhar, Roblox.
 // Quando as duas fontes existem, calcula onde elas discordam.
+// DD-6/FX-1: coletáveis que o Roblox tem e o Rolimon's ainda não listou (recém-
+// chegados) entram na lista e nos totais, com o hold do Roblox (soRoblox: true).
 function montarItens(dados) {
   const R = dados.rolimons;
   const roblox = dados.roblox ? dados.roblox.itens : null;
   const porUaid = {};
   if (roblox) for (const x of roblox) porUaid[String(x.userAssetId)] = x;
+  const robloxEm = dados.origem && dados.origem.robloxEm;
+  const robloxValido = !!roblox && (!robloxEm || Date.now() - robloxEm <= ROBLOX_VALIDO_H * 3600000);
 
   let base = [];
   let fonte;
@@ -83,7 +91,23 @@ function montarItens(dados) {
           serial: rb ? rb.serialNumber : null,
           nomeRoblox: rb ? rb.name : null,
           rapRoblox: rb ? rb.recentAveragePrice : null,
-          hold: holds.has(uaid) || (rb ? !!rb.isOnHold : false),
+          hold: holds.has(uaid) || (rb && robloxValido ? !!rb.isOnHold : false),
+        });
+      }
+    }
+    if (roblox && robloxValido) {
+      const noRol = new Set(base.map((b) => b.uaid));
+      for (const rb of roblox) {
+        const uaid = String(rb.userAssetId);
+        if (noRol.has(uaid) || !rb.assetId) continue;
+        base.push({
+          uaid,
+          assetId: Number(rb.assetId),
+          serial: rb.serialNumber,
+          nomeRoblox: rb.name,
+          rapRoblox: rb.recentAveragePrice,
+          hold: !!rb.isOnHold,
+          soRoblox: true,
         });
       }
     }
@@ -121,13 +145,14 @@ function montarItens(dados) {
         rare: !!r && r[9] === 1,
         semRolimons: !r,
         hold: b.hold,
+        soRoblox: !!b.soRoblox,
       };
     })
     .sort((a, b) => b.valorEfetivo - a.valorEfetivo);
 
   let divergencia = null;
   if (dados.jogador && roblox) {
-    const noRolimons = new Set(base.map((b) => b.uaid));
+    const noRolimons = new Set(base.filter((b) => !b.soRoblox).map((b) => b.uaid));
     const soRoblox = roblox
       .filter((x) => !noRolimons.has(String(x.userAssetId)))
       .map((x) => x.name || 'Item ' + x.assetId);

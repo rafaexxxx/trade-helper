@@ -16,6 +16,10 @@ function criarArmazenamento(dir) {
   // Arquivos cujo nome.json estava quebrado nesta execução: o gravar não pode
   // jogar esse arquivo quebrado por cima do .bak bom.
   const quebrados = {};
+  // DD-14: arquivos que NÃO podem ser gravados nesta carga (histórico/snapshot/
+  // resumo_total com itens ou values de cache antigo). api.carregarTudo liga e
+  // desliga a cada carga; gravar desses nomes vira "não faz nada".
+  let segurados = {};
 
   const tentar = (p) => {
     if (!fm.fileExists(p)) return { existe: false };
@@ -49,7 +53,16 @@ function criarArmazenamento(dir) {
     ler(nome) {
       return lerSeguro(nome).dados;
     },
+    // nomes = lista de arquivos a segurar ([] libera todos).
+    segurar(nomes) {
+      segurados = {};
+      for (const n of nomes || []) segurados[n] = true;
+    },
+    segurado(nome) {
+      return !!segurados[nome];
+    },
     gravar(nome, obj) {
+      if (segurados[nome]) return;
       const p = caminho(nome);
       const tmp = caminhoTmp(nome);
       const bak = caminhoBak(nome);

@@ -13,7 +13,15 @@ function inventario(r, cfg) {
   // v5.1: o Inventário compara sempre com 24h atrás (sem seletor de período).
   const d = r.comparacoes.dia;
   const per = periodoReal(d.base, r.agora);
-  const hora = quando(r.agora, r.agora);
+  // DD-2: o canto mostra a hora DOS DADOS (api.carregarTudo: origem.dadosEm), não a
+  // hora em que a tela abriu. Cache antigo com mais de 30 min: vermelho-suave com "!".
+  const og = (r.diag && r.diag.origem) || {};
+  const horaEm = og.dadosEm > 0 ? og.dadosEm : r.agora;
+  const velho = !!og.dadosVelhos;
+  const hora = quando(horaEm, r.agora);
+  const horaTxt = velho ? '! ' + hora : hora;
+  const horaRot = velho ? 'Dados antigos, de ' + hora + ' (não consegui atualizar)' : 'Dados de ' + hora;
+  const horaEstilo = velho ? ' style="color:var(--neg);opacity:.85"' : '';
 
   // Avisos gerais (cache, fonte que não respondeu...): "!" discreto na faixa; o toque mostra o texto.
   const temAvisos = r.avisos.length > 0;
@@ -45,7 +53,7 @@ function inventario(r, cfg) {
   // v8.10.3 (protótipo H1): topo mais baixo. Nome e ↻ numa linha só (v8.14.0: sem
   // o "⇄ Trocar", a conta 2 saiu), em cima; embaixo, a skin (ocupa a altura toda, sem vazio em cima) e os números.
   const html = `<div class="faixa pf">
-  <div class="pf-linha pf-topo"><span class="pf-hora" aria-label="Atualizado às ${esc(hora)}">${esc(hora)}</span><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
+  <div class="pf-linha pf-topo"><span class="pf-hora${velho ? ' pf-velho' : ''}"${horaEstilo} aria-label="${esc(horaRot)}">${esc(horaTxt)}</span><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
   <div class="pf-corpo">
   <div class="pf-palco">${skin}</div>
   <div class="pf-info">
