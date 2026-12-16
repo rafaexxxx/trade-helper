@@ -84,15 +84,16 @@ module.exports = {
   //   1. ABERTURA = a combinação mais perto de ABERTURA (dentro da faixa toda);
   //   2. TETO = a mais perto do limite, pelo menos DEGRAU_DISTANCIA pontos pior
   //      para você que a abertura. Sem ela, fica um degrau só ("Oferta").
-  // Dono pede "downgrade" = SEU UPGRADE (você dá mais itens): você paga de 0 até
-  // TETO (%) a mais; a abertura paga perto de ABERTURA.
+  // RG-3/RG-4 (16/12): a faixa é a MESMA do Sniper e do Plano (ALVOS_UP_OP_* e
+  // ALVOS_DOWN_*, mais abaixo). Aqui fica só a abertura (1º degrau) dos Anúncios.
+  // Dono pede "downgrade" = SEU UPGRADE (você dá mais itens): você paga de
+  // ALVOS_UP_OP_MIN a ALVOS_UP_OP_MAX (%) a mais; a abertura paga perto de ABERTURA
+  // e o teto (2º degrau) perto de ALVOS_UP_OP_MAX.
   ANUNCIO_SEU_UPGRADE_ABERTURA_PCT: 2,
-  ANUNCIO_SEU_UPGRADE_TETO_PCT: 9,
-  // Dono pede "upgrade" = SEU DOWNGRADE (você recebe mais itens): ganho de MIN
-  // (o mínimo que você aceita, 2º degrau) a MAX (%); a abertura pede perto de ABERTURA.
-  ANUNCIO_SEU_DOWNGRADE_MIN_PCT: 7,
-  ANUNCIO_SEU_DOWNGRADE_MAX_PCT: 16,
-  ANUNCIO_SEU_DOWNGRADE_ABERTURA_PCT: 14,
+  // Dono pede "upgrade" = SEU DOWNGRADE (você recebe mais itens): ganho de
+  // ALVOS_DOWN_MIN (o mínimo que você aceita, 2º degrau) a ALVOS_DOWN_MAX (%);
+  // a abertura pede perto de ABERTURA.
+  ANUNCIO_SEU_DOWNGRADE_ABERTURA_PCT: 12,
   ANUNCIO_DEGRAU_DISTANCIA_PCT: 2,
   // v6.6: forma da sugestão (regra do Rafael).
   // Seu downgrade: você dá 1 item só e pede uma PARTE da oferta dele, com pelo
@@ -169,6 +170,8 @@ module.exports = {
   // ALVOS_META_MAX_PCT: meta = item acima da soma dos seus MAX_ITENS_POR_LADO
   // maiores livres, até tanto %.
   // ALVOS_DESCONTO_PCT: com Robux, oferecer até tanto % abaixo do value.
+  // ALVOS_UP_OP_* e ALVOS_DOWN_* valem também para as sugestões da aba Anúncios
+  // (RG-3/RG-4, 16/12). O Sniper usa os mesmos números (1% a 5%; +9,5% a +12%).
   ALVOS_META_MAX_PCT: 20,
   ALVOS_DESCONTO_PCT: 3,
   ALVOS_UP_OP_MIN_PCT: 1,

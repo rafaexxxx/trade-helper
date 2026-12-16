@@ -678,19 +678,21 @@ function paginaSpam(D, P, PS) {
   // Robux sugerido: sai do saldo, o dono fica com 70%, no máximo 50% do valor que
   // eu dou, e a trade já fecha sem ele. Aproxima a vantagem do meio entre a atual
   // e o mínimo (+9,5% no downgrade, 5% de OP no upgrade).
+  // RG-2 (16/12): a SUA vantagem conta o Robux CHEIO (o que sai do seu saldo); os
+  // 70% são só o que ele recebe (ele).
   function sugerirRobux(tipo, td, tr, pct) {
     if (ROBUX < 50) return null;
     var r;
-    if (tipo === 'down') r = (tr / (1 + ((pct + 9.5) / 2) / 100) - td) / 0.7;
-    else r = (tr * (1 + ((pagaDe(td, tr) + 5) / 2) / 100) - td) / 0.7;
+    if (tipo === 'down') r = tr / (1 + ((pct + 9.5) / 2) / 100) - td;
+    else r = tr * (1 + ((pagaDe(td, tr) + 5) / 2) / 100) - td;
     r = Math.min(r, ROBUX, td * 0.5);
     r = Math.floor(r / 50) * 50;
     while (r >= 50) {
       if (tipo === 'down') {
-        var com = pctDe(td + 0.7 * r, tr);
+        var com = pctDe(td + r, tr);
         if (com >= 9.5) return { r: r, ele: Math.floor(0.7 * r), com: com };
       } else {
-        var pg = pagaDe(td + 0.7 * r, tr);
+        var pg = pagaDe(td + r, tr);
         if (pg <= 5) return { r: r, ele: Math.floor(0.7 * r), com: pg };
       }
       r -= 50;

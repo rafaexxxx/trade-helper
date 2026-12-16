@@ -59,9 +59,10 @@ function capitulo2(cfg) {
   // Padrões se o config.js for antigo.
   const def = (v, p) => (v != null ? v : p);
   const upAb = def(cfg.ANUNCIO_SEU_UPGRADE_ABERTURA_PCT, 2);
-  const upTeto = def(cfg.ANUNCIO_SEU_UPGRADE_TETO_PCT, 9);
-  const downAb = def(cfg.ANUNCIO_SEU_DOWNGRADE_ABERTURA_PCT, 14);
-  const downMin = def(cfg.ANUNCIO_SEU_DOWNGRADE_MIN_PCT, 7);
+  // RG-3/RG-4 (16/12): teto e mínimo = os mesmos do Sniper e do Plano (ALVOS_*).
+  const upTeto = def(cfg.ALVOS_UP_OP_MAX_PCT, 5);
+  const downAb = def(cfg.ANUNCIO_SEU_DOWNGRADE_ABERTURA_PCT, 12);
+  const downMin = def(cfg.ALVOS_DOWN_MIN_PCT, 9.5);
   // A escadinha usa o meio de cada faixa (entre a abertura e o limite).
   const upAlvo = (upAb + upTeto) / 2;
   const downAlvo = (downAb + downMin) / 2;

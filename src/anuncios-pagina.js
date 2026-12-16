@@ -252,7 +252,8 @@ function paginaAnuncios(D, P, PA) {
     if (!melhor) return null;
     var dou = melhor.c.dou;
     var rec = [melhor.t];
-    var td = somarLado(dou, melhor.c.robux, true, P);
+    // RG-2 (16/12): o Robux que você DÁ conta cheio (como no Avaliar).
+    var td = somarLado(dou, melhor.c.robux, false, P);
     var tr = somarLado(rec, 0, true, P);
     var tipo = tipoTrocaLados(td, tr);
     // Sem alcançar, a % "boa" enganaria: sem veredito, só o quanto falta.
@@ -983,11 +984,14 @@ function paginaAnuncios(D, P, PA) {
   // oferta já está a menos de PA.degrauDist pontos do limite.
   function limite(r) {
     if (r.modo !== 'tag' || r.pct == null) return null;
-    if (r.tipo === 'upgrade' && r.tr.value > 0 && r.pct + PA.upTeto >= PA.degrauDist) {
-      return { nome: 'Teto', pct: -PA.upTeto, txt: 'dê no máximo ' + fmtNum(Math.floor(r.tr.value / (1 - PA.upTeto / 100))) + ' de value' };
+    // RG-3/RG-4 (16/12): teto e mínimo = ALVOS_* do config.js (iguais ao Sniper e ao Plano).
+    var upTeto = PA.rec.upMax;
+    var downMin = PA.rec.downMin;
+    if (r.tipo === 'upgrade' && r.tr.value > 0 && r.pct + upTeto >= PA.degrauDist) {
+      return { nome: 'Teto', pct: -upTeto, txt: 'dê no máximo ' + fmtNum(Math.floor(r.tr.value / (1 - upTeto / 100))) + ' de value' };
     }
-    if (r.tipo === 'downgrade' && r.td.value > 0 && r.pct - PA.downMin >= PA.degrauDist) {
-      return { nome: 'Mínimo', pct: PA.downMin, txt: 'aceite a partir de ' + fmtNum(Math.ceil(r.td.value * (1 + PA.downMin / 100))) + ' de value' };
+    if (r.tipo === 'downgrade' && r.td.value > 0 && r.pct - downMin >= PA.degrauDist) {
+      return { nome: 'Mínimo', pct: downMin, txt: 'aceite a partir de ' + fmtNum(Math.ceil(r.td.value * (1 + downMin / 100))) + ' de value' };
     }
     return null;
   }

@@ -155,10 +155,12 @@ function criarAnalisador(D, P, PA) {
   // v6.6: SEU DOWNGRADE (tag "upgrade" do dono). Você dá 1 item só e pede uma
   // PARTE da oferta: pelo menos PA.minMedios itens médios (value acima de
   // PA.addMax) e no máximo PA.addsMax adds, até P.maxItens itens. O núcleo (só
-  // os médios) já tem que ganhar PA.downMin; o total fica até PA.downMax.
+  // os médios) já tem que ganhar PA.rec.downMin; o total fica até PA.rec.downMax.
   // v6.16: dois degraus com o MESMO item seu: a ABERTURA (a mais perto de
-  // PA.downAbertura) e o MÍNIMO (a mais perto de PA.downMin, pelo menos
+  // PA.downAbertura) e o MÍNIMO (a mais perto de PA.rec.downMin, pelo menos
   // PA.degrauDist pontos abaixo da abertura). Empate: menos itens.
+  // RG-4 (16/12): mínimo e teto = ALVOS_DOWN_* do config.js (os mesmos do
+  // Sniper e do Plano, +9,5% a +12%).
   // fixo = o item que você dá. Volta { dou, rec, segundo: { dou, rec } | null }.
   function melhorDowngrade(rec, fixo) {
     var ofertas = [];
@@ -194,7 +196,7 @@ function criarAnalisador(D, P, PA) {
         var o = ofertas[j2];
         var pN = ((o.nucleo - x.vb) / x.vb) * 100;
         var p = ((o.soma - x.vb) / x.vb) * 100;
-        if (pN < PA.downMin || p > hi + 1e-9) continue;
+        if (pN < PA.rec.downMin || p > hi + 1e-9) continue;
         // v6.6: o mesmo item nunca vai dos dois lados numa sugestão.
         if (o.ids[x.id]) continue;
         var nota = Math.abs(p - alvo);
@@ -210,20 +212,22 @@ function criarAnalisador(D, P, PA) {
     for (var k = 0; k < dar.length; k++) {
       var x = dar[k];
       if (!(x.vb > 0)) continue;
-      var a = escolher(x, PA.downAbertura, PA.downMax);
+      var a = escolher(x, PA.downAbertura, PA.rec.downMax);
       if (a && (!melhor || a.nota < melhor.nota - 1e-9 || (Math.abs(a.nota - melhor.nota) < 1e-9 && a.qtd < melhor.qtd))) melhor = a;
     }
     if (!melhor) return null;
-    var t = escolher(melhor.x, PA.downMin, melhor.p - PA.degrauDist);
+    var t = escolher(melhor.x, PA.rec.downMin, melhor.p - PA.degrauDist);
     return { dou: [melhor.x], rec: melhor.rec, segundo: t ? { dou: [melhor.x], rec: t.rec } : null };
   }
 
   // v6.6: SEU UPGRADE (tag "downgrade" do dono). Você pede 1 item só da oferta e
   // dá de 2 a P.maxItens itens seus (sem limite de adds do seu lado), pagando de
-  // 0 a PA.upTeto a mais. Empate: menos itens.
+  // PA.rec.upMin a PA.rec.upMax a mais. Empate: menos itens.
   // v6.16: dois degraus pelo MESMO item dele: a ABERTURA (a mais perto de pagar
-  // PA.upAbertura) e o TETO (a mais perto de PA.upTeto, pagando pelo menos
+  // PA.upAbertura) e o TETO (a mais perto de PA.rec.upMax, pagando pelo menos
   // PA.degrauDist pontos a mais que a abertura). Volta { dou, rec, segundo }.
+  // RG-3 (16/12): OP de 1% a 5% (ALVOS_UP_OP_* do config.js, os mesmos do Sniper
+  // e do Plano); nunca menos de 1%.
   // v6.17: op (opcional, do Plano) = { excluir, mais }: a abertura prefere usar
   // mais itens; o teto só respeita o excluir.
   function melhorUpgrade(rec, fixo, op) {
@@ -235,7 +239,7 @@ function criarAnalisador(D, P, PA) {
       if (!(vb > 0)) continue;
       var proibidos = {};
       proibidos[r.id] = true;
-      var c = melhorCombinacao(vb, 2, P.maxItens, -PA.upTeto, 0, -PA.upAbertura, proibidos, fixo, op);
+      var c = melhorCombinacao(vb, 2, P.maxItens, -PA.rec.upMax, -PA.rec.upMin, -PA.upAbertura, proibidos, fixo, op);
       if (!c) continue;
       var qtd = c.itens.length + 1;
       var troca;
@@ -246,7 +250,7 @@ function criarAnalisador(D, P, PA) {
     }
     if (!melhor) return null;
     var opT = op && op.excluir ? { excluir: op.excluir } : null;
-    var t = melhorCombinacao(melhor.vb, 2, P.maxItens, -PA.upTeto, melhor.pct - PA.degrauDist, -PA.upTeto, melhor.proibidos, fixo, opT);
+    var t = melhorCombinacao(melhor.vb, 2, P.maxItens, -PA.rec.upMax, melhor.pct - PA.degrauDist, -PA.rec.upMax, melhor.proibidos, fixo, opT);
     return { dou: melhor.dou, rec: melhor.rec, segundo: t ? { dou: t.itens, rec: melhor.rec } : null };
   }
 
@@ -311,7 +315,10 @@ function criarAnalisador(D, P, PA) {
     var robux = Math.ceil((meta - soma) / fica / 10 - 1e-9) * 10;
     if (robux < 10 || robux > saldo || robux > soma * 0.5) return null;
     var chega = soma + fica * robux;
-    return { dou: c.itens, robux: robux, chega: chega, pct: ((alvo.vb - chega) / chega) * 100 };
+    // RG-2 (16/12): a % é do seu lado, com o Robux CHEIO (o que sai do seu saldo).
+    // "chega" (70%) só decide se ele aceita.
+    var gasto = soma + robux;
+    return { dou: c.itens, robux: robux, chega: chega, pct: ((alvo.vb - gasto) / gasto) * 100 };
   };
 
   // v8.24: alvo (item marcado em "É alvo") que um anúncio oferece: a sua melhor
@@ -343,7 +350,8 @@ function criarAnalisador(D, P, PA) {
         (dif <= melhor.dif + 0.5 && (gasto < melhor.gasto - 1e-9 || (gasto <= melhor.gasto + 1e-9 && escolha.length < melhor.dou.length)));
       if (!troca) return;
       var falta = meta - chega > 0.5 ? Math.ceil(meta - chega) : 0;
-      melhor = { dif: dif, gasto: gasto, dou: escolha.slice(), robux: robux, chega: chega, falta: falta, pct: ((V - chega) / chega) * 100 };
+      // RG-2 (16/12): a % usa o gasto (Robux cheio); "chega" só decide se ele aceita.
+      melhor = { dif: dif, gasto: gasto, dou: escolha.slice(), robux: robux, chega: chega, falta: falta, pct: ((V - gasto) / gasto) * 100 };
     }
     function descer(inicio, soma) {
       testar(soma);
@@ -424,7 +432,7 @@ function criarAnalisador(D, P, PA) {
   //    seus itens as DUAS formas (seu upgrade e seu downgrade, mesmas faixas de
   //    config.js). Fica a de melhor veredito (alt = a outra, para os filtros de
   //    forma). Só passa veredito a partir de "Vale a pena" (nível 3), medido na
-  //    ABERTURA (o teto do upgrade, -9%, nunca chega a esse nível).
+  //    ABERTURA (o 2º degrau não conta).
   // soPedido (notificações): só a trade exata; não monta sugestão (o widget tem
   // pouco tempo). A.prazo (ms, opcional): passado esse instante, anúncio que não
   // pede item seu não monta sugestão ('sem tempo'), para não travar a página.
