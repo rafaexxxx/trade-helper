@@ -172,6 +172,8 @@ function parametros(cfg, meuId) {
       downMin: cfg.ALVOS_DOWN_MIN_PCT != null ? cfg.ALVOS_DOWN_MIN_PCT : 9.5,
       downMax: cfg.ALVOS_DOWN_MAX_PCT != null ? cfg.ALVOS_DOWN_MAX_PCT : 12,
       demMin: cfg.ALVOS_DEMANDA_MIN != null ? cfg.ALVOS_DEMANDA_MIN : 3,
+      // Candidatos do catálogo no Plano (Metas, Robux, Itens): 2 = Normal.
+      planoDemMin: cfg.PLANO_DEMANDA_MIN != null ? cfg.PLANO_DEMANDA_MIN : 2,
       maxBusca: cfg.ALVOS_MAX_BUSCA != null ? cfg.ALVOS_MAX_BUSCA : 4,
       buscaTeto: cfg.ALVOS_BUSCA_TETO != null ? cfg.ALVOS_BUSCA_TETO : 20,
       buscaPausa: cfg.ALVOS_BUSCA_PAUSA_MS != null ? cfg.ALVOS_BUSCA_PAUSA_MS : 4000,

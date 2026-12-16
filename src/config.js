@@ -158,9 +158,11 @@ module.exports = {
   ANUNCIO_JA_ABRI_DIAS: 4,
 
   // ===== Aba Plano (v8.24, protótipo PL-H) =====
-  // Itens do catálogo do Rolimon's na faixa do seu inventário: demanda Alta ou
-  // Incrível (ALVOS_DEMANDA_MIN 3), giro verde pela régua acima, sem projected,
-  // value menos de ANUNCIO_RISCO_VALUE_PCT acima do RAP. Upgrade: você paga de
+  // Itens do catálogo do Rolimon's na faixa do seu inventário: demanda a partir
+  // de PLANO_DEMANDA_MIN (2 = Normal), giro verde ou médio (o vermelho sai; o
+  // médio vem marcado), sem projected, value menos de ANUNCIO_RISCO_VALUE_PCT
+  // acima do RAP. ALVOS_DEMANDA_MIN (3) fica só para "recebidos muito bons" no
+  // Plano > Anúncios (ganho acima da faixa do downgrade). Upgrade: você paga de
   // MIN a MAX % de OP. Downgrade: 1 seu por 2 ou 3, ganhando de MIN a MAX %.
   // Vendas/dia: a aba busca em rodadas de ALVOS_MAX_BUSCA itens, com
   // ALVOS_BUSCA_PAUSA_MS entre elas, só no assunto aberto e até
@@ -179,6 +181,7 @@ module.exports = {
   ALVOS_DOWN_MIN_PCT: 9.5,
   ALVOS_DOWN_MAX_PCT: 12,
   ALVOS_DEMANDA_MIN: 3,
+  PLANO_DEMANDA_MIN: 2,
   ALVOS_MAX_BUSCA: 4,
   ALVOS_BUSCA_TETO: 20,
   ALVOS_BUSCA_PAUSA_MS: 4000,

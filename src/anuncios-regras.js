@@ -258,7 +258,7 @@ function criarAnalisador(D, P, PA) {
   // Aqui só o que o catálogo do Rolimon's diz. As vendas/dia não vêm no catálogo:
   // a página confere o giro depois, item por item, em poucos candidatos.
   // PA.rec = { upMin, upMax, downMin, downMax, demMin, maxBusca, metaMax, desconto }.
-  // Candidato: você não tem, demanda Alta/Incrível, sem projected, value sem
+  // Candidato: você não tem, demanda a partir de PA.rec.planoDemMin (2 = Normal), sem projected, value sem
   // passar muito do RAP e RAP sem disparar em 24h. Os melhores primeiro (demanda,
   // depois quem não está caindo, depois o maior value).
   // Teto padrão: acima da soma dos seus maxItens maiores livres / (1 − upMax%) não
@@ -274,7 +274,7 @@ function criarAnalisador(D, P, PA) {
     for (var id in C) {
       if (A.donos[id]) continue;
       var i = itemDoCatalogo(C, id);
-      if (!i || i.projected || !(i.dem >= PA.rec.demMin) || !(i.rap > 0)) continue;
+      if (!i || i.projected || !(i.dem >= PA.rec.planoDemMin) || !(i.rap > 0)) continue;
       if (i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * i.rap) continue;
       if (i.rap24 != null && i.rap24 >= P.alertaRap24) continue;
       i.vb = valorEfetivo(i);
