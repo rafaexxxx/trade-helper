@@ -25,6 +25,12 @@ function css() {
 .an-status .mais.buscando{animation:anGira .9s linear infinite}
 @keyframes anGira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.an-status .mais.buscando{animation:none}}
+/* FX-2 (16/12): toast "Colinha copiada" e destaque leve do cartão ao voltar do Roblox. */
+.an-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;transform:translate(-50%,8px);padding:9px 16px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);color:var(--fg);font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.an-toast.on{opacity:1;transform:translate(-50%,0)}
+.an-volta{animation:anVolta 2.4s ease-out}
+@keyframes anVolta{0%,35%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
+@media (prefers-reduced-motion: reduce){.an-toast{transition:none}.an-volta{animation:none;outline:2px solid var(--acc)}}
 /* v7.0 (protótipo B · Um por vez): fila em cima e um anúncio aberto embaixo.
    O anúncio aberto é um .an-grupo (os temas já pintam essa classe).
    v7.4: a aba Anúncios voltou à lista da v6.21; estas regras seguem para o

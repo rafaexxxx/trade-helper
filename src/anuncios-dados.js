@@ -147,10 +147,8 @@ function parametros(cfg, meuId) {
     horas: cfg.ANUNCIOS_GUARDAR_HORAS,
     // Do SEU ponto de vista (a tag do anúncio é do dono).
     // v6.16: degraus (abertura + teto). Padrões se o config.js for antigo.
-    upTeto: cfg.ANUNCIO_SEU_UPGRADE_TETO_PCT != null ? cfg.ANUNCIO_SEU_UPGRADE_TETO_PCT : 9,
+    // FX-2 (16/12): upTeto/downMin/downMax (9/7/16) saíram: ninguém lia (a régua é PA.rec).
     upAbertura: cfg.ANUNCIO_SEU_UPGRADE_ABERTURA_PCT != null ? cfg.ANUNCIO_SEU_UPGRADE_ABERTURA_PCT : 2,
-    downMin: cfg.ANUNCIO_SEU_DOWNGRADE_MIN_PCT != null ? cfg.ANUNCIO_SEU_DOWNGRADE_MIN_PCT : 7,
-    downMax: cfg.ANUNCIO_SEU_DOWNGRADE_MAX_PCT != null ? cfg.ANUNCIO_SEU_DOWNGRADE_MAX_PCT : 16,
     downAbertura: cfg.ANUNCIO_SEU_DOWNGRADE_ABERTURA_PCT != null ? cfg.ANUNCIO_SEU_DOWNGRADE_ABERTURA_PCT : 14,
     degrauDist: cfg.ANUNCIO_DEGRAU_DISTANCIA_PCT != null ? cfg.ANUNCIO_DEGRAU_DISTANCIA_PCT : 2,
     // v6.6: forma da sugestão (o padrão vale se o config.js for antigo).

@@ -309,13 +309,123 @@ function paginaAnuncios(D, P, PA) {
   }
   // "Abrir trade": marca na página na hora e pede ao Scriptable, num pedido só,
   // para gravar a marca e DEPOIS abrir o Roblox (painel.js, atenderAbrirTrade).
+  // FX-2 (16/12): a colinha vai junto no pedido (&c=); o painel.js copia com
+  // Pasteboard.copyString antes de abrir o Roblox (o WebView pode não ter clipboard).
   function abrirTrade(chave, userId) {
     ABERTOS[chave] = Date.now();
+    var r = COLAS[chave];
+    var cola = '';
+    try { cola = r ? colinha(r) : ''; } catch (e) { cola = ''; }
     var f = document.createElement('iframe');
     f.style.display = 'none';
-    f.src = P.ponte + 'abrirtrade?u=' + encodeURIComponent(userId || '') + '&k=' + encodeURIComponent(chave) + '&t=' + Date.now();
+    f.src = P.ponte + 'abrirtrade?u=' + encodeURIComponent(userId || '') + '&k=' + encodeURIComponent(chave) +
+      (cola ? '&c=' + encodeURIComponent(cola) : '') + '&t=' + Date.now();
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+    if (cola) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cola).catch(function () {});
+      } catch (e) {}
+      toastAn('Colinha copiada');
+    }
+    // Ao voltar do Roblox, a lista rola até este cartão (ver voltarAoCartao).
+    estado.voltar = { k: chave, em: Date.now() };
+  }
+  // ---------- FX-2: colinha, toast e volta ao cartão ----------
+  // COLAS = { chave: resultado } dos botões desenhados (a colinha sai do resultado).
+  var COLAS = {};
+  // Sigla do item (do próprio item ou do catálogo); sem sigla, o nome.
+  function nomeCurto(i) {
+    var c = D.catalogo[i.id];
+    return i.sigla || (c && c[1]) || i.nome || (c && c[0]) || String(i.id);
+  }
+  // "Shaggy ×2, Bighead + 500 Robux" (o mesmo item repetido conta uma vez só).
+  function ladoTxt(itens, robux) {
+    var ordem = [];
+    var n = {};
+    (itens || []).forEach(function (i) {
+      var s = nomeCurto(i);
+      if (!n[s]) { n[s] = 0; ordem.push(s); }
+      n[s]++;
+    });
+    var t = ordem.map(function (s) { return n[s] > 1 ? s + ' ×' + n[s] : s; }).join(', ');
+    if (robux > 0) t += (t ? ' + ' : '') + fmtNum(robux) + ' Robux';
+    return t || 'nada';
+  }
+  // "Dou: Shaggy + 500 Robux · Recebo: Bighead, Sparkle · ganho 9%" (a abertura, como na linha).
+  function colinha(r) {
+    var g = primeiro(r);
+    var robux = g === r ? r.robux || 0 : 0;
+    return 'Dou: ' + ladoTxt(g.dou, g.robuxDou || 0) + ' · Recebo: ' + ladoTxt(g.rec, robux) + ' · ' + pctTxt(g.pct, r.tipo) +
+      (longe(r) ? ' (ainda não alcança)' : '');
+  }
+  function toastAn(txt) {
+    var t = document.getElementById('an-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'an-toast';
+      t.className = 'an-toast';
+      t.setAttribute('role', 'status');
+      t.setAttribute('aria-live', 'polite');
+      document.body.appendChild(t);
+    }
+    t.textContent = txt;
+    t.classList.add('on');
+    clearTimeout(estado.toastT);
+    estado.toastT = setTimeout(function () { t.classList.remove('on'); }, 2000);
+  }
+  // Rola até o cartão do botão com esta chave e dá um destaque leve.
+  function rolarAteChave(chave) {
+    var bs = document.querySelectorAll('#an-lista [data-abrir], #an-lista [data-menu]');
+    var el = null;
+    for (var n = 0; n < bs.length && !el; n++) {
+      if (bs[n].getAttribute('data-abrir') === chave || bs[n].getAttribute('data-menu') === chave) el = bs[n];
+    }
+    if (!el) return false;
+    var cx = el.closest('.an-grupo') || el.closest('.an-it') || el;
+    try { cx.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { cx.scrollIntoView(); }
+    cx.classList.remove('an-volta');
+    void cx.offsetWidth;
+    cx.classList.add('an-volta');
+    setTimeout(function () { cx.classList.remove('an-volta'); }, 2600);
+    return true;
+  }
+  // Linha mostrada que tem o anúncio desta chave (ou um anúncio irmão dele).
+  function linhaDaChave(chave) {
+    return (estado.linhasMostradas || []).filter(function (L) {
+      return L.rs.some(function (r) {
+        if (chaveDe(r) === chave) return true;
+        return (r.irmas || []).some(function (id) { return estado.chaves[id] === chave; });
+      });
+    })[0] || null;
+  }
+  // Voltou do Roblox com a página viva: rola até o cartão aberto (uma vez).
+  function voltarAoCartao() {
+    var v = estado.voltar;
+    if (!v || document.hidden || $('aba-anuncios').classList.contains('oculto')) return;
+    if (Date.now() - v.em > 2 * 3600000) { estado.voltar = null; return; }
+    estado.voltar = null;
+    setTimeout(function () { rolarAteChave(v.k); }, 200);
+  }
+  document.addEventListener('visibilitychange', voltarAoCartao);
+  window.addEventListener('pageshow', voltarAoCartao);
+  // Abertura nova (o iOS fechou o Scriptable): o último "Abrir trade" de até 30 min
+  // atrás (dados/abertos.json, o mesmo das marcas "já abri") volta aberto e no lugar.
+  function restaurarUltimo() {
+    if (estado.restaurou) return;
+    estado.restaurou = true;
+    var k = '';
+    var ms = Date.now() - 30 * 60000;
+    var a = PA.abertos || {};
+    for (var x in a) if (Number(a[x]) > ms) { ms = Number(a[x]); k = x; }
+    if (!k) return;
+    var L = linhaDaChave(k);
+    if (!L) return;
+    estado.aberto = L.id;
+    estado.segura = L.id;
+    estado.ordemGrupo = null;
+    desenharLista();
+    setTimeout(function () { rolarAteChave(k); }, 150);
   }
   // v7.9 (AN-6): "Desmarcar" tira a marca na hora e pede ao Scriptable para
   // apagar do arquivo (painel.js, atenderDesmarcarTrade).
@@ -336,6 +446,7 @@ function paginaAnuncios(D, P, PA) {
   function botaoFeito(r, classe) {
     // Chaves marcadas desta pessoa (a do anúncio e as dos anúncios irmãos): "Desmarcar" apaga todas.
     var ks = [chaveDe(r)];
+    COLAS[chaveDe(r)] = r;
     (r.irmas || []).forEach(function (id) {
       var k = estado.chaves[id];
       if (k && ABERTOS[k] && ks.indexOf(k) < 0) ks.push(k);
@@ -1047,6 +1158,7 @@ function paginaAnuncios(D, P, PA) {
   // pegar o toque.
   function botaoTrade(r, classe) {
     var ad = r.ad;
+    COLAS[estado.chaves[ad[0]] || chaveAnuncio(ad)] = r;
     return '<a class="btn an-trade' + (classe ? ' ' + classe : '') + '" href="https://www.roblox.com/users/' + ad[2] + '/trade"' +
       ' data-abrir="' + esc(estado.chaves[ad[0]] || chaveAnuncio(ad)) + '" data-u="' + esc(ad[2]) + '">Abrir trade</a>';
   }
@@ -1437,6 +1549,8 @@ function paginaAnuncios(D, P, PA) {
     estado.velhoUsados = 0;
     estado.velhoBusca = (estado.velhoBusca || 0) + 1;
     processar();
+    // FX-2: na 1ª busca da abertura, o último cartão aberto volta no lugar.
+    try { restaurarUltimo(); } catch (e) {}
   };
   window.thAbrirAnuncios = function () {
     if (!estado.carregou && !estado.carregando) pedir(false);
