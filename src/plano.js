@@ -180,13 +180,15 @@ function paginaPlano(A, SALDO0) {
     var r = [];
     if (!(x.vb > 0)) return r;
     var maxR = s >= 10 ? Math.floor(Math.min(s, x.vb * 0.5) / 10) * 10 : 0;
+    // O outro recebe só (1 − taxa) dos Robux: é isso que tem de chegar a upMin.
+    var fica = 1 - A.P.taxaRobux;
     var lo = 1 - PA.rec.upMin / 100;
     var hi = 1 - PA.rec.upMax / 100;
-    var cs = AN.candidatos((x.vb + maxR) * lo).filter(function (i) { return i.id !== x.id && i.vb >= x.vb * hi; });
+    var cs = AN.candidatos((x.vb + fica * maxR) * lo).filter(function (i) { return i.id !== x.id && i.vb >= x.vb * hi; });
     for (var k = 0; k < cs.length && r.length < 30; k++) {
       var i = cs[k];
       var gMin = i.vb / lo;
-      var robux = gMin > x.vb ? Math.ceil((gMin - x.vb) / 10 - 1e-9) * 10 : 0;
+      var robux = gMin > x.vb ? Math.ceil((gMin - x.vb) / fica / 10 - 1e-9) * 10 : 0;
       var gasto = x.vb + robux;
       if (robux > maxR || gasto > i.vb / hi + 1e-6) continue;
       r.push({ item: i, dou: [x], robux: robux, pct: ((i.vb - gasto) / gasto) * 100 });

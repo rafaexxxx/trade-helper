@@ -152,6 +152,13 @@ function globaisVigiados(aoAbrir) {
         marcar();
         return original.apply(wv, arguments);
       };
+      // Também ao carregar a página: se a troca do present não pegar no iPhone,
+      // a tela já montada não volta para a versão anterior por engano.
+      const originalHTML = wv.loadHTML;
+      wv.loadHTML = function () {
+        marcar();
+        return originalHTML.apply(wv, arguments);
+      };
     } catch (e) {
       // sem vigiar: a versão é marcada como boa quando o painel terminar
     }
