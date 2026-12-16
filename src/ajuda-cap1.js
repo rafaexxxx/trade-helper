@@ -30,7 +30,7 @@ function capitulo1(cfg) {
   <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item recém-lançado</span></div><div class="item-num"><span class="r"><small>RAP</small>8.900</span><span class="v"><small>Value</small>—</span></div></div></div>
 
   <h3 id="aj-robux">Robux numa trade</h3>
-  <p>Dá para colocar Robux junto dos itens. Só que o Roblox fica com <b>${taxa}%</b> de quem recebe. Nos Anúncios e no placar do Diário o app desconta isso sozinho. No Avaliar, digite no Recebo o número que a janela de trade do Roblox mostra (ela já mostra o que chega).</p>
+  <p>Dá para colocar Robux junto dos itens. Só que o Roblox fica com <b>${taxa}%</b> de quem recebe. Nos Anúncios o app desconta isso sozinho. No Diário, digite o que caiu na conta. No Avaliar, digite no Recebo o número que a janela de trade do Roblox mostra (ela já mostra o que chega).</p>
   <div class="aj-robux">
     <div><b>1.000</b><small>Robux oferecidos</small></div>
     <div class="aj-tx">− ${taxa}%</div>

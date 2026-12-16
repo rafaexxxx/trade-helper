@@ -523,8 +523,9 @@ function script(dadosJson, ponteJson, miniJson) {
   function sinal(n){ n = Math.round(n); return (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(n); }
   function cor(n){ n = Math.round(n); return n > 0 ? 'pos' : n < 0 ? 'neg' : 'sub'; }
   function soma(l){ var s = 0; for (var k = 0; k < l.length; k++) s += l[k].v || 0; return s; }
-  // v8.27.1: mesma conta do placar (value de hoje; Robux recebido × 0,7, dado cheio).
-  function lucro(t){ var r = t.robux || 0; return somaHoje(t.entrou) - somaHoje(t.saiu) + (r > 0 ? r * 0.7 : r); }
+  // v8.27.1: mesma conta do placar (value de hoje). v8.28.0: o Robux entra como
+  // foi digitado ("o que caiu ou saiu da conta", já sem a taxa): sem ×0,7 de novo.
+  function lucro(t){ return somaHoje(t.entrou) - somaHoje(t.saiu) + (t.robux || 0); }
   function dois(n){ return (n < 10 ? '0' : '') + n; }
   var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   function quando(ms){
@@ -642,8 +643,8 @@ function script(dadosJson, ponteJson, miniJson) {
   }
   // ---------- Placar de lucro (v8.10, protótipo P3) ----------
   // Recebo − Dou pelo value de HOJE de cada item (h; sem preço hoje, o value
-  // guardado v), inclusive nas trades à mão. Robux recebido × 0,7 (taxa) e
-  // Robux dado cheio, só aqui. % = lucro ÷ total do Dou no período.
+  // guardado v), inclusive nas trades à mão. Robux como foi digitado (o que caiu
+  // ou saiu da conta, já sem taxa). % = lucro ÷ total do Dou no período.
   var PERIODOS = { '7d': 7, '30d': 30, 'tudo': 0 };
   var periodo = '30d';
   try { var pg = localStorage.getItem('th-dia-placar'); if (PERIODOS[pg] != null) periodo = pg; } catch (e) {}
@@ -707,7 +708,7 @@ function script(dadosJson, ponteJson, miniJson) {
       }).join('') + '</div>';
     }
     if (n || np) {
-      h += '<p class="nota">Lucro = value de hoje do que entrou − do que saiu + Robux (recebido conta 70%). Toque numa trade para ver os itens. Mais detalhes na Ajuda.</p>';
+      h += '<p class="nota">Lucro = value de hoje do que entrou − do que saiu + Robux que caiu ou saiu da conta. Toque numa trade para ver os itens. Mais detalhes na Ajuda.</p>';
     } else {
       h += '<div class="dia-vazio"><b>Nenhuma trade ainda</b><span>' + (D.comecou
         ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade. Para registrar uma trade antiga, toque no + lá em cima.'
