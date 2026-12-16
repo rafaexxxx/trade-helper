@@ -66,7 +66,7 @@ const ROBLOX_VALIDO_H = 6;
 // Monta a lista de itens. Fonte principal: Rolimon's (jogador); se falhar, Roblox.
 // Quando as duas fontes existem, calcula onde elas discordam.
 // DD-6/FX-1: coletáveis que o Roblox tem e o Rolimon's ainda não listou (recém-
-// chegados) entram na lista e nos totais, com o hold do Roblox (soRoblox: true).
+// chegados, ainda em hold) entram na lista e nos totais (soRoblox: true).
 function montarItens(dados) {
   const R = dados.rolimons;
   const roblox = dados.roblox ? dados.roblox.itens : null;
@@ -99,7 +99,10 @@ function montarItens(dados) {
       const noRol = new Set(base.map((b) => b.uaid));
       for (const rb of roblox) {
         const uaid = String(rb.userAssetId);
-        if (noRol.has(uaid) || !rb.assetId) continue;
+        // Só o recém-chegado (ainda em hold no Roblox). O Roblox guarda itens
+        // "fantasma" que a conta não tem mais (ex.: faces que viraram 3D, como o
+        // Violet Starry Sight): esses o Rolimon's não lista e não podem entrar.
+        if (noRol.has(uaid) || !rb.assetId || !rb.isOnHold) continue;
         base.push({
           uaid,
           assetId: Number(rb.assetId),
