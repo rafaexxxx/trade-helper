@@ -991,6 +991,7 @@ function paginaAnuncios(D, P, PA) {
       vendasAn.ate = 0;
       if (estado.carregou) desenharListaFundo();
       desenharConselhos();
+      avisarPlano();
     }, vendasAn.ate - Date.now());
   }
   window.thAoReceberLinhasAn = function (mapa) {

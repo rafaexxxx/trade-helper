@@ -44,6 +44,7 @@ function css() {
 .pl-seg svg{display:block;width:18px;height:18px}
 .pl-pane{display:flex;flex-direction:column;gap:12px}
 .pl-vazio{margin:0;padding:14px 16px;border:0;border-radius:var(--r-card);background:var(--card);text-align:left;font-size:var(--fs-2);font-weight:500;color:var(--sub)}
+.pl-hold{margin:0;padding:0 4px;font-size:var(--fs-1);font-weight:600;color:var(--sub)}
 .pl-eq.an-esq{display:flex;flex-direction:column;height:132px;padding:14px;gap:10px}
 .pl-gi{display:inline-flex;color:var(--pos)}
 #aba-plano .pl-gi svg{width:14px;height:14px;fill:currentColor;stroke:none}
@@ -151,7 +152,11 @@ function paginaPlano(A, SALDO0) {
     var robB = [];
     if (s >= 10 && topo > 0) {
       var teto = (topo + (1 - A.P.taxaRobux) * Math.min(s, topo * 0.5)) / (1 - PA.rec.desconto / 100);
-      var comR = AN.candidatos(teto);
+      // Piso: os itens que vão somam menos que o alvo (1 item se só tiver 1;
+      // senão no mínimo 2). Abaixo disso a conta sempre volta null.
+      var vs = AN.meus.map(function (x) { return x.vb; }).sort(function (x, y) { return x - y; });
+      var piso = vs.length > 1 ? vs[0] + vs[1] : vs[0] || 0;
+      var comR = AN.candidatos(teto).filter(function (x) { return x.vb > piso; });
       for (var j = 0; j < comR.length && j < 80 && (robA.length < 20 || robB.length < 20); j++) {
         var i = comR[j];
         var a = robA.length < 20 ? AN.contaRobux(i, s, PA.rec.upMin) : null;
@@ -215,8 +220,10 @@ function paginaPlano(A, SALDO0) {
   // Já tem o bastante na tela: não busca mais.
   function cheio(sec, d) {
     if (sec === 'metas') return d.metas.filter(verde).length >= 3;
-    if (sec === 'robux') return listaRobux(d).length >= 4;
-    if (sec === 'itens') return listaItens(d).length >= 4;
+    // Com 1 item livre não há upgrade: no máximo 3 cartões.
+    var max = AN.meus.length < 2 ? 3 : 4;
+    if (sec === 'robux') return listaRobux(d).length >= max;
+    if (sec === 'itens') return listaItens(d).length >= max;
     // Os Alvos entram sempre: só os outros dizem se ainda falta procurar.
     return listaAnuncios().filter(function (t) { return !t.alvo; }).length >= 5;
   }
@@ -487,7 +494,7 @@ function paginaPlano(A, SALDO0) {
     }
     if (est.sec === 'itens') {
       l = listaItens(d);
-      return l.length ? l.map(troca).join('') : vazio(motivo('itens', 'Nenhum alvo bom na sua faixa agora'));
+      return l.length ? l.map(troca).join('') : vazio(motivo('itens', AN.meus.length < 2 ? 'Com 1 item livre só dá downgrade (1 por 2 ou 3). Nenhum bom agora.' : 'Nenhum alvo bom na sua faixa agora'));
     }
     var st = A.estado;
     l = listaAnuncios();
@@ -519,18 +526,25 @@ function paginaPlano(A, SALDO0) {
       bs[k].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   }
+  // Linha discreta no topo: itens em hold não entram em nenhuma conta.
+  function linhaHold() {
+    var n = 0;
+    Object.keys(AN.emHold).forEach(function (id) { n += AN.emHold[id]; });
+    if (!n) return '';
+    return '<p class="pl-hold">' + (n === 1 ? '1 item em hold fica de fora até liberar' : n + ' itens em hold ficam de fora até liberar') + '</p>';
+  }
   function desenhar() {
     if (!est.ativo || $('aba-plano').classList.contains('oculto')) return;
     var d = dados();
     if (!AN.meus.length) {
       $('pl-head').innerHTML = '';
-      $('pl-pane').innerHTML = vazio('Sem itens livres para dar agora');
+      $('pl-pane').innerHTML = linhaHold() + vazio('Sem itens livres para dar agora');
       return;
     }
     if (est.sec === 'anuncios') A.buscarAnuncios();
     buscar(est.sec, d);
     $('pl-head').innerHTML = cabeca(d);
-    $('pl-pane').innerHTML = pane(d);
+    $('pl-pane').innerHTML = linhaHold() + pane(d);
     var ids = [];
     var bs = $('pl-pane').querySelectorAll('[data-item]');
     for (var k = 0; k < bs.length; k++) ids.push(bs[k].getAttribute('data-item'));
