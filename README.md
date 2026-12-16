@@ -22,7 +22,9 @@ Painel de Limiteds do Roblox para iPhone, feito para rodar no app **[Scriptable]
 5. Toque no título no topo e renomeie para **Trade Helper**.
 6. Toque em **▶︎** para rodar. Na primeira vez ele pergunta o seu username do Roblox, que fica salvo só no iPhone.
 
-Pronto! Das próximas vezes é só abrir o script. Ele confere sozinho se há versão nova aqui no GitHub e se atualiza.
+Pronto! Das próximas vezes é só abrir o script. Ele confere sozinho se há versão nova aqui no GitHub e se atualiza (o widget usa a cópia que o app baixou). Se a versão nova der erro antes de abrir, ele volta sozinho para a última que funcionou e avisa.
+
+> O próprio `loader.js` não se atualiza: quando ele mudar (ex.: loader v2, 16/12), repita os passos 2 a 4 colando por cima do script **Trade Helper** (mesmo nome, para o widget continuar ligado).
 
 ### 🧩 Widget
 

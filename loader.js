@@ -8,6 +8,7 @@
  * Cole este arquivo UMA vez no Scriptable (nome sugerido: "Trade Helper").
  * A cada execução ele confere se há versão nova no GitHub, baixa se
  * precisar e executa o painel (ou o widget, se estiver na tela inicial).
+ * Este arquivo NÃO se atualiza sozinho: mudou aqui, cole de novo no iPhone.
  *
  * Repositório: https://github.com/rafaexxxx/trade-helper
  * Somente leitura: não usa login, cookie nem envia trades.
@@ -20,13 +21,18 @@ const TROCAR_USERNAME = false;
 
 const REPO = 'rafaexxxx/trade-helper';
 const BRANCH = 'main';
-const LOADER_VERSAO = 1;
+// v2 (16/12): guarda a última versão que abriu (codigo_anterior/) e volta para
+// ela se a nova falhar antes da tela abrir; o widget não baixa código novo.
+const LOADER_VERSAO = 2;
 
 const fm = FileManager.local();
 const DIR_BASE = fm.joinPath(fm.libraryDirectory(), 'trade-helper');
 const DIR_CODIGO = fm.joinPath(DIR_BASE, 'codigo');
 const DIR_DADOS = fm.joinPath(DIR_BASE, 'dados');
 const ARQ_META = fm.joinPath(DIR_BASE, 'codigo.json');
+// Cópia da última versão que chegou a abrir a tela (ou montar o widget)
+const DIR_ANTERIOR = fm.joinPath(DIR_BASE, 'codigo_anterior');
+const ARQ_META_ANT = fm.joinPath(DIR_BASE, 'codigo_anterior.json');
 
 function garantirPasta(p) {
   if (!fm.fileExists(p)) fm.createDirectory(p, true);
@@ -42,16 +48,39 @@ async function baixar(url, comoJSON) {
   return comoJSON ? JSON.parse(texto) : texto;
 }
 
-function lerMeta() {
+function lerJSON(p) {
   try {
-    return fm.fileExists(ARQ_META) ? JSON.parse(fm.readString(ARQ_META)) : null;
+    return fm.fileExists(p) ? JSON.parse(fm.readString(p)) : null;
   } catch (e) {
     return null;
   }
 }
 
-function caminhoLocal(arq) {
-  return fm.joinPath(DIR_CODIGO, arq.replace(/\//g, '__'));
+function lerMeta() {
+  return lerJSON(ARQ_META);
+}
+
+function caminhoLocal(arq, dir) {
+  return fm.joinPath(dir || DIR_CODIGO, arq.replace(/\//g, '__'));
+}
+
+// Copia a versão que acabou de abrir para codigo_anterior/. O .json da cópia é
+// apagado antes e gravado por último: se parar no meio, não há cópia pela metade.
+function guardarComoBoa(meta) {
+  try {
+    const ant = lerJSON(ARQ_META_ANT);
+    if (ant && ant.sha === meta.sha) return;
+    if (fm.fileExists(ARQ_META_ANT)) fm.remove(ARQ_META_ANT);
+    if (fm.fileExists(DIR_ANTERIOR)) fm.remove(DIR_ANTERIOR);
+    garantirPasta(DIR_ANTERIOR);
+    for (const arq of meta.arquivos || []) {
+      const p = caminhoLocal(arq);
+      if (fm.fileExists(p)) fm.writeString(caminhoLocal(arq, DIR_ANTERIOR), fm.readString(p));
+    }
+    fm.writeString(ARQ_META_ANT, JSON.stringify(Object.assign({}, meta, { boaEm: Date.now() })));
+  } catch (e) {
+    // sem cópia desta vez: tenta de novo na próxima abertura
+  }
 }
 
 // Descobre o commit mais recente (URL fixa por commit = sem cache velho do GitHub)
@@ -64,6 +93,9 @@ async function ultimoCommit() {
 async function atualizarCodigo() {
   const local = lerMeta();
   const avisos = [];
+  // No widget não baixa código novo (o iOS corta o widget e a rede é cara lá):
+  // quem atualiza é o app. Só baixa no widget se ainda não houver cópia salva.
+  if (config.runsInWidget && local) return { meta: local, avisos };
   let ref;
   try {
     ref = await ultimoCommit();
@@ -103,19 +135,53 @@ const GLOBAIS = {
   Color, Font, Alert, Script, Pasteboard,
 };
 
-// Mini "require": carrega os módulos de src/ salvos no iPhone
-function criarRequire() {
+// Mesmos objetos, mas WebView.present() e Script.setWidget() avisam o loader que
+// a tela abriu (ou o widget foi montado). Sem mexer em src/.
+function globaisVigiados(aoAbrir) {
+  let avisou = false;
+  function marcar() {
+    if (avisou) return;
+    avisou = true;
+    aoAbrir();
+  }
+  function WebViewVigiado() {
+    const wv = new WebView();
+    try {
+      const original = wv.present;
+      wv.present = function () {
+        marcar();
+        return original.apply(wv, arguments);
+      };
+    } catch (e) {
+      // sem vigiar: a versão é marcada como boa quando o painel terminar
+    }
+    return wv;
+  }
+  const ScriptVigiado = {
+    setWidget: (w) => {
+      marcar();
+      return Script.setWidget(w);
+    },
+    name: () => Script.name(),
+    complete: () => Script.complete(),
+    setShortcutOutput: (v) => Script.setShortcutOutput(v),
+  };
+  return Object.assign({}, GLOBAIS, { WebView: WebViewVigiado, Script: ScriptVigiado });
+}
+
+// Mini "require": carrega os módulos de src/ salvos no iPhone (na pasta dir)
+function criarRequire(dir, globais) {
   const cache = {};
   function exigir(nome) {
     const arq = 'src/' + nome + '.js';
     if (cache[arq]) return cache[arq].exports;
-    const p = caminhoLocal(arq);
+    const p = caminhoLocal(arq, dir);
     if (!fm.fileExists(p)) throw new Error('Módulo não encontrado: ' + arq);
     const mod = { exports: {} };
     cache[arq] = mod;
     try {
-      const nomes = Object.keys(GLOBAIS);
-      const valores = nomes.map((n) => GLOBAIS[n]);
+      const nomes = Object.keys(globais);
+      const valores = nomes.map((n) => globais[n]);
       const fn = new Function('module', 'exports', 'require', ...nomes, fm.readString(p) + '\n//# sourceURL=' + arq);
       fn(mod, mod.exports, exigir, ...valores);
     } catch (e) {
@@ -159,10 +225,14 @@ async function mostrarErro(e) {
   await a.presentAlert();
 }
 
-async function principal() {
-  garantirPasta(DIR_DADOS);
-  const { meta, avisos } = await atualizarCodigo();
-  const exigir = criarRequire();
+// Carrega e executa uma versão. estado.abriu vira true quando a tela abre (ou o
+// widget é montado); só então a versão é guardada como "boa".
+async function rodar(dir, meta, avisos, estado, aoAbrir) {
+  const globais = globaisVigiados(() => {
+    estado.abriu = true;
+    if (aoAbrir) aoAbrir();
+  });
+  const exigir = criarRequire(dir, globais);
   const painel = exigir('painel');
   await painel.executar({
     dirDados: DIR_DADOS,
@@ -172,6 +242,34 @@ async function principal() {
     trocarUsername: TROCAR_USERNAME,
     loaderVersao: LOADER_VERSAO,
   });
+  if (!estado.abriu) {
+    estado.abriu = true;
+    if (aoAbrir) aoAbrir();
+  }
+}
+
+async function principal() {
+  garantirPasta(DIR_DADOS);
+  const { meta, avisos } = await atualizarCodigo();
+  const estado = { abriu: false };
+  try {
+    await rodar(DIR_CODIGO, meta, avisos, estado, () => guardarComoBoa(meta));
+  } catch (e) {
+    // Erro depois da tela abrir, cancelado, ou sem outra versão guardada: erro normal.
+    const ant = lerJSON(ARQ_META_ANT);
+    if (estado.abriu || (e && e.cancelado) || !ant || ant.sha === meta.sha) throw e;
+    const msg = e && e.message ? e.message : String(e);
+    const avisosAnt = avisos.concat([
+      'Versão nova falhou, usando a anterior (v' + ant.versao + '). Erro da v' + meta.versao + ': ' + msg,
+    ]);
+    const estadoAnt = { abriu: false };
+    try {
+      await rodar(DIR_ANTERIOR, ant, avisosAnt, estadoAnt, null);
+    } catch (e2) {
+      // A anterior também falhou antes de abrir: mostra o erro da versão nova.
+      throw estadoAnt.abriu ? e2 : e;
+    }
+  }
 }
 
 try {

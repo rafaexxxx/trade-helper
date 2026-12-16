@@ -3,8 +3,8 @@
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
 
 ## Loader e versão
-- `loader.js`: colar uma vez no Scriptable; pega o último commit no GitHub, baixa os arquivos listados em `versao.json` (cada `src/x.js` vira `codigo/src__x.js`) e executa `src/painel.js` (ou o widget). Não carrega MAPA.md/README.
-- `versao.json`: `versao` + lista `arquivos`. Mudou `src/`? Suba a versão (senão o iPhone não baixa).
+- `loader.js` (loader v2): colado à mão no Scriptable e NÃO se atualiza sozinho (mudou o loader = recolar nos iPhones). Compara o SHA do último commit do `main` com o salvo; se mudou, baixa os arquivos listados em `versao.json` (cada `src/x.js` vira `codigo/src__x.js`) e executa `src/painel.js` (ou o widget). O widget não baixa código (só o app), salvo na 1ª vez. Quando a tela abre (`WebView.present`) ou o widget é montado (`Script.setWidget`), copia a versão para `codigo_anterior/` (+ `codigo_anterior.json`); se a versão nova lançar erro antes disso, roda a cópia anterior com o aviso "Versão nova falhou, usando a anterior". Não carrega MAPA.md/README.
+- `versao.json`: `versao` (número mostrado no app) + lista `arquivos` (o que o loader baixa). Qualquer commit novo no `main` já faz o app baixar (o loader usa o SHA, não a `versao`); arquivo novo em `src/` precisa entrar em `arquivos`.
 - `nuvem/`: bot separado (Cloudflare/Discord), não faz parte do app.
 
 ## Telas → arquivos (src/)
