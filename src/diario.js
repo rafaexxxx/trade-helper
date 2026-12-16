@@ -41,10 +41,16 @@ function janelaH() {
   return h > 0 ? h : 24;
 }
 
+const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+
+// DD-1: estado = 'ok' | 'ausente' | 'recuperado' (veio do .tmp/.bak) | 'corrompido'
+// (arquivo e cópias ilegíveis). Com 'corrompido' o Diário NUNCA grava (gravar lança
+// erro), para não trocar as trades por uma lista vazia.
 function ler(store) {
-  const d = store.ler(ARQ) || {};
-  const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  const lido = store.lerSeguro ? store.lerSeguro(ARQ) : { estado: 'ok', dados: store.ler(ARQ) };
+  const d = obj(lido.dados);
   const s = obj(d.soltos);
+  const a = obj(d.arquivo);
   return {
     userId: d.userId || null,
     seq: Number(d.seq) || 0,
@@ -53,11 +59,76 @@ function ler(store) {
     soltos: { saiu: obj(s.saiu), entrou: obj(s.entrou) },
     pendentes: Array.isArray(d.pendentes) ? d.pendentes : [],
     trades: Array.isArray(d.trades) ? d.trades : [],
+    // DD-16: trades cortadas pelo limite de MAX_TRADES (só a soma, para o "Tudo").
+    arquivo: { n: Number(a.n) || 0, lucro: Number(a.lucro) || 0, dou: Number(a.dou) || 0 },
+    estado: lido.estado,
+    de: lido.de || null,
   };
 }
 
 function gravar(store, d) {
-  store.gravar(ARQ, d);
+  if (d.estado === 'corrompido') {
+    throw new Error('diario.json ilegível (e a cópia também): nada foi gravado para não apagar as trades');
+  }
+  const salvar = {
+    userId: d.userId, seq: d.seq, ref: d.ref, sumidos: d.sumidos,
+    soltos: d.soltos, pendentes: d.pendentes, trades: d.trades,
+  };
+  if (d.arquivo && d.arquivo.n) salvar.arquivo = d.arquivo;
+  store.gravar(ARQ, salvar);
+}
+
+// DD-16: passou de MAX_TRADES, as mais antigas saem da lista, mas a soma delas
+// (lucro pelo value guardado na hora, que é o que sobra) fica em d.arquivo.
+function cortarTrades(d) {
+  if (d.trades.length <= MAX_TRADES) return;
+  const fora = d.trades.slice(0, d.trades.length - MAX_TRADES);
+  d.trades = d.trades.slice(-MAX_TRADES);
+  const soma = (l) => (Array.isArray(l) ? l : []).reduce((s, x) => s + (x && typeof x.v === 'number' ? x.v : 0), 0);
+  for (const t of fora) {
+    if (t.userId !== d.userId) continue;
+    d.arquivo.n += 1;
+    d.arquivo.lucro += soma(t.entrou) - soma(t.saiu) + (Number(t.robux) || 0);
+    d.arquivo.dou += soma(t.saiu);
+  }
+}
+
+// DD-1 (item 4): o widget NÃO grava o diario.json (era a corrida com o app).
+// Ele só guarda o inventário que viu em dados/diario_fila.json; o app, ao abrir,
+// passa cada retrato da fila pela mesma detecção (com a data do widget) antes do
+// seu, grava o diario.json uma vez e apaga a fila.
+// Formato: { userId, lista: [{ d: ms, i: { uaid: [assetId, nome, value] } }] }
+const ARQ_FILA = 'diario_fila';
+const MAX_FILA = 24;
+
+function lerFila(store, userId) {
+  const f = obj(store.ler(ARQ_FILA));
+  if (f.userId !== userId || !Array.isArray(f.lista)) return [];
+  return f.lista.filter((x) => x && typeof x.d === 'number' && x.i && typeof x.i === 'object');
+}
+
+function guardarNaFila(store, userId, atual, porUaid, agora) {
+  const lista = lerFila(store, userId);
+  // Igual ao último retrato (ou, sem fila, ao último do app): nada a guardar.
+  let antes = null;
+  if (lista.length) antes = lista[lista.length - 1].i;
+  else {
+    const d = ler(store);
+    if (d.ref && d.userId === userId) antes = d.ref.itens;
+  }
+  if (antes) {
+    const ka = Object.keys(antes);
+    const kb = Object.keys(atual);
+    if (ka.length === kb.length && kb.every((u) => u in antes)) return 'widget: sem mudança';
+  }
+  const i = {};
+  for (const u of Object.keys(atual)) {
+    const it = porUaid[u];
+    i[u] = [Number(atual[u]), it ? it.nome : null, it && typeof it.valorEfetivo === 'number' ? it.valorEfetivo : null];
+  }
+  lista.push({ d: agora, i });
+  store.gravar(ARQ_FILA, { userId, lista: lista.slice(-MAX_FILA) });
+  return 'widget: guardou para o app (' + Math.min(lista.length, MAX_FILA) + ' na fila)';
 }
 
 // Nome e value base de um item pelo catálogo do Rolimon's
@@ -94,7 +165,47 @@ function detectar(store, dados, itens, fonte, agora, origem) {
     porUaid[i.uaid] = i;
   }
 
+  // DD-1: o widget só deixa o retrato na fila; quem grava o diario.json é o app.
+  if (origem === 'widget') return guardarNaFila(store, userId, atual, porUaid, agora);
+
   const d = ler(store);
+  if (d.estado === 'corrompido') {
+    return 'BLOQUEADO: diario.json ilegível (e a cópia .bak também); nada gravado para não apagar as trades';
+  }
+
+  // Retratos que o widget deixou desde a última abertura, em ordem de data.
+  const fila = lerFila(store, userId).sort((x, y) => x.d - y.d);
+  const resumos = [];
+  for (const f of fila) {
+    if (!(f.d < agora)) continue;
+    if (d.ref && d.userId === userId && !(f.d > d.ref.data)) continue;
+    const fAtual = {};
+    const fPor = {};
+    for (const u of Object.keys(f.i)) {
+      const x = Array.isArray(f.i[u]) ? f.i[u] : [f.i[u]];
+      fAtual[u] = x[0];
+      if (x[1]) fPor[u] = { assetId: x[0], nome: x[1], valorEfetivo: x[2] };
+    }
+    const r = aplicar(d, userId, fAtual, fPor, dados.rolimons, f.d, 'widget');
+    if (r !== 'sem mudança') resumos.push('widget: ' + r);
+  }
+  resumos.push(aplicar(d, userId, atual, porUaid, dados.rolimons, agora, origem));
+  gravar(store, d);
+  if (fila.length) {
+    try {
+      store.apagar(ARQ_FILA);
+    } catch (e) {
+      // fica a fila: os retratos já usados são pulados pela data na próxima vez
+    }
+  }
+  let resumo = resumos.join(' | ');
+  if (d.estado === 'recuperado') resumo = 'recuperado da cópia (' + d.de + ') · ' + resumo;
+  return resumo;
+}
+
+// Uma consulta (do app ou um retrato do widget) aplicada ao estado d, sem gravar.
+// Retorna o resumo para o Diagnóstico.
+function aplicar(d, userId, atual, porUaid, rolimons, agora, origem) {
   // Primeira vez (ou outra conta principal): só fotografa o inventário.
   if (!d.ref || d.userId !== userId) {
     d.userId = userId;
@@ -102,7 +213,6 @@ function detectar(store, dados, itens, fonte, agora, origem) {
     d.sumidos = {};
     d.soltos = { saiu: {}, entrou: {} };
     d.pendentes = [];
-    gravar(store, d);
     return 'começou a acompanhar (' + Object.keys(atual).length + ' itens)';
   }
 
@@ -140,8 +250,8 @@ function detectar(store, dados, itens, fonte, agora, origem) {
   // Todo item que sai fica 48h em "sumidos": se voltar, era falha do Rolimon's.
   for (const u of saiu) d.sumidos[u] = agora;
 
-  const novosSaiu = saiu.map((u) => itemDoEvento(u, antes[u], porUaid, dados.rolimons));
-  const novosEntrou = entrou.map((u) => itemDoEvento(u, atual[u], porUaid, dados.rolimons));
+  const novosSaiu = saiu.map((u) => itemDoEvento(u, antes[u], porUaid, rolimons));
+  const novosEntrou = entrou.map((u) => itemDoEvento(u, atual[u], porUaid, rolimons));
   const soltosSaiu = Object.keys(d.soltos.saiu).map((u) => d.soltos.saiu[u]);
   const soltosEntrou = Object.keys(d.soltos.entrou).map((u) => d.soltos.entrou[u]);
   const limpo = (x) => ({ u: x.u, a: x.a, n: x.n, v: x.v });
@@ -216,7 +326,6 @@ function detectar(store, dados, itens, fonte, agora, origem) {
   if (expirados) resumo += ' · ' + expirados + ' sem par esquecido(s)';
 
   d.ref = { data: agora, itens: atual };
-  gravar(store, d);
   return resumo;
 }
 
@@ -232,7 +341,7 @@ function responder(store, id, sim, robux) {
     d.trades.push({ id: p.id, data: p.data, confirmadaEm: Date.now(), userId: d.userId, saiu: p.saiu, entrou: p.entrou, robux: r });
     // v8.10: com trades à mão (datas antigas ou de hoje ao meio-dia), mantém a ordem por data.
     d.trades.sort((x, y) => x.data - y.data);
-    if (d.trades.length > MAX_TRADES) d.trades = d.trades.slice(-MAX_TRADES);
+    cortarTrades(d);
   }
   gravar(store, d);
   return true;
@@ -273,7 +382,7 @@ function adicionarManual(store, rolimons, m) {
   });
   // A lista fica em ordem de data (a mais antiga primeiro), como as automáticas.
   d.trades.sort((p, q) => p.data - q.data);
-  if (d.trades.length > MAX_TRADES) d.trades = d.trades.slice(-MAX_TRADES);
+  cortarTrades(d);
   gravar(store, d);
   return id;
 }
@@ -305,6 +414,8 @@ function paraPagina(store, rolimons, userId) {
   const mesmaConta = d.userId === userId;
   return {
     comecou: !!d.ref && mesmaConta,
+    // DD-16: soma das trades cortadas pelo limite (entra só no "Tudo" do placar).
+    arquivo: mesmaConta && d.arquivo.n ? d.arquivo : null,
     pendentes: mesmaConta
       ? d.pendentes.map((p) => ({ id: p.id, data: p.data, origem: p.origem, partes: Number(p.partes) || 1, saiu: p.saiu.map(hoje), entrou: p.entrou.map(hoje) }))
       : [],
@@ -660,6 +771,8 @@ function script(dadosJson, ponteJson, miniJson) {
       dou += somaHoje(t.saiu);
       n++;
     });
+    // DD-16: as trades que passaram do limite de 500 só existem como soma.
+    if (!dias && D.arquivo && D.arquivo.n) { luc += D.arquivo.lucro || 0; dou += D.arquivo.dou || 0; n += D.arquivo.n; }
     var rot = periodo === 'tudo' ? 'tudo' : periodo;
     var pct = n && dou > 0 ? Math.abs(luc / dou * 100).toFixed(1).replace('.', ',') + '%' : '';
     var seta = !n || Math.round(luc) === 0 ? '' : luc > 0 ? '▲ ' : '▼ ';
@@ -1054,6 +1167,7 @@ function script(dadosJson, ponteJson, miniJson) {
     for (var k = 0; k < D.pendentes.length; k++) ids[D.pendentes[k].id] = 1;
     D.pendentes = (res.pendentes || []).filter(function(p){ return ids[p.id]; });
     D.comecou = res.comecou;
+    if ('arquivo' in res) D.arquivo = res.arquivo;
     tudo();
   };
 

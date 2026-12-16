@@ -1,27 +1,76 @@
 // Armazenamento local no iPhone (cache, ajustes e "retrato" do inventário).
 // Tudo fica na pasta interna do Scriptable; nada sai do aparelho.
 
+// DD-1 (gravação segura): gravar escreve primeiro em nome.tmp, guarda o
+// arquivo anterior como nome.bak e só então troca. Se o iOS matar o processo
+// no meio, o nome.json antigo (ou o .bak/.tmp completo) continua lá.
+// lerSeguro distingue "ausente" de "corrompido": JSON quebrado tenta o .tmp
+// (gravação completa que não chegou a trocar) e o .bak; se nada servir,
+// devolve estado 'corrompido'. ler continua devolvendo null nesses casos.
 function criarArmazenamento(dir) {
   const fm = FileManager.local();
   if (!fm.fileExists(dir)) fm.createDirectory(dir, true);
   const caminho = (nome) => fm.joinPath(dir, nome + '.json');
+  const caminhoTmp = (nome) => fm.joinPath(dir, nome + '.tmp');
+  const caminhoBak = (nome) => fm.joinPath(dir, nome + '.bak');
+  // Arquivos cujo nome.json estava quebrado nesta execução: o gravar não pode
+  // jogar esse arquivo quebrado por cima do .bak bom.
+  const quebrados = {};
+
+  const tentar = (p) => {
+    if (!fm.fileExists(p)) return { existe: false };
+    try {
+      return { existe: true, ok: true, dados: JSON.parse(fm.readString(p)) };
+    } catch (e) {
+      return { existe: true, ok: false };
+    }
+  };
+  const remover = (p) => {
+    if (fm.fileExists(p)) fm.remove(p);
+  };
+
+  function lerSeguro(nome) {
+    const principal = tentar(caminho(nome));
+    if (principal.ok) {
+      delete quebrados[nome];
+      return { estado: 'ok', dados: principal.dados };
+    }
+    if (principal.existe) quebrados[nome] = true;
+    const tmp = tentar(caminhoTmp(nome));
+    if (tmp.ok) return { estado: 'recuperado', de: 'tmp', dados: tmp.dados };
+    const bak = tentar(caminhoBak(nome));
+    if (bak.ok) return { estado: 'recuperado', de: 'bak', dados: bak.dados };
+    if (principal.existe || tmp.existe || bak.existe) return { estado: 'corrompido', dados: null };
+    return { estado: 'ausente', dados: null };
+  }
 
   return {
+    lerSeguro,
     ler(nome) {
-      const p = caminho(nome);
-      if (!fm.fileExists(p)) return null;
-      try {
-        return JSON.parse(fm.readString(p));
-      } catch (e) {
-        return null;
-      }
+      return lerSeguro(nome).dados;
     },
     gravar(nome, obj) {
-      fm.writeString(caminho(nome), JSON.stringify(obj));
+      const p = caminho(nome);
+      const tmp = caminhoTmp(nome);
+      const bak = caminhoBak(nome);
+      fm.writeString(tmp, JSON.stringify(obj));
+      if (fm.fileExists(p)) {
+        if (quebrados[nome]) {
+          // O principal estava quebrado: fica o .bak que já existia.
+          fm.remove(p);
+        } else {
+          remover(bak);
+          fm.move(p, bak);
+        }
+      }
+      fm.move(tmp, p);
+      delete quebrados[nome];
     },
     apagar(nome) {
-      const p = caminho(nome);
-      if (fm.fileExists(p)) fm.remove(p);
+      remover(caminho(nome));
+      remover(caminhoTmp(nome));
+      remover(caminhoBak(nome));
+      delete quebrados[nome];
     },
   };
 }
