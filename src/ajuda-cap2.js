@@ -123,9 +123,9 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-notif">Notificações</h3>
-  <p>Quando o widget atualiza, o app pode mandar <b>uma notificação-resumo</b>, <b>só sobre os seus itens</b>. O mesmo aviso não se repete, e das ${cfg.SILENCIO_INICIO_H}h às ${cfg.SILENCIO_FIM_H}h fica em silêncio. Como depende do widget, o aviso pode atrasar: quem decide a hora é o iOS.</p>
+  <p>Quando o widget atualiza, o app pode mandar <b>uma notificação-resumo</b>, <b>só sobre os seus itens</b>. Há duas exceções para os itens marcados como <b>Alvo</b>: um aviso quando o value do Rolimon's de um alvo sobe ou cai, e um aviso quando um anúncio recente oferece um alvo numa trade que fecha com os seus itens livres (mais Robux, até o saldo salvo no Perfil). Se ainda não alcança, não avisa. O mesmo aviso não se repete, e das ${cfg.SILENCIO_INICIO_H}h às ${cfg.SILENCIO_FIM_H}h fica em silêncio. Como depende do widget, o aviso pode atrasar: quem decide a hora é o iOS.</p>
   <p>Avisa quando: um anúncio <b>pede item seu</b> e a trade é "Vale muito"; um item seu <b>dispara</b> (RAP +${cfg.DISPARO_RAP_ALTA_PCT}% em 24 h, value ou demanda subiu, virou projected); um item seu <b>cai forte</b> (RAP −${cfg.DISPARO_RAP_QUEDA_PCT}% em 24 h ou value caiu); ou um item <b>sai do hold</b>. As sugestões de anúncios com itens aleatórios <b>não</b> avisam: ficam só na aba Anúncios.</p>
-  <p>Para não avisar demais, são no máximo <b>${cfg.NOTIF_MAX_DIA} notificações de anúncio por dia</b> (os avisos de item seu e os alertas de risco não contam). O aviso de anúncio só entra se:</p>
+  <p>Para não avisar demais, são no máximo <b>${cfg.NOTIF_MAX_DIA} notificações de anúncio e de alvo por dia</b> (os avisos de item seu e os alertas de risco não contam). O aviso de anúncio só entra se:</p>
   <ul class="aj-lista">
     <li><b>Anúncio que pede itens seus:</b> seu upgrade ou seu downgrade, só no "Vale muito".</li>
     <li><b>Itens para dar:</b> o item que você desmarcou nos Anúncios não entra em nenhum aviso de anúncio. Os alertas de risco valem para todos os seus itens.</li>
