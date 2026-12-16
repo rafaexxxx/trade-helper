@@ -378,7 +378,14 @@ async function executar(ctx) {
     // v6.12: o Avaliar recebe tudo o que está guardado (vendas/dia de qualquer
     // item já visto), para a linha da proposta aparecer na hora.
     const linhasAv = cartao.linhas(guardados, Object.keys(guardados.itens).map((id) => ({ assetId: id })));
-    const json = avaliador.serializar(avaliador.prepararDados(dados.rolimons, itens, baseCatalogo, thumbs, linhasAv));
+    // v8.27: trades salvas "De olho" (dados/salvas.json; arquivo quebrado = sem salvas).
+    let salvas = [];
+    try {
+      salvas = avaliador.limparSalvas(store.ler('salvas'), cfg.MAX_ITENS_POR_LADO);
+    } catch (e) {
+      salvas = [];
+    }
+    const json = avaliador.serializar(avaliador.prepararDados(dados.rolimons, itens, baseCatalogo, thumbs, linhasAv, salvas));
     resultado.avaliador = { json, base: baseCatalogo ? baseCatalogo.data : null, erro: null };
   } catch (e) {
     resultado.avaliador = { json: null, base: null, erro: e.message || String(e) };
@@ -495,6 +502,31 @@ async function executar(ctx) {
         anuncios.gravarAlvos(store, mi[1].split(',').filter(Boolean));
       } catch (e) {
         // sem gravar: os alvos valem só até fechar o app
+      }
+    });
+  }
+
+  // v8.27: trades salvas "De olho" do Avaliar: PONTE + 'salvas?d=<JSON da lista
+  // inteira, codificado>&t=<ms>' grava dados/salvas.json (lista vazia = nenhuma).
+  // Um pedido mais antigo que o último é ignorado.
+  let ultimoSalvas = 0;
+  function atenderSalvas(url) {
+    const md = /[?&]d=([^&]*)/.exec(url);
+    const mt = /[?&]t=(\d+)/.exec(url);
+    const t = mt ? Number(mt[1]) : 0;
+    if (!md || t < ultimoSalvas) return;
+    ultimoSalvas = t;
+    let lista = null;
+    try {
+      lista = JSON.parse(decodeURIComponent(md[1]));
+    } catch (e) {
+      return;
+    }
+    filaPonte = filaPonte.then(() => {
+      try {
+        store.gravar('salvas', avaliador.limparSalvas(lista, cfg.MAX_ITENS_POR_LADO));
+      } catch (e) {
+        // sem gravar: as salvas valem só até fechar o app
       }
     });
   }
@@ -1053,6 +1085,10 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'alvos') === 0) {
       atenderAlvos(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'salvas?') === 0) {
+      atenderSalvas(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'abrirtrade') === 0) {

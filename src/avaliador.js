@@ -272,7 +272,50 @@ function parametros(cfg) {
 // catalogo: items do Rolimon's; itens: inventário já montado (analise.montarItens);
 // base: retrato do catálogo de ~24h atrás (ou null); miniaturas: { assetId: url }.
 // v6.12: linhas = { assetId: cartao.linha } do que está guardado (vendas/dia).
-function prepararDados(catalogo, itens, base, miniaturas, linhas) {
+// v8.27: trades salvas "De olho" (dados/salvas.json). Confere o que veio da
+// página (ou do arquivo) e devolve só entradas válidas, no máximo 20, cada
+// lado com 1 a MAX_ITENS_POR_LADO itens.
+const MAX_SALVAS = 20;
+function limparSalvas(lista, maxItens) {
+  if (!Array.isArray(lista)) return [];
+  const max = maxItens > 0 ? maxItens : 8;
+  const ehId = (x) => /^\d{1,20}$/.test(String(x));
+  const ehUaid = (x) => /^[\w-]{1,40}$/.test(String(x));
+  const lado = (arr, comU) => {
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    for (const e of arr) {
+      if (!e || out.length >= max) continue;
+      if (comU && e.u != null && ehUaid(e.u)) out.push({ u: String(e.u), id: ehId(e.id) ? String(e.id) : '' });
+      else if (ehId(e.id)) out.push({ id: String(e.id) });
+    }
+    return out;
+  };
+  const inteiro = (v) => {
+    const n = Math.floor(Number(v));
+    return isFinite(n) && n > 0 ? n : 0;
+  };
+  const out = [];
+  for (const s of lista) {
+    if (!s || out.length >= MAX_SALVAS) continue;
+    const dou = lado(s.dou, true);
+    const recebo = lado(s.recebo, false);
+    if (!dou.length || !recebo.length) continue;
+    out.push({
+      dou,
+      recebo,
+      robuxDou: inteiro(s.robuxDou),
+      robuxRecebo: inteiro(s.robuxRecebo),
+      pct: typeof s.pct === 'number' && isFinite(s.pct) ? Math.round(s.pct * 10) / 10 : null,
+      nivel: typeof s.nivel === 'number' && isFinite(s.nivel) ? s.nivel : null,
+      titulo: String(s.titulo || '').slice(0, 40),
+      em: inteiro(s.em),
+    });
+  }
+  return out;
+}
+
+function prepararDados(catalogo, itens, base, miniaturas, linhas, salvas) {
   const C = {};
   const b24 = base ? base.itens : null;
   for (const id of Object.keys(catalogo)) {
@@ -295,7 +338,7 @@ function prepararDados(catalogo, itens, base, miniaturas, linhas) {
       b && value > 0 ? pct1(b[1], value) : null,
     ];
   }
-  return { catalogo: C, inventario: inventarioCompacto(itens), miniaturas: miniaturas || {}, linhas: linhas || {} };
+  return { catalogo: C, inventario: inventarioCompacto(itens), miniaturas: miniaturas || {}, linhas: linhas || {}, salvas: salvas || [] };
 }
 
 // [uaid, assetId, serial, hold, nome, rap] (nome e rap servem para itens fora do Rolimon's).
@@ -343,6 +386,9 @@ function secao(cfg, baseData, erro) {
   }
   return (
     '<div id="aba-avaliar" class="aba oculto">' +
+    // v8.27 (protótipo S2): faixa "De olho" no topo, só com trades salvas.
+    '<div class="av-olho oculto" id="av-olho"><div class="av-olho-cab"><h3>De olho</h3><small id="av-olho-n"></small></div>' +
+    '<div class="av-olho-lista" id="av-olho-lista"></div></div>' +
     // v8.12.0: no Recebo digita o que chega (o número que o Roblox mostra).
     bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux', 'Robux que chega') +
     '<div class="av-rapt oculto" id="av-rapt"><span class="rot">RAP total</span><span class="ld">' +
@@ -358,10 +404,12 @@ function secao(cfg, baseData, erro) {
     '<ul class="av-mot" id="av-ver-motivos"></ul>' +
     '<ul class="av-alertas oculto" id="av-alertas"></ul>' +
     '</div>' +
-    '<button type="button" class="av-barra" id="av-barra" aria-expanded="false">' +
+    // v8.27: "☆ Salvar" ao lado da barra (botão irmão: botão dentro de botão não vale).
+    '<div class="av-linha"><button type="button" class="av-barra" id="av-barra" aria-expanded="false">' +
     '<b id="av-ver-pct" class="oculto"></b><span class="s"><span class="selo oculto" id="av-ver-titulo"></span>' +
     '<small id="av-ver-sub">Adicione itens nos dois lados para ver o veredito</small></span>' +
-    '<span class="av-mbt oculto" id="av-mbt">Motivos <i>▴</i></span></button>' +
+    '<span class="av-mbt oculto" id="av-mbt"><span class="tx">Motivos</span> <i>▴</i></span></button>' +
+    '<button type="button" class="av-salvar oculto" id="av-salvar" aria-pressed="false">☆ Salvar</button></div>' +
     '</div>' +
     '</div>'
   );
@@ -440,11 +488,40 @@ function css() {
 .av-mot b{font-weight:700}
 .av-alertas{padding-top:10px;border-top:1px solid var(--borda)}
 .av-alertas .marca{width:20px;height:20px;font-size:11px}
-.av-barra{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--folha);border:0;border-top:2px solid var(--c);border-radius:0;color:var(--fg);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+/* v8.27: o fundo e a linha colorida passaram da barra para .av-linha, que
+   também leva o "☆ Salvar" à direita. */
+.av-linha{display:flex;align-items:center;gap:8px;padding-right:max(12px,env(safe-area-inset-right));background:var(--folha);border-top:2px solid var(--c)}
+.av-barra{flex:1;display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:10px 0 10px max(16px,env(safe-area-inset-left));background:none;border:0;border-radius:0;color:var(--fg);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
 .av-barra>b{flex:none;font-size:28px;font-weight:800;color:var(--c);letter-spacing:-.02em;white-space:nowrap}
-.av-barra .s{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.av-barra .selo{padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
-.av-barra small{font-size:12px;color:var(--sub)}
+.av-barra .s{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.av-barra .selo{box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
+.av-barra small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--sub)}
+.av-fixo.com-salvar .av-mbt .tx{display:none}
+.av-salvar{flex:none;min-height:44px;margin:0;padding:0 14px;border-radius:var(--r-pilula,999px);border:1px solid var(--borda);background:var(--card2);color:var(--fg);font:inherit;font-size:var(--fs-2);font-weight:800;white-space:nowrap;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.av-salvar[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.av-salvar:active{opacity:.8}
+/* v8.27 (protótipo S2): faixa "De olho" no topo; cartões pequenos em rolagem
+   horizontal, peça igual às outras (borda + degrau), vão de 12px. */
+.av-olho{display:flex;flex-direction:column;gap:8px;min-width:0}
+.av-olho-cab{display:flex;align-items:baseline;gap:8px;padding:0 2px}
+.av-olho-cab h3{margin:0;font-size:var(--fs-2);font-weight:700}
+.av-olho-cab small{font-size:var(--fs-1);color:var(--sub)}
+.av-olho-lista{display:flex;gap:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding:0 16px;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}
+.av-olho-lista::-webkit-scrollbar{display:none}
+.av-sv{flex:0 0 auto;scroll-snap-align:start;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:120px;min-height:44px;margin:0;padding:10px 12px;border-radius:var(--r-peca,10px);border:1px solid var(--borda);border-bottom:4px solid var(--degrau);background:var(--card);color:var(--fg);font:inherit;text-align:left;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.av-sv:active{background:var(--card2)}
+.av-sv.on{border-color:var(--fg);border-bottom-color:var(--fg)}
+.av-sv-it{display:flex;align-items:center;gap:3px}
+.av-sv .thumb{flex:none;width:28px;height:28px;border-radius:6px;background:var(--card2);object-fit:contain}
+.av-sv img.thumb{background:none}
+.av-sv-seta{padding:0 3px;font-size:var(--fs-1);color:var(--sub)}
+.av-sv-mais{padding-left:2px;font-size:var(--fs-1);font-weight:700;color:var(--sub)}
+.av-sv b{font-family:var(--f-grifo);font-stretch:125%;font-size:var(--fs-4);font-weight:800;line-height:1.1;letter-spacing:-.01em;white-space:nowrap}
+.av-sv b.sobe{color:var(--pos)}
+.av-sv b.desce{color:var(--neg)}
+.av-sv b.saiu{font-family:inherit;font-stretch:normal;font-size:var(--fs-2);color:var(--warn)}
+.av-sv small{font-size:var(--fs-1);font-weight:600;color:var(--sub);white-space:nowrap}
+.av-sv:focus-visible,.av-salvar:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .av-mbt{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--fg)}
 .av-mbt i{font-style:normal;display:inline-block;transition:transform .2s}
 .av-fixo.aberto .av-mbt i{transform:rotate(180deg)}
@@ -575,6 +652,183 @@ function paginaAvaliador(D, P) {
     });
     proposta.robuxDou = inteiro(s.robuxDou);
     proposta.robuxRecebo = inteiro(s.robuxRecebo);
+  }
+
+  // ---------- v8.27 (protótipo S2): trades salvas "De olho" ----------
+  // Cada salva: { dou: [{u,id}|{id}], recebo: [{id}], robuxDou, robuxRecebo,
+  // pct, nivel, titulo, em }. Vêm de dados/salvas.json (D.salvas) e voltam
+  // para o arquivo pela ponte 'salvas' a cada mudança (o localStorage do
+  // WebView não sobrevive entre aberturas). A mais nova fica primeiro.
+  var SALVAS = Array.isArray(D.salvas) ? D.salvas : [];
+  var MAX_SALVAS = 20;
+  // Trade salva carregada pela faixa: enquanto a proposta não mudar, o botão
+  // mostra "★ Salva" mesmo que um item dela tenha saído do inventário.
+  var origem = null;
+  function chaveEnt(e) {
+    return e.u ? 'u' + e.u : 'i' + e.id;
+  }
+  function chaveTrade(t) {
+    return (t.dou || []).map(chaveEnt).sort().join(',') + '|' + (t.recebo || []).map(chaveEnt).sort().join(',') +
+      '|' + inteiro(t.robuxDou) + '|' + inteiro(t.robuxRecebo);
+  }
+  function indiceSalva() {
+    var k = chaveTrade(proposta);
+    var j;
+    for (j = 0; j < SALVAS.length; j++) if (chaveTrade(SALVAS[j]) === k) return j;
+    if (origem && origem.chave === k) {
+      for (j = 0; j < SALVAS.length; j++) if (SALVAS[j].em === origem.em) return j;
+    }
+    return -1;
+  }
+  // Mesma % da barra do veredito: diferença do value base sobre o que você dá.
+  function pctTrade(td, tr) {
+    return td.value > 0 ? ((tr.value - td.value) / td.value) * 100 : null;
+  }
+  // Ganho de AGORA (value/RAP de hoje, mesma conta do veredito).
+  // saiu = item do Dou que já não está no inventário; falta = item fora do catálogo.
+  function avaliarSalva(s) {
+    var dou = [];
+    var rec = [];
+    var r = { saiu: false, falta: false, pct: null, v: null };
+    (s.dou || []).forEach(function (e) {
+      var i = resolver(e);
+      if (i) dou.push(i);
+      else if (e.u) r.saiu = true;
+      else r.falta = true;
+    });
+    (s.recebo || []).forEach(function (e) {
+      var i = resolver(e);
+      if (i) rec.push(i);
+      else r.falta = true;
+    });
+    if (r.saiu || r.falta || !dou.length || !rec.length) return r;
+    var td = somarLado(dou, inteiro(s.robuxDou), false, P);
+    var tr = somarLado(rec, inteiro(s.robuxRecebo), false, P);
+    r.v = calcularVeredito(dou, rec, td, tr, tipoTrocaLados(td, tr), inteiro(s.robuxRecebo), P);
+    r.pct = pctTrade(td, tr);
+    return r;
+  }
+  function idEnt(e) {
+    return e.u && INV[e.u] ? INV[e.u][1] : e.id;
+  }
+  function idsSalvas() {
+    var ids = [];
+    SALVAS.forEach(function (s) {
+      (s.dou || []).concat(s.recebo || []).forEach(function (e) {
+        var id = idEnt(e);
+        if (id) ids.push(String(id));
+      });
+    });
+    return ids;
+  }
+  function fotosLado(lista) {
+    var h = lista.slice(0, 3).map(function (e) { return miniatura(idEnt(e)); }).join('');
+    return h + (lista.length > 3 ? '<span class="av-sv-mais">+' + (lista.length - 3) + '</span>' : '');
+  }
+  function cartaoSalva(s, j, atual) {
+    var r = avaliarSalva(s);
+    var era = typeof s.pct === 'number' ? fmtPctSinal(s.pct) : '—';
+    var agora;
+    var rotulo;
+    if (r.saiu || r.falta) {
+      var txt = r.saiu ? 'item saiu' : 'sem dado';
+      agora = '<b class="saiu">' + txt + '</b>';
+      rotulo = txt;
+    } else {
+      var d = typeof s.pct === 'number' && r.pct != null ? r.pct - s.pct : 0;
+      var cls = d >= 0.05 ? 'sobe' : d <= -0.05 ? 'desce' : '';
+      var seta = cls === 'sobe' ? ' ▲' : cls === 'desce' ? ' ▼' : '';
+      var p = r.pct != null ? fmtPctSinal(r.pct) : '—';
+      agora = '<b class="' + cls + '">' + p + seta + '</b>';
+      rotulo = 'agora ' + p + (cls === 'sobe' ? ', subiu' : cls === 'desce' ? ', caiu' : '');
+    }
+    return '<button type="button" class="av-sv' + (atual ? ' on' : '') + '" data-sv="' + j + '" aria-label="' +
+      esc('Abrir trade salva: ' + rotulo + ', era ' + era) + '">' +
+      '<span class="av-sv-it">' + fotosLado(s.dou || []) + '<span class="av-sv-seta">→</span>' + fotosLado(s.recebo || []) + '</span>' +
+      agora + '<small>era ' + esc(era) + '</small></button>';
+  }
+  function desenharOlho(atual) {
+    var caixa = $('av-olho');
+    caixa.classList.toggle('oculto', !SALVAS.length);
+    if (!SALVAS.length) return;
+    $('av-olho-n').textContent = SALVAS.length + (SALVAS.length === 1 ? ' salva' : ' salvas') + ' · toque para abrir';
+    var lista = $('av-olho-lista');
+    var rolagem = lista.scrollLeft;
+    lista.innerHTML = SALVAS.map(function (s, j) { return cartaoSalva(s, j, j === atual); }).join('');
+    lista.scrollLeft = rolagem;
+  }
+  function desenharSalvar(dou, rec, atual) {
+    var b = $('av-salvar');
+    var mostra = dou.length > 0 && rec.length > 0;
+    b.classList.toggle('oculto', !mostra);
+    $('av-veredito').classList.toggle('com-salvar', mostra);
+    b.setAttribute('aria-pressed', atual >= 0 ? 'true' : 'false');
+    b.textContent = atual >= 0 ? '★ Salva' : '☆ Salvar';
+  }
+  function gravarSalvas() {
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = P.ponte + 'salvas?d=' + encodeURIComponent(JSON.stringify(SALVAS)) + '&t=' + Date.now();
+    document.body.appendChild(f);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+  }
+  function alternarSalva() {
+    var j = indiceSalva();
+    if (j >= 0) {
+      SALVAS.splice(j, 1);
+      origem = null;
+    } else {
+      var dou = proposta.dou.map(resolver);
+      var rec = proposta.recebo.map(resolver);
+      if (!dou.length || !rec.length || dou.indexOf(null) >= 0 || rec.indexOf(null) >= 0) return;
+      var td = somar(dou, proposta.robuxDou, false);
+      var tr = somar(rec, proposta.robuxRecebo, false);
+      var v = veredito(dou, rec, td, tr, tipoTroca(td, tr));
+      var p = pctTrade(td, tr);
+      var s = {
+        dou: proposta.dou.map(function (e, k) { return e.u ? { u: String(e.u), id: String(dou[k].id) } : { id: String(e.id) }; }),
+        recebo: proposta.recebo.map(function (e) { return { id: String(e.id) }; }),
+        robuxDou: inteiro(proposta.robuxDou),
+        robuxRecebo: inteiro(proposta.robuxRecebo),
+        pct: p == null ? null : Math.round(p * 10) / 10,
+        nivel: v ? v.nivel : null,
+        titulo: v ? v.titulo : '',
+        em: Date.now(),
+      };
+      SALVAS.unshift(s);
+      // Máximo de 20: a mais velha (a última) sai.
+      if (SALVAS.length > MAX_SALVAS) SALVAS.length = MAX_SALVAS;
+      origem = { em: s.em, chave: chaveTrade(proposta) };
+    }
+    gravarSalvas();
+    atualizar();
+  }
+  // Toque no cartão: a trade vai para Dou/Recebo (com os Robux) e o veredito
+  // já é o de agora. Item que saiu do inventário fica de fora, com um aviso.
+  function abrirSalva(j) {
+    var s = SALVAS[j];
+    if (!s) return;
+    fecharDesfazer();
+    avisosCarga = [];
+    var nova = { dou: [], recebo: [], robuxDou: inteiro(s.robuxDou), robuxRecebo: inteiro(s.robuxRecebo) };
+    (s.dou || []).forEach(function (e) {
+      var ent = e.u ? { u: String(e.u) } : { id: String(e.id) };
+      if (resolver(ent) && nova.dou.length < P.maxItens) nova.dou.push(ent);
+      else if (e.u) avisosCarga.push('Um item seu desta trade salva saiu do inventário e ficou de fora.');
+      else avisosCarga.push('Um item desta trade salva não está no catálogo e ficou de fora.');
+    });
+    (s.recebo || []).forEach(function (e) {
+      var ent = { id: String(e.id) };
+      if (resolver(ent) && nova.recebo.length < P.maxItens) nova.recebo.push(ent);
+      else avisosCarga.push('Um item desta trade salva não está no catálogo e ficou de fora.');
+    });
+    proposta = nova;
+    origem = { em: s.em, chave: chaveTrade(nova) };
+    $('rb-dou').value = nova.robuxDou || '';
+    $('rb-recebo').value = nova.robuxRecebo || '';
+    abrirMotivos(false);
+    atualizar();
+    pedirVendas();
   }
 
   // ---------- Desenho ----------
@@ -817,9 +1071,13 @@ function paginaAvaliador(D, P) {
     desenharVeredito(veredito(dou, rec, td, tr, tipo), td, tr);
     desenharAlertas(montarAlertas(dou, rec, tipo));
     desenharRapTotal(dou, rec, td, tr);
+    // v8.27: botão "☆ Salvar"/"★ Salva" e a faixa "De olho" (recalculada com os números de hoje).
+    var atual = indiceSalva();
+    desenharSalvar(dou, rec, atual);
+    desenharOlho(atual);
     salvar();
     atualizarDiagPonte();
-    pedirMiniaturas(dou.concat(rec).map(function (i) { return i.id; }));
+    pedirMiniaturas(dou.concat(rec).map(function (i) { return i.id; }).concat(idsSalvas()));
   }
 
   // ---------- Busca (folha) ----------
@@ -1106,6 +1364,12 @@ function paginaAvaliador(D, P) {
     if ($('av-veredito').getAttribute('data-cor') === 'vazio') return;
     abrirMotivos(!motAberto);
   });
+  // v8.27: salvar/tirar a trade atual e abrir uma trade da faixa "De olho".
+  $('av-salvar').addEventListener('click', alternarSalva);
+  $('av-olho-lista').addEventListener('click', function (ev) {
+    var c = ev.target.closest('[data-sv]');
+    if (c) abrirSalva(Number(c.getAttribute('data-sv')));
+  });
 
 
   // Limpar pede um segundo toque (sem confirm(), que pode não existir no Scriptable).
@@ -1125,6 +1389,7 @@ function paginaAvaliador(D, P) {
     b.textContent = 'Limpar proposta';
     fecharDesfazer();
     proposta = { dou: [], recebo: [], robuxDou: 0, robuxRecebo: 0 };
+    origem = null;
     avisosCarga = [];
     $('rb-dou').value = '';
     $('rb-recebo').value = '';
@@ -1174,6 +1439,7 @@ module.exports = {
   // v6.2: para a análise dos anúncios fora da página (notificações do widget).
   compartilhadas: { valorEfetivo, itemDoCatalogo, somarLado, tipoTrocaLados, calcularVeredito },
   prepararDados,
+  limparSalvas,
   inventarioCompacto,
   serializar,
   secao,
