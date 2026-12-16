@@ -261,6 +261,10 @@ function criarAnalisador(D, P, PA) {
   // Candidato: você não tem, demanda a partir de PA.rec.planoDemMin (2 = Normal), sem projected, value sem
   // passar muito do RAP e RAP sem disparar em 24h. Os melhores primeiro (demanda,
   // depois quem não está caindo, depois o maior value).
+  // v8.28.4: item SEM demanda no Rolimon's (sem value: dem −1) também entra, com
+  // semDem = true. Quem decide é o giro: a página estima a demanda pelas vendas/dia
+  // (CARTAO_DEMANDA_VENDAS) e exige planoDemMin. Até lá, na ordem, conta como
+  // planoDemMin (demOrd), sem ir para o fim.
   // Teto padrão: acima da soma dos seus maxItens maiores livres / (1 − upMax%) não
   // há combinação sua que pague (piso: ANUNCIO_ADD_MAX_VALUE, abaixo é add). Metas
   // e trocas com Robux passam o próprio teto.
@@ -274,14 +278,18 @@ function criarAnalisador(D, P, PA) {
     for (var id in C) {
       if (A.donos[id]) continue;
       var i = itemDoCatalogo(C, id);
-      if (!i || i.projected || !(i.dem >= PA.rec.planoDemMin) || !(i.rap > 0)) continue;
+      if (!i || i.projected || !(i.rap > 0)) continue;
+      var semDem = i.dem == null || i.dem < 0;
+      if (!semDem && !(i.dem >= PA.rec.planoDemMin)) continue;
       if (i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * i.rap) continue;
       if (i.rap24 != null && i.rap24 >= P.alertaRap24) continue;
       i.vb = valorEfetivo(i);
+      i.semDem = semDem;
+      i.demOrd = semDem ? PA.rec.planoDemMin : i.dem;
       if (i.vb > PA.addMax && i.vb <= teto) lista.push(i);
     }
     lista.sort(function (a, b) {
-      return b.dem - a.dem || (a.tend === 0 ? 1 : 0) - (b.tend === 0 ? 1 : 0) || b.vb - a.vb;
+      return b.demOrd - a.demOrd || (a.tend === 0 ? 1 : 0) - (b.tend === 0 ? 1 : 0) || b.vb - a.vb;
     });
     return lista;
   };
@@ -387,7 +395,7 @@ function criarAnalisador(D, P, PA) {
       var menores = cands.filter(function (i) { return i.vb < x.vb && i.id !== x.id; }).slice(0, 150);
       // Só é chamada com a soma já dentro da faixa (não cria array à toa).
       function guarda(rec, soma) {
-        var dem = Math.min.apply(null, rec.map(function (i) { return i.dem; }));
+        var dem = Math.min.apply(null, rec.map(function (i) { return i.demOrd != null ? i.demOrd : i.dem; }));
         saida.push({ dar: x, rec: rec, soma: soma, pct: ((soma - x.vb) / x.vb) * 100, dem: dem });
       }
       var a;

@@ -159,7 +159,9 @@ module.exports = {
 
   // ===== Aba Plano (v8.24, protótipo PL-H) =====
   // Itens do catálogo do Rolimon's na faixa do seu inventário: demanda a partir
-  // de PLANO_DEMANDA_MIN (2 = Normal), giro verde ou médio (o vermelho sai; o
+  // de PLANO_DEMANDA_MIN (2 = Normal; item sem demanda no Rolimon's entra e a
+  // demanda estimada pelas vendas, CARTAO_DEMANDA_VENDAS, tem de chegar a ela),
+  // giro verde ou médio (o vermelho sai; o
   // médio vem marcado), sem projected, value menos de ANUNCIO_RISCO_VALUE_PCT
   // acima do RAP. ALVOS_DEMANDA_MIN (3) fica só para "recebidos muito bons" no
   // Plano > Anúncios (ganho acima da faixa do downgrade). Upgrade: você paga de
@@ -183,7 +185,7 @@ module.exports = {
   ALVOS_DEMANDA_MIN: 3,
   PLANO_DEMANDA_MIN: 2,
   ALVOS_MAX_BUSCA: 4,
-  ALVOS_BUSCA_TETO: 20,
+  ALVOS_BUSCA_TETO: 40,
   ALVOS_BUSCA_PAUSA_MS: 4000,
   ALVOS_ANUNCIO_DEMANDA_MIN: 2,
 
