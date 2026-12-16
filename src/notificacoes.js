@@ -24,6 +24,11 @@
 // v8.27 (LC-1): value de um item marcado como Alvo mudou (disparos.mudancasAlvos):
 // uma notificação curta por mudança, fora do resumo; conta no NOTIF_MAX_DIA (que
 // passa a valer para anúncio + alvo juntos) e espera o silêncio acabar.
+// v8.28 (LC-2, exceção do Rafael à regra de 10/12): anúncio que OFERECE um item
+// marcado como Alvo e cuja trade FECHA (a mesma conta da aba: AN.contaAlvo, seus
+// itens livres + Robux até o saldo salvo no Perfil; "Ainda não alcança" não avisa).
+// Uma notificação curta por anúncio, fora do resumo; mesma idade máxima, silêncio
+// e "já visto" dos outros anúncios; conta no NOTIF_MAX_DIA.
 // Tocar na notificação abre o Trade Helper (na aba Anúncios, se houver anúncio).
 const anuncios = require('anuncios');
 const avaliador = require('avaliador');
@@ -98,8 +103,38 @@ function giroDoPrincipal(rec, guardados) {
   return null;
 }
 
+// Saldo de Robux para trade salvo no Perfil (dados/robux.json, o mesmo do spam.js).
+function saldoRobux(store) {
+  try {
+    const d = store.ler('robux');
+    const n = Math.floor(Number(d && d.saldo));
+    return n > 0 && n < 1e9 ? n : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+// v8.28 (LC-2): o anúncio oferece um alvo e a trade fecha? Mesma escolha da aba
+// (anuncios-pagina comAlvo): entre os alvos que fecham, o de maior value.
+// Volta { ad, item, dou, robux, pct } ou null.
+function alvoQueFecha(ad, A, D, alvos, saldo) {
+  if (!alvos.length || (A.meuId && ad[2] === A.meuId)) return null;
+  const { itemDoCatalogo, valorEfetivo } = avaliador.compartilhadas;
+  let melhor = null;
+  for (const id of ad[4] || []) {
+    if (alvos.indexOf(String(id)) < 0) continue;
+    const t = itemDoCatalogo(D.catalogo, id);
+    const c = t && A.contaAlvo(t, '');
+    if (!c || c.falta || !c.dou.length || (c.robux || 0) > saldo) continue;
+    const vb = valorEfetivo(t);
+    if (!melhor || vb > melhor.vb) melhor = { ad, item: t, vb, dou: c.dou, robux: c.robux || 0, pct: c.pct };
+  }
+  return melhor;
+}
+
 // Analisa os anúncios novos (os mais recentes primeiro) até o limite de tempo.
 // Retorna os que passam na régua e giram, e quantos ficaram para a próxima atualização.
+// v8.28 (LC-2): e os que oferecem um alvo com trade que fecha (comAlvo).
 function analisarNovos(pendentes, o, limite) {
   const cfg = o.cfg;
   let guardados = null;
@@ -123,7 +158,15 @@ function analisarNovos(pendentes, o, limite) {
     // sem o arquivo: todos os itens contam
   }
   A.montarMeus(D.inventario, ocultos);
+  let alvos = [];
+  try {
+    alvos = anuncios.lerAlvos(o.store);
+  } catch (e) {
+    // sem o arquivo: nenhum alvo
+  }
+  const saldo = saldoRobux(o.store);
   const bons = [];
+  const comAlvo = [];
   const vistos = [];
   // v6.21: quantos anúncios caíram em cada filtro (para o Diagnóstico).
   const corte = {};
@@ -145,6 +188,14 @@ function analisarNovos(pendentes, o, limite) {
     // v8.16: só avisa anúncio que PEDE item seu (a trade exata do pedido). As
     // sugestões com itens aleatórios saíram da notificação (ficam só na aba).
     vistos.push(ad);
+    // v8.28 (LC-2): alvo num anúncio que fecha (vale mesmo sem pedir item seu).
+    let al = null;
+    try {
+      al = alvoQueFecha(ad, A, D, alvos, saldo);
+    } catch (e) {
+      cortar('erro na conta do alvo');
+    }
+    if (al) comAlvo.push(al);
     if (!ad[6].length) {
       cortar('não pede item seu');
       continue;
@@ -172,7 +223,10 @@ function analisarNovos(pendentes, o, limite) {
       bons.push(r);
     }
   }
-  return { bons, vistos, faltaram, corte };
+  // O mesmo anúncio não avisa duas vezes: se já vai no resumo, fica só lá.
+  const noResumo = {};
+  bons.forEach((r) => { noResumo[r.ad[0]] = 1; });
+  return { bons, comAlvo: comAlvo.filter((x) => !noResumo[x.ad[0]]), vistos, faltaram, corte };
 }
 
 // Textos da notificação (formato aprovado: título com a contagem, o melhor
@@ -249,13 +303,15 @@ function montarTexto(bons, riscos, disp) {
   return { titulo: todas[0], subtitulo: sub, corpo: todas.slice(sub ? 2 : 1).join('\n') };
 }
 
-async function enviar(texto, aba) {
+// extra (opcional) entra no userInfo; v8.28 (LC-2): { anuncio: id } para um dia
+// abrir direto no cartão do anúncio.
+async function enviar(texto, aba, extra) {
   const n = new Notification();
   n.title = texto.titulo;
   n.subtitle = texto.subtitulo || '';
   n.body = texto.corpo;
   n.threadIdentifier = 'trade-helper';
-  n.userInfo = { aba: aba || 'inv' };
+  n.userInfo = Object.assign({ aba: aba || 'inv' }, extra || {});
   // O toque abre o próprio script; o painel lê ?aba= (args.queryParameters).
   try {
     n.openURL = 'scriptable:///run/' + encodeURIComponent(Script.name()) + (aba ? '?aba=' + aba : '');
@@ -327,6 +383,7 @@ async function verificar(o) {
 
   // 2. Anúncios novos (mesmo arquivo e cache da aba Anúncios).
   let bons = [];
+  let comAlvo = [];
   const res = await anuncios.carregar(store, cfg);
   const idadeMax = cfg.NOTIF_ANUNCIO_IDADE_MAX_MIN * 60000;
   const pendentes = [];
@@ -346,6 +403,7 @@ async function verificar(o) {
     const r = analisarNovos(pendentes, o, t0 + cfg.NOTIF_TEMPO_MAX_S * 1000);
     r.vistos.forEach((ad) => { est.anuncios[ad[0]] = ad[1]; });
     bons = r.bons;
+    comAlvo = r.comAlvo;
     faltaram = r.faltaram;
     corte = r.corte;
   }
@@ -384,6 +442,14 @@ async function verificar(o) {
     }
   }
   L.push('alvos: ' + mudAlvos.length + ' com value mudado, ' + alvosEnviar.length + ' avisados agora' + (erroAlvos ? ' (erro: ' + erroAlvos + ')' : ''));
+  // v8.28 (LC-2): alvo num anúncio que fecha. O anúncio já foi marcado como visto
+  // (não repete); o que passar do limite do dia fica só na aba. O maior ganho primeiro.
+  comAlvo.sort((x, y) => y.pct - x.pct);
+  const vagasAnuncioAlvo = Math.max(0, cfg.NOTIF_MAX_DIA - est.dia.n);
+  const anunciosAlvo = comAlvo.slice(0, vagasAnuncioAlvo);
+  est.dia.n += anunciosAlvo.length;
+  L.push('alvo em anúncio que fecha: ' + comAlvo.length + ', ' + anunciosAlvo.length + ' avisados agora' +
+    (comAlvo.length > anunciosAlvo.length ? ' (' + (comAlvo.length - anunciosAlvo.length) + ' só na aba: limite do dia)' : ''));
   L.push('notificações hoje: ' + est.dia.n + '/' + cfg.NOTIF_MAX_DIA);
   const cortes = Object.keys(corte).sort((x, y) => corte[y] - corte[x]);
   if (cortes.length) L.push('cortados: ' + cortes.map((m) => corte[m] + ' ' + m).join(', '));
@@ -393,7 +459,7 @@ async function verificar(o) {
   let enviada = null;
   let erroEnvio = null;
   const tem = bons.length || riscosTexto.length || disp.length;
-  est.ultima = { em: o.agora, ms: Date.now() - t0, resumo: L.join(' · '), enviada: tem || alvosEnviar.length ? 'enviando' : 'nada novo' };
+  est.ultima = { em: o.agora, ms: Date.now() - t0, resumo: L.join(' · '), enviada: tem || alvosEnviar.length || anunciosAlvo.length ? 'enviando' : 'nada novo' };
   store.gravar(ARQ, est);
 
   if (tem) {
@@ -434,6 +500,34 @@ async function verificar(o) {
       }
     }
     est.ultima.enviada = (tem ? est.ultima.enviada + ' + ' : '') + alvosOk + ' aviso(s) de alvo';
+    est.ultima.ms = Date.now() - t0;
+    try {
+      store.gravar(ARQ, est);
+    } catch (e) {
+      // só o resumo do Diagnóstico
+    }
+  }
+
+  // v8.28 (LC-2): "🎯 Alvo num anúncio: X" / "Fecha com Seu A + B + 300 Robux · ganho 4%".
+  if (anunciosAlvo.length) {
+    let ok = 0;
+    for (const x of anunciosAlvo) {
+      let dou = (x.dou.length === 1 ? 'Seu ' : 'Seus ') + nomesLado(x.dou);
+      if (x.robux > 0) dou += ' + ' + analise.fmtNum(x.robux) + ' Robux';
+      try {
+        await enviar({
+          titulo: '🎯 Alvo num anúncio: ' + x.item.nome,
+          subtitulo: '',
+          corpo: 'Fecha com ' + dou + ' · ' + pctPov(x.pct, 'upgrade'),
+        }, 'anuncios', { anuncio: String(x.ad[0]) });
+        ok++;
+      } catch (e) {
+        // não saiu: não conta no limite do dia
+        est.dia.n--;
+      }
+    }
+    const antes = est.ultima.enviada === 'enviando' ? '' : est.ultima.enviada + ' + ';
+    est.ultima.enviada = antes + ok + ' aviso(s) de alvo em anúncio';
     est.ultima.ms = Date.now() - t0;
     try {
       store.gravar(ARQ, est);
