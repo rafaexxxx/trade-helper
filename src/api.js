@@ -497,6 +497,15 @@ async function buscarTexto(url, aceita, segundos) {
     if (notarResposta(url, status)) throw erroBloqueio(url, 'HTTP ' + status);
     throw erroApi('HTTP ' + status + (status === 429 ? ' (muitas requisições)' : ''), status, texto, url);
   }
+  // DD-5: página de desafio do Cloudflare com status 200 ("Just a moment..."): é bloqueio.
+  // Olha só o <title> (a página real do item cita cloudflare nos scripts).
+  if (ehRolimons(url)) {
+    const mt = /<title[^>]*>([^<]*)<\/title>/i.exec(String(texto || '').slice(0, 8000));
+    if (mt && /just a moment|cloudflare|attention required/i.test(mt[1])) {
+      marcarBloqueio('desafio do Cloudflare');
+      throw erroBloqueio(url, 'Cloudflare');
+    }
+  }
   sucessoRede(url);
   return { status, texto: texto || '', ms: Date.now() - inicio };
 }
@@ -504,7 +513,9 @@ async function buscarTexto(url, aceita, segundos) {
 // Página do item no Rolimon's (HTML de ~850 KB). É dela que saem o histórico
 // do RAP, o best price e as vendas por dia (testado no iPhone na v6.8.2).
 // Não é uma API oficial: o formato pode mudar sem aviso (cartao.js lê com cuidado).
+// DD-4: passa SEMPRE pelo ritmo do Rolimon's aqui (um lugar só: Perfil, tela do item, Sniper).
 async function buscarPaginaItem(assetId) {
+  await pausarRede('rolimons');
   return buscarTexto('https://www.rolimons.com/item/' + encodeURIComponent(assetId), 'text/html', 20);
 }
 

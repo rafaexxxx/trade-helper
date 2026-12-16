@@ -130,6 +130,19 @@ async function executar(ctx) {
   // dele, sem perguntar nada. O tema escolhido fica.
   if (ajustes.userId !== CONTA_FIXA.userId || ajustes.username !== CONTA_FIXA.username) {
     const temaAntes = ajustes.tema;
+    // DD-7: havia OUTRA conta salva: apaga o que era dela (retratos, resumo, disparos,
+    // avisos, Sniper, Robux, Alvos, "já abri", chegadas...), para não comparar o
+    // inventário do Rafael com o dela. O Diário (já é por userId) e o tema ficam.
+    if (ajustes.userId && String(ajustes.userId) !== String(CONTA_FIXA.userId)) {
+      const daContaAntiga = ['snapshot', 'historico_horario', 'resumo_visto', 'resumo_total', 'disparos', 'notificacoes', 'spam', 'robux', 'alvos', 'abertos', 'meusitens', 'chegadas', 'avatares'];
+      for (const nome of daContaAntiga) {
+        try {
+          store.apagar(nome);
+        } catch (e) {
+          // sem apagar este: segue com os outros
+        }
+      }
+    }
     ajustes = Object.assign({}, CONTA_FIXA);
     if (temaAntes) ajustes.tema = temaAntes;
     try {
@@ -731,6 +744,11 @@ async function executar(ctx) {
           if (pag.paginaOk) {
             cartao.guardarPagina(guardados, pag);
             gravarGuardados();
+          } else {
+            // DD-5: falhou (ou veio sem vendas/dia nem Best): fica o guardado
+            // anterior e a fila só tenta de novo daqui a CARTAO_FALHA_H.
+            cartao.marcarFalhaPagina(guardados, id);
+            gravarGuardados();
           }
           return pag;
         });
@@ -812,9 +830,14 @@ async function executar(ctx) {
     pausaRbx: null,
     falhasRol: 0,
     falhasRbx: 0,
-    n: { pagina: 0, best: 0, guardado: 0, semRbx: 0, falhas: 0 },
+    n: { pagina: 0, best: 0, guardado: 0, semRbx: 0, falhas: 0, adiadas: 0 },
     ultimoErro: null,
+    // DD-4: páginas do Rolimon's pedidas pela fila nesta abertura (máx. PAGINAS_POR_ABERTURA).
+    paginasPedidas: 0,
   };
+  // DD-4: no máximo 20 páginas por abertura (a lista vem do maior value para o menor);
+  // o resto fica para a próxima. Os itens pedidos pelo Avaliar não entram na conta.
+  const PAGINAS_POR_ABERTURA = cfg.CARTAO_LINHA_PAGINAS_MAX || 20;
 
   function resumoFila() {
     const n = fila.n;
@@ -824,6 +847,7 @@ async function executar(ctx) {
     if (n.guardado) p.push(n.guardado + ' já guardados');
     if (n.semRbx) p.push(n.semRbx + " sem preço no Roblox (usam o Best do Rolimon's)");
     if (n.falhas) p.push(n.falhas + ' falharam (último: ' + fila.ultimoErro + ')');
+    if (n.adiadas) p.push(n.adiadas + ' páginas ficaram para a próxima abertura');
     if (fila.pausaRol) p.push("Rolimon's pausado (" + fila.pausaRol + ')');
     if (fila.pausaRbx) p.push('Roblox pausado (' + fila.pausaRbx + ')');
     p.push(fila.rodando ? 'na fila: ' + (fila.ids.length + 1) : 'terminado');
@@ -842,16 +866,23 @@ async function executar(ctx) {
     }
   }
 
-  function esperarMs(ms) {
-    return new Promise((resolve) => Timer.schedule(ms, false, resolve));
-  }
-
-  async function atualizarLinha(id) {
+  // A pausa entre as páginas agora é o ritmo do Rolimon's (api.pausarRede('rolimons'),
+  // dentro de api.buscarPaginaItem): DD-4.
+  async function atualizarLinha(id, doAvaliar) {
     const agora = Date.now();
     const e0 = guardados.itens[id] || {};
-    const paginaVelha = !e0.p || agora - e0.p.em > cfg.CARTAO_LINHA_PAGINA_H * 3600000;
+    // DD-5: depois de uma falha, só tenta de novo daqui a CARTAO_FALHA_H horas.
+    const falhouHaPouco = e0.pf && agora - e0.pf < cartao.CARTAO_FALHA_H * 3600000;
+    let paginaVelha = (!e0.p || agora - e0.p.em > cfg.CARTAO_LINHA_PAGINA_H * 3600000) && !falhouHaPouco;
+    let adiada = false;
+    if (paginaVelha && !doAvaliar && fila.paginasPedidas >= PAGINAS_POR_ABERTURA) {
+      fila.n.adiadas++;
+      paginaVelha = false;
+      adiada = true;
+    }
     let mudou = false;
     if (paginaVelha && !fila.pausaRol) {
+      if (!doAvaliar) fila.paginasPedidas++;
       const pag = await buscarPagina(id);
       if (pag.paginaOk) {
         fila.n.pagina++;
@@ -860,7 +891,6 @@ async function executar(ctx) {
       } else {
         falhou('rol', { status: pag.status, message: pag.erroPagina });
       }
-      await esperarMs(cfg.CARTAO_LINHA_PAUSA_MS);
     }
     const e = guardados.itens[id] || {};
     const bestVelho = !e.b || Date.now() - e.b.em > cfg.CARTAO_LINHA_BEST_MIN * 60000;
@@ -887,7 +917,7 @@ async function executar(ctx) {
         }
       }
     }
-    if (!mudou && !paginaVelha && !bestVelho) fila.n.guardado++;
+    if (!mudou && !paginaVelha && !adiada && !bestVelho) fila.n.guardado++;
     if (mudou) {
       gravarGuardados();
       await enviarLinha(id);
@@ -900,7 +930,7 @@ async function executar(ctx) {
     while (fila.ids.length) {
       const id = fila.ids.shift();
       try {
-        await atualizarLinha(id);
+        await atualizarLinha(id, !!fila.avisar[id]);
       } catch (e) {
         fila.n.falhas++;
         fila.ultimoErro = e.message || String(e);
@@ -981,6 +1011,8 @@ async function executar(ctx) {
         if (!novo) throw new Error('sem resultado');
         fila.ids = [];
         fila.vistos = {};
+        // DD-19: a página nova pede a chegada de novo.
+        chegadaPedida = false;
         await wv.loadHTML(html.gerar(novo, cfg));
       } catch (e) {
         erro = e.message || String(e);

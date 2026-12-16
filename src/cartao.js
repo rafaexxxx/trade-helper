@@ -207,6 +207,13 @@ async function lerPagina(assetId) {
     const chaves = hist && typeof hist === 'object' ? Object.keys(hist).slice(0, 12).join(', ') : String(hist);
     pag.faltou.push('histórico (' + (hist === undefined ? 'variável sumiu' : 'campos: ' + chaves) + ')');
   }
+  // DD-5: página sem vendas/dia E sem Best (HTML mudou, página de desafio etc.) não
+  // conta como lida: o guardado anterior fica e a fila tenta de novo em CARTAO_FALHA_H.
+  if (pag.vendasDia == null && !(pag.best > 0)) {
+    pag.paginaOk = false;
+    pag.erroPagina = 'página sem vendas/dia nem Best';
+    pag.diag.push("Rolimon's: " + pag.erroPagina);
+  }
   return pag;
 }
 
@@ -304,7 +311,7 @@ function lerGuardados(store) {
   const limite = Date.now() - cfg.CARTAO_LINHA_GUARDA_DIAS * 86400000;
   for (const id of Object.keys(g.itens)) {
     const e = g.itens[id] || {};
-    const ultimo = Math.max((e.p && e.p.em) || 0, (e.b && e.b.em) || 0, e.semRbx || 0);
+    const ultimo = Math.max((e.p && e.p.em) || 0, (e.b && e.b.em) || 0, e.semRbx || 0, e.pf || 0);
     if (ultimo < limite) delete g.itens[id];
   }
   return g;
@@ -326,6 +333,14 @@ function guardarPagina(g, pag) {
   const e = entrada(g, pag.id);
   e.p = { id: pag.id, em: pag.em, paginaOk: true, status: pag.status, best: pag.best, vendasDia: pag.vendasDia, serie: pag.serie, diag: pag.diag, faltou: pag.faltou };
   if (pag.best > 0) e.b = { em: pag.em, preco: pag.best, fonte: "Rolimon's" };
+  delete e.pf;
+}
+
+// DD-5: a página falhou (ou veio sem dado): e.p fica como estava; pf = quando falhou,
+// para a fila das linhas só tentar de novo daqui a CARTAO_FALHA_H horas.
+const CARTAO_FALHA_H = cfg.CARTAO_LINHA_FALHA_H || 3;
+function marcarFalhaPagina(g, id) {
+  entrada(g, id).pf = Date.now();
 }
 
 function guardarBest(g, id, preco, fonte) {
@@ -906,7 +921,7 @@ function script(ponteJson, giroJson) {
 
 module.exports = {
   carregar, lerPagina, tela, css, script, extrairVar, serieDoHistorico, porDia, demandaPorVendas,
-  lerGuardados, gravarGuardados, entrada, guardarPagina, guardarBest, paginaGuardada, linha, linhas, MIRA, RBX,
+  lerGuardados, gravarGuardados, entrada, guardarPagina, marcarFalhaPagina, CARTAO_FALHA_H, guardarBest, paginaGuardada, linha, linhas, MIRA, RBX,
   opFaixas, reguaOp,
   giroCor, classeGiro, parametrosGiro, ICONES, ic,
 };
