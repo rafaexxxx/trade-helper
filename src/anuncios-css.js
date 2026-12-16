@@ -355,6 +355,8 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-cl-h{padding:9px 12px 4px;color:var(--sub)}
 .an-trade{padding:16px;font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
 .an-trade.an-mini{min-height:44px;padding:8px 14px;font-size:13px}
+/* v8.28.1: "Fechar" no fim do cartão aberto (secundário, abaixo do Abrir trade). */
+.an-fechar{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;-webkit-tap-highlight-color:transparent}
 .an-vermais p{font-size:12.5px}
 /* v8.16 (protótipo T2): mini-tabela de totais acima da %: Value e RAP, colunas Dou e Recebo. */
 .an-tt{--tt-dou:rgba(208,220,208,.06);--tt-rec:rgba(143,224,184,.08);--tt-trac:rgba(140,255,100,.38);display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);border-radius:10px;overflow:hidden;background:var(--card);font-variant-numeric:tabular-nums}

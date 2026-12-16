@@ -1152,7 +1152,11 @@ function paginaAnuncios(D, P, PA) {
     h += ladoCartao('rec', 'Recebo', g.rec, robux);
     // v8.10.1 (A2/E2): já aberto: "✓ Aberta" (o menu tem "Abrir de novo" e "Desmarcar").
     h += jaAbri(r) ? botaoFeito(r, '') : botaoTrade(r, '');
-    return h + '</div>';
+    return h + botaoFechar() + '</div>';
+  }
+  // v8.28.1: "Fechar" no fim do cartão aberto (antes era preciso rolar até o topo).
+  function botaoFechar() {
+    return '<button type="button" class="btn sec an-fechar" data-fechar="1">Fechar</button>';
   }
   // v7.8: "Abrir trade" com a chave do anúncio (o toque marca "já abri" por
   // PA.jaAbriDias dias; ver abrirTrade). O href fica para o caso de a página não
@@ -1201,7 +1205,7 @@ function paginaAnuncios(D, P, PA) {
       return '<div class="an-sp' + (feita ? ' an-ab' : '') + '"><span class="t"><b>' + esc(ad[3] || 'Jogador ' + ad[2]) + '</b>' +
         '<small>' + haQuanto(ad[1]) + '</small></span>' +
         (feita ? botaoFeito(r, 'an-mini') : botaoTrade(r, 'an-mini')) + '</div>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div>' + botaoFechar() + '</div>';
   }
   // Etiqueta da linha: a forma da trade do SEU ponto de vista (a tag do dono fica
   // na nota do cartão). Azul = pede seus itens; cinza = combinação sugerida.
@@ -1949,6 +1953,21 @@ function paginaAnuncios(D, P, PA) {
       return;
     }
     if (ev.target.closest('a')) return;
+    // v8.28.1: "Fechar" no fim do cartão: recolhe e rola de volta até a linha.
+    if (ev.target.closest('[data-fechar]')) {
+      var idF = estado.aberto;
+      estado.aberto = null;
+      estado.ordemGrupo = null;
+      desenharLista();
+      var kF = -1;
+      estado.linhasMostradas.forEach(function (L, n) { if (L.id === idF) kF = n; });
+      var lx = kF >= 0 ? document.querySelector('#an-lista .an-lx[data-k="' + kF + '"]') : null;
+      var it = lx && (lx.closest('.an-it') || lx);
+      if (it) {
+        try { it.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { it.scrollIntoView(); }
+      }
+      return;
+    }
     // v7.7: "Mostrar"/"Esconder" da parte Outros.
     if (ev.target.closest('#an-outros')) {
       estado.outros = !estado.outros;

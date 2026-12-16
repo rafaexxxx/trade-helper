@@ -591,7 +591,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-links{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* v8.8.0: o visual dos botões vem da classe .btn (um estilo só em todos os temas);
    aqui só o tamanho (44 px) e o encaixe. */
-.ti-acao{display:block;width:100%;min-height:44px;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.ti-acao{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;padding-top:0;padding-bottom:0;line-height:1.2;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .ti-acao.btn.sec.ti-perigo{color:var(--neg)}
 /* v7.8: botão de alvo (cheio quando o item é alvo). v7.9 (IT-3): compacto,
    embaixo do nome, mira + palavra curta. */
