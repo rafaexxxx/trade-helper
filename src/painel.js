@@ -559,6 +559,15 @@ async function executar(ctx) {
         // sem gravar: a marca vale só até fechar o app (a página já marcou)
       }
     }
+    // v8.28.0 (FX-2): colinha "Dou… · Recebo… · ganho" vai para a área de transferência.
+    const mc = /[?&]c=([^&]*)/.exec(url);
+    if (mc && typeof Pasteboard !== 'undefined') {
+      try {
+        Pasteboard.copyString(decodeURIComponent(mc[1]));
+      } catch (e) {
+        // sem colinha: abre a trade do mesmo jeito
+      }
+    }
     if (mu && typeof Safari !== 'undefined') Safari.open('https://www.roblox.com/users/' + mu[1] + '/trade');
   }
 
