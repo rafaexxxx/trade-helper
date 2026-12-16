@@ -176,4 +176,83 @@ function separarParaAviso(store, ativos) {
   return lista;
 }
 
-module.exports = { atualizar, paraPagina, separarParaAviso };
+// ---------- v8.27 (LC-1): value de um ALVO mudou ----------
+// Alvos = dados/alvos.json ({ ids: [assetIds] }, gravado pela aba Anúncios; aqui
+// só lê). Compara o value do Rolimon's de agora com o último visto; na primeira
+// leitura de um alvo, com o retrato do catálogo de ~24 h (catalogo_24h/).
+// Arquivo dados/alvos_value.json: { v: 1, vistos: { id: value },
+// pend: { id: { de, para } } (mudança ainda não avisada), avisados: { id: value } }.
+// O mesmo item+value não avisa duas vezes; se o value volta ao de antes, o aviso some.
+const ARQ_ALVOS_VALUE = 'alvos_value';
+
+function lerAlvosValue(store) {
+  const d = objeto(store.ler(ARQ_ALVOS_VALUE));
+  return { v: 1, vistos: objeto(d.vistos), pend: objeto(d.pend), avisados: objeto(d.avisados) };
+}
+
+function idsAlvos(store) {
+  const d = objeto(store.ler('alvos'));
+  const r = [];
+  for (const id of Array.isArray(d.ids) ? d.ids : []) {
+    const s = String(id);
+    if (/^\d+$/.test(s) && r.indexOf(s) < 0) r.push(s);
+  }
+  return r;
+}
+
+// o = { store, dados, dirDados, agora }. Retorna [{ id, nome, de, para }] (pendentes).
+function mudancasAlvos(o) {
+  const store = o.store;
+  const rol = o.dados && o.dados.rolimons;
+  if (!rol || typeof rol !== 'object') return [];
+  // Com os values de um cache antigo, a mudança poderia ser falsa.
+  if (o.dados.origem && o.dados.origem.values === 'cache-antigo') return [];
+  const est = lerAlvosValue(store);
+  const ids = idsAlvos(store);
+  const eh = {};
+  ids.forEach((id) => { eh[id] = 1; });
+  // Item que deixou de ser alvo sai do arquivo.
+  for (const k of ['vistos', 'pend', 'avisados']) for (const id of Object.keys(est[k])) if (!eh[id]) delete est[k][id];
+  let base;
+  const lista = [];
+  for (const id of ids) {
+    const r = rol[id];
+    const cur = Array.isArray(r) && r[3] > 0 ? r[3] : null;
+    if (cur == null) continue;
+    let antes = est.vistos[id] > 0 ? est.vistos[id] : null;
+    if (antes == null && !(id in est.vistos)) {
+      if (base === undefined) {
+        try {
+          base = hist.baseCatalogo24h(o.dirDados, o.agora);
+        } catch (e) {
+          base = null;
+        }
+      }
+      const b = base && base.itens && Array.isArray(base.itens[id]) ? base.itens[id][1] : null;
+      antes = b > 0 ? b : null;
+    }
+    if (antes != null && antes !== cur) {
+      const p = est.pend[id];
+      est.pend[id] = { de: p && p.de > 0 ? p.de : antes, para: cur };
+    }
+    const p = est.pend[id];
+    if (p && (p.de === p.para || est.avisados[id] === p.para)) delete est.pend[id];
+    est.vistos[id] = cur;
+    if (est.pend[id]) lista.push({ id, nome: String(r[0] || id), de: est.pend[id].de, para: est.pend[id].para });
+  }
+  store.gravar(ARQ_ALVOS_VALUE, est);
+  return lista;
+}
+
+// Marca como avisados (grava antes de enviar, como o resto da notificação).
+function marcarAlvosAvisados(store, lista) {
+  if (!lista.length) return;
+  const est = lerAlvosValue(store);
+  for (const x of lista) {
+    est.avisados[x.id] = x.para;
+    delete est.pend[x.id];
+  }
+  store.gravar(ARQ_ALVOS_VALUE, est);
+}
+
+module.exports = { atualizar, paraPagina, separarParaAviso, mudancasAlvos, marcarAlvosAvisados };

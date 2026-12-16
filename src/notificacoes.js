@@ -21,6 +21,9 @@
 // subiu/caiu (disparos.js) e saída do hold (chegada.agendarHold, agendada).
 // Silêncio (config.js): anúncios desse horário são descartados; os alertas de
 // risco esperam o silêncio acabar.
+// v8.27 (LC-1): value de um item marcado como Alvo mudou (disparos.mudancasAlvos):
+// uma notificação curta por mudança, fora do resumo; conta no NOTIF_MAX_DIA (que
+// passa a valer para anúncio + alvo juntos) e espera o silêncio acabar.
 // Tocar na notificação abre o Trade Helper (na aba Anúncios, se houver anúncio).
 const anuncios = require('anuncios');
 const avaliador = require('avaliador');
@@ -276,6 +279,14 @@ async function verificar(o) {
   } catch (e) {
     erroDisparo = e.message || String(e);
   }
+  // v8.27 (LC-1): value dos alvos (lê sempre, para o "último visto" seguir em dia).
+  let mudAlvos = [];
+  let erroAlvos = null;
+  try {
+    mudAlvos = disparos.mudancasAlvos(o);
+  } catch (e) {
+    erroAlvos = e.message || String(e);
+  }
   if (!cfg.NOTIFICACOES_LIGADAS) return 'desligadas no config.js';
   if (typeof Notification === 'undefined') return 'Notification indisponível neste contexto';
   // Com os values de um cache antigo, a análise poderia avisar coisa errada.
@@ -357,7 +368,23 @@ async function verificar(o) {
     bons = [];
   }
   if (bons.length) est.dia.n++;
-  L.push('notificações de anúncio hoje: ' + est.dia.n + '/' + cfg.NOTIF_MAX_DIA);
+  // v8.27 (LC-1): uma notificação curta por alvo cujo value mudou. Conta no mesmo
+  // limite do dia; no silêncio ou sem vaga, a mudança espera (não se perde).
+  let alvosEnviar = [];
+  if (!silencio && mudAlvos.length) {
+    const vagas = Math.max(0, cfg.NOTIF_MAX_DIA - est.dia.n);
+    alvosEnviar = mudAlvos.slice(0, vagas);
+    est.dia.n += alvosEnviar.length;
+    try {
+      disparos.marcarAlvosAvisados(store, alvosEnviar);
+    } catch (e) {
+      erroAlvos = e.message || String(e);
+      est.dia.n -= alvosEnviar.length;
+      alvosEnviar = [];
+    }
+  }
+  L.push('alvos: ' + mudAlvos.length + ' com value mudado, ' + alvosEnviar.length + ' avisados agora' + (erroAlvos ? ' (erro: ' + erroAlvos + ')' : ''));
+  L.push('notificações hoje: ' + est.dia.n + '/' + cfg.NOTIF_MAX_DIA);
   const cortes = Object.keys(corte).sort((x, y) => corte[y] - corte[x]);
   if (cortes.length) L.push('cortados: ' + cortes.map((m) => corte[m] + ' ' + m).join(', '));
 
@@ -366,7 +393,7 @@ async function verificar(o) {
   let enviada = null;
   let erroEnvio = null;
   const tem = bons.length || riscosTexto.length || disp.length;
-  est.ultima = { em: o.agora, ms: Date.now() - t0, resumo: L.join(' · '), enviada: tem ? 'enviando' : 'nada novo' };
+  est.ultima = { em: o.agora, ms: Date.now() - t0, resumo: L.join(' · '), enviada: tem || alvosEnviar.length ? 'enviando' : 'nada novo' };
   store.gravar(ARQ, est);
 
   if (tem) {
@@ -380,6 +407,33 @@ async function verificar(o) {
       if (bons.length) est.dia.n--;
     }
     est.ultima.enviada = enviada || 'falhou: ' + erroEnvio;
+    est.ultima.ms = Date.now() - t0;
+    try {
+      store.gravar(ARQ, est);
+    } catch (e) {
+      // só o resumo do Diagnóstico
+    }
+  }
+
+  // v8.27 (LC-1): "🎯 Value de X subiu de 1.000 para 1.200" (uma por mudança).
+  if (alvosEnviar.length) {
+    let alvosOk = 0;
+    for (const x of alvosEnviar) {
+      const subiu = x.para > x.de;
+      const pct = ((x.para - x.de) / x.de) * 100;
+      try {
+        await enviar({
+          titulo: '🎯 Value de ' + x.nome + (subiu ? ' subiu' : ' caiu') + ' de ' + analise.fmtNum(x.de) + ' para ' + analise.fmtNum(x.para),
+          subtitulo: '',
+          corpo: (subiu ? '+' : '−') + analise.fmtPct(Math.abs(pct)) + ' · item marcado como Alvo',
+        }, 'anuncios');
+        alvosOk++;
+      } catch (e) {
+        // não saiu: não conta no limite do dia
+        est.dia.n--;
+      }
+    }
+    est.ultima.enviada = (tem ? est.ultima.enviada + ' + ' : '') + alvosOk + ' aviso(s) de alvo';
     est.ultima.ms = Date.now() - t0;
     try {
       store.gravar(ARQ, est);
