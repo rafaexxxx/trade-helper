@@ -33,6 +33,11 @@ function abaPedida() {
   return null;
 }
 
+// v8.27.4: conta fixa (a do Rafael). userIdDe = username faz o api.garantirId
+// não buscar o id de novo.
+const CONTA_FIXA = { username: 'obsory', userId: 466264969, nomeReal: 'obsory', userIdDe: 'obsory' };
+
+// Sem uso desde a v8.27.4 (a conta é fixa); fica para o caso de voltar a perguntar.
 async function pedirUsername(atual) {
   const al = new Alert();
   al.title = 'Trade Helper';
@@ -120,12 +125,18 @@ async function executar(ctx) {
   let ajustes = store.ler('ajustes') || {};
   const avisosIniciais = [];
 
-  if (!ajustes.username || (ctx.trocarUsername && !noWidget)) {
-    if (noWidget) throw new Error('Abra o Trade Helper no app do Scriptable uma vez para informar o username.');
+  // v8.27.4: o app é só da conta do Rafael, em qualquer iPhone. A conta salva
+  // no celular (de outra pessoa, ou um username pedido antes) é trocada pela
+  // dele, sem perguntar nada. O tema escolhido fica.
+  if (ajustes.userId !== CONTA_FIXA.userId || ajustes.username !== CONTA_FIXA.username) {
     const temaAntes = ajustes.tema;
-    ajustes = { username: await pedirUsername(ajustes.username) };
+    ajustes = Object.assign({}, CONTA_FIXA);
     if (temaAntes) ajustes.tema = temaAntes;
-    store.gravar('ajustes', ajustes);
+    try {
+      store.gravar('ajustes', ajustes);
+    } catch (e) {
+      // sem gravar: troca de novo na próxima abertura
+    }
   }
   // v8.14.0: a conta 2 e a escolha de tema saíram. Quem tinha as duas salvas nos
   // ajustes é limpo aqui (sem erro se não houver nada).
