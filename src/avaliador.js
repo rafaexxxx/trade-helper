@@ -808,6 +808,13 @@ function paginaAvaliador(D, P) {
   function abrirSalva(j) {
     var s = SALVAS[j];
     if (!s) return;
+    carregarTrade(s, s.em);
+  }
+  // v8.29: o botão "Avaliar" do Plano põe a troca aqui (como uma salva, sem origem).
+  window.thAvaliarTrade = function (t) {
+    if (t) carregarTrade(t, null);
+  };
+  function carregarTrade(s, em) {
     fecharDesfazer();
     avisosCarga = [];
     var nova = { dou: [], recebo: [], robuxDou: inteiro(s.robuxDou), robuxRecebo: inteiro(s.robuxRecebo) };
@@ -823,7 +830,7 @@ function paginaAvaliador(D, P) {
       else avisosCarga.push('Um item desta trade salva não está no catálogo e ficou de fora.');
     });
     proposta = nova;
-    origem = { em: s.em, chave: chaveTrade(nova) };
+    origem = em != null ? { em: em, chave: chaveTrade(nova) } : null;
     $('rb-dou').value = nova.robuxDou || '';
     $('rb-recebo').value = nova.robuxRecebo || '';
     abrirMotivos(false);
