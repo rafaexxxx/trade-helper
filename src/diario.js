@@ -473,140 +473,164 @@ function tela() {
 
 function css() {
   return `
+/* ===== v8.29: Diário no visual P2 "Mosaico" (protótipo mosaico-diario.html) =====
+   Moldura (--card) com blocos (--card2) colados a 6px; o resultado é um bloco
+   cheio: verde (lucro), rosa (perda) ou neutro. Sem classes da lista de peças do
+   G1 (o degrau de 4px) nas molduras do mosaico. */
+.dia-num{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dia-b0{display:block;width:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:0;text-align:left;text-transform:none;-webkit-tap-highlight-color:transparent}
+.dia-b0:focus-visible,.dp-chip:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.dia-g{background:var(--pos)!important;color:var(--on-status)!important}
+.dia-p{background:var(--neg)!important;color:var(--on-status)!important}
+.dia-z{background:var(--card2);color:var(--fg)}
+:is(.dq-sq,.dia-it,.dm-it) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+:is(.dd-fts,.dt-l,.dq-sq,.dia-it,.dm-it) span.thumb{background:var(--card2)!important;border-radius:10px!important}
+.dia-quem{position:absolute;top:9px;left:11px;font-size:11px;font-weight:700;color:var(--sub)}
+.dia-seta{position:absolute;z-index:2;left:50%;top:52px;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;margin-left:-15px;border-radius:50%;background:var(--bg);border:2.5px solid currentColor;color:var(--pos);pointer-events:none}
+.dia-seta.p,.dq-seta.p{color:var(--neg)}
+.dia-seta svg{width:15px;height:15px}
+.dia-seta svg,.dq-seta svg,.dia-ic svg,.dm-mais svg{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .dia-pend{display:flex;flex-direction:column;gap:12px}
 .dia-pend:empty{display:none}
-.dia-ok{padding:10px 14px;border-radius:12px;background:var(--pos-bg);color:var(--pos);font-size:14px;font-weight:600}
-.dia-card{border-radius:18px;background:var(--card);box-shadow:var(--sombra);border:1.5px solid var(--acc-t);overflow:hidden;-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
-.dia-lado{padding:8px 16px 10px}
-.dia-lado.dou{background:var(--dou-bg)}
-.dia-lado.rec{background:var(--rec-bg)}
-.dia-rot{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12px;font-weight:700;color:var(--sub)}
-.dia-it{display:flex;align-items:center;gap:10px;padding:5px 0}
-.dia-it .thumb{width:34px;height:34px;border-radius:9px}
-.dia-it .nome{flex:1;min-width:0;font-size:15px}
-.dia-it .v{font-size:15px;font-weight:700;white-space:nowrap}
-.dia-rbx{display:flex;flex-direction:column;gap:8px;padding:10px 16px 4px;border-top:1px solid var(--borda)}
-.dia-rbx label{font-size:14px;font-weight:600}
-.dia-rbx label small{font-size:13px;font-weight:500;color:var(--sub)}
-.dia-rbx-lin{display:flex;gap:8px}
-.dia-rbx .seg{flex:none}
-.dia-rbx .seg button{flex:none;min-height:44px;padding:7px 10px;font-size:13px}
-.dia-rbx input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--borda);border-radius:10px;background:var(--card);color:var(--fg);-webkit-appearance:none}
-.dia-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 14px 14px}
-.dia-bts .btn{min-height:44px;padding:10px 8px;font-size:14px}
-/* v6.13: pergunta compacta (abre no toque) */
-.dq-lin{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.dq-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
-.dq-txt>b{font-size:15px;font-weight:700;line-height:1.2}
-.dq-txt>b small{margin-left:6px;font-size:12px;font-weight:500;color:var(--sub)}
-.dq-mini,.dt-mini{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.dq-mini .thumb{width:26px;height:26px;border-radius:7px}
-.dt-mini .thumb{width:22px;height:22px;border-radius:6px}
-.dq-mini .seta,.dt-mini .seta{margin:0 4px;color:var(--sub);font-size:13px}
-.dq-dif{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
-.dq-dif b{font-size:19px;font-weight:700;line-height:1;white-space:nowrap}
-.dq-dif small{font-size:var(--fs-1);font-weight:600;color:var(--sub);white-space:nowrap}
-.dq-chev{flex:none;color:var(--sub);font-size:20px;line-height:1;transition:transform .15s}
-.dia-card.aberta .dq-chev{transform:rotate(90deg)}
-.dq-det{border-top:1px solid var(--borda)}
-.dia-card.aberta .dia-bts{padding-top:12px}
-/* v6.13: tela do Diário */
-.dt-pend{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--card2);color:var(--fg);font-size:14px;font-weight:600}
-.dt-pend button{margin-left:auto;min-height:44px;margin-top:-10px;margin-bottom:-10px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline}
-.dia-lucro{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
-.dia-lucro .rot{display:flex;flex-direction:column;gap:2px;min-width:0}
-.dia-lucro .rot b{font-size:15px}
-.dia-lucro .rot span{font-size:13px;color:var(--sub)}
-.dia-lucro .num{font-size:30px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-.dia-trade{display:flex;flex-direction:column;gap:8px;padding:12px 16px}
-.dia-trade+.dia-trade{border-top:1px solid var(--borda)}
-.dia-lin{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.dia-lin .item-txt{gap:5px}
-.dia-lin .l{font-size:17px;font-weight:700;white-space:nowrap}
-.dia-data{flex:none;width:46px;text-align:center;font-size:12px;font-weight:700;line-height:1.15;color:var(--sub)}
-.dia-data b{display:block;font-size:18px;color:var(--fg)}
-.dia-det{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:12px;background:var(--card2);font-size:14px}
-.dia-det .dia-lado{padding:4px 8px 6px;border-radius:10px}
-.dia-det .dia-rot{padding:2px 0}
-.dia-det .dia-it{padding:3px 0}
-.dia-det .dia-it .nome,.dia-det .dia-it .v{font-size:14px}
-.dia-apagar{align-self:flex-start;min-height:44px;padding:2px 0;border:0;background:none;color:var(--neg);font-size:14px;font-weight:600}
-/* v7.0 (protótipo A · Frente a frente): na tela do Diário, a pergunta é um
-   duelo Saiu | Entrou; o lucro fica no bloco herói; cada trade é um mini duelo. */
+.dia-ok{padding:12px 14px;border-radius:14px;background:var(--pos);color:var(--on-status);font-size:14px;font-weight:800}
+/* Pergunta (as duas formas): moldura com contorno azul. */
+.dia-q{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1.5px solid var(--rap);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.dia-lado{padding:8px 10px;border-radius:14px;background:var(--card2)}
+.dia-lado.rec{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
+.dia-rot{display:flex;justify-content:space-between;gap:10px;padding-bottom:4px;font-size:12px;font-weight:800;color:var(--sub)}
+.dia-it{display:flex;align-items:center;gap:8px;min-height:44px}
+.dia-it .thumb{flex:none;width:36px;height:36px}
+.dia-it .nome{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.dia-it .v{font-size:14px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dia-rbx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}
+.dia-rbx label{grid-column:1/-1;padding:4px 6px 0;font-size:13px;font-weight:800}
+.dia-rbx label small{font-size:12px;font-weight:600;color:var(--sub)}
+.dia-rbx-lin{display:contents}
+.dia-rbx .seg{flex:none;margin:0}
+.dia-rbx .seg button{flex:none;min-height:44px;padding:0 12px;font-size:13px;font-weight:800}
+.dia-rbx input{box-sizing:border-box;width:100%;min-width:0;min-height:50px;margin:0;padding:0 12px;border:1px solid var(--borda);border-radius:12px;background:var(--card2);color:var(--fg);font:inherit;font-size:17px;font-weight:800;-webkit-appearance:none}
+.dia-rbx input:focus{outline:0;border-color:var(--rap)}
+.dia-bts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dia-q .dia-bts .btn{min-height:50px;margin:0;padding:0 8px;border:0;border-radius:14px;background:var(--fg);color:var(--bg);box-shadow:none;font-size:15px;font-weight:800;text-transform:none;letter-spacing:0}
+.dia-q .dia-bts .btn.sec{background:var(--card2);color:var(--fg)}
+.dia-q .dia-bts .btn:active{opacity:.8}
+/* Pergunta curta (topo do Perfil): abre no toque. */
+.dq-lin{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:8px;min-height:64px;padding:4px 4px 4px 8px}
+.dq-txt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dq-txt>b{font-size:15px;font-weight:800;line-height:1.2}
+.dq-txt>b small{margin-left:6px;font-size:11.5px;font-weight:700;color:var(--sub)}
+.dq-fs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.dq-sq{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:var(--card2)}
+.dq-sq.r{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
+.dq-sq .thumb{width:32px;height:32px}
+.dq-seta{display:grid;place-items:center;flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid currentColor;color:var(--pos)}
+.dq-seta svg{width:11px;height:11px}
+.dq-dif{display:flex;flex-direction:column;align-items:flex-end;padding:8px 10px;border-radius:12px;text-align:right}
+.dq-dif b{font-size:20px}
+.dq-dif small{font-size:10px;font-weight:800;white-space:nowrap}
+.dq-chev{color:var(--sub);font-size:22px;font-weight:800;line-height:1;transition:transform .15s}
+.dia-q.aberta .dq-chev{transform:rotate(90deg)}
+.dq-det{display:flex;flex-direction:column;gap:6px}
+/* Pergunta grande (tela do Diário): Dou | Recebo em mosaico. */
+.dd-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 8px 4px}
+.dd-cab b{font-size:16px;font-weight:800}
+.dd-cab small{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
+.dd-duo{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dd-l{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:28px 8px 10px;border-radius:14px;background:var(--card2);text-align:center}
+.dd-l.r{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
+.dd-fts{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:6px}
+.dd-fts .thumb{width:96px;height:96px}
+.dd-l.n2 .dd-fts .thumb{width:64px;height:64px}
+.dd-l.n3 .dd-fts{display:grid;grid-template-columns:repeat(2,52px)}
+.dd-l.n3 .dd-fts .thumb{width:52px;height:52px}
+.dd-l.n5 .dd-fts .thumb{width:40px;height:40px}
+.dd-l>b{font-size:22px}
+.dd-n{margin-top:4px;font-size:11.5px;font-weight:700;line-height:1.3;color:var(--sub);overflow-wrap:anywhere}
+.dd-dif{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-radius:14px}
+.dd-dif span{font-size:12px;font-weight:800}
+.dd-dif b{font-size:28px}
+/* Tela do Diário */
 #dia-secao{gap:12px}
 #tela-dia .ti-corpo,#tela-dman .ti-corpo{padding-top:12px}
 #tela-dia .ti-titulo b,#tela-dman .ti-titulo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:var(--fs-5)}
-.ti-leg.q4{grid-template-columns:repeat(4,1fr);gap:4px}
-.dd{display:flex;flex-direction:column}
-.dd-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px 10px}
-.dd-cab b{font-size:16px;font-weight:800}
-.dd-cab small{font-size:12px;color:var(--sub);white-space:nowrap}
-.dd-duelo,.dt-duelo{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--borda)}
-.dd-l,.dt-l{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:var(--dou-bg)}
-.dd-l.r,.dt-l.r{background:var(--rec-bg);color:var(--fg);text-align:right}
-.dd-l small,.dt-l small{font-size:12px;font-weight:600;opacity:.85}
-.dd-l b{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.dd-fts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px 0}
-.dd-fts .thumb{width:64px;height:64px;border-radius:0;background:none;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(0,0,0,.3))}
-.dd-n{font-size:12.5px;font-weight:600;line-height:1.3;opacity:.85;overflow-wrap:anywhere}
-.dd-dif{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 14px 0;font-size:13px;color:var(--sub)}
-.dd-dif b{font-size:20px;font-weight:800}
-.dia-heroi{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
-.dia-heroi .rot{display:flex;flex-direction:column;gap:2px;min-width:0}
-.dia-heroi .rot small{font-size:12px;font-weight:600;opacity:.85}
-.dia-heroi .rot span{font-size:13px;opacity:.85}
-.dia-heroi b{font-size:34px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
-.dia-trs{display:flex;flex-direction:column;gap:12px}
-.dia-tr{display:flex;flex-direction:column;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
-.dt-ab{display:flex;flex-direction:column;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.dt-cab{display:flex;align-items:baseline;gap:8px;padding:12px 14px}
-.dt-cab .d{font-size:14px;font-weight:700}
-.dt-cab .rb{flex:1;font-size:12.5px;color:var(--sub)}
-.dt-cab .l{font-size:18px;font-weight:800;white-space:nowrap}
-.dt-l .m{display:flex;flex-wrap:wrap;gap:3px}
-.dt-l.r .m{justify-content:flex-end}
-.dt-l .m .thumb{width:36px;height:36px;border-radius:0;background:none;object-fit:contain}
-.dt-l b{font-size:16px;font-weight:800}
-.dia-tr .dia-apagar{margin:0 14px 4px}
-#dia-secao .ti-graf small,#dia-secao .ti-leg small{font-size:var(--fs-1)}
-.dia-vazio{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:var(--r-card);background:var(--card);border:1px dashed var(--borda)}
-.dia-vazio b{font-size:var(--fs-3)}
-.dia-vazio span{font-size:var(--fs-2);color:var(--sub);line-height:1.4}
-/* v8.10 (protótipo P3): placar de lucro numa faixa compacta. */
-.dia-placar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 14px;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
-.dp-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.dp-txt small{font-size:12px;font-weight:600;color:var(--sub);white-space:nowrap}
-.dp-txt b{font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.1;white-space:nowrap}
-.dp-chips{flex:none;display:flex;gap:4px}
-.dp-chip{min-width:44px;min-height:44px;padding:0 8px;border-radius:22px;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font:inherit;font-size:14px;font-weight:700;-webkit-tap-highlight-color:transparent}
-.dp-chip.on{background:var(--heroi);border-color:transparent;color:var(--on-heroi)}
+/* Placar: bloco cheio + 3 períodos. */
+.dp-mos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dp-luc{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:14px 16px;border-radius:18px}
+.dp-t{min-width:0}
+.dp-t small{display:block;font-size:12px;font-weight:800;opacity:.8}
+.dp-t b{display:block;font-size:42px}
+.dp-pct{text-align:right;font-size:12px;font-weight:800;line-height:1.25}
+.dp-pct strong{display:block;font-size:20px;font-weight:800;white-space:nowrap}
+.dp-chip{min-height:46px;margin:0;padding:0 8px;border-radius:14px;border:1px solid var(--borda);background:var(--card);color:var(--fg);box-shadow:none;font:inherit;font-size:15px;font-weight:800;-webkit-tap-highlight-color:transparent}
+.dp-chip.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .dp-chip:active{opacity:.7}
-/* v8.10 (protótipo T2): trade antiga à mão. */
-.dm-mais{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--heroi);color:var(--on-heroi);-webkit-tap-highlight-color:transparent}
+/* Lucro acumulado + Melhor / Pior / Média / Com lucro. */
+.dia-bento{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dia-gf{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;padding:12px 12px 6px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
+.dia-gf small{font-size:12px;font-weight:800;color:var(--sub)}
+.dia-gf svg{display:block;width:100%;height:auto;overflow:visible}
+.dia-st{display:flex;align-items:center;gap:10px;min-width:0;min-height:62px;padding:0 12px;border-radius:14px;background:var(--card);border:1px solid var(--borda)}
+.dia-st>div{min-width:0}
+.dia-st small{display:block;font-size:11px;font-weight:700;color:var(--sub)}
+.dia-st b{display:block;font-size:19px}
+.dia-ic{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;color:var(--on-status);background:var(--sub)}
+.dia-ic svg{width:62%;height:62%}
+.dia-ic.g{background:var(--pos)}.dia-ic.p{background:var(--neg)}.dia-ic.b{background:var(--rap)}.dia-ic.l{background:var(--hold)}
+/* Cada trade: Dou | Recebo em cima, data e resultado embaixo. */
+.dia-trs{display:flex;flex-direction:column;gap:12px}
+.dt-tr{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1px solid var(--borda);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.dt-mos{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 58px;gap:6px}
+.dt-l{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:26px 8px 10px;border-radius:14px;background:var(--card2);text-align:center}
+.dt-l.r{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
+.dt-l .m{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:4px}
+.dt-l .m .thumb{width:64px;height:64px}
+.dt-l.n2 .m .thumb{width:50px;height:50px}
+.dt-l.n3 .m .thumb{width:40px;height:40px}
+.dt-l.n5 .m .thumb{width:32px;height:32px}
+.dt-l>b{font-size:17px}
+.dt-mos .dia-seta{top:40px}
+.dt-d{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding:0 12px;border-radius:14px;background:var(--card2)}
+.dt-d b{font-size:16px;font-weight:800;white-space:nowrap}
+.dt-d small{font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:10px;font-style:normal;font-weight:800;vertical-align:2px}
+.dt-g{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:0 14px;border-radius:14px}
+.dt-g span{font-size:11px;font-weight:800}
+.dt-g b{font-size:24px}
+.dia-apagar{width:100%;min-height:46px;margin:0;border:1.5px solid var(--neg);border-radius:14px;background:none;box-shadow:none;color:var(--neg);font:inherit;font-size:14px;font-weight:800}
+.dia-vazio{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;border:1.5px dashed var(--borda)}
+.dia-vazio b{font-size:16px;font-weight:800}
+.dia-vazio span{font-size:13px;font-weight:600;color:var(--sub);line-height:1.45}
+/* Trade antiga à mão. */
+.dm-mais{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--fg);color:var(--bg);-webkit-tap-highlight-color:transparent}
 .dm-mais:active,.dm-val:active{opacity:.7}
 .dm-pe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:640px;margin:0 auto}
 .dm-pe .ti-voltar{margin:0}
-.dm-salvar{min-height:50px;font-size:17px}
-.dm-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px}
-.dm-lin label{font-size:15px;font-weight:600}
-.dm-lin input[type=date]{min-height:44px;padding:0 10px;border:1px solid var(--borda);border-radius:10px;background:var(--card2);color:var(--fg);font:inherit;font-size:16px;font-weight:700;-webkit-appearance:none}
-.dm-lado{padding:4px 14px 12px}
-.dm-rot{display:flex;justify-content:space-between;padding:8px 0 4px;font-size:13px;font-weight:700;color:var(--sub)}
-.dm-it{display:flex;align-items:center;gap:10px;min-height:52px}
-.dm-it .thumb{width:40px;height:40px;border-radius:10px}
-.dm-it .nome{flex:1;min-width:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
-.dm-val{flex:none;min-width:84px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--fg);font:inherit;font-size:15px;font-weight:700;text-align:right;-webkit-tap-highlight-color:transparent}
+.dm-pe .dm-salvar{min-height:50px;border:0;border-radius:14px;background:var(--fg);color:var(--bg);box-shadow:none;font-size:15px;font-weight:800;text-transform:none;letter-spacing:0}
+#dm-corpo{gap:12px}
+.dm-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 8px 0 14px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
+.dm-lin label{font-size:15px;font-weight:800}
+.dm-lin input[type=date]{min-height:44px;padding:0 12px;border:1px solid var(--borda);border-radius:12px;background:var(--card2);color:var(--fg);font:inherit;font-size:16px;font-weight:800;-webkit-appearance:none}
+.dm-lado{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
+.dm-rot{display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px 2px}
+.dm-rot b{font-size:16px;font-weight:800}
+.dm-rot .dia-num{font-size:20px}
+.dm-it{display:flex;align-items:center;gap:8px;min-height:64px;padding:0 4px 0 6px;border-radius:14px;background:var(--card2)}
+.dm-it .thumb{flex:none;width:52px;height:52px}
+.dm-it .nome{flex:1;min-width:0;font-size:14px;font-weight:800;overflow-wrap:anywhere}
+.dm-val{flex:none;min-width:84px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--card);color:var(--fg);box-shadow:none;font:inherit;font-size:15px;font-weight:800;text-align:right;-webkit-tap-highlight-color:transparent}
 .dm-val.falta{color:var(--neg)}
-.dm-it input{flex:none;width:104px;min-height:44px;box-sizing:border-box;padding:0 10px;border:1.5px solid var(--acc-t);border-radius:10px;background:var(--card2);color:var(--fg);font:inherit;font-size:16px;font-weight:700;text-align:right;-webkit-appearance:none}
-.dm-x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:var(--sub);font-size:22px;line-height:1}
-.dm-rbx{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
-.dm-rbx label{font-size:15px;font-weight:600}
-.dm-rbx input{width:120px;min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--borda);border-radius:10px;background:var(--card2);color:var(--fg);font:inherit;font-size:16px;font-weight:700;text-align:right;-webkit-appearance:none}
-.dm-add{width:100%;min-height:48px;margin-top:6px;border:1.5px dashed var(--borda);border-radius:14px;background:none;color:var(--fg);font:inherit;font-size:15px;font-weight:700}
+.dm-it input{flex:none;width:104px;min-height:44px;box-sizing:border-box;padding:0 10px;border:1.5px solid var(--rap);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;font-size:16px;font-weight:800;text-align:right;-webkit-appearance:none}
+.dm-x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--sub);font-size:22px;line-height:1}
+.dm-rbx{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 6px 0 12px;border-radius:14px;background:var(--card2)}
+.dm-rbx label{font-size:14px;font-weight:800}
+.dm-rbx input{width:120px;min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--borda);border-radius:12px;background:var(--card);color:var(--fg);font:inherit;font-size:16px;font-weight:800;text-align:right;-webkit-appearance:none}
+.dm-rbx input:focus{outline:0;border-color:var(--rap)}
+.dm-add{width:100%;min-height:50px;margin:0;border:1.5px dashed var(--borda);border-radius:14px;background:none;box-shadow:none;color:var(--fg);font:inherit;font-size:14px;font-weight:800}
 .dm-add:disabled{opacity:.4}
-.dm-tot{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px;font-size:15px;color:var(--sub)}
-.dm-tot b{font-size:20px;font-weight:800}
-.dm-erro{margin:0;padding:10px 14px;border-radius:12px;background:var(--neg-bg,var(--card2));color:var(--neg);font-size:14px;font-weight:600}
+.dm-tot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px}
+.dm-tot span{font-size:12px;font-weight:800}
+.dm-tot b{font-size:28px}
+.dm-erro{margin:0;padding:10px 14px;border-radius:14px;background:var(--card2);color:var(--neg);font-size:13.5px;font-weight:700}
 .dm-erro:empty{display:none}
 #fb-fundo.sobre-ti{z-index:48}
 #fb-folha.sobre-ti{z-index:49}
@@ -633,6 +657,13 @@ function script(dadosJson, ponteJson, miniJson) {
   function fmt(n){ return String(Math.round(Math.abs(n))).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.'); }
   function sinal(n){ n = Math.round(n); return (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(n); }
   function cor(n){ n = Math.round(n); return n > 0 ? 'pos' : n < 0 ? 'neg' : 'sub'; }
+  // v8.29 (Mosaico): bloco cheio do resultado (verde, rosa ou neutro).
+  function fundo(n){ n = Math.round(n); return n > 0 ? 'dia-g' : n < 0 ? 'dia-p' : 'dia-z'; }
+  // Tamanho das fotos pelo número de itens do lado.
+  function nc(l){ return l.length <= 1 ? 'n1' : l.length === 2 ? 'n2' : l.length <= 4 ? 'n3' : 'n5'; }
+  function icone(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  var SETA = icone('M4 12h15M13 5.5l6.5 6.5-6.5 6.5');
+  function seta(n, classe){ return '<span class="' + classe + (Math.round(n) < 0 ? ' p' : '') + '" aria-hidden="true">' + SETA + '</span>'; }
   function soma(l){ var s = 0; for (var k = 0; k < l.length; k++) s += l[k].v || 0; return s; }
   // v8.27.1: mesma conta do placar (value de hoje). v8.28.0: o Robux entra como
   // foi digitado ("o que caiu ou saiu da conta", já sem a taxa): sem ×0,7 de novo.
@@ -678,11 +709,12 @@ function script(dadosJson, ponteJson, miniJson) {
     var r = rbx[p.id] || (rbx[p.id] = { modo: 'rec', txt: '' });
     var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(p.id);
     var ab = !!perguntaAberta[p.id];
-    var h = '<div class="dia-card dq' + (ab ? ' aberta' : '') + '" data-id="' + p.id + '">' +
-      '<button type="button" class="dq-lin" data-abrir-p="1" aria-expanded="' + ab + '">' +
+    var sq = function(l, r){ return l.map(function(it){ return '<span class="dq-sq' + r + '">' + thumb(it) + '</span>'; }).join(''); };
+    var h = '<div class="dia-q dq' + (ab ? ' aberta' : '') + '" data-id="' + p.id + '">' +
+      '<button type="button" class="dq-lin dia-b0" data-abrir-p="1" aria-expanded="' + ab + '">' +
       '<span class="dq-txt"><b>Você fez esta trade?<small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></b>' +
-      '<span class="dq-mini" aria-label="Dou ' + p.saiu.length + ', recebo ' + p.entrou.length + '">' + mini(p.saiu) + '<span class="seta">→</span>' + mini(p.entrou) + '</span></span>' +
-      '<span class="dq-dif"><b class="' + cor(dif) + '">' + sinal(dif) + '</b><small>value de hoje</small></span>' +
+      '<span class="dq-fs" aria-label="Dou ' + p.saiu.length + ', recebo ' + p.entrou.length + '">' + sq(p.saiu, '') + seta(dif, 'dq-seta') + sq(p.entrou, ' r') + '</span></span>' +
+      '<span class="dq-dif ' + fundo(dif) + '"><b class="dia-num">' + sinal(dif) + '</b><small>value de hoje</small></span>' +
       '<span class="dq-chev" aria-hidden="true">›</span></button>';
     if (ab) {
       h += '<div class="dq-det">' + lado(p.saiu, 'dou', 'Dou') + lado(p.entrou, 'rec', 'Recebo') + robuxCampo('dia-r-', p, r) + '</div>';
@@ -709,11 +741,14 @@ function script(dadosJson, ponteJson, miniJson) {
   function duelo(p){
     var r = rbx[p.id] || (rbx[p.id] = { modo: 'rec', txt: '' });
     var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(p.id);
-    return '<div class="dia-card dd" data-id="' + p.id + '">' +
+    var ladoD = function(l, r, rot){
+      return '<div class="dd-l' + r + ' ' + nc(l) + '"><small class="dia-quem">' + rot + '</small><div class="dd-fts">' + mini(l) + '</div>' +
+        '<b class="dia-num">' + fmt(soma(l)) + '</b><span class="dd-n">' + nomes(l) + '</span></div>';
+    };
+    return '<div class="dia-q dd" data-id="' + p.id + '">' +
       '<div class="dd-cab"><b>Você fez esta trade?</b><small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></div>' +
-      '<div class="dd-duelo"><div class="dd-l"><small>Dou</small><b>' + fmt(soma(p.saiu)) + '</b><div class="dd-fts">' + mini(p.saiu) + '</div><span class="dd-n">' + nomes(p.saiu) + '</span></div>' +
-      '<div class="dd-l r"><small>Recebo</small><b>' + fmt(soma(p.entrou)) + '</b><div class="dd-fts">' + mini(p.entrou) + '</div><span class="dd-n">' + nomes(p.entrou) + '</span></div></div>' +
-      '<div class="dd-dif"><span>Pelo value de hoje</span><b class="' + cor(dif) + '">' + sinal(dif) + '</b></div>' +
+      '<div class="dd-duo">' + ladoD(p.saiu, '', 'Dou') + ladoD(p.entrou, ' r', 'Recebo') + seta(dif, 'dia-seta') + '</div>' +
+      '<div class="dd-dif ' + fundo(dif) + '"><span>Pelo value de hoje</span><b class="dia-num">' + sinal(dif) + '</b></div>' +
       robuxCampo('dt-r-', p, r) + botoesPergunta() + '</div>';
   }
 
@@ -773,16 +808,16 @@ function script(dadosJson, ponteJson, miniJson) {
     });
     // DD-16: as trades que passaram do limite de 500 só existem como soma.
     if (!dias && D.arquivo && D.arquivo.n) { luc += D.arquivo.lucro || 0; dou += D.arquivo.dou || 0; n += D.arquivo.n; }
-    var rot = periodo === 'tudo' ? 'tudo' : periodo;
     var pct = n && dou > 0 ? Math.abs(luc / dou * 100).toFixed(1).replace('.', ',') + '%' : '';
-    var seta = !n || Math.round(luc) === 0 ? '' : luc > 0 ? '▲ ' : '▼ ';
+    var sobe = !n || Math.round(luc) === 0 ? '' : luc > 0 ? '▲ ' : '▼ ';
     var chips = ['7d', '30d', 'tudo'].map(function(p){
       return '<button type="button" class="dp-chip' + (p === periodo ? ' on' : '') + '" data-periodo="' + p + '" aria-pressed="' + (p === periodo) + '">' + (p === 'tudo' ? 'Tudo' : p) + '</button>';
     }).join('');
-    var linha = ['Lucro', seta.trim() + (pct && seta ? ' ' : '') + pct].filter(function(x){ return x; }).join(' ');
-    return '<div class="dia-placar"><div class="dp-txt"><small>' + (n ? linha : rot === 'tudo' ? 'Nenhuma trade ainda' : 'Nenhuma trade nos últimos ' + dias + ' dias') + '</small>' +
-      '<b class="' + (n ? cor(luc) : 'sub') + '">' + (n ? sinal(luc) : '—') + '</b></div>' +
-      '<div class="dp-chips" role="group" aria-label="Período do lucro">' + chips + '</div></div>';
+    // v8.29 (Mosaico): bloco cheio com o lucro do período; o % ao lado; os 3 períodos embaixo.
+    var rotulo = !n ? (dias ? 'Nenhuma trade nos últimos ' + dias + ' dias' : 'Nenhuma trade ainda') : dias ? 'Lucro em ' + dias + ' dias' : 'Lucro de todas as trades';
+    return '<div class="dp-mos" role="group" aria-label="Período do lucro"><div class="dp-luc ' + (n ? fundo(luc) : 'dia-z') + '">' +
+      '<div class="dp-t"><small>' + rotulo + '</small><b class="dia-num">' + (n ? sinal(luc) : '—') + '</b></div>' +
+      (pct ? '<div class="dp-pct"><strong>' + sobe + pct + '</strong>sobre o que deu</div>' : '') + '</div>' + chips + '</div>';
   }
   function desenharSecao(){
     var l = D.trades;
@@ -798,23 +833,28 @@ function script(dadosJson, ponteJson, miniJson) {
       // D.trades vem da mais nova para a mais antiga.
       var acc = 0, antigas = l.slice().reverse(), serie = [[antigas[0].data - 86400000, 0]];
       antigas.forEach(function(t){ acc += lucro(t); serie.push([t.data, acc]); });
-      h += '<div class="ti-graf"><small>Lucro acumulado</small>' + grafico(serie) +
-        '<div class="ti-leg q4"><span><small>Melhor</small><b class="' + cor(melhor) + '">' + sinal(melhor) + '</b></span>' +
-        '<span><small>Pior</small><b class="' + cor(pior) + '">' + sinal(pior) + '</b></span>' +
-        '<span><small>Média</small><b class="' + cor(total / n) + '">' + sinal(total / n) + '</b></span>' +
-        '<span><small>Com lucro</small><b>' + ganhou + ' de ' + n + '</b></span></div></div>';
-      // v7.0: cada trade = cabeçalho (data, Robux, lucro) + mini duelo Dei | Recebi.
+      // v8.29 (Mosaico): gráfico em cima e os 4 números em blocos 2 × 2.
+      var st = function(ic, d, rot, val, classe){
+        return '<div class="dia-st"><span class="dia-ic ' + ic + '">' + icone(d) + '</span><div><small>' + rot + '</small><b class="dia-num ' + classe + '">' + val + '</b></div></div>';
+      };
+      h += '<div class="dia-bento"><div class="dia-gf"><small>Lucro acumulado</small>' + grafico(serie) + '</div>' +
+        st('g', 'M12 20V6M5.5 12 12 5.5l6.5 6.5', 'Melhor', sinal(melhor), cor(melhor)) +
+        st('p', 'M12 4v14M5.5 12l6.5 6.5 6.5-6.5', 'Pior', sinal(pior), cor(pior)) +
+        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(total / n), cor(total / n)) +
+        st('l', 'M5 12.5l4.5 4.5L19 7.5', 'Com lucro', ganhou + ' de ' + n, '') + '</div>';
+      // v8.29 (Mosaico): cada trade = Dou | Recebo (fotos e soma) em cima; data e
+      // Robux à esquerda e o resultado num bloco cheio à direita, embaixo.
       // O toque mostra "Apagar do diário" (o 2º toque apaga).
       h += '<div class="dia-trs">' + l.map(function(t){
         var lu = lucro(t);
         var x = new Date(t.data);
-        var rb = t.robux ? (t.robux > 0 ? 'Recebo ' : 'Dou ') + fmt(Math.abs(t.robux)) + ' Robux' : '';
-        if (t.manual) rb = rb ? rb + ' · à mão' : 'à mão';
-        return '<div class="dia-tr"><button type="button" class="dt-ab" data-abrir="' + t.id + '" aria-expanded="' + (aberta === t.id) + '">' +
-          '<span class="dt-cab"><span class="d">' + x.getDate() + ' ' + MESES[x.getMonth()] + '</span><span class="rb">' + rb + '</span>' +
-          '<span class="l ' + cor(lu) + '">' + sinal(lu) + '</span></span>' +
-          '<span class="dt-duelo"><span class="dt-l"><small>Dou</small><span class="m">' + mini(t.saiu) + '</span><b>' + fmt(somaHoje(t.saiu)) + '</b></span>' +
-          '<span class="dt-l r"><small>Recebo</small><span class="m">' + mini(t.entrou) + '</span><b>' + fmt(somaHoje(t.entrou)) + '</b></span></span></button>' +
+        var rb = t.robux ? (t.robux > 0 ? 'Recebo ' : 'Dou ') + fmt(Math.abs(t.robux)) + ' Robux' : 'sem Robux';
+        return '<div class="dt-tr"><button type="button" class="dt-ab dia-b0" data-abrir="' + t.id + '" aria-expanded="' + (aberta === t.id) + '">' +
+          '<span class="dt-mos"><span class="dt-l ' + nc(t.saiu) + '"><small class="dia-quem">Dou</small><span class="m">' + mini(t.saiu) + '</span><b class="dia-num">' + fmt(somaHoje(t.saiu)) + '</b></span>' +
+          '<span class="dt-l r ' + nc(t.entrou) + '"><small class="dia-quem">Recebo</small><span class="m">' + mini(t.entrou) + '</span><b class="dia-num">' + fmt(somaHoje(t.entrou)) + '</b></span>' +
+          seta(lu, 'dia-seta') +
+          '<span class="dt-d"><b>' + x.getDate() + ' ' + MESES[x.getMonth()] + (t.manual ? '<i class="dt-tag">à mão</i>' : '') + '</b><small>' + rb + '</small></span>' +
+          '<span class="dt-g ' + fundo(lu) + '"><span>' + (Math.round(lu) < 0 ? 'perda' : 'lucro') + '</span><b class="dia-num">' + sinal(lu) + '</b></span></span></button>' +
           // Trade à mão recém-salva (id < 0) só pode ser apagada depois que a ponte devolve o id.
           (aberta === t.id && t.id > 0 ? '<button type="button" class="dia-apagar" data-apagar="' + t.id + '">' + (apagarArmado ? 'Toque de novo para apagar' : 'Apagar do diário') + '</button>' : '') +
           '</div>';
@@ -866,7 +906,7 @@ function script(dadosJson, ponteJson, miniJson) {
   // v7.0: as perguntas são respondidas no topo do Inventário (curtas) e na tela
   // do Diário (duelo). As duas usam as mesmas regras.
   function tocarPergunta(ev){
-    var card = ev.target.closest('.dia-card');
+    var card = ev.target.closest('.dia-q');
     if (!card) return false;
     var id = Number(card.getAttribute('data-id'));
     var b = ev.target.closest('button');
@@ -905,7 +945,7 @@ function script(dadosJson, ponteJson, miniJson) {
   }
   $('dia-pend').addEventListener('click', tocarPergunta);
   function digitarRobux(ev){
-    var card = ev.target.closest('.dia-card');
+    var card = ev.target.closest('.dia-q');
     if (!card || ev.target.tagName !== 'INPUT') return;
     var id = Number(card.getAttribute('data-id'));
     var limpo = ev.target.value.replace(/\\D/g, '').slice(0, 9);
@@ -916,15 +956,19 @@ function script(dadosJson, ponteJson, miniJson) {
     for (var k = 0; k < D.pendentes.length; k++) if (D.pendentes[k].id === id) p = D.pendentes[k];
     if (!p) return;
     var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(id);
-    var el = card.querySelector('.dq-dif b, .dd-dif b');
-    if (!el) return;
-    el.textContent = sinal(dif);
-    el.className = cor(dif);
+    // v8.29 (Mosaico): o bloco do resultado muda de cor junto (e a seta).
+    var bl = card.querySelector('.dq-dif, .dd-dif');
+    if (!bl) return;
+    bl.className = bl.className.split(' ')[0] + ' ' + fundo(dif);
+    var el = bl.querySelector('b');
+    if (el) el.textContent = sinal(dif);
+    var sa = card.querySelector('.dq-seta, .dia-seta');
+    if (sa) sa.classList.toggle('p', Math.round(dif) < 0);
   }
   $('dia-pend').addEventListener('input', digitarRobux);
   $('dia-secao').addEventListener('input', digitarRobux);
   $('dia-secao').addEventListener('click', function(ev){
-    if (ev.target.closest('.dia-card') && tocarPergunta(ev)) return;
+    if (ev.target.closest('.dia-q') && tocarPergunta(ev)) return;
     var b = ev.target.closest('button');
     if (!b) return;
     var per = b.getAttribute('data-periodo');
@@ -982,7 +1026,7 @@ function script(dadosJson, ponteJson, miniJson) {
   function manRobux(){ return (parseInt(man.rRec, 10) || 0) - (parseInt(man.rDou, 10) || 0); }
   function manLado(lado, rotulo, chaveR, idR){
     var l = man[lado];
-    var h = '<div class="dia-card dm-lado"><div class="dm-rot"><span>' + rotulo + '</span><span>' + fmt(soma(l)) + '</span></div>';
+    var h = '<div class="dm-lado"><div class="dm-rot"><b>' + rotulo + '</b><span class="dia-num">' + fmt(soma(l)) + '</span></div>';
     l.forEach(function(it, k){
       var ed = man.editando && man.editando.lado === lado && man.editando.k === k;
       h += '<div class="dm-it">' + thumb(it) + '<span class="nome">' + esc(it.n) + '</span>' +
@@ -1000,9 +1044,9 @@ function script(dadosJson, ponteJson, miniJson) {
     var lu = manLucro();
     var ativo = document.activeElement && document.activeElement.id;
     $('dm-corpo').innerHTML =
-      '<div class="dia-card dm-lin"><label for="dm-data">Data</label><input id="dm-data" type="date" min="2006-01-01" max="' + hojeTxt() + '" value="' + esc(man.data) + '"></div>' +
+      '<div class="dm-lin"><label for="dm-data">Data</label><input id="dm-data" type="date" min="2006-01-01" max="' + hojeTxt() + '" value="' + esc(man.data) + '"></div>' +
       manLado('saiu', 'Dou', 'rDou', 'dm-rdou') + manLado('entrou', 'Recebo', 'rRec', 'dm-rrec') +
-      '<div class="dm-tot"><span>Lucro</span><b id="dm-lucro" class="' + cor(lu) + '">' + sinal(lu) + '</b></div>' +
+      '<div class="dm-tot ' + fundo(lu) + '"><span>Lucro</span><b id="dm-lucro" class="dia-num">' + sinal(lu) + '</b></div>' +
       '<p class="dm-erro" id="dm-erro" role="alert">' + esc(man.erro) + '</p>';
     var ed = $('dm-ed');
     if (ed) { ed.focus(); try { ed.select(); } catch (e) {} }
@@ -1010,7 +1054,7 @@ function script(dadosJson, ponteJson, miniJson) {
   }
   function atualizarTotaisMan(){
     var lu = manLucro(), el = $('dm-lucro');
-    if (el) { el.textContent = sinal(lu); el.className = cor(lu); }
+    if (el) { el.textContent = sinal(lu); el.parentNode.className = 'dm-tot ' + fundo(lu); }
   }
   function abrirMan(){
     man = manVazia();
