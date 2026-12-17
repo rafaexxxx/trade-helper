@@ -515,7 +515,8 @@ const CSS_G1 = `
    pouco mais estreito, "N itens / em hold" um pouco mais largo, para nada sair do bloco. */
 #aba-inv .pf-corpo{grid-template-columns:150px minmax(0,.85fr) minmax(0,1.15fr)}
 #aba-inv .pf-bval,#aba-inv .pf-pe{padding:0 8px 0 10px}
-#aba-inv .pf .f-num.pf-val{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aba-inv .pf .f-num.pf-val{font-size:16px;letter-spacing:-.02em;white-space:nowrap;overflow:visible}
+#aba-inv .pf-bval{padding:0 6px 0 10px}
 #aba-inv .pf-pe .f-rot{font-size:12px}
 #aba-inv .pf-hold{gap:3px;font-size:11px}
 #aba-inv .pf-hold svg{width:14px;height:14px}
@@ -533,7 +534,7 @@ const CSS_G1 = `
 #aba-inv .inv-col{display:contents}
 #aba-inv .vit-in{flex:1 1 auto}
 #aba-inv .vit-rap{margin-bottom:6px}
-#aba-inv .vit-tb{grid-template-columns:minmax(0,1fr);margin-top:auto}
+#aba-inv .vit-tb{grid-template-columns:minmax(0,1fr);margin-top:0}
 #aba-inv .vit-tb .tf{flex-direction:row;justify-content:space-between;align-items:baseline;gap:4px}
 #aba-inv .vit-tb .tf .rp{flex:none}
 #aba-inv .vit-tb .tf .num{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px}
