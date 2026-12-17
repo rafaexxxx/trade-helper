@@ -405,6 +405,107 @@ const CSS_G1 = `
 #diag-copiar{font-weight:700}
 .folha .blocos button.cheio{grid-column:1/-1}
 .aj-cab h2,.aj-tl-h b{font-stretch:var(--t-largura,100%)}
+
+/* ===== v8.30: Perfil, barra e menu Mais em Mosaico (protótipo MP/MM, família do Plano P2) ===== */
+/* Bloco "ligado" (aba aberta, ordem ativa, Diário): verde cheio no OLED, gradiente verde no Dark Aero. */
+:root,[data-tema=oled]{--bloco-on:var(--pos);--on-bloco:var(--on-status);--bloco-ic:var(--pos)}
+[data-tema=darkaero]{--bloco-on:var(--acc-fundo);--on-bloco:var(--on-acc);--bloco-ic:var(--acc)}
+/* Perfil: grade de 2 colunas; tudo na largura toda, menos Resumo e Robux (lado a lado). */
+#inv-1.inv.aba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#inv-1.inv.aba>*{grid-column:1/-1}
+#inv-1.inv.aba>.rs-linha,#inv-1.inv.aba>.rb-card{grid-column:auto}
+#inv-1.inv.aba>.rs-linha:not(:has(+.rb-card)),#inv-1.inv.aba>:not(.rs-linha)+.rb-card{grid-column:1/-1}
+/* Topo: mosaico (skin com o mesmo tamanho: coluna de 150px e a altura toda do corpo). */
+#aba-inv .faixa.pf{gap:6px;padding:7px;border-radius:22px;border-bottom-width:1px!important}
+#aba-inv .pf-topo{position:relative;min-height:44px;padding:0 0 0 8px}
+#aba-inv .faixa.pf .pf-topo .pf-hora{position:static;height:auto;flex:none}
+#aba-inv .faixa.pf .pf-topo .pf-atualizar{position:static;background:var(--card2)}
+#aba-inv .pf-topo .pf-nome{flex:1 1 auto;text-align:center;font-weight:900}
+#aba-inv .pf-corpo{grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);grid-template-rows:82px 60px;gap:6px}
+#aba-inv .pf-palco{grid-row:1/3;border-radius:16px;background:radial-gradient(60% 50% at 50% 100%,rgba(255,255,255,.08),transparent 70%),var(--card2)}
+#aba-inv .pf-brap,#aba-inv .pf-bval,#aba-inv .pf-pe{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;margin:0;padding:0 12px;border:0;border-radius:16px;background:var(--card2);opacity:1}
+#aba-inv .pf-brap{grid-column:2/4;padding:0 14px}
+#aba-inv .faixa.pf.sv .pf-pe{grid-column:2/4}
+#aba-inv .pf .f-num.pf-rap{font-size:32px;color:var(--rap)}
+#aba-inv .pf-mk{padding:0;box-shadow:none}
+#aba-inv .pf .f-num.pf-val{font-size:20px}
+#aba-inv .pf-pe .f-rot{font-size:12.5px;font-weight:700}
+#aba-inv .pf-hold{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;white-space:nowrap}
+/* Resumo e Robux: dois blocos de 64px. */
+#inv-1>.rs-linha,#inv-1>.rb-card{min-height:64px;margin:0;padding:10px 12px;border-radius:18px;border:1px solid var(--borda);border-bottom-width:1px;background:var(--card)}
+#inv-1>.rs-linha{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:10px;row-gap:3px}
+#inv-1>.rs-linha .rs-ico{grid-row:1/3;align-self:center;width:34px;height:34px;border-radius:50%;background:var(--rap)}
+#inv-1>.rs-linha .rs-ico svg{width:18px;height:18px;stroke:var(--on-status);stroke-width:3}
+#inv-1>.rs-linha .rs-ico+span{grid-column:2;grid-row:1;align-self:end;font-size:14px;font-weight:800;color:var(--fg)}
+#inv-1>.rs-linha .rs-ico+span:has(+.rs-seta){grid-row:1/3;align-self:center}
+#inv-1>.rs-linha .rs-pill{grid-column:2;grid-row:2;justify-self:start;align-self:start;margin:0}
+#inv-1>.rs-linha .rs-seta{grid-column:3;grid-row:1/3;align-self:center;margin:0;font-size:22px}
+#inv-1>.rb-card{gap:8px}
+#inv-1>.rb-card .rb-t{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+#inv-1>.rb-card .sp-k{font-size:11px;font-weight:700}
+#inv-1>.rb-card .rb-n{font-size:22px}
+#inv-1>.rb-card input{width:100%;min-width:0}
+/* Ordem em blocos (o ativo inteiro verde) e o botão dos avisos. */
+#aba-inv .inv-barra{gap:8px}
+#aba-inv .inv-ord{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0}
+#aba-inv .inv-ord .chip.inv-o{justify-content:center;height:44px;min-height:44px;padding:0 12px!important;border:1px solid var(--borda)!important;border-radius:14px!important;background:var(--card)!important;color:var(--sub);font-size:14px;font-weight:800}
+#aba-inv .inv-ord .chip.inv-o.on{background:var(--bloco-on)!important;border-color:transparent!important;color:var(--on-bloco);box-shadow:none!important}
+#aba-inv .inv-barra .f-alerta{height:44px;padding:0 12px 0 8px;border-radius:14px;background:var(--card);color:var(--fg);font-size:14px;font-weight:800}
+#aba-inv .inv-avisos{border-radius:14px;font-weight:600}
+/* Cartões dos itens: bloco com a foto num quadro grande e os números em mini-blocos. */
+#aba-inv .inv-lista,#aba-inv .inv-col{gap:6px}
+#aba-inv .inv-lista .item.vit{gap:4px;padding:4px;border-radius:16px;border-bottom-width:1px!important}
+[data-tema=oled] #aba-inv .inv-lista .item.vit{background:var(--card)}
+#aba-inv .inv-lista .item.vit.up{background-color:var(--card);border-color:var(--pos);box-shadow:inset 0 0 0 1px var(--pos)}
+#aba-inv .vit-ft{border-radius:12px;background:radial-gradient(70% 65% at 50% 45%,rgba(255,255,255,.12),transparent 72%),var(--card2)}
+#aba-inv .vit-tags .s1{box-shadow:0 0 0 2px var(--card2)}
+#aba-inv .vit-24{border-radius:7px;background:var(--bg);box-shadow:none;font-weight:800}
+#aba-inv .vit-24.pos{background:var(--pos);color:var(--on-status)}
+#aba-inv .vit-24.neg{background:var(--neg);color:var(--on-status)}
+#aba-inv .vit-ft .vit-up{border-radius:7px;background:var(--pos);color:var(--on-status);box-shadow:none;font-weight:800}
+#aba-inv .vit-in{gap:0;padding:2px 0 0}
+#aba-inv .vit .nome{padding:0 4px;font-size:12px;font-weight:800}
+#aba-inv .vit .dt{padding:1px 4px 0;font-size:10.5px;font-weight:700}
+#aba-inv .vit-rap{margin:4px 0 0;padding:0 4px;border-radius:6px;font-size:18px}
+#aba-inv .vit-tb{gap:3px;margin-top:6px;border-top:0}
+#aba-inv .vit-in .tf,#aba-inv .vit-tb .li-vd,#aba-inv .vit-tb .li-b{padding:4px 6px;border:0;border-radius:9px;background:var(--card2)}
+#aba-inv .vit-in>.li-v{margin-top:3px;border-top:0}
+#aba-inv .vit-in .tf .rp{font-size:10px;font-weight:700}
+#aba-inv .vit-in .tf .num{font-size:11.5px;font-weight:900}
+#aba-inv .vit-in>.vit-ch:not(:empty),#aba-inv .vit-in>.vit-cs:not(:empty){padding:3px 4px 0;border-top:0;font-size:10.5px;font-weight:800}
+#aba-inv .cs-rk{color:var(--neg)}
+/* Barra de baixo: a tela aberta é um bloco cheio. */
+#barra .seg.abas{gap:4px;padding:0;border:0;border-radius:0;background:none}
+#barra .seg.abas button{min-height:52px;border-radius:14px;font-size:11.5px;font-weight:800}
+[data-tema] #barra .seg.abas button.on{background:var(--bloco-on);color:var(--on-bloco)}
+[data-tema] #barra .seg.abas button.on .lb{padding:0;background:none;box-shadow:none}
+/* Menu Mais: Diário grande (2 linhas) à esquerda; Ajuda e Alvos à direita. */
+#m-folha .blocos{grid-template-columns:1.15fr 1fr;grid-auto-rows:76px;gap:6px;padding:4px 12px 0}
+#m-folha .blocos button{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:space-between;gap:4px;min-height:0;margin:0;padding:12px;border:1px solid var(--borda);border-bottom-width:1px!important;border-radius:18px;background:var(--card);color:var(--fg);text-align:left}
+#m-folha .blocos button>b{grid-column:1;grid-row:1;align-self:center;font-size:15px;font-weight:900}
+#m-folha .blocos button>.ic{grid-column:2;grid-row:1;width:30px;height:30px;box-shadow:none}
+#m-folha .blocos button>small{grid-column:1/-1;grid-row:2;font-size:11.5px;font-weight:700}
+#m-folha .blocos .m-aj .ic{background:var(--rap);color:var(--on-status)}
+#m-folha .blocos .m-al .ic{background:var(--neg);color:var(--on-status)}
+#m-folha .blocos .ic .ic-s{width:18px;height:18px;stroke-width:2.8}
+#m-folha .blocos .ic .mira{width:20px;height:20px}
+#m-folha .blocos>button:first-child{grid-row:span 2}
+#m-folha .blocos>button:nth-child(2):last-child{grid-row:span 2}
+#m-folha .blocos>button:only-child{grid-column:1/-1;grid-row:auto}
+#m-folha .blocos .m-dia{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;background:var(--bloco-on);color:var(--on-bloco);border-color:transparent}
+#m-folha .blocos .m-dia .ic{background:var(--on-bloco);color:var(--bloco-ic)}
+#m-folha .m-txt{display:flex;flex-direction:column;gap:1px}
+#m-folha .m-dia b{font-size:15px;font-weight:900}
+#m-folha .m-dia .m-q{font-size:40px;line-height:1}
+#m-folha .m-dia .m-q:empty{display:none}
+#m-folha .m-dia small{color:inherit;opacity:.75;font-size:11.5px;font-weight:700}
+#m-folha .m-tema{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;padding:12px 12px 0}
+#m-folha .m-tema .t-rot{margin:0;padding:0 6px 0 4px;border:0;text-align:left;font-family:var(--f-ui);font-size:12.5px;font-weight:700;color:var(--sub)}
+#m-folha .t-esc{margin:0;padding:0;gap:6px}
+#m-folha .t-esc button{min-height:44px;padding:0;border:1px solid var(--borda);border-radius:14px;background:var(--card);color:var(--sub);font-size:14px;font-weight:800;text-align:center}
+#m-folha .t-esc button.on{background:var(--fg);color:var(--bg);border-color:transparent;box-shadow:none}
+#m-folha .op.dg-op{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:6px;padding:0 18px;border:0;text-align:left}
+#m-folha .op.dg-op::after{content:"\\203A";font-size:20px}
 `;
 
 module.exports = { CSS_BASE, CSS_G1 };

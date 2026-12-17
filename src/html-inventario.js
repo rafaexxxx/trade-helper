@@ -49,18 +49,17 @@ function inventario(r, cfg) {
   const skin = r.avatar
     ? '<img class="pf-skin" src="' + esc(r.avatar) + '" alt="">'
     : '<span class="pf-sem">' + esc(String(nome || '?').charAt(0).toUpperCase()) + '</span>';
-  const holdTxt = emHold ? ' · <span class="pf-hold">' + emHold + ' em hold</span>' : '';
-  // v8.10.3 (protótipo H1): topo mais baixo. Nome e ↻ numa linha só (v8.14.0: sem
-  // o "⇄ Trocar", a conta 2 saiu), em cima; embaixo, a skin (ocupa a altura toda, sem vazio em cima) e os números.
-  const html = `<div class="faixa pf">
+  const holdTxt = emHold ? '<span class="pf-hold">' + cartao.ic('cadeado', 'hold', 16) + emHold + ' em hold</span>' : '';
+  // v8.30 (protótipo MP "Mosaico"): o topo é um mosaico de blocos. Em cima, hora, nome
+  // e ↻; embaixo, a skin (mesmo tamanho: coluna de 150px, altura toda) à esquerda e,
+  // à direita, o bloco grande do RAP e, embaixo dele, Value e "N itens / em hold".
+  const html = `<div class="faixa pf${t.comValue ? '' : ' sv'}">
   <div class="pf-linha pf-topo"><span class="pf-hora${velho ? ' pf-velho' : ''}"${horaEstilo} aria-label="${esc(horaRot)}">${esc(horaTxt)}</span><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
   <div class="pf-corpo">
   <div class="pf-palco">${skin}</div>
-  <div class="pf-info">
-    <div class="pf-num"><span class="f-rot">RAP</span><span class="f-num pf-rap"><span class="pf-mk">${a.fmtNum(t.rap)}</span></span>${varTotal(d.var && d.var.rap, per)}</div>
-    ${t.comValue ? `<div class="pf-num"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span></div>` : ''}
-    <div class="pf-pe">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}${holdTxt}</div>
-  </div>
+  <div class="pf-num pf-brap"><span class="f-rot">RAP</span><span class="f-num pf-rap"><span class="pf-mk">${a.fmtNum(t.rap)}</span></span>${varTotal(d.var && d.var.rap, per)}</div>
+  ${t.comValue ? `<div class="pf-num pf-bval"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span></div>` : ''}
+  <div class="pf-pe"><span class="f-rot">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}</span>${holdTxt}</div>
   </div>
 </div>
 
@@ -69,7 +68,7 @@ function inventario(r, cfg) {
     <button type="button" class="chip inv-o on" data-campo="rap" aria-pressed="true">Por RAP<span class="o-seta">↓</span></button>
     <button type="button" class="chip inv-o" data-campo="value" aria-pressed="false">Por value<span class="o-seta"></span></button>
   </div>
-  ${temAvisos ? '<button type="button" class="f-alerta" aria-expanded="false">' + cartao.ic('info', 'cin', 16) + (r.avisos.length === 1 ? '1 aviso' : r.avisos.length + ' avisos') + '</button>' : ''}
+  ${temAvisos ? '<button type="button" class="f-alerta" aria-expanded="false">' + cartao.ic('info', 'cin', 20) + (r.avisos.length === 1 ? '1 aviso' : r.avisos.length + ' avisos') + '</button>' : ''}
 </div>
 ${temAvisos ? '<div class="inv-avisos f-aviso oculto">' + avisos + '</div>' : ''}
 

@@ -447,8 +447,11 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   // ---------- Diário (v6.13: tela própria pelo menu ⋯) ----------
   // O número de perguntas aparece no bloco ("1 pergunta esperando"); diario.js avisa quando muda.
   window.thAoMudarDiario = function(n){
+    // v8.30 (Mosaico): o número fica grande no bloco (#m-dia-q) e o texto embaixo dele.
     var el = $('m-dia-n');
-    if (el) el.textContent = n ? n + (n === 1 ? ' pergunta esperando' : ' perguntas esperando') : 'Lucro e trades';
+    if (el) el.textContent = n ? (n === 1 ? 'pergunta esperando' : 'perguntas esperando') + ' · lucro e trades' : 'Lucro e trades';
+    var q = $('m-dia-q');
+    if (q) q.textContent = n ? String(n) : '';
   };
   if ($('m-diario')) $('m-diario').addEventListener('click', function(){
     fecharMenu();

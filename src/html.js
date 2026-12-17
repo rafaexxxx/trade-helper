@@ -119,12 +119,12 @@ ${spam.tela(cfg, av.erro)}
 <div id="m-folha" class="folha oculto">
   <div class="fo-topo"><b>Mais</b><button type="button" class="fo-x" data-fecha="m-cancelar" aria-label="Fechar">✕</button></div>
   <div class="blocos">
-    ${dia ? '<button type="button" id="m-diario"><span class="ic">' + icBloco('lapis') + '</span><b>Diário de trades</b><small id="m-dia-n">Lucro e trades</small></button>' : ''}
-    <button type="button"${dia ? '' : ' class="cheio"'} id="m-ajuda"><span class="ic">${icBloco('ajuda')}</span><b>Ajuda</b><small>Guia e perguntas rápidas</small></button>
-    ${av.erro ? '' : '<button type="button" class="lg al" id="m-alvos"><span class="ic">' + cartao.MIRA + '</span><span><b>Alvos</b><small id="m-alvos-sub">Itens que você quer</small></span></button>'}
+    ${dia ? '<button type="button" id="m-diario" class="m-dia"><span class="ic">' + icBloco('lapis') + '</span><span class="m-txt"><b class="m-q" id="m-dia-q"></b><b>Diário de trades</b><small id="m-dia-n">Lucro e trades</small></span></button>' : ''}
+    <button type="button" id="m-ajuda" class="m-aj"><b>Ajuda</b><span class="ic">${icBloco('ajuda')}</span><small>Guia e perguntas rápidas</small></button>
+    ${av.erro ? '' : '<button type="button" class="m-al" id="m-alvos"><b>Alvos</b><span class="ic">' + cartao.MIRA + '</span><small id="m-alvos-sub">Itens que você quer</small></button>'}
   </div>
-  <p class="t-rot">Tema</p>
-  ${temas.escolha(r.tema)}
+  <div class="m-tema"><p class="t-rot">Tema</p>
+  ${temas.escolha(r.tema)}</div>
   <button type="button" class="op dg-op" id="m-diag">Diagnóstico · v${esc(r.versao)}</button>
   <button type="button" class="op cancelar" id="m-cancelar">Fechar</button>
 </div>
