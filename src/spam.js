@@ -468,82 +468,103 @@ function css() {
 #sp-tela{z-index:60}
 html.sp-aberta,html.sp-aberta body{overflow:hidden}
 #sp-raiz{display:flex;flex-direction:column;gap:12px}
-.sp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px}
-.sp-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700;color:var(--sub)}
-.sp-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:20px;white-space:nowrap}
-.sp-n i{font-style:normal;color:var(--sub)}
-.sp-sec{display:flex;align-items:baseline;gap:10px;padding:6px 8px 0}
-.sp-sec b{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
-.sp-k{font-size:12.5px;color:var(--sub);font-weight:500}
-.sp-v{font-weight:600;font-size:15px}
-.sp-pc{box-sizing:border-box;padding:14px;border-radius:10px;background:var(--card);border:1px solid var(--borda);border-bottom:4px solid var(--degrau)}
-.sp-img{flex:none;width:64px;height:64px;border-radius:8px;background:var(--card2);object-fit:cover;display:grid;place-items:center;font-weight:800;color:var(--sub)}
-.sp-gx{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em;line-height:1}
-.sp-it{display:flex;align-items:center;gap:12px;padding:0 8px}
-/* v8.8.0: o visual vem da classe .btn (e .btn.sec); aqui só a altura. */
-.sp-btn{min-height:52px;width:100%}
-.sp-botoes{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:6px}
+/* v8.29 (protótipo Mosaico P2): blocos de canto grande (22px), fotos grandes, números largos,
+   cores cheias (verde ganho, rosa pago, lilás Robux/hold, azul RAP), sem degrau, gap 12px. */
+.sp-gx{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.05;font-variant-numeric:tabular-nums}
+.sp-ic{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--card2);color:var(--on-status)}
+.sp-ic svg,.sp-ic .rbx{width:60%;height:60%;vertical-align:0}
+.sp-ic.l{background:var(--hold);color:var(--on-hold,var(--on-status))}
+.sp-top{display:flex;align-items:center;gap:10px;padding:0 2px}
+.sp-ti{flex:none;width:44px;height:44px;box-sizing:border-box;padding:4px;border-radius:12px;background:var(--card2);object-fit:contain;display:grid;place-items:center;font-weight:800;color:var(--sub)}
+.sp-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:800;color:var(--sub)}
+.sp-n{margin-left:auto;font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:28px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sp-n i{font-style:normal;font-size:15px;color:var(--sub)}
+.sp-sec{display:flex;align-items:baseline;gap:10px;padding:2px 2px 0}
+.sp-sec b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:17px}
+.sp-k{font-size:12.5px;color:var(--sub);font-weight:600}
+.sp-v{font-weight:800;font-size:15px}
+.sp-pc{box-sizing:border-box;padding:12px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
+.sp-img{flex:none;width:84px;height:84px;box-sizing:border-box;padding:6px;border-radius:16px;background:var(--card2);object-fit:contain;display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--sub)}
+.sp-it{display:flex;align-items:center;gap:12px;padding:12px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
+.sp-it .sp-tit2{font-size:20px}
+/* v8.8.0: o visual vem da classe .btn (e .btn.sec); aqui a altura e o canto do mosaico. */
+.sp-btn{min-height:52px;width:100%;border-radius:14px}
+.sp-botoes{display:grid;grid-template-columns:1fr 2fr;gap:12px}
 .sp-botoes.um{grid-template-columns:1fr}
 .sp-prog{display:flex;gap:4px}
-.sp-prog span{flex:1;min-width:2px;height:5px;border-radius:2px;background:var(--card2)}
-.sp-prog span.f{background:var(--sub)}
-.sp-prog span.a{background:var(--fg)}
-.sp-skin{display:block;flex:none;width:70px;height:110px;border-radius:8px;background:var(--card2);object-fit:cover;object-position:50% 12%}
+.sp-prog span{flex:1;min-width:2px;height:8px;border-radius:4px;background:var(--card2)}
+.sp-prog span.f{background:var(--sub);opacity:.55}
+.sp-prog span.a{background:var(--pos)}
+/* Trade: Dou | Recebo em blocos, seta no meio, ganho cheio embaixo */
+.sp-trd{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sp-lado{position:relative;min-width:0;min-height:186px;box-sizing:border-box;padding:30px 8px 10px;border-radius:14px;background:var(--card2);text-align:center;display:flex;flex-direction:column;align-items:center}
+.sp-lado.rec{box-shadow:inset 0 0 0 1.5px var(--borda)}
+.sp-quem{position:absolute;top:9px;left:11px;font-size:11px;font-weight:700;color:var(--sub)}
+.sp-quem b{color:var(--fg);font-weight:800;font-variant-numeric:tabular-nums}
+.sp-fts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:4px 0 6px}
+.sp-ft{display:grid;place-items:center;width:84px;height:84px;border-radius:12px;object-fit:contain;font-size:22px;font-weight:800;color:var(--sub)}
+span.sp-ft{background:var(--card)}
+.sp-fts.n2 .sp-ft,.sp-fts.n3 .sp-ft,.sp-fts.n4 .sp-ft{width:54px;height:54px;font-size:16px}
+.sp-fts.n3,.sp-fts.n4{display:grid;grid-template-columns:repeat(2,54px)}
+.sp-nms{max-width:100%;font-size:12.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.sp-vl{margin-top:1px;font-size:11.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+.sp-rbx{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:3px 9px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.sp-rbx .rbx{width:12px;height:12px;vertical-align:0}
+.sp-seta{position:absolute;z-index:2;left:50%;top:80px;transform:translateX(-50%);display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:2.5px solid var(--pos);color:var(--pos);pointer-events:none}
+.sp-seta svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.sp-gan{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:0 16px;border-radius:14px;background:var(--pos);color:var(--on-status)}
+.sp-gan.pago{background:var(--neg)}
+.sp-gan small{font-size:12px;font-weight:800}
+.sp-gan b{font-size:28px;white-space:nowrap}
+.sp-nota{margin-top:6px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:12.5px;font-weight:600;line-height:1.4;color:var(--sub)}
+.sp-nota b{color:var(--fg)}
+.sp-nrb{display:flex;align-items:center;gap:10px}
+/* Dono da vez */
+.sp-skin{display:block;flex:none;width:96px;height:136px;border-radius:16px;background:var(--card2);object-fit:cover;object-position:50% 12%}
 .sp-dono{display:flex;gap:12px;align-items:center}
 .sp-dono .sp-cx{flex:1;min-width:0}
-.sp-dono .sp-u{font-size:20px;overflow:hidden;text-overflow:ellipsis}
-.sp-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.sp-tag{font-size:12px;font-weight:600;color:var(--fg);border:1px solid var(--borda);border-radius:4px;padding:1px 6px}
-.sp-trd-h{display:flex;align-items:flex-start;gap:10px}
-.sp-trd-h>div{flex:1;min-width:0}
-.sp-trd-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--borda)}
-.sp-trd-g>div+div{border-left:1px solid var(--borda);padding-left:12px}
-.sp-trd-g b{color:var(--fg)}
-.sp-li{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-top:6px}
-.sp-li .sp-im{flex:none;width:32px;height:32px;border-radius:6px;background:var(--card2);object-fit:cover;display:grid;place-items:center;font-size:12px;color:var(--sub)}
-.sp-big .sp-li .sp-im{width:40px;height:40px}
-.sp-rbx{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:12.5px;font-weight:700;border:1.5px solid var(--sub);border-radius:4px;padding:1px 6px;color:var(--fg)}
-.sp-nota{margin-top:10px;padding-top:8px;border-top:1px solid var(--borda);font-size:13px;color:var(--sub)}
-.sp-nota b{color:var(--fg)}
-.sp-feito{display:flex;align-items:center;gap:12px;background:var(--pos-bg);color:var(--fg);border-color:var(--pos)}
-.sp-feito svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--pos);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.sp-feito div{flex:1;font-size:15px;line-height:1.35}
-.sp-prox{display:flex;align-items:center;gap:12px;padding:10px 14px}
-.sp-av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--card2)}
-.sp-av img{display:block;width:92px;height:92px;max-width:none;margin:-4px 0 0 -26px}
-.sp-msg{margin:0;padding:0 8px;color:var(--sub);font-size:13.5px;line-height:1.4}
+.sp-dono .sp-u{font-size:22px;overflow-wrap:anywhere}
+.sp-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sp-tag{padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--fg);font-size:12px;font-weight:800}
+.sp-tag.of{background:var(--rap);color:var(--on-status)}
+/* Depois de abrir */
+.sp-feito{display:flex;align-items:center;gap:12px;padding:14px;background:var(--pos);border-color:var(--pos);color:var(--on-status)}
+.sp-ok{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--on-status);color:var(--pos)}
+.sp-ok svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sp-feito div{flex:1;font-size:14.5px;font-weight:600;line-height:1.35}
+.sp-feito b{font-weight:800}
+.sp-prox{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.sp-prox .sp-tags{margin-top:6px}
+.sp-av{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--card2)}
+.sp-av img{display:block;width:100px;height:100px;max-width:none;margin:-4px 0 0 -28px}
+.sp-msg{margin:0;padding:0 2px;color:var(--sub);font-size:13.5px;font-weight:600;line-height:1.4}
 .sp-msg.cen{text-align:center}
 .sp-msg.cola{padding:8px 0 0}
-.sp-tit,.sp-tit2,.sp-dono .sp-u{font-size:var(--fs-5)}
-.sp-tag,.sp-rbx{border-radius:var(--r-grifo)}
-.sp-top,.sp-msg,.sp-it,.sp-sec{padding-left:2px;padding-right:2px}
-.sp-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.sp-pct{font-size:var(--fs-6)}
+.sp-achl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sp-tit,.sp-tit2{font-size:var(--fs-5)}
 .sp-cx{flex:1;min-width:0}
 .sp-k.em{margin-top:4px}
-#sp-ach{color:var(--fg);font-weight:600}
+#sp-ach{color:var(--fg);font-weight:700}
 .sp-esq{background:var(--card2);animation:pisca 1.2s ease-in-out infinite alternate}
-.sp-esq1{height:168px}
-.sp-esq2{height:134px}
+.sp-esq1{height:248px}
+.sp-esq2{height:162px}
 @media (prefers-reduced-motion:reduce){.sp-esq{animation:none}}
-.sp-fora{margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--borda);list-style:none;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-2);color:var(--sub)}
+.sp-fora{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-2);color:var(--sub)}
+.sp-fora li{padding:10px 12px;border-radius:14px;background:var(--card2)}
 .sp-fora b{color:var(--fg)}
 .sp-pc .sp-btn{margin-top:12px}
-.sp-prox.sp-apagada{opacity:1}
-.sp-prox.sp-apagada .sp-av{opacity:.55}
-.sp-prox.sp-apagada .sp-k{color:var(--sub)}
-.sp-x{flex:none;border:0;background:var(--card2);color:var(--sub);border-radius:6px;font-size:12.5px;font-weight:700;padding:6px 10px;align-self:center;position:relative;vertical-align:middle}
+.sp-prox.sp-apagada{opacity:.6}
+.sp-x{flex:none;border:0;background:var(--card2);color:var(--fg);border-radius:999px;font-size:12.5px;font-weight:800;height:32px;padding:0 13px;align-self:center;position:relative;vertical-align:middle}
 /* v8.8.0: área de toque de 44 px sem esticar a linha (a caixa invisível passa do botão). */
 .sp-x::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
-/* Perfil: Robux para trade (v8.3.0) */
-/* v8.21: numa linha só (48px como o Resumo): rótulo + valor juntos à esquerda, botão em pílula pequena. */
-.rb-card{display:flex;align-items:center;gap:12px;margin:10px 0;min-height:48px;padding:0 14px}
-.rb-card .rb-t{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.rb-card .rb-n{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px;margin:0;display:inline-flex;align-items:center;gap:4px}
-.rb-card .sp-k{white-space:nowrap}
-.rb-card .rb-n{white-space:nowrap}
-.rb-card input{flex:1;min-width:90px;width:auto;box-sizing:border-box;height:44px;border-radius:8px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:600 16px/1.2 var(--f-ui);padding:0 10px}
-.rb-card button{flex:none;position:relative;min-height:30px;height:30px;padding:0 11px;white-space:nowrap;border-radius:999px;font-size:12px}
+/* Perfil: Robux para trade (v8.3.0). v8.29: bloco do mosaico com ícone lilás e número grande. */
+.rb-card{display:flex;align-items:center;gap:12px;margin:10px 0;min-height:60px;padding:0 14px;border-radius:16px}
+.rb-card>.sp-ic{width:36px;height:36px}
+.rb-card .rb-t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.rb-card .rb-n{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:22px;line-height:1.05;margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rb-card .sp-k{font-size:12px;white-space:nowrap}
+.rb-card input{width:100%;min-width:80px;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:700 16px/1.2 var(--f-ui);padding:0 12px}
+.rb-card button{flex:none;position:relative;min-height:36px;height:36px;padding:0 13px;white-space:nowrap;border-radius:999px;font-size:12.5px;font-weight:800}
 .rb-card button::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 `;
 }
@@ -1129,24 +1150,29 @@ function paginaSpam(D, P, PS) {
   }
 
   // ---------- Telas ----------
-  function itemLinha(x) {
-    var it = itemDe(x.id);
-    return '<div class="sp-li">' + imagem(x.id, 'sp-im') + '<span>' + esc(it.nome) + '</span></div>';
-  }
   // v8.8.0: do ponto de vista dele ("ganho 9%" no downgrade, "pago 2,1%" no upgrade).
   function pctTxt(t) { return t.tipo === 'down' ? 'ganho ' + dec1(t.pct) + '%' : 'pago ' + dec1(t.paga) + '%'; }
+  // v8.29 (protótipo Mosaico): Dou | Recebo em blocos com fotos grandes, seta no meio e o ganho num bloco cheio embaixo.
+  function ladoTrade(quem, total, lista, rbx, rec) {
+    var n = Math.min(lista.length, 4);
+    var h = '<div class="sp-lado' + (rec ? ' rec' : '') + '"><span class="sp-quem">' + quem + ' <b>' + num(total) + '</b></span>' +
+      '<div class="sp-fts n' + n + '">' + lista.map(function (x) { return imagem(x.id, 'sp-ft'); }).join('') + '</div>' +
+      '<div class="sp-nms">' + esc(lista.map(function (x) { return itemDe(x.id).nome; }).join(' + ')) + '</div>';
+    if (lista.length === 1 && itemDe(lista[0].id).value > 0) h += '<div class="sp-vl">value ' + num(itemDe(lista[0].id).value) + '</div>';
+    if (rbx) h += '<span class="sp-rbx">+ ' + window.TH_RBX + ' ' + num(rbx.r) + '</span>';
+    return h + '</div>';
+  }
   function tradeGrade(t) {
-    return '<div class="sp-trd-g sp-big"><div class="sp-big"><div class="sp-k">Dou <b>' + num(t.td) + '</b></div>' +
-      t.dou.map(function (x) { return itemLinha(x); }).join('') +
-      (t.rbx ? '<div><span class="sp-rbx">+ ' + window.TH_RBX + ' ' + num(t.rbx.r) + '</span></div>' : '') + '</div>' +
-      '<div class="sp-big"><div class="sp-k">Recebo <b>' + num(t.tr) + '</b></div>' + t.rec.map(function (x) { return itemLinha(x); }).join('') + '</div></div>';
+    return '<div class="sp-trd">' + ladoTrade('Dou', t.td, t.dou, t.rbx, false) + ladoTrade('Recebo', t.tr, t.rec, null, true) +
+      '<span class="sp-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>' +
+      '<div class="sp-gan' + (t.tipo === 'down' ? '' : ' pago') + '"><small>' + (t.tipo === 'down' ? 'Seu downgrade' : 'Seu upgrade') + '</small><b class="sp-gx">' + esc(pctTxt(t)) + '</b></div></div>';
   }
   function notaRobux(t) {
     if (!t.rbx) return '';
     var txt = t.tipo === 'down'
       ? 'Com o add, sua vantagem fica <b>+' + dec1(t.rbx.com) + '%</b>.'
       : 'Com o add, você paga <b>' + dec1(t.rbx.com) + '%</b>.';
-    return '<div class="sp-nota">' + txt + ' Ele recebe ' + num(t.rbx.ele) + ' dos ' + num(t.rbx.r) + ' ' + window.TH_RBX + '.</div>';
+    return '<div class="sp-nota sp-nrb"><span class="sp-ic l">' + window.TH_RBX + '</span><span>' + txt + ' Ele recebe ' + num(t.rbx.ele) + ' dos ' + num(t.rbx.r) + ' ' + window.TH_RBX + '.</span></div>';
   }
   function resumoTrade(t) {
     var nomes = function (l) { return l.map(function (x) { return itemDe(x.id).nome; }).join(' + '); };
@@ -1159,7 +1185,7 @@ function paginaSpam(D, P, PS) {
     return t;
   }
   function tagsHtml(u) {
-    return '<div class="sp-tags">' + tagsDe(u).map(function (g) { return '<span class="sp-tag">' + esc(g) + '</span>'; }).join('') + '</div>';
+    return '<div class="sp-tags">' + tagsDe(u).map(function (g) { return '<span class="sp-tag' + (g === 'oferece este item' ? ' of' : '') + '">' + esc(g) + '</span>'; }).join('') + '</div>';
   }
   function pausaHtml() {
     if (S.avisoRede) {
@@ -1177,9 +1203,9 @@ function paginaSpam(D, P, PS) {
       '<button type="button" class="btn sp-btn" data-sp="tentar">Tentar de novo</button>';
   }
 
-  function topoBase() {
-    // v8.8.0: só o nome do item (o voltar ficou embaixo, fixo).
-    return '<div class="sp-top"><b class="sp-nome">' + esc(itemDe(S.item).nome) + '</b>';
+  function topoBase(comFoto) {
+    // v8.8.0: só o nome do item (o voltar ficou embaixo, fixo). v8.29: na fila, a foto pequena do item antes do nome.
+    return '<div class="sp-top">' + (comFoto ? imagem(S.item, 'sp-ti') : '') + '<b class="sp-nome">' + esc(itemDe(S.item).nome) + '</b>';
   }
   var ESQUELETOS = '<div class="sp-pc sp-esq sp-esq1"></div><div class="sp-pc sp-esq sp-esq2"></div>';
   function telaCarregando() {
@@ -1198,7 +1224,7 @@ function paginaSpam(D, P, PS) {
     return h + '</div>';
   }
   function topoFila() {
-    return topoBase() + '<span class="sp-n">' + Math.min(S.base + S.pos + 1, S.base + Math.max(S.fila.length, 1)) + ' <i>de ' + (S.base + S.fila.length) + '</i></span></div>';
+    return topoBase(true) + '<span class="sp-n">' + Math.min(S.base + S.pos + 1, S.base + Math.max(S.fila.length, 1)) + ' <i>de ' + (S.base + S.fila.length) + '</i></span></div>';
   }
   function fotoDono(u, cls) {
     return AV[u] ? '<img class="' + cls + '" src="' + esc(AV[u]) + '" alt="Skin de ' + esc(dono(u).n) + '">' : '<span class="' + cls + '" aria-hidden="true"></span>';
@@ -1247,8 +1273,7 @@ function paginaSpam(D, P, PS) {
     if (t.livre) {
       return '<div class="sp-pc"><div class="sp-gx sp-tit">Item sem value</div><p class="sp-msg cola">Não dá para sugerir a trade. Abra e monte na mão.</p></div>';
     }
-    return '<div class="sp-pc"><div class="sp-cab"><span class="sp-k">' + (t.tipo === 'down' ? 'Seu downgrade' : 'Seu upgrade') + '</span>' +
-      '<span class="sp-gx sp-pct"><span class="mk">' + esc(pctTxt(t)) + '</span></span></div>' + tradeGrade(t) + notaRobux(t) +
+    return '<div class="sp-pc sp-trc">' + tradeGrade(t) + notaRobux(t) +
       (det.falhaInv && t.tipo === 'up' && S.plano.precisaInv ? '<div class="sp-nota">Não consegui ler o inventário dele; este é o upgrade.</div>' : '') + '</div>';
   }
 
@@ -1260,8 +1285,8 @@ function paginaSpam(D, P, PS) {
     if (!det) {
       return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen" aria-live="polite">Procurando dono com trade… <span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span></p>' + ESQUELETOS);
     }
-    var h = topoFila();
-    h += '<div class="sp-msg"><span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span>' +
+    var h = topoFila() + progresso();
+    h += '<div class="sp-msg sp-achl"><span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span>' +
       (S.base ? ' <button type="button" class="sp-x" data-sp="recomecar">Recomeçar</button>' : '') + '</div>';
     var podeAbrir = !det.falha && !!det.trade && !det.trade.vazio;
     h += cartaoTrade(u, det);
@@ -1281,7 +1306,7 @@ function paginaSpam(D, P, PS) {
     var h = topoBase() + '</div>';
     h += '<div class="sp-pc sp-prox sp-apagada"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div class="sp-cx"><div class="sp-v">' + esc(d.n || u) + '</div>' +
       '<div class="sp-k">' + esc(det && det.trade && det.trade.dou ? resumoTrade(det.trade) : 'Trade aberta') + '</div></div></div>';
-    h += '<div class="sp-pc sp-feito">' + ICONES.certo + '<div><b>Aberta.</b> Fica marcada por ' + (PS.dias || 4) + ' dias e sai da fila. Não chegou a mandar? Toque em <b>Não mandei</b>.</div></div>';
+    h += '<div class="sp-pc sp-feito"><span class="sp-ok">' + ICONES.certo + '</span><div><b>Aberta.</b> Fica marcada por ' + (PS.dias || 4) + ' dias e sai da fila. Não chegou a mandar? Toque em <b>Não mandei</b>.</div></div>';
     // v8.5.0: "A seguir" mostra só donos já conferidos e aprovados (nada de "conferindo…").
     var prox = [];
     for (var q = S.pos + 1; q < S.fila.length && prox.length < 2; q++) {
@@ -1474,10 +1499,10 @@ function paginaSpam(D, P, PS) {
   // ---------- Perfil: cartão "Robux para trade" ----------
   function rbHtml() {
     if (RB_EDITA) {
-      return '<div class="rb-t"><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="Robux para trade" aria-label="Robux para trade" autocomplete="off"></div>' +
+      return '<span class="sp-ic l">' + window.TH_RBX + '</span><div class="rb-t"><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="Robux para trade" aria-label="Robux para trade" autocomplete="off"></div>' +
         '<button type="button" class="btn sec" data-rb="cancelar">Cancelar</button><button type="button" class="btn" data-rb="salvar">Salvar</button>';
     }
-    return '<div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">' + num(ROBUX) + ' ' + window.TH_RBX + '</div></div><button type="button" class="btn sec" data-rb="editar">Editar</button>';
+    return '<span class="sp-ic l">' + window.TH_RBX + '</span><div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">' + num(ROBUX) + '</div></div><button type="button" class="btn sec" data-rb="editar">Editar</button>';
   }
   function garantirRobux() {
     try {

@@ -263,10 +263,15 @@ function css() {
 .s1.hold{background:var(--hold);color:var(--on-hold,var(--on-status))}
 /* v8.10 (protótipo L1): "liberou" no canto da foto por 24 h depois do hold, no
    lugar do cadeado, no lilás do hold (o disparo é verde). */
-.vit-lib{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px 0 5px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:11px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
-.vit-lib svg{width:12px;height:12px;flex:none}
-/* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). */
-.an-velho{display:block;margin:6px 0 2px;padding:4px 8px;border-radius:4px;background:transparent;border:1px solid var(--sub);color:var(--fg);font-size:12.5px;font-weight:800;line-height:1.25;text-align:left}
+/* v8.29 (Mosaico P2): pílula cheia um pouco maior, traço do cadeado mais grosso. */
+.vit-lib{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px 0 6px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:12px;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
+.vit-lib svg{width:13px;height:13px;flex:none;stroke-width:2.6}
+/* v8.29: "chegou há N dias" em lilás forte, com um ponto na frente. */
+#inv-1 .vit-in>.vit-ch:not(:empty){color:var(--hold);font-size:12px;font-weight:800}
+#inv-1 .vit-in>.vit-ch:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:currentColor;vertical-align:1px}
+/* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). v8.29: bloco do mosaico com ponto rosa. */
+.an-velho{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:9px 12px;border-radius:14px;background:var(--card2);border:0;color:var(--fg);font-size:13px;font-weight:800;line-height:1.25;text-align:left}
+.an-velho::before{content:"";display:inline-block;flex:none;margin-right:2px;vertical-align:0;width:10px;height:10px;border-radius:50%;background:var(--neg)}
 `;
 }
 
