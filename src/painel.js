@@ -452,11 +452,12 @@ async function executar(ctx) {
 
   // Aba Anúncios: a página pede pela ponte (em PONTE + 'anuncios'); aqui os
   // anúncios são buscados (com cache), juntados aos guardados e devolvidos.
-  function atenderAnuncios() {
+  function atenderAnuncios(url) {
+    const manual = /[?&]m=1/.test(url || '');
     filaPonte = filaPonte.then(async () => {
       let res;
       try {
-        res = await anuncios.carregar(store, cfg);
+        res = await anuncios.carregar(store, cfg, manual);
       } catch (e) {
         res = { lista: [], origem: 'falhou', erro: e.message || String(e) };
       }
@@ -1141,7 +1142,7 @@ async function executar(ctx) {
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'anuncios') === 0) {
-      atenderAnuncios();
+      atenderAnuncios(url);
       return false;
     }
     // v8.15: ponte do tema: PONTE + 'tema?t=<id>' grava ajustes.tema (darkaero ou oled).

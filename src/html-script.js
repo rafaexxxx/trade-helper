@@ -311,20 +311,31 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       bs[q].classList.toggle('buscando', on);
     }
   }
+  // v8.29: um aviso só, flutuando embaixo (não empurra o Perfil nem se repete).
+  var avisoRecargaT = null;
   function avisoRecarga(txt){
-    var raiz = $('inv-1');
-    if (!raiz) return;
-    var p = document.createElement('p');
-    p.className = 'aviso pf-aviso';
-    p.textContent = txt;
-    raiz.insertBefore(p, raiz.firstChild);
-    setTimeout(function(){ if (p.parentNode) p.parentNode.removeChild(p); }, 7000);
+    var t = $('pf-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'pf-toast';
+      t.className = 'an-toast';
+      t.setAttribute('role', 'status');
+      t.setAttribute('aria-live', 'polite');
+      document.body.appendChild(t);
+    }
+    t.textContent = txt;
+    t.classList.add('on');
+    clearTimeout(avisoRecargaT);
+    avisoRecargaT = setTimeout(function(){ t.classList.remove('on'); }, 3500);
   }
   window.receberRecarga = function(res){
     clearTimeout(recarregarTimer);
     marcarRecarga(false);
-    var m = res && res.erro ? String(res.erro).slice(0, 90) : '';
-    avisoRecarga('Não deu para atualizar agora' + (m ? ' (' + m + ')' : '') + '. A tela continua como estava.');
+    var m = res && res.erro ? String(res.erro) : '';
+    if (/Espere um pouco/.test(m)) avisoRecarga('Acabou de atualizar · espere 1 min');
+    else if (/Já está/.test(m)) { marcarRecarga(true); avisoRecarga('Já está atualizando…'); }
+    else if (/pausa até/.test(m)) avisoRecarga(m.slice(0, 48));
+    else avisoRecarga('Não deu para atualizar agora');
   };
   document.addEventListener('click', function(ev){
     var b = ev.target.closest ? ev.target.closest('.pf-atualizar') : null;
@@ -339,7 +350,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     recarregarTimer = setTimeout(function(){
       if (!recarregando) return;
       marcarRecarga(false);
-      avisoRecarga('Sem resposta do Scriptable. A tela continua como estava.');
+      avisoRecarga('Sem resposta do Scriptable');
     }, 300000);
   });
 

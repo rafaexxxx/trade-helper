@@ -67,7 +67,8 @@ function lerAnuncio(row) {
 }
 
 // Busca (respeitando o cache), junta com os guardados e apaga os antigos.
-async function carregar(store, cfg) {
+// v8.29: o ↻ (manual) busca de novo após 30 s, não só após ANUNCIOS_CACHE_MIN.
+async function carregar(store, cfg, manual) {
   const agora = Date.now();
   const salvo = store.ler('anuncios') || {};
   let lista = Array.isArray(salvo.lista) ? salvo.lista : [];
@@ -76,7 +77,7 @@ async function carregar(store, cfg) {
   let leitura = salvo.leitura || null;
   let origem = 'guardados';
   let erro = null;
-  const intervalo = cfg.ANUNCIOS_CACHE_MIN * 60000;
+  const intervalo = manual ? 30000 : cfg.ANUNCIOS_CACHE_MIN * 60000;
 
   if (agora - tentouEm >= intervalo) {
     try {

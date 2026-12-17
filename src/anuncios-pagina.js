@@ -1533,7 +1533,7 @@ function paginaAnuncios(D, P, PA) {
     desenhar();
     var f = document.createElement('iframe');
     f.style.display = 'none';
-    f.src = P.ponte + 'anuncios?t=' + Date.now();
+    f.src = P.ponte + 'anuncios?' + (manual ? 'm=1&' : '') + 't=' + Date.now();
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     clearTimeout(estado.timer);
@@ -1554,6 +1554,13 @@ function paginaAnuncios(D, P, PA) {
     estado.velhoUsados = 0;
     estado.velhoBusca = (estado.velhoBusca || 0) + 1;
     processar();
+    // v8.29: o ↻ sempre diz o que aconteceu.
+    if (estado.manual) {
+      var r = estado.res, lt = r.leitura;
+      if (r.erro) toastAn('Não deu para buscar agora');
+      else if (r.origem === 'rede') toastAn(lt && lt.novos ? lt.novos + (lt.novos === 1 ? ' anúncio novo' : ' anúncios novos') : 'Atualizado · nada novo');
+      else toastAn('Acabou de atualizar · tente às ' + hora(r.liberaEm));
+    }
     // FX-2: na 1ª busca da abertura, o último cartão aberto volta no lugar.
     try { restaurarUltimo(); } catch (e) {}
   };
