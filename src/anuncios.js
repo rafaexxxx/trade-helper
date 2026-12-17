@@ -91,10 +91,11 @@ function folha() {
     '<div id="al-tela" class="ti oculto" role="dialog" aria-modal="true" aria-labelledby="al-titulo">' +
     '<div class="ti-corpo">' +
     '<div class="al-cab"><b id="al-titulo">Alvos</b><span id="al-n"></span></div>' +
-    '<div class="an-cl" id="al-lista"></div>' +
-    '<button type="button" class="btn ti-acao" id="al-add">+ Adicionar</button>' +
+    // v8.30 (P2 "Mosaico"): alvos em mosaico; "‹ Voltar" e "+ Adicionar" juntos embaixo.
+    '<div class="al-mo" id="al-lista"></div>' +
     '</div>' +
-    '<div class="ti-pe"><button type="button" class="ti-voltar" id="al-voltar">‹ Voltar</button></div>' +
+    '<div class="ti-pe"><div class="al-pe"><button type="button" class="ti-voltar" id="al-voltar">‹ Voltar</button>' +
+    '<button type="button" class="btn ti-acao" id="al-add">+ Adicionar</button></div></div>' +
     '</div>' +
     '<div id="alb-fundo" class="fundo oculto"></div>' +
     '<div id="alb-folha" class="folha-busca oculto">' +

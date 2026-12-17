@@ -371,6 +371,169 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-tt b{padding:2px 10px;font-size:13.5px;font-weight:800;text-align:right;white-space:nowrap}
 .an-tt b.rp{padding-bottom:7px;font-size:13px;font-weight:700;color:var(--rap)}
 .an-tt .rt.rp{padding-bottom:7px}
+/* ===== v8.30: protótipo P2 "Mosaico" (mosaico-anuncios.html). Só tokens do tema
+   (verde --pos = ganho, rosa --neg = pago, lilás --hold = alvo/Robux), vale no
+   Dark Aero e no OLED. As regras antigas acima ficam para a Ajuda (exemplos). */
+#aba-anuncios{gap:12px}
+.an-topo{gap:12px}
+/* Status em bloco: hora + total à esquerda, ↻ à direita. */
+.an-status{gap:10px;min-height:60px;padding:8px 8px 8px 14px;border-radius:16px;background:var(--card);border:1px solid var(--borda)}
+#an-conta-slot{display:none}
+.an-st-txt{flex:1 1 auto;align-items:flex-start;gap:2px;text-align:left}
+.an-st-txt .an-hora{font-size:13px;font-weight:800;color:var(--fg)}
+.an-info{font-size:11.5px;font-weight:600;line-height:1.3}
+/* Forma em 3 blocos: número grande em cima, nome embaixo; o ativo inteiro verde. */
+#an-forma{gap:8px;padding:0;background:none!important;border:0!important;border-radius:0!important}
+#an-forma button{display:flex;flex-direction:column-reverse;justify-content:space-between;align-items:flex-start;height:76px;padding:10px 12px;border:1px solid var(--borda)!important;border-radius:16px!important;background:var(--card)!important;color:var(--sub)!important;font-size:13px;font-weight:700;text-align:left}
+#an-forma small,#an-forma small:empty{display:block;margin:0;font-family:var(--f-grifo,inherit);font-stretch:112%;font-size:26px;font-weight:800;line-height:1;letter-spacing:-.01em;color:var(--fg)}
+#an-forma small:empty::before{content:"…"}
+#an-forma button.on{background:var(--pos)!important;border-color:var(--pos)!important;color:var(--on-status)!important}
+#an-forma button.on small{color:var(--on-status)}
+/* Ordem e Filtrar em blocos (ícone redondo, rótulo pequeno e o valor). */
+.an-sel{display:grid;grid-template-columns:1fr 1.2fr;gap:8px}
+.an-ord,.an-filtrar{display:flex;align-items:center;gap:9px;min-width:0;min-height:52px;padding:6px 12px;border:1px solid var(--borda);border-radius:14px;background:var(--card);color:var(--fg);text-align:left}
+.an-sb-ic{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--card2);color:var(--fg)}
+.an-sb-ic svg{width:16px;height:16px}
+.an-sb-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.an-sb-t small{font-size:11px;font-weight:700;color:var(--sub)}
+.an-sb-t b,.an-filtrar .an-sb-t b.t{font-size:13.5px;font-weight:800;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-sb-t .v{font-size:11px;color:var(--sub)}
+.an-filtrar.on{border-color:var(--rap)}
+.an-filtrar.on .an-sb-ic{background:var(--rap);color:var(--on-status)}
+/* Títulos das partes com o ícone redondo colorido. */
+.an-parte{align-items:center;gap:9px;margin-top:6px;margin-bottom:-2px}
+.an-parte .an-pic{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--on-status)}
+.an-pic svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.an-pic svg .ch{fill:currentColor;stroke:none}
+.an-pic.alvos{background:var(--hold)}.an-pic.pedem{background:var(--rap)}.an-pic.bons{background:var(--pos)}.an-pic.busca{background:var(--sub)}.an-pic.outros{background:var(--neg)}
+.an-parte>span:last-child{margin-left:auto;text-align:right}
+/* Cartão: peça com borda e 7px de respiro; o topo numa linha de 44px. */
+.an-grupo{border-radius:22px;padding:7px;border:1px solid var(--borda)}
+.an-grupo.an-esq{padding:14px}
+.an-lx{padding:0}
+.an-lx-top{min-height:44px;padding:0 2px 6px 8px}
+.an-chev{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--card2);font-size:17px;font-weight:800}
+.an-r4{min-height:52px;padding:0 10px;font-weight:800}
+.an-r4 .an-chev{transform:none}
+.an-etq.e-up{background:var(--neg);border-color:var(--neg);color:var(--on-status);font-weight:800}
+.an-etq.e-down{background:var(--pos);border-color:var(--pos);color:var(--on-status);font-weight:800}
+.an-etq.e-side{background:var(--card2);border-color:var(--card2);color:var(--fg)}
+.an-etq.sug{border:1.5px dashed var(--sub);color:var(--fg);font-weight:800}
+.an-selo-alvo{background:var(--hold);color:var(--on-hold,var(--on-status));font-weight:800}
+.an-alvo-nota,.an-lx .an-alvo-nota{color:var(--hold)}
+.an-lx .an-alvo-nota{margin:8px 6px 2px}
+.an-velho{display:block;margin:0 8px 8px;font-size:12px;font-weight:700;color:var(--warn)}
+/* Mosaico da linha fechada: Dou grande à esquerda, Recebo e o bloco da % à direita. */
+.an-mo{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto 66px;gap:6px;grid-template-areas:"dou rec" "dou gan"}
+.an-mo.so-gan{grid-template-columns:1fr;grid-template-rows:66px;grid-template-areas:"gan"}
+.an-mo-l{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 8px 8px;border-radius:14px;background:var(--card2);text-align:center}
+.an-mo-l.dou{grid-area:dou}
+.an-mo-l.rec{grid-area:rec;background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
+.an-mo-l.sug{background:none;outline:1.5px dashed var(--sub);outline-offset:-1.5px}
+.an-mo-q{position:absolute;top:8px;left:10px;font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
+.an-mo-t{position:absolute;top:7px;right:9px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.an-mo-f{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.an-mo-l.n3 .an-mo-f{display:grid;grid-template-columns:repeat(2,auto)}
+.an-mo-it{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px}
+.an-mo .an-ft .thumb{width:46px;height:46px;border-radius:10px}
+.an-mo-l.n1 .an-ft .thumb{width:84px;height:84px;border-radius:14px}
+.an-mo-l.rec.n1 .an-ft .thumb{width:62px;height:62px}
+.an-mo-l.n2 .an-ft .thumb{width:56px;height:56px}
+.an-mo-l.rec.n2 .an-ft .thumb{width:50px;height:50px}
+.an-mo .an-rbx2{background:var(--card);color:var(--pos)}
+.an-mo .an-gv{padding:1px 6px;border-radius:6px;background:var(--card);color:var(--sub);font-size:11px;font-weight:800}
+.an-mo .an-gv.pos{background:var(--pos);color:var(--on-status)}
+.an-mo .an-gv.neg{background:var(--neg);color:var(--on-status)}
+.an-mo .an-gv.cin{color:var(--fg)}
+.an-mo .an-rk{width:18px;height:18px;font-size:11px;line-height:18px;box-shadow:0 0 0 2px var(--card2)}
+.an-mo .an-mira.na-foto{background:var(--hold);color:var(--on-hold,var(--on-status));box-shadow:0 0 0 2px var(--card2)}
+.an-mo-nm{max-width:100%;margin-top:4px;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-mo-mais{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 8px;border-radius:8px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.an-mo-mais .rbx{width:12px;height:12px}
+/* Bloco da %: verde ganho, rosa pago/perco, neutro igual; tracejado "Ainda não alcança". */
+.an-gan{grid-area:gan;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:0 12px;border-radius:14px;background:var(--pos);color:var(--on-status)}
+.an-gan.pago{background:var(--neg)}
+.an-gan.zero{background:var(--card2);color:var(--fg)}
+.an-gan.longe{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;background:none;outline:1.5px dashed var(--sub);outline-offset:-1.5px;color:var(--fg)}
+.an-gan-n{font-stretch:112%;font-size:24px;white-space:nowrap}
+.an-gan-v{min-width:0;font-size:12.5px;font-weight:800;line-height:1.15;text-align:right}
+.an-gan-v small{display:block;font-size:10.5px;font-weight:800;opacity:.75}
+.an-gan.longe .an-lg-t{font-size:15px;font-weight:800;line-height:1.2;color:var(--fg)}
+.an-gan.longe .an-lg-p{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
+/* Cartão aberto: bloco grande da % ao lado dos totais; listas em blocos. */
+.an-cd{gap:6px;padding:0;border-top:0;background:none}
+.an-big{display:grid;grid-template-columns:1.25fr 1fr;gap:6px}
+.an-gan.grande{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:104px;padding:12px 14px}
+.an-gan.grande .an-gan-n{font-size:36px}
+.an-gan.grande .an-gan-v{font-size:13px;text-align:left}
+.an-tt2{display:grid;grid-template-rows:1fr 1fr;gap:6px;min-width:0}
+.an-tc{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:6px 10px;border-radius:14px;background:var(--card2)}
+.an-tc small{font-size:10.5px;font-weight:700;color:var(--sub)}
+.an-tc div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.an-tc i{margin-right:3px;font-style:normal;font-size:10.5px;font-weight:800;color:var(--sub)}
+.an-tc.rp div{color:var(--rap)}
+.an-tt2.sug .an-tc span:first-child{text-decoration:underline dashed var(--sub);text-underline-offset:3px}
+.an-cd .an-aviso{border:1.5px dashed var(--borda);border-radius:14px}
+.an-cl,.an-cd .an-cl{border:0;border-radius:14px;background:var(--card2)}
+.an-cl.sug{background:none;outline:1.5px dashed var(--sub);outline-offset:-1.5px}
+.an-cl-h{display:flex;align-items:center;gap:8px;padding:10px 12px 4px;font-size:12px;font-weight:800}
+.an-cl-h .an-sugw{margin-left:0}
+.an-cd .an-ci{min-height:64px}
+.an-cd .an-ci .an-ft{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;background:var(--card)}
+.an-cd .an-ci .an-ft .thumb{width:44px;height:44px;border-radius:10px}
+.an-cd .an-ci .nm{font-weight:800}
+.an-cd .an-ci .n b{font-weight:800}
+.an-cd .an-trade:not(.an-mini){min-height:54px;border-radius:14px}
+.an-cd .an-fechar{min-height:48px;border-radius:14px}
+.an-sp{min-height:60px}
+.an-sp .t b{font-weight:800}
+.an-trade.an-mini{border-radius:12px}
+/* Folha Filtrar: os itens em grade de 2 (foto grande); marcado = borda verde e ✓. */
+.an-fl{border-radius:24px 24px 0 0}
+.an-fl-lista{margin:0 14px}
+#an-fl-lista,#am-lista{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;background:none;border-radius:0}
+#an-fl-lista .an-fl-op,#am-lista .an-fl-op{position:relative;flex-direction:column;justify-content:center;gap:4px;min-height:132px;padding:10px 8px;border:1.5px solid var(--borda);border-radius:14px;background:var(--card);text-align:center}
+#an-fl-lista .an-fl-op .thumb,#am-lista .an-fl-op .thumb{width:58px;height:58px;border-radius:12px}
+#an-fl-lista .an-fl-txt,#am-lista .an-fl-txt{flex:none;align-items:center;max-width:100%}
+#an-fl-lista .an-fl-txt b,#am-lista .an-fl-txt b{max-width:100%;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#an-fl-lista .an-fl-txt span,#am-lista .an-fl-txt span{font-size:11px;font-weight:700}
+#an-fl-lista .an-fl-op.on,#am-lista .an-fl-op.on{border-color:var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card))}
+#an-fl-lista .an-fl-op.on::after{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--pos);color:var(--on-status);font-size:12px;font-weight:900}
+#am-lista .am-ck{position:absolute;top:7px;right:7px;width:22px;height:22px;font-size:12px}
+#am-lista .an-fl-op.on .am-ck{background:var(--pos);border-color:var(--pos);color:var(--on-status)}
+.an-ftodos{background:var(--card2);font-size:24px}
+#an-fl-lista .vazio,#am-lista .vazio{grid-column:1/-1}
+#af-modo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 14px 10px;padding:0;background:none!important;border:0!important;box-shadow:none!important}
+#af-modo button{min-height:46px;border:1px solid var(--borda)!important;border-radius:12px!important;background:var(--card)!important;color:var(--sub)!important;font-size:13.5px;font-weight:800}
+#af-modo button.on{background:var(--pos)!important;border-color:var(--pos)!important;color:var(--on-status)!important}
+/* Folha Ordem: 3 blocos; o escolhido com borda verde. */
+#ao-folha .op{min-height:52px;margin-bottom:6px;padding:0 14px;border:1px solid var(--borda);border-radius:14px;background:var(--card);text-align:left;font-size:15px;font-weight:700}
+#ao-folha .op.on{border-color:var(--pos);color:var(--pos);font-weight:800}
+/* Tela Alvos: o 1º grande (linha inteira), os outros 2 por linha; o último sozinho
+   ocupa a linha inteira. Voltar e Adicionar juntos embaixo. */
+.al-mo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.al-l{position:relative;display:block;min-width:0;border:1px solid var(--borda);border-radius:16px;background:var(--card)}
+.al-l+.al-l{border-top:1px solid var(--borda)}
+.al-l.big,.al-l.lg{grid-column:span 2}
+.al-ci{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:44px;margin:0;padding:12px 8px 10px;border:0;background:none;color:inherit;font:inherit;text-align:center;-webkit-tap-highlight-color:transparent}
+.al-l.big .al-ci,.al-l.lg .al-ci{flex-direction:row;gap:12px;padding:10px 48px 10px 12px;text-align:left}
+.al-ci .thumb{display:block;width:70px;height:70px;border-radius:12px}
+.al-l.big .al-ci .thumb{width:84px;height:84px}
+.al-ci .t{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.al-l.big .al-ci .t,.al-l.lg .al-ci .t{align-items:flex-start}
+.al-ci .nm{max-width:100%;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-ci .n{display:flex;gap:10px}
+.al-ci .n>span{display:flex;flex-direction:column}
+.al-ci .n i{font-style:normal;font-size:10px;font-weight:700;color:var(--sub)}
+.al-ci .n b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.al-ci .n b.r{color:var(--rap)}
+.al-ci .n b.sem{color:var(--sub)}
+.al-ci small{font-size:11px;font-weight:700;color:var(--sub)}
+.al-l .al-x{position:absolute;top:2px;right:2px;margin:0}
+.al-mo .vazio{grid-column:1/-1}
+.al-pe{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;max-width:640px;margin:0 auto}
+.al-pe .ti-voltar,.al-pe .ti-acao{margin:0;min-height:52px}
+.al-cab b{font-size:26px}
 `;
 }
 

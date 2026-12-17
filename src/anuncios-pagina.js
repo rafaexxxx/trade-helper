@@ -1070,7 +1070,7 @@ function paginaAnuncios(D, P, PA) {
   // v7.9 (AN-4): sug = Dou montado pelo app: o cabeçalho ganha "sugerido" (com o
   // mesmo tracejado do Dou da lista).
   function ladoCartao(lado, rotulo, itens, robux, sug) {
-    var h = '<div class="an-cl"><div class="an-cl-h">' + rotulo + (sug ? '<span class="an-sugw">sugerido</span>' : '') + '</div>';
+    var h = '<div class="an-cl' + (sug ? ' sug' : '') + '"><div class="an-cl-h">' + rotulo + (sug ? '<span class="an-sugw">sugerido</span>' : '') + '</div>';
     h += itens.map(function (i) { return itemCartao(i, lado); }).join('');
     if (robux) {
       var liquido = Math.floor(robux * (1 - P.taxaRobux));
@@ -1130,16 +1130,15 @@ function paginaAnuncios(D, P, PA) {
     function aprox(itens) {
       return itens.some(function (i) { return i.value == null; }) ? '≈' : '';
     }
-    h += '<div class="an-tt' + (sugerida(r) ? ' sug' : '') + '"><span class="rt"></span><span class="ch d">Dou</span><span class="ch r">Recebo</span>' +
-      '<span class="rt">Value</span><b class="d">' + aprox(g.dou) + fmtNum(g.td.value) + '</b><b class="r2">' + aprox(g.rec) + fmtNum(g.tr.value) + '</b>' +
-      '<span class="rt rp">RAP</span><b class="d rp">' + fmtNum(g.td.rap) + '</b><b class="r2 rp">' + fmtNum(g.tr.rap) + '</b></div>';
-    if (longe(r)) {
-      h += '<div class="an-of an-longe"><b class="an-lg-t">Ainda não alcança</b>' +
-        '<p class="an-lg-p">' + pctTxt(g.pct, r.tipo) + ' se ele aceitasse</p></div>';
-    } else {
-      h += '<div class="an-of" data-cor="' + corVeredito(g.v) + '"><span class="an-of-p gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
-        '<p class="an-of-f">' + (g.v && g.v.titulo ? '<b class="vd">' + esc(g.v.titulo) + '</b> · ' : '') + dif + '</p></div>';
+    // v8.30 (P2 "Mosaico"): o bloco grande da % (verde/rosa, veredito e a
+    // diferença de value) ao lado dos totais Value e RAP (Dou e Recebo).
+    function tc(rot, cls, d, rc) {
+      return '<div class="an-tc' + cls + '"><small>' + rot + '</small><div><span><i>Dou</i>' + d + '</span><span><i>Rec</i>' + rc + '</span></div></div>';
     }
+    h += '<div class="an-big">' + ganHtml(r, g, dif, 'grande') +
+      '<div class="an-tt2' + (sugerida(r) ? ' sug' : '') + '">' +
+      tc('Value', '', aprox(g.dou) + fmtNum(g.td.value), aprox(g.rec) + fmtNum(g.tr.value)) +
+      tc('RAP', ' rp', fmtNum(g.td.rap), fmtNum(g.tr.rap)) + '</div></div>';
     // O mesmo item dos dois lados, na Abertura.
     var noRec = {};
     g.rec.forEach(function (i) { noRec[i.id] = 1; });
@@ -1239,17 +1238,40 @@ function paginaAnuncios(D, P, PA) {
   // Embaixo, Dou | Recebo lado a lado, cada um com o total no topo e as fotos
   // de 34 px com as vendas/dia embaixo (cor da régua) e o sinal de risco.
   // O Dou da sugestão continua tracejado. O toque abre o cartão logo abaixo.
-  function ladoL3(lado, rotulo, itens, robux, total, sug) {
+  // v8.30 (protótipo P2 "Mosaico"): um lado do mosaico da linha fechada. Rótulo e
+  // total no topo, fotos grandes (1 item = foto grande + nome) com o giro embaixo e
+  // o sinal de risco; Robux que você dá viram a pílula "+ N"; os que recebe, uma ficha.
+  function ladoMo(lado, rotulo, itens, robux, total, sug) {
+    var moeda = robux && lado === 'rec';
+    var n = itens.length + (moeda ? 1 : 0);
     var fotos = itens.map(function (i) {
-      return '<span class="an-l3-it">' + fotoRisco(i, lado) +
+      return '<span class="an-mo-it">' + fotoRisco(i, lado) +
         '<span class="an-gv ' + (corGiro(i) || 'sem') + '">' + esc(giroCurto(i)) + '</span></span>';
     }).join('');
-    if (robux) {
-      fotos += '<span class="an-l3-it"><span class="an-ft"><span class="thumb an-rbx2">' + window.TH_RBX + '</span></span>' +
-        (lado === 'dou' ? '<span class="an-gv cin">+' + fmtNum(robux) + '</span>' : '') + '</span>';
+    if (moeda) {
+      fotos += '<span class="an-mo-it"><span class="an-ft"><span class="thumb an-rbx2">' + window.TH_RBX + '</span></span>' +
+        '<span class="an-gv cin">' + fmtNum(robux) + '</span></span>';
     }
-    return '<span class="an-l3-c ' + lado + (sug ? ' sug' : '') + '"><span class="an-l3-h"><small>' + rotulo + '</small>' +
-      '<b>' + fmtNum(total.value) + '</b></span><span class="an-l3-f">' + fotos + '</span></span>';
+    return '<span class="an-mo-l ' + lado + ' n' + Math.min(n, 3) + (sug ? ' sug' : '') + '">' +
+      '<span class="an-mo-q">' + rotulo + (sug ? ' · sugerido' : '') + '</span><b class="an-mo-t">' + fmtNum(total.value) + '</b>' +
+      '<span class="an-mo-f">' + fotos + '</span>' +
+      (n === 1 && itens.length ? '<span class="an-mo-nm">' + esc(itens[0].nome) + '</span>' : '') +
+      (robux && lado === 'dou' ? '<span class="an-mo-mais">' + window.TH_RBX + '+ ' + fmtNum(robux) + '</span>' : '') + '</span>';
+  }
+  // v8.30: bloco da % (verde = ganho, rosa = pago/perco, neutro = igual) com o
+  // veredito; "Ainda não alcança" fica tracejado. dif = "+183 value" (cartão aberto).
+  function ganHtml(r, g, dif, extra) {
+    var cls = 'an-gan' + (extra ? ' ' + extra : '');
+    if (longe(r)) {
+      return '<span class="' + cls + ' longe"><b class="an-lg-t">Ainda não alcança</b><span class="an-lg-p">' + pctTxt(g.pct, r.tipo) + ' se ele aceitasse</span></span>';
+    }
+    var p = g.pct;
+    var tit = g.v && g.v.titulo ? g.v.titulo : '';
+    var num = p == null ? '—' : p > 0.049 ? '+' + fmtPct(p) : p < -0.049 ? '−' + fmtPct(-p) : fmtPct(0);
+    var palavra = p == null ? '' : p > 0.049 ? 'ganho' : p < -0.049 ? (r.tipo === 'upgrade' ? 'pago' : 'perco') : 'igual';
+    var tipo = p == null || (p <= 0.049 && p >= -0.049) ? ' zero' : p < 0 ? ' pago' : '';
+    return '<span class="' + cls + tipo + '" data-cor="' + corVeredito(g.v) + '" role="img" aria-label="' + esc(pctTxt(p, r.tipo) + (tit ? ', ' + tit : '')) + '">' +
+      '<b class="an-gan-n gx">' + num + '</b><span class="an-gan-v"><small>' + palavra + '</small>' + esc(tit) + (dif ? (tit ? ' · ' : '') + dif : '') + '</span></span>';
   }
   // v7.8: L = linha de agrupar() (uma pessoa ou um grupo de trades iguais).
   // Grupo: "N pessoas" no lugar do nome e a sublista no lugar do cartão.
@@ -1285,7 +1307,9 @@ function paginaAnuncios(D, P, PA) {
     if (L.grupo) nomeHtml = '<span class="an-pn">' + bonequinhos(L.rs.length) + nomeHtml + '</span>';
     // v8.0 (G1): em cima, o jogador, a forma e o tempo; logo embaixo, a % GRIFADA
     // na cor do veredito e o veredito escrito ao lado (a faixa colorida saiu).
-    var cor = corVeredito(g.v);
+    // v8.30: etiqueta colorida pela forma (rosa upgrade, verde downgrade); a
+    // combinação sugerida pelo app fica tracejada.
+    var etqCls = sug ? 'sug' : r.tipo === 'upgrade' ? 'seus e-up' : r.tipo === 'downgrade' ? 'seus e-down' : 'seus e-side';
     // v8.0.1 (T1): o topo numa linha só (nome com "…", etiqueta, tempo e a seta).
     // (A1): aberto (uma pessoa), o topo fica só com essa linha; a %, o veredito e
     // os itens aparecem uma vez, no detalhe embaixo. No grupo aberto, a % fica
@@ -1297,15 +1321,15 @@ function paginaAnuncios(D, P, PA) {
       '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
       '<span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n">' + (temAlvo(r) ? miraHtml('') : '') +
       nomeHtml + (temAlvo(r) ? '<span class="an-selo-alvo">Alvo</span>' : '') + (ja ? '<span class="an-ja">Aberta</span>' : '') + '</span>' +
-      '<span class="an-lx-s"><span class="an-etq' + (sug ? '' : ' seus') + '">' + esc(etiqueta(r)) + '</span>' +
+      '<span class="an-lx-s"><span class="an-etq ' + etqCls + '">' + esc(etiqueta(r)) + '</span>' +
       '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
       '<span class="an-chev">›</span></span>' +
       (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
-      (soTopo ? '' : longe(r) ? '<span class="an-g1 an-longe"><b class="an-lg-t">Ainda não alcança</b>' +
-      '<span class="an-lg-p">' + pctTxt(g.pct, r.tipo) + ' se ele aceitasse</span></span>' :
-      '<span class="an-g1" data-cor="' + cor + '"><span class="an-pct gx"><b class="mk c">' + pctTxt(g.pct, r.tipo) + '</b></span>' +
-      '<span class="an-vd">' + esc(g.v ? g.v.titulo : '') + '</span></span>') +
-      (aberto ? '' : '<span class="an-l3">' + ladoL3('dou', 'Dou', g.dou, g.robuxDou || 0, g.td, sug) + ladoL3('rec', 'Recebo', g.rec, robux, g.tr, false) + '</span>') +
+      // v8.30 (P2 "Mosaico"): fechado = seu lado grande à esquerda, o Recebo à
+      // direita e o bloco da % embaixo dele; grupo aberto = só o bloco da %.
+      (soTopo ? '' : aberto ? '<span class="an-mo so-gan">' + ganHtml(r, g, '') + '</span>' :
+      '<span class="an-mo">' + ladoMo('dou', 'Dou', g.dou, g.robuxDou || 0, g.td, sug) + ladoMo('rec', 'Recebo', g.rec, robux, g.tr, false) +
+      ganHtml(r, g, '') + '</span>') +
       (!aberto && notaAlvo(r) ? '<span class="an-alvo-nota">' + esc(notaAlvo(r)) + '</span>' : '') + '</button>' +
       (aberto ? (L.grupo ? sublista(L) : detalhe(r)) : '') + '</div>'
     );
@@ -1321,7 +1345,9 @@ function paginaAnuncios(D, P, PA) {
     var nUsa = distintos(AN.meusOrdenados).length;
     // v8.0.2 (H3): a Ordem fica à vista, em texto ("Ordem: Maior ganho ▾").
     $('an-ordem').setAttribute('aria-label', 'Ordem: ' + NOMES_ORDEM[estado.ordem] + '. Trocar a ordem');
-    $('an-ordem').innerHTML = '<span class="r">Ordem:</span><b>' + esc(NOMES_ORDEM[estado.ordem]) + '</b><span class="v" aria-hidden="true">▾</span>';
+    // v8.30 (P2): Ordem e Filtrar viram blocos (ícone redondo, rótulo pequeno e o valor).
+    $('an-ordem').innerHTML = '<span class="an-sb-ic">' + (PA.ic ? PA.ic.ordem : '') + '</span><span class="an-sb-t"><small>Ordem</small><b>' +
+      esc(NOMES_ORDEM[estado.ordem]) + ' <span class="v" aria-hidden="true">▾</span></b></span>';
     // v8.0.2 (H3): o botão Filtrar diz o que está ativo (item e/ou "2 de 3 para dar").
     var ativos = [];
     if (estado.item && AN.porAsset[estado.item]) ativos.push(AN.porAsset[estado.item][0].nome);
@@ -1329,8 +1355,8 @@ function paginaAnuncios(D, P, PA) {
     var bf = $('an-filtrar');
     bf.className = 'an-filtrar' + (ativos.length ? ' on' : '');
     bf.setAttribute('aria-label', 'Filtrar' + (ativos.length ? ': ' + ativos.join(', ') : ''));
-    bf.innerHTML = (PA.ic ? PA.ic.cubo : '') + '<b>Filtrar</b>' + (ativos.length ? '<span class="t">' + esc(ativos.join(' · ')) + '</span>' : '') +
-      '<span class="v" aria-hidden="true">▾</span>';
+    bf.innerHTML = '<span class="an-sb-ic">' + (PA.ic ? PA.ic.cubo : '') + '</span><span class="an-sb-t"><small>Filtrar</small>' +
+      '<b class="t">' + (ativos.length ? esc(ativos.join(' · ')) : 'Sem filtro') + ' <span class="v" aria-hidden="true">▾</span></b></span>';
     // v6.8: forma, com quantos anúncios cada uma tem (já com o filtro do item).
     var fs = document.querySelectorAll('#an-forma button');
     for (var k = 0; k < fs.length; k++) {
@@ -1408,8 +1434,16 @@ function paginaAnuncios(D, P, PA) {
       (jaAbriLinha(L) && !segura ? ja : partes)[p].push(linha(L, k));
     });
     Object.keys(partes).forEach(function (p) { partes[p] = partes[p].concat(ja[p]); });
-    function cab(titulo, info) {
-      return '<div class="an-parte"><h2>' + titulo + '</h2><span>' + info + '</span></div>';
+    // v8.30 (P2): cada parte com o ícone redondo colorido antes do título.
+    var ICP = {
+      alvos: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.4" class="ch"/>',
+      pedem: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+      bons: '<path d="M12 20V6M5.5 12 12 5.5l6.5 6.5"/>',
+      busca: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+      outros: '<path d="M12 4v14M5.5 12l6.5 6.5 6.5-6.5"/>',
+    };
+    function cab(titulo, info, p) {
+      return '<div class="an-parte"><span class="an-pic ' + p + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICP[p] + '</svg></span><h2>' + titulo + '</h2><span>' + info + '</span></div>';
     }
     function qtd(n) { return n + (n === 1 ? ' anúncio' : ' anúncios'); }
     // v7.9.5: cada anúncio na sua própria caixa (.an-grupo), com vão entre elas.
@@ -1417,12 +1451,12 @@ function paginaAnuncios(D, P, PA) {
       return '<div class="an-soltos">' + lista.map(function (x) { return '<div class="an-grupo">' + x + '</div>'; }).join('') + '</div>';
     }
     var h = '';
-    if (partes.alvos.length) h += cab(miraHtml('no-titulo') + 'Alvos', qtd(partes.alvos.length)) + soltos(partes.alvos);
-    if (partes.pedem.length) h += cab('Pedem seus itens', qtd(partes.pedem.length)) + soltos(partes.pedem);
-    if (partes.bons.length) h += cab('Boas para você', qtd(partes.bons.length)) + soltos(partes.bons);
-    if (partes.busca.length) h += cab('Conferindo vendas', qtd(partes.busca.length) + ' sem vendas ainda') + soltos(partes.busca);
+    if (partes.alvos.length) h += cab('Alvos', qtd(partes.alvos.length), 'alvos') + soltos(partes.alvos);
+    if (partes.pedem.length) h += cab('Pedem seus itens', qtd(partes.pedem.length), 'pedem') + soltos(partes.pedem);
+    if (partes.bons.length) h += cab('Boas para você', qtd(partes.bons.length), 'bons') + soltos(partes.bons);
+    if (partes.busca.length) h += cab('Conferindo vendas', qtd(partes.busca.length) + ' sem vendas ainda', 'busca') + soltos(partes.busca);
     if (partes.outros.length) {
-      h += cab('Outros', qtd(partes.outros.length) + ' com item vermelho no Recebo') +
+      h += cab('Outros', qtd(partes.outros.length) + ' com item vermelho no Recebo', 'outros') +
         '<div class="an-grupo"><button type="button" class="an-r4" id="an-outros" aria-expanded="' + estado.outros + '">' +
         '<span>' + (estado.outros ? 'Esconder' : 'Mostrar') + '</span><span class="an-chev">›</span></button>' +
         (estado.outros ? '<div class="an-r4-l">' + partes.outros.join('') + '</div>' : '') + '</div>';
@@ -1679,18 +1713,22 @@ function paginaAnuncios(D, P, PA) {
     var itens = ALVOS.map(function (id) { return itemDoCatalogo(D.catalogo, id) || { id: id, nome: 'Item ' + id, rap: 0, value: null, dem: -1 }; });
     var n = itens.length;
     $('al-n').textContent = n ? n + (n === 1 ? ' item' : ' itens') : '';
-    $('al-lista').innerHTML = n ? itens.map(function (i) {
+    // v8.30 (P2 "Mosaico"): o 1º alvo grande (linha inteira), os outros 2 por
+    // linha; sobrou 1 sozinho no fim, ele ocupa a linha inteira (sem buraco).
+    $('al-lista').innerHTML = n ? itens.map(function (i, k) {
+      var tam = k === 0 ? ' big' : (n - 1) % 2 === 1 && k === n - 1 ? ' lg' : '';
       var s = [];
       var ln = LN[i.id];
       var c = corGiro(i);
       if (ln && ln.v != null && ln.tv) s.push('<span class="an-gt ' + c + '">' + esc(ln.tv) + '</span>');
       else if (c === 'esp') s.push('…/dia');
       if (i.dem >= 0) s.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
-      return '<div class="al-l"><button type="button" class="an-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' +
+      return '<div class="al-l' + tam + '"><button type="button" class="al-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' +
         '<span class="an-ft">' + miniatura(i.id) + '</span>' +
-        '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' + (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span>' +
+        '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' +
         '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
-        '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span></button>' +
+        '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span>' +
+        (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span></button>' +
         '<button type="button" class="al-x" data-tirar="' + esc(i.id) + '" aria-label="Tirar ' + esc(i.nome) + ' dos alvos">✕</button></div>';
     }).join('') : '<p class="vazio">Nenhum alvo ainda. Toque em "+ Adicionar" ou no botão "Marcar como alvo" na tela de um item.</p>';
   }
