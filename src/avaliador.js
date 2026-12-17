@@ -361,16 +361,21 @@ function serializar(dados) {
 // um .grupo (cada tema pinta como pinta os cartões); "+ Adicionar" e o campo de
 // Robux ficam lado a lado, numa linha só, embaixo do lado.
 // v7.9 (AV-3): no Recebo, o campo de Robux dizia a taxa. v8.12.0: "Robux que chega".
-function bloco(lado, titulo, phRobux, rotuloRobux) {
+// v8.30 (protótipo "Mosaico", mosaico-avaliar.html): os dois lados viram duas
+// colunas do mesmo mosaico. Topo de cada coluna = bloco do total (value grande
+// e o RAP total embaixo); depois os itens (blocos com foto), "+ Adicionar" e o
+// campo de Robux (com valor, vira a moeda lilás).
+function bloco(lado, titulo, rotuloRobux) {
   return (
     '<div class="av-lado av-' + lado + '">' +
-    '<h3>' + titulo + '<b id="tot-' + lado + '">—</b></h3>' +
-    '<small class="av-lado-sub" id="tot-' + lado + '-sub"></small>' +
-    '<div class="grupo av-itens" id="av-' + lado + '"></div>' +
-    '<div class="av-acoes">' +
+    '<div class="av-tot"><small>' + titulo + '</small><b class="av-tn" id="tot-' + lado + '">—</b>' +
+    '<span class="av-trap oculto" id="trap-' + lado + '">RAP <b id="rapt-' + lado + '">0</b></span></div>' +
+    '<div class="av-itens" id="av-' + lado + '"></div>' +
     '<button type="button" class="av-add" id="add-' + lado + '">+ Adicionar</button>' +
-    '<input class="av-rbx" id="rb-' + lado + '" type="number" inputmode="numeric" min="0" step="1" aria-label="' + (rotuloRobux || 'Robux') + '" placeholder="' + (phRobux || 'Robux') + '">' +
-    '</div></div>'
+    '<label class="av-rb" id="rbl-' + lado + '">' + cartao.RBX +
+    '<input class="av-rbx" id="rb-' + lado + '" type="number" inputmode="numeric" min="0" step="1" aria-label="' + (rotuloRobux || 'Robux') + '" placeholder="Robux">' +
+    (rotuloRobux ? '<small>que chega</small>' : '') + '</label>' +
+    '</div>'
   );
 }
 
@@ -390,9 +395,8 @@ function secao(cfg, baseData, erro) {
     '<div class="av-olho oculto" id="av-olho"><div class="av-olho-cab"><h3>De olho</h3><small id="av-olho-n"></small></div>' +
     '<div class="av-olho-lista" id="av-olho-lista"></div></div>' +
     // v8.12.0: no Recebo digita o que chega (o número que o Roblox mostra).
-    bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux', 'Robux que chega') +
-    '<div class="av-rapt oculto" id="av-rapt"><span class="rot">RAP total</span><span class="ld">' +
-    '<small>Dou</small><b id="rapt-dou">0</b><small>Recebo</small><b id="rapt-recebo">0</b></span></div>' +
+    '<div class="av-trade"><span class="av-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></span>' +
+    bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux que chega') + '</div>' +
     // v5.4: atalho para a régua do veredito na tela de Ajuda.
     '<div class="av-pe">' + ajuda.link('aj-regua', 'Como o veredito funciona?') +
     '<button class="av-limpar" id="av-limpar">Limpar proposta</button></div>' +
@@ -409,7 +413,7 @@ function secao(cfg, baseData, erro) {
     '<b id="av-ver-pct" class="oculto"></b><span class="s"><span class="selo oculto" id="av-ver-titulo"></span>' +
     '<small id="av-ver-sub">Adicione itens nos dois lados para ver o veredito</small></span>' +
     '<span class="av-mbt oculto" id="av-mbt"><span class="tx">Motivos</span> <i>▴</i></span></button>' +
-    '<button type="button" class="av-salvar oculto" id="av-salvar" aria-pressed="false">☆ Salvar</button></div>' +
+    '<button type="button" class="av-salvar oculto" id="av-salvar" aria-pressed="false"><i aria-hidden="true">☆</i>Salvar</button></div>' +
     '</div>' +
     '</div>'
   );
@@ -435,88 +439,104 @@ function folhas() {
 function css() {
   return `
 .veredito{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
-/* v7.6 (protótipo final, A2): Dou em cima e Recebo embaixo, com espaços menores
-   entre os blocos. Cada item é uma linha da largura toda: foto pequena, nome
-   inteiro, "vendas/dia · demanda" embaixo e, à direita, RAP e Value. */
+/* v8.30 (protótipo "Mosaico", mosaico-avaliar.html): Dou | Recebo lado a lado
+   num mosaico só (mesmo desenho da aba Plano). As colunas têm a mesma altura:
+   os blocos dos itens esticam (o lado com menos itens fica com a foto maior). */
 #aba-avaliar{gap:12px}
+.av-tn,.av-trap b,.av-tile .n b,.av-rb .av-rbx,#av-ver-pct,.av-sv b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.av-trade{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:7px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
+.av-seta{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:2.5px solid var(--pos);color:var(--pos);pointer-events:none}
+.av-seta svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .av-lado{display:flex;flex-direction:column;gap:6px;min-width:0}
-.av-lado h3{margin:0;padding:0 2px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:var(--fs-2);font-weight:700;opacity:1}
-.av-lado h3 b{font-size:var(--fs-5);font-weight:800;letter-spacing:-.02em;opacity:1;white-space:nowrap}
-.av-lado-sub{margin-top:-5px;padding:0 2px;font-size:var(--fs-1);text-align:right;color:var(--sub)}
-.av-lado-sub:empty{display:none}
-.av-itens:empty{display:none}
-.av-tile{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 12px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.av-tile+.av-tile{border-top:1px solid var(--borda)}
-.av-tile:active{background:var(--card2)}
-.av-tile .thumb{flex:none;width:34px;height:34px;border-radius:8px;background:none;object-fit:contain}
-.av-tile .t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
-.av-tile .nm{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.av-tile .t small{font-size:var(--fs-1);font-weight:600;line-height:1.3;color:var(--sub)}
-.av-tile .n{flex:none;display:flex;gap:10px}
-.av-tile .n>span{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:52px}
-.av-tile .n i{font-style:normal;font-size:var(--fs-1);font-weight:700;color:var(--sub)}
-.av-tile .n b{font-size:15px;font-weight:800;line-height:1.1;white-space:nowrap}
+.av-tot{display:flex;flex-direction:column;min-width:0;padding:9px 12px 10px;border-radius:14px;background:var(--card2)}
+.av-tot small{font-size:var(--fs-1);font-weight:700;color:var(--sub)}
+.av-tn{display:block;margin-top:2px;font-size:26px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-trap{margin-top:3px;font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
+.av-trap b{color:var(--rap)}
+.av-itens{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.av-tile{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:10px 8px 9px;border:0;border-radius:14px;background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2);color:inherit;font:inherit;text-align:center;-webkit-tap-highlight-color:transparent}
+.av-dou .av-tile{background:var(--card2)}
+.av-tile:active{opacity:.8}
+.av-tile:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.av-tile .thumb{flex:none;width:64px;height:64px;margin-bottom:4px;object-fit:contain}
+.av-itens[data-n="1"] .av-tile .thumb{width:120px;height:120px}
+.av-itens[data-n="2"] .av-tile .thumb{width:72px;height:72px}
+.av-tile .nm{max-width:100%;font-size:13px;font-weight:700;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.av-tile .mt{max-width:100%;font-size:11px;font-weight:700;line-height:1.3;color:var(--sub)}
+.av-tile .n{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;width:100%;margin-top:6px}
+.av-tile .n>span{display:flex;flex-direction:column;min-width:0;padding:5px 4px;border-radius:9px;background:rgba(255,255,255,.05)}
+.av-tile .n i{font-style:normal;font-size:10px;font-weight:700;color:var(--sub)}
+.av-tile .n b{font-size:14px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av-tile .n b.r{color:var(--rap)}
 .av-tile .n b.sem{color:var(--sub)}
-/* v7.9 (AV-1): ✕ na própria linha tira o item; o resto da linha abre a tela do item. */
-.av-tile .av-x{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px -14px -6px -8px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub);font:inherit;font-size:16px;font-weight:700;line-height:1;-webkit-tap-highlight-color:transparent}
-.av-tile .av-x:active{background:var(--card2);color:var(--fg)}
-.av-desf{display:flex;align-items:center;gap:10px;margin:0 max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding:10px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);box-shadow:var(--sombra);font-size:13.5px;font-weight:600;color:var(--fg)}
+/* v7.9 (AV-1): ✕ no canto do bloco tira o item; o resto do bloco abre a tela do item. */
+.av-tile .av-x{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--sub);font:inherit;font-size:14px;font-weight:800;line-height:1;-webkit-tap-highlight-color:transparent}
+.av-tile .av-x:active{background:var(--card);color:var(--fg)}
+.av-desf{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);box-shadow:var(--sombra);font-size:13.5px;font-weight:600;color:var(--fg)}
 .av-desf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .av-desf button{flex:none;min-height:44px;margin:-10px 0;padding:0 4px;border:0;background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800}
-.av-acoes{display:grid;grid-template-columns:1fr 128px;gap:8px}
-.av-add{min-height:44px;padding:11px 4px;border-radius:calc(var(--r-card,16px) * .6);border:1.5px dashed var(--borda);background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800;text-align:center;-webkit-tap-highlight-color:transparent}
+.av-add{min-height:44px;margin:0;padding:0 4px;border-radius:14px;border:1.5px dashed var(--borda);background:none;box-shadow:none;color:var(--fg);font:inherit;font-size:14px;font-weight:800;text-align:center;-webkit-tap-highlight-color:transparent}
 .av-add:disabled{display:none}
-.av-rbx{width:100%;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;font-weight:700;padding:9px 10px;border-radius:calc(var(--r-card,16px) * .6);border:1px solid var(--borda);background:var(--card2);color:var(--fg);-webkit-appearance:none}
-/* v7.6 (F2): linha fina com o RAP total de cada lado, logo embaixo do Recebo. */
-.av-rapt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 2px 0;border-top:1px solid var(--borda);font-size:14px;font-weight:700}
-.av-rapt .rot{font-size:var(--fs-1);font-weight:700;color:var(--sub)}
-.av-rapt .ld{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.av-rapt small{font-size:var(--fs-1);font-weight:600;color:var(--sub)}
-.av-rapt b{font-weight:800;color:var(--rap)}
+/* Campo de Robux: vazio = contorno; com valor = moeda lilás. */
+.av-rb{display:flex;align-items:center;gap:6px;box-sizing:border-box;min-width:0;min-height:44px;padding:0 10px;border-radius:14px;border:1px solid var(--borda);background:var(--bg);color:var(--sub)}
+.av-rb .rbx{flex:none;width:18px;height:18px;fill:currentColor}
+.av-rb .av-rbx{flex:1;width:100%;min-width:0;min-height:42px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--fg);font-size:17px;-webkit-appearance:none;outline:0}
+.av-rb .av-rbx::placeholder{color:var(--sub);font-family:inherit;font-size:14px;font-weight:700;font-stretch:normal}
+.av-rb small{flex:none;font-size:10.5px;font-weight:700;line-height:1.15;text-align:right;color:inherit;opacity:.75}
+.av-rb:focus-within{border-color:var(--fg)}
+.av-rb.cheio{background:var(--hold);border-color:var(--hold);color:var(--on-hold,var(--on-status))}
+.av-rb.cheio .av-rbx{color:var(--on-hold,var(--on-status))}
 .av-pe{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.av-limpar{width:auto;min-height:44px;padding:0 4px;background:none;border:0;box-shadow:none;font-size:var(--fs-2);font-weight:700;color:var(--neg)}
-.av-vazio{margin:0;padding:14px 4px;font-size:13px;color:var(--sub)}
+.av-limpar{width:auto;min-height:44px;padding:0 4px;background:none;border:0;box-shadow:none;font-size:var(--fs-2);font-weight:800;color:var(--neg)}
+.av-vazio{flex:1;display:flex;align-items:center;justify-content:center;margin:0;min-height:96px;padding:14px 8px;border-radius:14px;background:var(--card2);font-size:13px;line-height:1.35;text-align:center;color:var(--sub)}
 /* v7.6 (B3 + C1 + E2): a barra do veredito, presa embaixo acima da navegação,
    é um botão; "Motivos ▴" abre o painel logo acima dela (motivos curtos, linha
    fina e alertas). Tudo some com o teclado aberto. */
-.av-fixo{position:fixed;left:0;right:0;bottom:calc(var(--barra-h,68px) + max(8px,env(safe-area-inset-bottom)));z-index:19}
-.av-painel{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));background:var(--folha);border-top:1px solid var(--borda);box-shadow:0 -10px 24px rgba(0,0,0,.25)}
-.av-mot,.av-alertas{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35}
+/* v8.30 (Mosaico): o veredito é um bloco cheio na cor dele (verde = ganho,
+   rosa = perde), com o "☆ Salvar" em bloco ao lado; o painel dos Motivos é um
+   cartão logo acima. */
+.av-fixo{position:fixed;left:0;right:0;bottom:calc(var(--barra-h,68px) + max(8px,env(safe-area-inset-bottom)));z-index:19;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));--vb:var(--card);--vt:var(--fg)}
+.av-fixo[data-cor=muito],.av-fixo[data-cor=pos]{--vb:var(--pos);--vt:var(--on-status)}
+.av-fixo[data-cor=neg],.av-fixo[data-cor=nenhum]{--vb:var(--neg);--vt:var(--on-status)}
+.av-fixo[data-cor=cuidado]{--vb:var(--warn);--vt:var(--on-status)}
+.av-fixo[data-cor=justa]{--vb:var(--card2);--vt:var(--fg)}
+.av-painel{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 0 8px;padding:12px 14px;border-radius:18px;background:var(--folha);border:1px solid var(--borda);box-shadow:0 -10px 24px rgba(0,0,0,.25)}
+.av-mot,.av-alertas{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:13.5px;line-height:1.35}
 .av-mot li,.av-alertas li{display:flex;gap:8px}
-.av-mot li:before{content:"•";color:var(--c)}
+.av-mot li:before{content:"";flex:none;width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--c)}
 .av-mot b{font-weight:700}
-.av-alertas{padding-top:10px;border-top:1px solid var(--borda)}
-.av-alertas .marca{width:20px;height:20px;font-size:11px}
-/* v8.27: o fundo e a linha colorida passaram da barra para .av-linha, que
-   também leva o "☆ Salvar" à direita. */
-.av-linha{display:flex;align-items:center;gap:8px;padding-right:max(12px,env(safe-area-inset-right));background:var(--folha);border-top:2px solid var(--c)}
-.av-barra{flex:1;display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:10px 0 10px max(16px,env(safe-area-inset-left));background:none;border:0;border-radius:0;color:var(--fg);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.av-barra>b{flex:none;font-size:28px;font-weight:800;color:var(--c);letter-spacing:-.02em;white-space:nowrap}
-.av-barra .s{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.av-barra .selo{box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
-.av-barra small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--sub)}
+.av-alertas{padding-top:8px;border-top:1px solid var(--borda)}
+.av-alertas .marca{flex:none;width:20px;height:20px;font-size:11px}
+.av-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.av-barra{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-width:0;min-height:64px;margin:0;padding:8px 12px;border:1px solid var(--borda);border-radius:18px;background:var(--vb);box-shadow:0 6px 20px rgba(0,0,0,.35);color:var(--vt);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.av-fixo:not([data-cor=vazio]):not([data-cor=justa]) .av-barra{border-color:var(--vb)}
+#av-ver-pct{flex:none;padding:0;border-radius:0;background:none;color:inherit;font-size:26px;line-height:1.05;white-space:nowrap}
+.av-barra .s{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+#av-ver-titulo{box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0;border-radius:0;background:none;color:inherit;font-size:14px;font-weight:900;white-space:nowrap}
+.av-barra small{max-width:100%;font-size:11.5px;font-weight:700;line-height:1.2;color:inherit;opacity:.75}
+.av-fixo[data-cor=vazio] .av-barra small{opacity:1;color:var(--sub);white-space:normal}
 .av-fixo.com-salvar .av-mbt .tx{display:none}
-.av-salvar{flex:none;min-height:44px;margin:0;padding:0 14px;border-radius:var(--r-pilula,999px);border:1px solid var(--borda);background:var(--card2);color:var(--fg);font:inherit;font-size:var(--fs-2);font-weight:800;white-space:nowrap;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.av-salvar{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;min-width:64px;min-height:64px;margin:0;padding:0 8px;border-radius:18px;border:1px solid var(--borda);background:var(--card2);box-shadow:0 6px 20px rgba(0,0,0,.35);color:var(--fg);font:inherit;font-size:12px;font-weight:800;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.av-salvar i{font-style:normal;font-size:20px;line-height:1}
 .av-salvar[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-.av-salvar:active{opacity:.8}
+.av-salvar:active,.av-barra:active{opacity:.85}
 /* v8.27 (protótipo S2): faixa "De olho" no topo; cartões pequenos em rolagem
    horizontal, peça igual às outras (borda + degrau), vão de 12px. */
 .av-olho{display:flex;flex-direction:column;gap:8px;min-width:0}
 .av-olho-cab{display:flex;align-items:baseline;gap:8px;padding:0 2px}
 .av-olho-cab h3{margin:0;font-size:var(--fs-2);font-weight:700}
 .av-olho-cab small{font-size:var(--fs-1);color:var(--sub)}
-.av-olho-lista{display:flex;gap:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding:0 16px;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}
+.av-olho-lista{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding:0 16px;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}
 .av-olho-lista::-webkit-scrollbar{display:none}
-.av-sv{flex:0 0 auto;scroll-snap-align:start;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:120px;min-height:44px;margin:0;padding:10px 12px;border-radius:var(--r-peca,10px);border:1px solid var(--borda);border-bottom:4px solid var(--degrau);background:var(--card);color:var(--fg);font:inherit;text-align:left;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.av-sv{flex:0 0 auto;scroll-snap-align:start;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:128px;min-height:44px;margin:0;padding:10px 12px;border-radius:16px;border:1px solid var(--borda);background:var(--card);color:var(--fg);font:inherit;text-align:left;box-shadow:none;-webkit-tap-highlight-color:transparent}
 .av-sv:active{background:var(--card2)}
-.av-sv.on{border-color:var(--fg);border-bottom-color:var(--fg)}
+.av-sv.on{border-color:var(--fg)}
 .av-sv-it{display:flex;align-items:center;gap:3px}
 .av-sv .thumb{flex:none;width:28px;height:28px;border-radius:6px;background:var(--card2);object-fit:contain}
 .av-sv img.thumb{background:none}
 .av-sv-seta{padding:0 3px;font-size:var(--fs-1);color:var(--sub)}
 .av-sv-mais{padding-left:2px;font-size:var(--fs-1);font-weight:700;color:var(--sub)}
-.av-sv b{font-family:var(--f-grifo);font-stretch:125%;font-size:var(--fs-4);font-weight:800;line-height:1.1;letter-spacing:-.01em;white-space:nowrap}
+.av-sv b{font-size:20px;line-height:1.1;white-space:nowrap}
 .av-sv b.sobe{color:var(--pos)}
 .av-sv b.desce{color:var(--neg)}
 .av-sv b.saiu{font-family:inherit;font-stretch:normal;font-size:var(--fs-2);color:var(--warn)}
@@ -527,7 +547,7 @@ function css() {
 .av-fixo.aberto .av-mbt i{transform:rotate(180deg)}
 @media (prefers-reduced-motion: reduce){.av-mbt i{transition:none}}
 [data-cor=vazio]{--c:var(--sub)}
-body[data-aba=avaliar]{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+body[data-aba=avaliar]{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
 body.digitando .barra,body.digitando .av-fixo{display:none}
 
 [data-cor]{--c:var(--sub);--sf:var(--card2);--cf:var(--fg)}
@@ -763,7 +783,7 @@ function paginaAvaliador(D, P) {
     b.classList.toggle('oculto', !mostra);
     $('av-veredito').classList.toggle('com-salvar', mostra);
     b.setAttribute('aria-pressed', atual >= 0 ? 'true' : 'false');
-    b.textContent = atual >= 0 ? '★ Salva' : '☆ Salvar';
+    b.innerHTML = atual >= 0 ? '<i aria-hidden="true">★</i>Salva' : '<i aria-hidden="true">☆</i>Salvar';
   }
   function gravarSalvas() {
     var f = document.createElement('iframe');
@@ -818,16 +838,18 @@ function paginaAvaliador(D, P) {
     fecharDesfazer();
     avisosCarga = [];
     var nova = { dou: [], recebo: [], robuxDou: inteiro(s.robuxDou), robuxRecebo: inteiro(s.robuxRecebo) };
+    // v8.30: sem origem (troca vinda do Plano) o aviso fala só "desta troca".
+    var onde = em != null ? 'desta trade salva' : 'desta troca';
     (s.dou || []).forEach(function (e) {
       var ent = e.u ? { u: String(e.u) } : { id: String(e.id) };
       if (resolver(ent) && nova.dou.length < P.maxItens) nova.dou.push(ent);
-      else if (e.u) avisosCarga.push('Um item seu desta trade salva saiu do inventário e ficou de fora.');
-      else avisosCarga.push('Um item desta trade salva não está no catálogo e ficou de fora.');
+      else if (e.u) avisosCarga.push('Um item seu ' + onde + ' saiu do inventário e ficou de fora.');
+      else avisosCarga.push('Um item ' + onde + ' não está no catálogo e ficou de fora.');
     });
     (s.recebo || []).forEach(function (e) {
       var ent = { id: String(e.id) };
       if (resolver(ent) && nova.recebo.length < P.maxItens) nova.recebo.push(ent);
-      else avisosCarga.push('Um item desta trade salva não está no catálogo e ficou de fora.');
+      else avisosCarga.push('Um item ' + onde + ' não está no catálogo e ficou de fora.');
     });
     proposta = nova;
     origem = em != null ? { em: em, chave: chaveTrade(nova) } : null;
@@ -924,17 +946,21 @@ function paginaAvaliador(D, P) {
     if (i.hold) s.push('hold');
     if (lado === 'dou' && !i.doInventario) s.push('simulação');
     // v7.9 (AV-1): a linha virou <div role=button> para caber o ✕ (botão dentro de botão não vale).
+    // v8.30 (Mosaico): bloco com a foto em cima, nome, "vendas · demanda" e as
+    // duas casinhas RAP | Value; o ✕ fica no canto.
     return (
-      '<div role="button" tabindex="0" class="av-tile" data-k="' + k + '">' + miniatura(i.id) +
-      '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' +
-      (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span>' +
+      '<div role="button" tabindex="0" class="av-tile" data-k="' + k + '">' +
+      '<button type="button" class="av-x" data-x="' + k + '" aria-label="Tirar ' + esc(i.nome) + ' da proposta">✕</button>' +
+      miniatura(i.id) +
+      '<span class="nm">' + esc(i.nome) + '</span>' +
+      (s.length ? '<span class="mt">' + s.join(' · ') + '</span>' : '') +
       '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
-      '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span>' +
-      '<button type="button" class="av-x" data-x="' + k + '" aria-label="Tirar ' + esc(i.nome) + ' da proposta">✕</button></div>'
+      '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span></div>'
     );
   }
   function desenharLado(lado, itens) {
     // v8.22 (AV-1): lado vazio mostra uma frase cinza, não um bloco em branco.
+    $('av-' + lado).setAttribute('data-n', String(itens.length));
     $('av-' + lado).innerHTML = itens.length
       ? itens.map(function (i, k) { return blocoItem(i, lado, k); }).join('')
       : '<p class="av-vazio">' + (lado === 'dou' ? 'Comece pelo que você dá.' : 'Depois, o que você recebe.') + '</p>';
@@ -942,18 +968,15 @@ function paginaAvaliador(D, P) {
   }
   // Total do lado em value base (Robux incluídos; no Recebo, o que chega).
   // v7.6: aparece sempre, inclusive com 1 item.
+  // v8.30 (Mosaico): o RAP total do lado fica no mesmo bloco, embaixo do value;
+  // o "inclui N Robux" saiu (a moeda lilás do campo já mostra). Com Robux, o
+  // campo vira a moeda (classe cheio).
   function desenharTotal(lado, t, n) {
-    $('tot-' + lado).textContent = !n && !t.robux ? '—' : fmtNum(t.value);
-    $('tot-' + lado + '-sub').textContent = t.robux ? 'inclui ' + fmtNum(t.robux) + ' Robux' : '';
-  }
-  // v7.6 (F2): linha fina do RAP total, quando os dois lados têm itens (a mesma
-  // condição da antiga comparação linha a linha). Robux entram como no total.
-  function desenharRapTotal(dou, rec, td, tr) {
-    var mostra = dou.length > 0 && rec.length > 0;
-    $('av-rapt').classList.toggle('oculto', !mostra);
-    if (!mostra) return;
-    $('rapt-dou').textContent = fmtNum(td.rap);
-    $('rapt-recebo').textContent = fmtNum(tr.rap);
+    var tem = n > 0 || t.robux > 0;
+    $('tot-' + lado).textContent = tem ? fmtNum(t.value) : '—';
+    $('trap-' + lado).classList.toggle('oculto', !tem);
+    $('rapt-' + lado).textContent = fmtNum(t.rap);
+    $('rbl-' + lado).classList.toggle('cheio', t.robux > 0);
   }
 
   function somar(itens, robuxBruto, recebe) {
@@ -1077,7 +1100,6 @@ function paginaAvaliador(D, P) {
     $('av-limpar').classList.toggle('oculto', !dou.length && !rec.length && !td.robux && !tr.robux);
     desenharVeredito(veredito(dou, rec, td, tr, tipo), td, tr);
     desenharAlertas(montarAlertas(dou, rec, tipo));
-    desenharRapTotal(dou, rec, td, tr);
     // v8.27: botão "☆ Salvar"/"★ Salva" e a faixa "De olho" (recalculada com os números de hoje).
     var atual = indiceSalva();
     desenharSalvar(dou, rec, atual);

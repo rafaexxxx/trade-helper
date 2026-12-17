@@ -496,7 +496,8 @@ function tela() {
     // v7.9 (auditoria IT-1 e IT-3): o botão de alvo ficou compacto, embaixo do
     // nome (antes era largo, entre o nome e o gráfico); logo depois vem a faixa
     // com os números da decisão, na ordem do Rafael: vendas/dia, RAP, Value, Best.
-    '<div class="ti-topo"><img class="thumb oculto" id="ti-thumb" alt=""><span class="t"><b id="ti-nome"></b>' +
+    // v8.30 (protótipo "Mosaico"): foto grande num bloco + bloco do nome e do alvo.
+    '<div class="ti-topo"><div class="ti-foto"><img class="thumb oculto" id="ti-thumb" alt=""></div><span class="t"><b id="ti-nome"></b>' +
     // v7.8 (protótipo M3): marcar/tirar o item dos alvos (só aparece quando a aba
     // Anúncios está montada: window.thAlvos).
     '<button type="button" class="ti-alvo oculto" id="ti-alvo" aria-pressed="false">' + MIRA + '<span id="ti-alvo-t">Marcar alvo</span></button>' +
@@ -504,7 +505,7 @@ function tela() {
     // v8.14.x (protótipo C2): o conselho (Travado, Segurar, Passar adiante...)
     // embaixo do nome, sem caixa: ícone + palavra na cor e o motivo embaixo.
     '<div id="ti-cs" class="ti-cs oculto"></div>' +
-    '<div class="ti-nums" id="ti-nums"></div>' +
+    '<div class="ti-n4" id="ti-nums"></div>' +
     // v8.4: abre a fila de donos Premium deste item (window.thCacar, spam.js).
     // v8.26 (IT-2): logo depois dos números.
     '<button type="button" class="btn ti-acao oculto" id="ti-cacar">Caçar donos</button>' +
@@ -531,38 +532,57 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-titulo .thumb{flex:none;width:34px;height:34px;border-radius:var(--r-peca)}
 .ti-titulo b{min-width:0;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ti-corpo{display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
-/* v7.0: topo (foto 64px + nome no título do tema) e a lista grande de números. */
-.ti-topo{display:flex;align-items:center;gap:12px}
-.ti-topo .thumb{flex:none;width:88px;height:88px;padding:6px;border-radius:10px;background:var(--card2);object-fit:contain}
-.ti-topo .t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
-.ti-topo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:var(--fs-5);line-height:1.1;overflow-wrap:anywhere}
-/* Protótipo C2: conselho embaixo do nome, sem caixa. Travado lilás, Passar
-   adiante laranja, Segurar verde; Descer e Juntar na cor do texto. */
-.ti-cs{display:flex;flex-direction:column;gap:4px;padding:0 2px}
-.ti-cs-l{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;line-height:1.2;color:var(--fg)}
-.ti-cs-l svg{flex:none;width:22px;height:22px}
-.ti-cs-m{padding-left:30px;font-size:14px;line-height:1.4;color:var(--fg);opacity:.82}
-.ti-cs.trav .ti-cs-l{color:var(--hold)}
-.ti-cs.pass .ti-cs-l{color:var(--warn)}
-.ti-cs.sg .ti-cs-l{color:var(--pos)}
-/* v7.9 (IT-1): faixa com os números da decisão, logo abaixo do nome. */
-.ti-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
-.ti-nums>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 6px 11px}
-.ti-nums>span+span{border-left:1px solid var(--borda)}
-.ti-nums small{font-size:12.5px;font-weight:700;color:var(--sub);white-space:nowrap}
-.ti-nums b{font-size:16px;letter-spacing:-.01em;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ti-nums b i{font-style:normal;font-size:.7em;margin-left:2px}
-.ti-nums .rap{color:var(--rap)}.ti-nums .pos{color:var(--pos)}.ti-nums .neg{color:var(--neg)}.ti-nums .best{color:var(--best)}
-.ti-nums .sem{color:var(--sub);font-weight:600}
-.ti-lst{display:flex;flex-direction:column;border-radius:var(--r-card,16px);background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
-.ti-lst>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px;border-top:1px solid var(--borda);font-size:15px}
-.ti-lst>div:first-child{border-top:0}
-.ti-lst>div>span{color:var(--sub);font-weight:600}
-.ti-lst>div>b{font-size:19px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
-.ti-lst>div>b small{display:block;font-size:11.5px;font-weight:600;color:var(--sub)}
-.ti-lst .pos{color:var(--pos)}.ti-lst .warn{color:var(--warn)}.ti-lst .neg{color:var(--neg)}.ti-lst .rap{color:var(--rap)}
-.ti-lst .sem{font-size:15px;font-weight:600;color:var(--sub)}
+/* v8.30 (protótipo "Mosaico", mosaico-avaliar.html): a ficha em blocos, como a
+   aba Plano. Topo = bloco da foto (132px) + bloco do nome e do alvo. */
+.ti-topo{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px}
+.ti-foto{display:grid;place-items:center;height:132px;border-radius:18px;background:var(--card2)}
+.ti-topo .thumb{width:108px;height:108px;object-fit:contain}
+.ti-topo .t{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px;min-width:0;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
+.ti-topo b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:20px;line-height:1.1;overflow-wrap:anywhere}
+/* Conselho (protótipo C2) num bloco: ícone redondo cheio + palavra na cor e o
+   motivo embaixo. Travado lilás, Passar adiante laranja, Segurar verde; Descer
+   e Juntar na cor do texto. */
+.ti-cs{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--borda);--cs:var(--fg)}
+.ti-cs.trav{--cs:var(--hold)}.ti-cs.pass{--cs:var(--warn)}.ti-cs.sg{--cs:var(--pos)}
+.ti-cs-ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--cs);color:var(--on-status)}
+.ti-cs.trav .ti-cs-ic{color:var(--on-hold,var(--on-status))}
+.ti-cs-ic svg{width:60%;height:60%}
+.ti-cs-tx{min-width:0}
+.ti-cs-l{display:block;font-size:18px;font-weight:900;line-height:1.2;color:var(--cs)}
+.ti-cs-m{display:block;font-size:13px;font-weight:600;line-height:1.35;color:var(--fg);opacity:.85}
+/* v7.9 (IT-1): números da decisão; v8.30: blocos 2×2 com número grande. */
+.ti-n4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.ti-n4>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 14px 12px;border-radius:16px;background:var(--card);border:1px solid var(--borda)}
+.ti-n4>span:nth-child(2){background:var(--card2)}
+.ti-n4 small{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
+.ti-n4 b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-size:26px;letter-spacing:-.01em;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti-n4 b i{font-style:normal;font-size:.6em;margin-left:3px}
+.ti-n4 .rap{color:var(--rap)}.ti-n4 .pos{color:var(--pos)}.ti-n4 .neg{color:var(--neg)}.ti-n4 .best{color:var(--best)}
+.ti-n4 .sem{color:var(--sub);font-weight:600}
+/* RAP se vender no Best, Demanda e as OPs: blocos 2×2; OP para pedir em verde
+   cheio (ganho) e OP para dar em rosa cheio (pago). */
+.ti-op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.ti-op>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px 12px;border-radius:16px;background:var(--card);border:1px solid var(--borda)}
+.ti-op small{font-size:12px;font-weight:700;color:var(--sub)}
+.ti-op b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-size:22px;font-weight:800;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ti-op em{font-style:normal;font-size:11.5px;font-weight:700;line-height:1.3;color:var(--sub)}
+.ti-op .pos{color:var(--pos)}.ti-op .warn{color:var(--warn)}.ti-op .neg{color:var(--neg)}.ti-op .rap{color:var(--rap)}
+.ti-op .sem{font-size:15px;font-weight:600;color:var(--sub)}
+.ti-op>div.ganho{background:var(--pos);border-color:var(--pos)}
+.ti-op>div.pago{background:var(--neg);border-color:var(--neg)}
+.ti-op>div:is(.ganho,.pago) :is(small,em,b,span){color:var(--on-status)}
+.ti-op>div:is(.ganho,.pago) :is(small,em){opacity:.72}
 #ti-card{display:flex;flex-direction:column;gap:12px}
+/* Peças da ficha sem o degrau (como o Plano) e com cantos de 18px. */
+#tela-item :is(.ti-graf,.ti-bloco,.ti-erro){border:1px solid var(--borda)!important;border-radius:18px}
+#tela-item .ti-leg{gap:6px;padding-top:0;border-top:0}
+#tela-item .ti-leg span{padding:7px 9px;border-radius:11px;background:var(--card2)}
+#tela-item .ti-leg b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-size:15px;font-weight:800}
+#tela-item #ti-cacar{min-height:52px;padding:0 16px;border:0;border-radius:16px;background:var(--fg);box-shadow:none;color:var(--bg);font-size:16px;font-weight:900}
+#tela-item #ti-cacar::after{display:none}
+#tela-item .ti-links .ti-acao{border-radius:16px;background:var(--card2);border:1px solid var(--borda);color:var(--fg);font-weight:800}
+#tela-item #ti-remover{border-radius:16px;background:none;border:1.5px solid var(--neg);color:var(--neg);font-weight:800}
+#tela-item .ti-voltar{border-radius:16px;font-weight:800}
 .ti-graf{display:flex;flex-direction:column;gap:6px;padding:12px 12px 8px;border-radius:var(--r-card);background:var(--card);border:1px solid var(--card-borda)}
 .ti-graf small{font-size:12.5px;font-weight:700;color:var(--sub)}
 .ti-graf svg{display:block;width:100%;height:auto;overflow:visible}
@@ -729,11 +749,13 @@ function paginaItem(PONTE, G) {
     // v7.9: Best e vendas/dia foram para a faixa de cima (cada informação num
     // lugar só). Cores: verde = o que você ganha ou o que sobe; vermelho = o que
     // desce ou trava; o resto na cor normal (o laranja ficou só para risco e hold).
-    function li(rot, valor, sub) {
-      return '<div><span>' + rot + '</span><b>' + valor + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>';
+    // v8.30 (Mosaico): cada número é um bloco (rótulo, número, linha pequena).
+    // Ordem: RAP se vender no Best, Demanda, OP para pedir (verde), OP para dar (rosa).
+    function li(rot, valor, sub, cls) {
+      return '<div' + (cls ? ' class="' + cls + '"' : '') + '><small>' + rot + '</small><b>' + valor + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
     }
     var S = '<span class="sem">—</span>';
-    h += '<div class="ti-lst">';
+    h += '<div class="ti-op">';
     if (res.depois != null && res.rap != null) {
       var dif = res.depois - res.rap;
       // v8.13.0 (IT-2): só vale cor e seta se a diferença for relevante (1% ou mais do
@@ -752,10 +774,10 @@ function paginaItem(PONTE, G) {
     h += li('Demanda', res.demanda ? '<span class="' + corDemanda(res.demandaN) + '">' + esc(res.demanda) + '</span>' : S,
       res.demanda && res.demandaEstimada ? 'estimada pelas vendas' : '');
     if (op) {
-      h += li('OP para dar', faixa(op.dar.pct, pct) + '%', faixa(op.dar.robux, num) + ' · você paga a mais');
-      h += li('OP para pedir', '<span class="pos">' + faixa(op.pedir.pct, pct) + '%</span>', faixa(op.pedir.robux, num) + ' · você pede a mais');
+      h += li('OP para pedir', faixa(op.pedir.pct, pct) + '%', faixa(op.pedir.robux, num) + ' · você pede a mais', 'ganho');
+      h += li('OP para dar', faixa(op.dar.pct, pct) + '%', faixa(op.dar.robux, num) + ' · você paga a mais', 'pago');
     } else {
-      h += li('OP para dar', S) + li('OP para pedir', S);
+      h += li('OP para pedir', S) + li('OP para dar', S);
     }
     h += '</div>';
     if (op) {
@@ -813,8 +835,9 @@ function paginaItem(PONTE, G) {
     var mot = c.t.charAt(0).toUpperCase() + c.t.slice(1);
     if (c.k === 'trav') mot = mot.replace(/\.?$/, '.');
     el.className = 'ti-cs ' + c.k;
-    el.innerHTML = '<div class="ti-cs-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CS_IC[c.k] + '"/></svg>' +
-      esc(c.rot) + '</div><div class="ti-cs-m">' + esc(mot) + '</div>';
+    // v8.30 (Mosaico): ícone redondo cheio + palavra e motivo ao lado.
+    el.innerHTML = '<span class="ti-cs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CS_IC[c.k] + '"/></svg></span>' +
+      '<span class="ti-cs-tx"><b class="ti-cs-l">' + esc(c.rot) + '</b><span class="ti-cs-m">' + esc(mot) + '</span></span>';
     var resto = sep.resto;
     // "Passar adiante" por "pode cair": o alerta "Pode cair…" seria repetido.
     if (c.k === 'pass' && /pode cair/i.test(c.t)) {
