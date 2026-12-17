@@ -534,6 +534,10 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .al-pe{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;max-width:640px;margin:0 auto}
 .al-pe .ti-voltar,.al-pe .ti-acao{margin:0;min-height:52px}
 .al-cab b{font-size:26px}
+/* Revisão do mosaico: o degrau de 4px do G1 (PECAS em html-css.js, com !important)
+   pegava o cartão e as listas Dou/Recebo do cartão aberto. Mosaico = sem degrau. */
+#aba-anuncios .an-grupo{border-bottom-width:1px!important}
+#aba-anuncios .an-cl{border-bottom-width:0!important}
 `;
 }
 

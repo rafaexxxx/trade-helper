@@ -445,6 +445,10 @@ const CSS_G1 = `
 #inv-1>.rb-card .sp-k{font-size:11px;font-weight:700}
 #inv-1>.rb-card .rb-n{font-size:22px}
 #inv-1>.rb-card input{width:100%;min-width:0}
+/* Revisão do mosaico: o Robux (spam.js) ganhou ícone e, editando, campo + Cancelar + Salvar;
+   na meia largura não cabe. Lado a lado sem o ícone; editando, Resumo e Robux na linha toda. */
+#inv-1>.rs-linha+.rb-card:not(:has(input))>.sp-ic{display:none}
+#inv-1.inv.aba>.rb-card:has(input),#inv-1.inv.aba>.rs-linha:has(+.rb-card input){grid-column:1/-1}
 /* Ordem em blocos (o ativo inteiro verde) e o botão dos avisos. */
 #aba-inv .inv-barra{gap:8px}
 #aba-inv .inv-ord{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0}
