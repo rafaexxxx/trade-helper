@@ -53,12 +53,14 @@ function inventario(r, cfg) {
   // v8.30 (protótipo MP "Mosaico"): o topo é um mosaico de blocos. Em cima, hora, nome
   // e ↻; embaixo, a skin (mesmo tamanho: coluna de 150px, altura toda) à esquerda e,
   // à direita, o bloco grande do RAP e, embaixo dele, Value e "N itens / em hold".
-  const html = `<div class="faixa pf${t.comValue ? '' : ' sv'}">
+  // 17/12 (pedido do dono): o bloco do Value aparece sempre, com o mesmo total do
+  // Resumo (totais.value: value dos itens com value + RAP dos sem value).
+  const html = `<div class="faixa pf">
   <div class="pf-linha pf-topo"><span class="pf-hora${velho ? ' pf-velho' : ''}"${horaEstilo} aria-label="${esc(horaRot)}">${esc(horaTxt)}</span><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
   <div class="pf-corpo">
   <div class="pf-palco">${skin}</div>
   <div class="pf-num pf-brap"><span class="f-rot">RAP</span><span class="f-num pf-rap"><span class="pf-mk">${a.fmtNum(t.rap)}</span></span>${varTotal(d.var && d.var.rap, per)}</div>
-  ${t.comValue ? `<div class="pf-num pf-bval"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span></div>` : ''}
+  <div class="pf-num pf-bval"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span></div>
   <div class="pf-pe"><span class="f-rot">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}</span>${holdTxt}</div>
   </div>
 </div>

@@ -822,16 +822,24 @@ function script(dadosJson, ponteJson, miniJson) {
   function desenharSecao(){
     var l = D.trades;
     var n = l.length;
+    // 17/12: o gráfico e os 4 números seguem o período do placar (antes eram de todas as
+    // trades e o fim do gráfico não batia com o "Lucro em 30 dias").
+    var diasP = PERIODOS[periodo];
+    var desdeP = diasP ? Date.now() - diasP * 86400000 : -Infinity;
+    var lp = l.filter(function(t){ return t.data >= desdeP; });
+    var np2 = lp.length;
     var total = 0, melhor = -Infinity, pior = Infinity, ganhou = 0;
-    l.forEach(function(t){ var x = lucro(t); total += x; if (x > melhor) melhor = x; if (x < pior) pior = x; if (Math.round(x) > 0) ganhou++; });
+    lp.forEach(function(t){ var x = lucro(t); total += x; if (x > melhor) melhor = x; if (x < pior) pior = x; if (Math.round(x) > 0) ganhou++; });
     // v8.10 (protótipo P3): o placar do período fica no topo, no lugar do antigo "Lucro até hoje".
     var np = D.pendentes.length;
     var h = (!n && !np) ? '' : placar();
     // v7.0: as perguntas são respondidas aqui mesmo, como duelos.
     if (np) h += D.pendentes.map(duelo).join('');
-    if (n) {
-      // D.trades vem da mais nova para a mais antiga.
-      var acc = 0, antigas = l.slice().reverse(), serie = [[antigas[0].data - 86400000, 0]];
+    if (np2) {
+      // D.trades vem da mais nova para a mais antiga. Em "Tudo", começa da soma das
+      // trades guardadas só como total (DD-16), igual ao placar.
+      var acc = !diasP && D.arquivo && D.arquivo.n ? D.arquivo.lucro || 0 : 0;
+      var antigas = lp.slice().reverse(), serie = [[antigas[0].data - 86400000, acc]];
       antigas.forEach(function(t){ acc += lucro(t); serie.push([t.data, acc]); });
       // v8.29 (Mosaico): gráfico em cima e os 4 números em blocos 2 × 2.
       var st = function(ic, d, rot, val, classe){
@@ -840,8 +848,10 @@ function script(dadosJson, ponteJson, miniJson) {
       h += '<div class="dia-bento"><div class="dia-gf"><small>Lucro acumulado</small>' + grafico(serie) + '</div>' +
         st('g', 'M12 20V6M5.5 12 12 5.5l6.5 6.5', 'Melhor', sinal(melhor), cor(melhor)) +
         st('p', 'M12 4v14M5.5 12l6.5 6.5 6.5-6.5', 'Pior', sinal(pior), cor(pior)) +
-        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(total / n), cor(total / n)) +
-        st('l', 'M5 12.5l4.5 4.5L19 7.5', 'Com lucro', ganhou + ' de ' + n, '') + '</div>';
+        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(total / np2), cor(total / np2)) +
+        st('l', 'M5 12.5l4.5 4.5L19 7.5', 'Com lucro', ganhou + ' de ' + np2, '') + '</div>';
+    }
+    if (n) {
       // v8.29 (Mosaico): cada trade = Dou | Recebo (fotos e soma) em cima; data e
       // Robux à esquerda e o resultado num bloco cheio à direita, embaixo.
       // O toque mostra "Apagar do diário" (o 2º toque apaga).

@@ -146,6 +146,8 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       var medir = lista.offsetParent !== null;
       linhas.forEach(function(l, n){
         var alvo = cols[n % cols.length];
+        // 17/12: a grade (CSS: .inv-col sem caixa) segue esta ordem; cartões da linha com a mesma altura.
+        l.style.order = n;
         if (medir) {
           for (var c = 0; c < cols.length; c++) if (cols[c].offsetHeight < alvo.offsetHeight) alvo = cols[c];
         }

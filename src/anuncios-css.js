@@ -538,6 +538,24 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
    pegava o cartão e as listas Dou/Recebo do cartão aberto. Mosaico = sem degrau. */
 #aba-anuncios .an-grupo{border-bottom-width:1px!important}
 #aba-anuncios .an-cl{border-bottom-width:0!important}
+/* Correções dos prints (17/12). Linha fechada: o bloco da % é estreito, então o
+   número fica em cima e "ganho · Vale a pena" embaixo, quebrando se precisar
+   (a linha cresce em vez de cortar). */
+.an-mo{grid-template-rows:auto minmax(66px,auto)}
+.an-mo:not(.so-gan) .an-gan:not(.longe){flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 12px}
+.an-mo:not(.so-gan) .an-gan-n{font-size:22px;line-height:1.05}
+.an-mo:not(.so-gan) .an-gan-v{max-width:100%;font-size:11.5px;line-height:1.2;text-align:left;overflow-wrap:anywhere}
+.an-mo:not(.so-gan) .an-gan-v small{display:inline;font-size:11.5px}
+.an-mo:not(.so-gan) .an-gan-v small:not(:empty)::after{content:" · "}
+/* Cartão aberto: o bloco da % na largura toda em cima; Value e RAP lado a lado
+   embaixo (meia largura cada). O .an-gan tem grid-area:gan da linha fechada, que
+   aqui criava uma área solta e deixava o buraco. */
+.an-big{grid-template-columns:1fr}
+.an-big .an-gan{grid-area:auto;grid-column:1/-1}
+.an-gan.grande{min-height:88px}
+.an-tt2{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+.an-tc{padding:8px 10px}
+.an-tc div{flex-direction:column;gap:2px}
 `;
 }
 

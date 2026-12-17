@@ -510,6 +510,33 @@ const CSS_G1 = `
 #m-folha .t-esc button.on{background:var(--fg);color:var(--bg);border-color:transparent;box-shadow:none}
 #m-folha .op.dg-op{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:6px;padding:0 18px;border:0;text-align:left}
 #m-folha .op.dg-op::after{content:"\\203A";font-size:20px}
+/* ===== Correções dos prints (17/12) ===== */
+/* Topo do Perfil: o Value aparece sempre (pedido do dono). Linha de baixo: Value um
+   pouco mais estreito, "N itens / em hold" um pouco mais largo, para nada sair do bloco. */
+#aba-inv .pf-corpo{grid-template-columns:150px minmax(0,.85fr) minmax(0,1.15fr)}
+#aba-inv .pf-bval,#aba-inv .pf-pe{padding:0 8px 0 10px}
+#aba-inv .pf .f-num.pf-val{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aba-inv .pf-pe .f-rot{font-size:12px}
+#aba-inv .pf-hold{gap:3px;font-size:11px}
+#aba-inv .pf-hold svg{width:14px;height:14px}
+/* Robux para trade ao lado do Resumo: rótulo em cima (largura toda), número e Editar
+   embaixo; o botão nunca cobre o rótulo. */
+#inv-1>.rs-linha+.rb-card:not(:has(input)){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:6px;row-gap:2px}
+#inv-1>.rs-linha+.rb-card:not(:has(input))>.rb-t{display:contents}
+#inv-1>.rs-linha+.rb-card:not(:has(input)) .sp-k{grid-column:1/-1;grid-row:1;overflow:hidden;text-overflow:ellipsis}
+#inv-1>.rs-linha+.rb-card:not(:has(input)) .rb-n{grid-column:1;grid-row:2;align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#inv-1>.rs-linha+.rb-card:not(:has(input))>button{grid-column:2;grid-row:2;align-self:center;height:30px;min-height:30px;padding:0 12px}
+/* Cartões dos itens: grade de 3 colunas (a página põe a ordem em style.order), os
+   cartões da mesma linha com a mesma altura; Vendas e Best um embaixo do outro
+   (rótulo à esquerda, número à direita), sem nada sair do cartão. */
+#aba-inv .inv-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px}
+#aba-inv .inv-col{display:contents}
+#aba-inv .vit-in{flex:1 1 auto}
+#aba-inv .vit-rap{margin-bottom:6px}
+#aba-inv .vit-tb{grid-template-columns:minmax(0,1fr);margin-top:auto}
+#aba-inv .vit-tb .tf{flex-direction:row;justify-content:space-between;align-items:baseline;gap:4px}
+#aba-inv .vit-tb .tf .rp{flex:none}
+#aba-inv .vit-tb .tf .num{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 `;
 
 module.exports = { CSS_BASE, CSS_G1 };
