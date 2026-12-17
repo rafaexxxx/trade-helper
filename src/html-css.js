@@ -513,10 +513,13 @@ const CSS_G1 = `
 /* ===== Correções dos prints (17/12) ===== */
 /* Topo do Perfil: o Value aparece sempre (pedido do dono). Linha de baixo: Value um
    pouco mais estreito, "N itens / em hold" um pouco mais largo, para nada sair do bloco. */
-#aba-inv .pf-corpo{grid-template-columns:150px minmax(0,.85fr) minmax(0,1.15fr)}
+/* v8.29.3: o bloco do Value tem a largura do número (cresce se o value crescer) e o
+   "N itens / em hold" fica com o resto, quebrando linha se precisar. */
+#aba-inv .pf-corpo{grid-template-columns:150px max-content minmax(0,1fr)}
+#aba-inv .pf-hold{flex-wrap:wrap}
 #aba-inv .pf-bval,#aba-inv .pf-pe{padding:0 8px 0 10px}
-#aba-inv .pf .f-num.pf-val{font-size:16px;letter-spacing:-.02em;white-space:nowrap;overflow:visible}
-#aba-inv .pf-bval{padding:0 6px 0 10px}
+#aba-inv .pf .f-num.pf-val{font-size:17px;letter-spacing:-.02em;white-space:nowrap;overflow:visible}
+#aba-inv .pf-bval{padding:0 12px}
 #aba-inv .pf-pe .f-rot{font-size:12px}
 #aba-inv .pf-hold{gap:3px;font-size:11px}
 #aba-inv .pf-hold svg{width:14px;height:14px}
@@ -530,7 +533,7 @@ const CSS_G1 = `
 /* Cartões dos itens: grade de 3 colunas (a página põe a ordem em style.order), os
    cartões da mesma linha com a mesma altura; Vendas e Best um embaixo do outro
    (rótulo à esquerda, número à direita), sem nada sair do cartão. */
-#aba-inv .inv-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px}
+#aba-inv .inv-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:6px}
 #aba-inv .inv-col{display:contents}
 #aba-inv .vit-in{flex:1 1 auto}
 #aba-inv .vit-rap{margin-bottom:6px}
