@@ -1132,13 +1132,13 @@ function paginaAnuncios(D, P, PA) {
     }
     // v8.30 (P2 "Mosaico"): o bloco grande da % (verde/rosa, veredito e a
     // diferença de value) ao lado dos totais Value e RAP (Dou e Recebo).
-    function tc(rot, cls, d, rc) {
-      return '<div class="an-tc' + cls + '"><small>' + rot + '</small><div><span><i>Dou</i>' + d + '</span><span><i>Rec</i>' + rc + '</span></div></div>';
-    }
-    h += '<div class="an-big">' + ganHtml(r, g, dif, 'grande') +
-      '<div class="an-tt2' + (sugerida(r) ? ' sug' : '') + '">' +
-      tc('Value', '', aprox(g.dou) + fmtNum(g.td.value), aprox(g.rec) + fmtNum(g.tr.value)) +
-      tc('RAP', ' rp', fmtNum(g.td.rap), fmtNum(g.tr.rap)) + '</div></div>';
+    // B2 (17/12, protótipo anuncio-compacto): um bloco só, a % à esquerda e Value/RAP
+    // (Dou → Rec) numa caixinha à direita. Rosa = pago/perco; tracejado = não alcança.
+    // O Dou sugerido pelo app (modo tag/alvo) fica sublinhado tracejado.
+    var nb = '<span class="an-b2-nb' + (sugerida(r) ? ' sug' : '') + '">' +
+      '<i>Value</i><span><span class="d">' + aprox(g.dou) + fmtNum(g.td.value) + '</span> → ' + aprox(g.rec) + fmtNum(g.tr.value) + '</span>' +
+      '<i>RAP</i><span class="rp"><span class="d">' + fmtNum(g.td.rap) + '</span> → ' + fmtNum(g.tr.rap) + '</span></span>';
+    h += blocoB2(r, g, dif, nb);
     // O mesmo item dos dois lados, na Abertura.
     var noRec = {};
     g.rec.forEach(function (i) { noRec[i.id] = 1; });
@@ -1151,7 +1151,22 @@ function paginaAnuncios(D, P, PA) {
     h += ladoCartao('rec', 'Recebo', g.rec, robux);
     // v8.10.1 (A2/E2): já aberto: "✓ Aberta" (o menu tem "Abrir de novo" e "Desmarcar").
     h += jaAbri(r) ? botaoFeito(r, '') : botaoTrade(r, '');
-    return h + botaoFechar() + '</div>';
+    // B2: o "Fechar" grande saiu daqui (agora é o "⌃ Fechar" do topo).
+    return h + '</div>';
+  }
+  // B2: bloco da % do cartão aberto (mesmas cores e textos do ganHtml).
+  function blocoB2(r, g, dif, nb) {
+    if (longe(r)) {
+      return '<div class="an-b2 longe"><span class="an-b2-pc"><b class="an-lg-t">Ainda não alcança</b>' +
+        '<span class="an-lg-p">' + pctTxt(g.pct, r.tipo) + ' se ele aceitasse</span></span>' + nb + '</div>';
+    }
+    var p = g.pct;
+    var tit = g.v && g.v.titulo ? g.v.titulo : '';
+    var num = p == null ? '—' : p > 0.049 ? '+' + fmtPct(p) : p < -0.049 ? '−' + fmtPct(-p) : fmtPct(0);
+    var tipo = p == null || (p <= 0.049 && p >= -0.049) ? ' zero' : p < 0 ? ' pago' : '';
+    return '<div class="an-b2' + tipo + '" data-cor="' + corVeredito(g.v) + '">' +
+      '<span class="an-b2-pc" role="img" aria-label="' + esc(pctTxt(p, r.tipo) + (tit ? ', ' + tit : '')) + '">' +
+      '<b class="gx">' + num + '</b><span>' + esc(tit) + (dif ? (tit ? ' · ' : '') + dif : '') + '</span></span>' + nb + '</div>';
   }
   // v8.28.1: "Fechar" no fim do cartão aberto (antes era preciso rolar até o topo).
   function botaoFechar() {
@@ -1294,6 +1309,40 @@ function paginaAnuncios(D, P, PA) {
   function jaAbriLinha(L) {
     return L.rs.every(jaAbri);
   }
+  // A2: a marca "já abri" mais recente da linha (a do anúncio e a dos irmãos).
+  function quandoAbri(L) {
+    var t = 0;
+    L.rs.forEach(function (r) {
+      var ks = [chaveDe(r)];
+      (r.irmas || []).forEach(function (id) { if (estado.chaves[id]) ks.push(estado.chaves[id]); });
+      ks.forEach(function (x) { if (ABERTOS[x] > t) t = ABERTOS[x]; });
+    });
+    return t;
+  }
+  // A2 (17/12, protótipo anuncio-compacto): linha já aberta e fechada. Em cima, o
+  // nome e "✓ Aberta há N min"; embaixo, as miniaturas em cinza (Dou → Recebo) e a %
+  // só com contorno. O toque abre o cartão (o "✓ Aberta" com o menu fica lá dentro).
+  function linhaJa(L, k, r, g, robux) {
+    var ad = r.ad;
+    var nome = L.grupo ? L.rs.length + ' pessoas' : ad[3] || 'Jogador ' + ad[2];
+    var t = quandoAbri(L);
+    var p = g.pct;
+    var num = p == null ? '—' : p > 0.049 ? '+' + fmtPct(p) : p < -0.049 ? '−' + fmtPct(-p) : fmtPct(0);
+    var cor = longe(r) || p == null || (p <= 0.049 && p >= -0.049) ? ' zero' : p < 0 ? ' pago' : '';
+    var rbx = '<span class="thumb an-rbx2">' + window.TH_RBX + '</span>';
+    function fotos(itens) { return itens.map(function (i) { return miniatura(i.id); }).join(''); }
+    return (
+      '<div class="an-it ja an-ja2">' +
+      '<button type="button" class="an-lx an-j2" data-k="' + k + '" aria-expanded="false">' +
+      '<span class="an-j2-l1"><b>' + esc(nome) + '</b>' + (temAlvo(r) ? '<span class="an-selo-alvo">Alvo</span>' : '') +
+      '<span class="an-j2-ok">✓ Aberta' + (t ? ' ' + haQuanto(t) : '') + '</span><span class="an-chev">›</span></span>' +
+      (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
+      '<span class="an-j2-l2">' + fotos(g.dou) + (g.robuxDou ? rbx : '') + '<span class="an-j2-s">→</span>' +
+      fotos(g.rec) + (robux ? rbx : '') +
+      '<span class="an-j2-pc' + cor + '" aria-label="' + esc(pctTxt(p, r.tipo)) + '">' + num + '</span></span>' +
+      (notaAlvo(r) ? '<span class="an-alvo-nota">' + esc(notaAlvo(r)) + '</span>' : '') + '</button></div>'
+    );
+  }
   function linha(L, k) {
     var r = L.rs[0];
     var ad = r.ad;
@@ -1316,14 +1365,19 @@ function paginaAnuncios(D, P, PA) {
     // na linha (a sublista não tem %) e só as fotos saem.
     // v8.0.1: o "postou N×" saiu do tempo.
     var soTopo = aberto && !L.grupo;
+    // A2 (17/12, protótipo anuncio-compacto): já aberto e fechado = cartão baixo.
+    if (ja && !aberto) return linhaJa(L, k, r, g, robux);
+    // B2 (17/12): aberto, o "›" vira "⌃ Fechar" de 44px no topo (data-fechar: fecha e
+    // rola até a linha). É span porque mora dentro do botão da linha.
+    var fim = aberto ? '<span class="an-x" data-fechar="1" role="button" aria-label="Fechar">⌃ Fechar</span>' : '<span class="an-chev">›</span>';
     return (
       '<div class="an-it' + (aberto ? ' aberto' : '') + (ja ? ' ja' : '') + '">' +
       '<button type="button" class="an-lx" data-k="' + k + '" aria-expanded="' + aberto + '">' +
       '<span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n">' + (temAlvo(r) ? miraHtml('') : '') +
       nomeHtml + (temAlvo(r) ? '<span class="an-selo-alvo">Alvo</span>' : '') + (ja ? '<span class="an-ja">Aberta</span>' : '') + '</span>' +
       '<span class="an-lx-s"><span class="an-etq ' + etqCls + '">' + esc(etiqueta(r)) + '</span>' +
-      '<span class="an-tempo">' + haQuanto(L.quando) + '</span></span></span>' +
-      '<span class="an-chev">›</span></span>' +
+      (soTopo ? '' : '<span class="an-tempo">' + haQuanto(L.quando) + '</span>') + '</span></span>' +
+      fim + '</span>' +
       (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '') +
       // v8.30 (P2 "Mosaico"): fechado = seu lado grande à esquerda, o Recebo à
       // direita e o bloco da % embaixo dele; grupo aberto = só o bloco da %.
@@ -1431,7 +1485,9 @@ function paginaAnuncios(D, P, PA) {
       // v7.9.7: a linha em que você tocou "Abrir trade" fica no lugar enquanto o
       // cartão estiver aberto; desce só quando você fecha (ou abre outro cartão).
       var segura = L.id === estado.segura && estado.aberto === L.id;
-      (jaAbriLinha(L) && !segura ? ja : partes)[p].push(linha(L, k));
+      // A2 (17/12): .c = já aberto e fechado (cartão baixo tracejado, ver linhaJa).
+      var c = jaAbriLinha(L) && estado.aberto !== L.id;
+      (jaAbriLinha(L) && !segura ? ja : partes)[p].push({ h: linha(L, k), c: c });
     });
     Object.keys(partes).forEach(function (p) { partes[p] = partes[p].concat(ja[p]); });
     // v8.30 (P2): cada parte com o ícone redondo colorido antes do título.
@@ -1448,7 +1504,7 @@ function paginaAnuncios(D, P, PA) {
     function qtd(n) { return n + (n === 1 ? ' anúncio' : ' anúncios'); }
     // v7.9.5: cada anúncio na sua própria caixa (.an-grupo), com vão entre elas.
     function soltos(lista) {
-      return '<div class="an-soltos">' + lista.map(function (x) { return '<div class="an-grupo">' + x + '</div>'; }).join('') + '</div>';
+      return '<div class="an-soltos">' + lista.map(function (x) { return '<div class="an-grupo' + (x.c ? ' an-ja2g' : '') + '">' + x.h + '</div>'; }).join('') + '</div>';
     }
     var h = '';
     if (partes.alvos.length) h += cab('Alvos', qtd(partes.alvos.length), 'alvos') + soltos(partes.alvos);
@@ -1459,7 +1515,7 @@ function paginaAnuncios(D, P, PA) {
       h += cab('Outros', qtd(partes.outros.length) + ' com item vermelho no Recebo', 'outros') +
         '<div class="an-grupo"><button type="button" class="an-r4" id="an-outros" aria-expanded="' + estado.outros + '">' +
         '<span>' + (estado.outros ? 'Esconder' : 'Mostrar') + '</span><span class="an-chev">›</span></button>' +
-        (estado.outros ? '<div class="an-r4-l">' + partes.outros.join('') + '</div>' : '') + '</div>';
+        (estado.outros ? '<div class="an-r4-l">' + partes.outros.map(function (x) { return x.h; }).join('') + '</div>' : '') + '</div>';
     }
     // v7.9 (AN-8): o corte ganhou "Ver mais" (mais um lote do mesmo tamanho).
     if (lista.length > estado.linhasMostradas.length) {

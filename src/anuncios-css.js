@@ -556,6 +556,38 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-tt2{grid-template-columns:1fr 1fr;grid-template-rows:auto}
 .an-tc{padding:8px 10px}
 .an-tc div{flex-direction:column;gap:2px}
+/* A2 (17/12, protótipo anuncio-compacto): já aberto e fechado = cartão baixo com
+   borda tracejada cinza, sem fundo; nome e "✓ Aberta há N min" em cima, miniaturas
+   em cinza e a % só com contorno embaixo. */
+#aba-anuncios .an-grupo.an-ja2g{padding:0;border:1.5px dashed color-mix(in srgb,var(--sub) 55%,transparent)!important;border-radius:18px;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.an-it.an-ja2>.an-lx{padding:8px 10px 10px 12px}
+.an-j2-l1{display:flex;align-items:center;gap:8px;min-height:30px}
+.an-it.an-ja2>.an-lx .an-j2-l1 b{flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-j2-ok{flex:none;display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--sub) 55%,transparent);color:color-mix(in srgb,var(--fg) 70%,var(--sub));font-size:11.5px;font-weight:800;white-space:nowrap}
+.an-j2-l2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+.an-it.an-ja2>.an-lx .an-j2-l2 .thumb{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:8px;filter:grayscale(.85);opacity:.7}
+.an-j2-s{font-size:14px;font-weight:900;color:var(--sub)}
+.an-j2-pc{margin-left:auto;padding:4px 10px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--pos) 45%,transparent);color:var(--pos);font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.an-j2-pc.pago{border-color:color-mix(in srgb,var(--neg) 45%,transparent);color:var(--neg)}
+.an-j2-pc.zero{border-color:color-mix(in srgb,var(--sub) 55%,transparent);color:var(--sub)}
+.an-it.an-ja2>.an-lx .an-velho,.an-it.an-ja2>.an-lx .an-alvo-nota{margin:6px 0 0}
+/* B2: "⌃ Fechar" de 44px no topo do cartão aberto. */
+.an-x{flex:none;display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 14px;border-radius:12px;background:var(--card2);color:var(--fg);font-size:13.5px;font-weight:800;white-space:nowrap}
+/* B2: um bloco só, a % à esquerda e Value/RAP (Dou → Rec) na caixinha à direita. */
+.an-b2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--pos);color:var(--on-status)}
+.an-b2.pago{background:var(--neg)}
+.an-b2.zero{background:var(--card2);color:var(--fg)}
+.an-b2.longe{background:none;outline:1.5px dashed var(--sub);outline-offset:-1.5px;color:var(--fg)}
+.an-b2-pc{min-width:0}
+.an-b2-pc>b.gx{display:block;font-size:28px;letter-spacing:-.8px;line-height:1;white-space:nowrap}
+.an-b2-pc>span{display:block;margin-top:3px;font-size:12px;font-weight:800;line-height:1.2}
+.an-b2.longe .an-lg-t{display:block;font-size:15px;font-weight:800;line-height:1.2;color:var(--fg)}
+.an-b2.longe .an-lg-p{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
+.an-b2-nb{display:grid;grid-template-columns:auto auto;gap:3px 8px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.14);font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.an-b2-nb i{font-style:normal;font-size:11px;font-weight:800;opacity:.7;text-align:left}
+.an-b2-nb.sug .d{text-decoration:underline dashed;text-underline-offset:3px}
+.an-b2:is(.zero,.longe) .an-b2-nb{background:var(--card)}
+.an-b2:is(.zero,.longe) .an-b2-nb .rp{color:var(--rap)}
 `;
 }
 
