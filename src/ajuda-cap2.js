@@ -95,7 +95,7 @@ function capitulo4(cfg) {
     <li><b>Todos, Seu upgrade, Seu downgrade:</b> a forma da trade do seu lado. Seu upgrade: você dá vários itens e recebe 1. Seu downgrade: você dá 1 e recebe 2 ou 3. Vale para anúncios que pedem seus itens e para as sugestões; sidegrade e "por Robux" só aparecem em Todos. Em Todos cada anúncio aparece uma vez, na forma de melhor veredito; se a outra forma também serve (a partir de "Vale a pena"), ela entra no filtro dela, e por isso os números podem somar mais que Todos.</li>
     <li><b>Ordem:</b> maior ganho, mais recentes ou maior value recebido (ganho e value da abertura, o que aparece na linha).</li>
     <li><b>Toque num item do cartão aberto:</b> abre a tela do item, com as mudanças de RAP e value em 24h no fim. O "Ver no Rolimon's" fica embaixo dela. ${ir('aj-cartao', 'Ver a tela do item')}</li>
-    <li><b>↻ (atualizar):</b> os anúncios são buscados ao abrir a aba, no máximo a cada ${cfg.ANUNCIOS_CACHE_MIN} min. Os vistos ficam guardados por ${cfg.ANUNCIOS_GUARDAR_HORAS} h e podem já ter sido fechados.</li>
+    <li><b>↻ (atualizar):</b> os anúncios são buscados ao abrir a aba (no máximo a cada ${cfg.ANUNCIOS_CACHE_MIN} min) e no ↻ (a cada 30 s), que avisa embaixo quantos anúncios novos chegaram. Os vistos ficam guardados por ${cfg.ANUNCIOS_GUARDAR_HORAS} h e podem já ter sido fechados.</li>
   </ul>
 
   <h3 id="aj-plano">Plano</h3>
