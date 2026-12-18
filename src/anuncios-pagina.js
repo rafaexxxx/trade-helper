@@ -2056,17 +2056,14 @@ function paginaAnuncios(D, P, PA) {
     if (ev.target.closest('a')) return;
     // v8.28.1: "Fechar" no fim do cartão: recolhe e rola de volta até a linha.
     if (ev.target.closest('[data-fechar]')) {
-      var idF = estado.aberto;
+      // v8.29.6: a tela fica onde o cartão estava (não segue o anúncio se ele
+      // desceu na lista por já ter sido aberto).
+      var cxF = ev.target.closest('.an-it') || ev.target.closest('.an-grupo');
+      var topoF = cxF ? cxF.getBoundingClientRect().top + window.pageYOffset : -1;
       estado.aberto = null;
       estado.ordemGrupo = null;
       desenharLista();
-      var kF = -1;
-      estado.linhasMostradas.forEach(function (L, n) { if (L.id === idF) kF = n; });
-      var lx = kF >= 0 ? document.querySelector('#an-lista .an-lx[data-k="' + kF + '"]') : null;
-      var it = lx && (lx.closest('.an-it') || lx);
-      if (it) {
-        try { it.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { it.scrollIntoView(); }
-      }
+      if (topoF >= 0) window.scrollTo(0, Math.max(0, topoF - 100));
       return;
     }
     // v7.7: "Mostrar"/"Esconder" da parte Outros.
