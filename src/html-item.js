@@ -205,7 +205,9 @@ function quando(ms, agora) {
 
 // Variação de um total na faixa: "▲ 2,1% em 24h".
 function varTotal(v, per) {
-  if (!per || !v || v.pct == null) return '<span class="f-var vazio">—</span>';
+  // v8.29.5: sem histórico (conta/celular novo) não mostra nada. NUNCA usar a classe
+  // "vazio" aqui: ela é a caixa de lista vazia e virava uma caixa por cima do RAP.
+  if (!per || !v || v.pct == null) return '<span class="f-var f-sem">—</span>';
   // v8.22 (GL-2): formato único (analise.fmtVar); abaixo de 0,05% = "estável".
   if (!a.fmtVar(v.pct)) return '<span class="f-var">estável ' + esc(per.curto) + '</span>';
   const s = v.pct > 0 ? '▲ ' : v.pct < 0 ? '▼ ' : '';

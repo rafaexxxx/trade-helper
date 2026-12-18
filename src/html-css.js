@@ -63,7 +63,8 @@ h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:
 .f-var.f-sobe{color:var(--pos)}.f-var.f-desce{color:var(--neg)}
 .f-num{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
 .f-var{font-size:13px;font-weight:600;opacity:.92}
-.f-var.vazio{font-weight:500;opacity:.7}
+.f-var.f-sem{font-weight:500;opacity:.7}
+#aba-inv .pf-brap .f-var.f-sem{display:none}
 .f-pe{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--heroi-linha)}
 .f-dir{display:flex;align-items:center;gap:8px}
 .f-info{font-size:13px;opacity:.85}
