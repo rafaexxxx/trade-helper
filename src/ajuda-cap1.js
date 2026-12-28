@@ -228,7 +228,7 @@ function capitulo2(cfg) {
   <p>Fica na <b>tela do item</b> (toque no item), logo embaixo do nome: um ícone, a palavra e o motivo. Funciona mesmo sem anúncio.</p>
   <ul class="aj-lista">
     <li><b>Risco</b>, em laranja: projected, giro vermelho ou "pode cair" (value bem acima do RAP e do Best). Itens abaixo de 500 de value (ou de RAP, sem value) ficam sem esse aviso: eles sobem e descem o tempo todo.</li>
-    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto, sem contagem de tempo (o hold dura 2 dias; se o item veio de compra no catálogo, são 7). Quando acaba, chega a notificação <b>"🔓 Nome saiu do hold: já dá pra trocar"</b>, mesmo com o app fechado, e por 24h a foto mostra <b>"liberou"</b>. Sem hold, o cartão diz <b>"chegou há N dias"</b>.</li>
+    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto, sem contagem de tempo (o hold dura 2 dias; se o item veio de compra no catálogo, são 7). Quando acaba, chega a notificação <b>"🔓 Nome saiu do hold: já dá pra trocar"</b>, mesmo com o app fechado, e por 24h a foto mostra <b>"liberou"</b>.</li>
     <li><b>A ordem do conselho:</b> em hold, <b>Travado</b>. Best 15% ou mais acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
   </ul>
   ${subir()}

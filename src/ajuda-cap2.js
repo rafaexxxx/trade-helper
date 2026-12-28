@@ -33,7 +33,7 @@ function capitulo4(cfg) {
     <li><b>Topo:</b> a hora dos dados, o seu nome e o <b>↻</b>, que busca tudo de novo. Hora em vermelho com "!" = dados antigos (não deu para atualizar). Embaixo, a sua skin e três blocos: o <b>RAP</b> total, com quanto mudou em 24h; o <b>Value</b> total (item sem value entra pelo RAP); e quantos itens você tem e quantos estão em hold.</li>
     <li><b>Resumo:</b> toque para ver, em 5 segundos, se você ganhou ou perdeu: a <b>frase</b> ("Seu inventário subiu 1.234 em 24h · 1 alerta"), <b>Quanto vale</b>, <b>Atenção</b> (projected, disparado ou Best abaixo do RAP, com o que fazer), <b>Em hold</b> e <b>o que mudou</b> desde a última vez que você abriu. A bolinha no botão avisa que algo mudou. O que não tem dado não aparece.</li>
     <li><b>Robux para trade:</b> quanto você quer usar em trades. Toque no lápis para mudar. O Plano, os Alvos e o Caçar donos usam esse número.</li>
-    <li><b>Cartão do item:</b> foto, nome, demanda, <b>RAP</b> (o número grande), <b>Vendas</b> por dia, <b>Best</b> e, quando tem, <b>Value</b>. "…" = buscando; "—" = sem dado. Por último, "chegou há N dias".</li>
+    <li><b>Cartão do item:</b> foto, nome, demanda, <b>RAP</b> (o número grande), <b>Vendas</b> por dia, <b>Best</b> e, quando tem, <b>Value</b>. "…" = buscando; "—" = sem dado.</li>
     <li><b>Selo na foto:</b> quanto o RAP mudou em 24h (▲ ou ▼). Item disparando mostra o selo verde no lugar (ex.: ▲ 52% RAP).</li>
     <li><b>Sinais na foto:</b> cadeado lilás = em hold (a foto fica apagada); "!" = alerta, que você lê tocando no item. ${ir('aj-sinais', 'Ver cores e sinais')}</li>
     <li><b>Vendas por dia:</b> a média de 30 dias, com a régua de giro dos Anúncios: verde gira bem, cinza é o meio, vermelho trava.</li>
