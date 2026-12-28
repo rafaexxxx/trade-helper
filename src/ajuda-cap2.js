@@ -23,7 +23,7 @@ function capitulo4(cfg) {
     <li><b>Barra de baixo:</b> Mais, Avaliar, Anúncios, Plano e Perfil. Com o teclado aberto, ela se esconde.</li>
     <li><b>Mais:</b> o Diário de trades (o bloco grande, com quantas perguntas esperam), a Ajuda, os Alvos e o tema. O Diagnóstico é a linha pequena no fim.</li>
     <li><b>Tema:</b> <b>Dark Aero</b> (preto com brilho e anéis verdes) ou <b>OLED</b> (preto liso). Troca na hora e fica salvo neste iPhone.</li>
-    <li><b>Abertura rápida:</b> o app abre na hora com os últimos dados guardados (de até 24h) e busca os novos por trás; o ↻ gira enquanto isso. Se algo mudou, a tela troca sozinha ou, se você já estiver usando, aparece o botão <b>Dados novos</b>.</li>
+    <li><b>Abertura rápida:</b> o app abre na hora com os últimos dados guardados (de até 24h) e busca os novos por trás; o ↻ gira enquanto isso. Se algo mudou, a tela troca sozinha ou, se você já estiver usando, aparece o botão <b>Dados novos · tocar para ver</b>.</li>
     <li><b>Fechar:</b> telas cheias (item, Diário, Ajuda) fecham no <b>‹ Voltar</b> embaixo; as folhas (Mais, Filtrar, Resumo, busca) fecham no <b>✕</b> ou tocando fora.</li>
   </ul>
 
@@ -51,7 +51,7 @@ function capitulo4(cfg) {
     <li><b>Gráfico:</b> o RAP dos últimos ${cfg.CARTAO_DIAS} dias, com 1 ponto por dia. Embaixo: o maior, o menor, o de hoje e quanto mudou.</li>
     <li><b>OP para dar:</b> quanto pagar a mais para <b>pegar</b> este item (o seu upgrade): ${opDar}.</li>
     <li><b>OP para pedir:</b> quanto pedir a mais quando você <b>dá</b> este item (o seu downgrade): ${opPedir}. São as mesmas faixas do Plano.</li>
-    <li><b>Ajuste pela demanda:</b> item disputado pede OP maior; item parado, menor. Terrível ×0,6, Baixa ×0,8, Normal ×1, Alta ×1,2 e Incrível ×1,4. A conta usa o value (sem value, o RAP).</li>
+    <li><b>Ajuste pela demanda:</b> item disputado pede OP maior; item parado, menor. Terrível ×0,6, Baixa ×0,8, Normal ×1, Alta ×1,2 e Incrível ×1,4. O OP para dar nunca fica abaixo de ${pct(cfg.ALVOS_UP_OP_MIN_PCT || 1)}. A conta usa o value (sem value, o RAP).</li>
     <li><b>RAP se vender no Best:</b> o RAP se alguém comprar pelo menor preço de agora. O Roblox move o RAP 1/10 do caminho até o preço da venda.</li>
     <li><b>Demanda:</b> a do Rolimon's. Item sem value não tem demanda lá; nesse caso, ela é <b>estimada pelas vendas</b>: ${dec(cfg.CARTAO_DEMANDA_VENDAS[3])} ou mais por dia = Incrível, ${dec(cfg.CARTAO_DEMANDA_VENDAS[2])} ou mais = Alta, ${dec(cfg.CARTAO_DEMANDA_VENDAS[1])} ou mais = Normal, ${dec(cfg.CARTAO_DEMANDA_VENDAS[0])} ou mais = Baixa, menos = Terrível.</li>
     <li><b>Caçar donos:</b> procura donos Premium do item com uma trade pronta. ${ir('aj-faq', 'Ver nas Perguntas rápidas')}</li>
@@ -65,7 +65,7 @@ function capitulo4(cfg) {
     <li><b>Robux:</b> no Dou, o que você coloca. No Recebo, <b>o que chega</b>: o número que a janela de trade do Roblox mostra, já sem a taxa de ${Math.round(cfg.TAXA_ROBUX * 100)}%. O app não desconta de novo.</li>
     <li><b>Barra do veredito:</b> fica presa embaixo, com a %, o veredito e a forma da trade. O número na bolinha é quantos alertas há. ${ir('aj-regua', 'Ver as réguas')}</li>
     <li><b>Motivos:</b> toque na barra para ler os motivos e os alertas (projected, demanda ruim, vende pouco, value que pode cair, boa demais para ser verdade). Outro toque fecha.</li>
-    <li><b>Para valer a pena:</b> quando a trade não chega a "Vale a pena", aparecem saídas prontas: pedir Robux, pedir mais um item, pôr menos Robux ou tirar um item seu. O toque já faz a mudança (em "mais um item", abre a busca no valor certo).</li>
+    <li><b>Para valer a pena:</b> quando a trade não chega a "Vale a pena", aparecem saídas prontas: pedir Robux, pedir mais um item, pôr menos Robux ou tirar um item seu. O toque já faz a mudança (em "mais um item", abre a busca no valor certo). No "Cuidado" elas não aparecem: resolva o alerta antes.</li>
     <li><b>Régua da forma:</b> no upgrade (você dá mais itens e recebe menos, porém maiores), pagar até ${pct(-cfg.VEREDITO_UPGRADE_PCT[3])} a mais é ótimo e acima de ${pct(-cfg.VEREDITO_UPGRADE_PCT[1])} não vale. No downgrade, o normal é receber a mais: abaixo de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[1])} não compensa e a partir de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[2])} vale a pena. Item + Robux por 1 item maior também conta como upgrade.</li>
     <li><b>De olho:</b> "☆ Salvar" guarda a trade (até 20) na faixa do topo, com o ganho de agora e o de quando salvou. Toque no cartão para abrir a trade e em "★ Salva" para tirar. "item saiu" = você não tem mais um item do Dou.</li>
     <li><b>Tirar um item:</b> o <b>✕</b> tira na hora; por 6 segundos aparece <b>Desfazer</b>. "Limpar proposta" pede dois toques.</li>
@@ -94,7 +94,7 @@ function capitulo4(cfg) {
   <h3 id="aj-plano">Plano</h3>
   <p>Trocas para o inventário crescer, em 3 abas: <b>Downgrade</b>, <b>Upgrade</b> e <b>Na faixa</b>. Em cima, o value dos seus itens livres (sem hold e marcados em Itens para dar) e os Robux salvos no Perfil. O número grande de cada aba é quantas trocas ela tem agora.</p>
   <ul class="aj-lista">
-    <li><b>O que entra:</b> só troca que o Avaliar aprova ("Troca justa" ou melhor), recebendo itens com demanda ${(cfg.PLANO_DEMANDA_MIN != null ? cfg.PLANO_DEMANDA_MIN : 2) >= 3 ? 'Alta ou Incrível' : 'Normal para cima'}, giro verde ou médio, sem projected e sem value muito acima do RAP. Sem demanda no Rolimon's, ela é <b>estimada pelas vendas</b>, e o app avisa.</li>
+    <li><b>O que entra:</b> só troca que o Avaliar aprova ("Troca justa" ou melhor), recebendo itens com demanda ${(cfg.PLANO_DEMANDA_MIN != null ? cfg.PLANO_DEMANDA_MIN : 2) >= 3 ? 'Alta ou Incrível' : 'Normal para cima'}, giro verde ou médio, sem projected, sem hyped e sem value muito acima do RAP. No Upgrade, item com value caindo também fica de fora. Sem demanda no Rolimon's, ela é <b>estimada pelas vendas</b>, e o app avisa.</li>
     <li><b>Downgrade:</b> você dá 1 item e recebe 2 ou 3, ganhando de ${opPedir}.</li>
     <li><b>Upgrade:</b> você paga de ${opDar} para subir: <b>vários por 1</b>, <b>itens + Robux por 1</b> ou <b>1 por 1</b> (com Robux, se precisar). Os Robux vão até o saldo do Perfil e até metade do value dos seus itens; quem recebe fica com ${fica}%. Sem Robux salvos, o 1 por 1 é por um item parecido.</li>
     <li><b>Quase dá:</b> embaixo do Upgrade, as trocas que fechariam com um pouco mais de Robux, e quanto falta.</li>

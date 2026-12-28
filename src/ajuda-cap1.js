@@ -119,7 +119,7 @@ function capitulo2(cfg) {
       <div class="aj-quem pos">O outro te paga a mais</div>
     </div>
   </div>
-  <p class="aj-legenda">Com o mesmo número de itens dos dois lados (sidegrade), o normal é ficar perto de 1 por 1. Cada lado pode ter até ${max} itens.</p>
+  <p class="aj-legenda">Com o mesmo número de itens dos dois lados (sidegrade), o normal é ficar perto de 1 por 1. Se você põe Robux para levar um item maior que o seu, também é upgrade. Cada lado pode ter até ${max} itens.</p>
 
   <h3>Por que quem sobe paga a mais</h3>
   <p>Um item grande costuma ser mais procurado e mais fácil de revender do que vários pequenos. Por isso quem junta itens para levar um maior costuma pagar um extra, o <b>overpay</b> (OP). Quem abre mão do item grande espera receber esse extra.</p>

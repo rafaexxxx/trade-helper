@@ -9,6 +9,10 @@
 - **Resumo**: retrato `resumo_visto.json` = uaid → [rap, value, demanda, tem value 1/0] (o antigo de 3 campos ainda serve). `totais.temV/per/d24`: sem nenhum value, a coluna Value some; a frase usa o período real.
 - **Dependências novas**: `resumo.js` → `html-item.js` (`periodoReal`); `html-css.js` → `cartao.js`.
 - **Abertura rápida** (`painel.js`): `montarTudo({pronto})` abre com os dados guardados e `atualizarPorTras` busca os novos; as funções `pg...` rodam na página e usam `.pf-hora`, `img.pf-skin`, `.pf-atualizar` e `.inv-lista .item[data-asset]` (não renomear). Ponte `vernovos?aba=`. O toque no aviso abre `?aba=&anuncio=&item=`.
+- **Regras** (01e8c18): `tipoTrocaLados` trata item + Robux por 1 maior como upgrade. OP da ficha = `reguaOp`/`opFaixas` (`cartao.js`), com as faixas `ALVOS_*` do Plano × `CARTAO_OP_DEMANDA_MULT`. Hyped não é sugerido, e item caindo não entra em upgrade.
+- **Avaliar**: `contraproposta`/`desenharContra` ("Para valer a pena"), `itensPerto` (sugestões no Recebo) e `montarAlertas` (vende pouco, pode cair, bom demais; a contagem fica em `#av-na`).
+- **Ficha**: `decidirPegar` (item que não é seu: Bom de pegar / Dá para pegar / Evitar) e `conselhoDoPerfil` (item seu aberto fora do Perfil; lê `data-cs`).
+- **Plano**: `aprovada` (só o que o Avaliar dá "Troca justa" ou melhor), `caindo`, `porque` (motivo da aba vazia) e `maisVistos` (ordem da busca de vendas).
 
 ## Loader e versão
 - `loader.js` (loader v2): colado à mão no Scriptable e NÃO se atualiza sozinho (mudou o loader = recolar nos iPhones). Compara o SHA do último commit do `main` com o salvo; se mudou, baixa os arquivos listados em `versao.json` (cada `src/x.js` vira `codigo/src__x.js`) e executa `src/painel.js` (ou o widget). O widget não baixa código (só o app), salvo na 1ª vez. Quando a tela abre (`WebView.present`) ou o widget é montado (`Script.setWidget`), copia a versão para `codigo_anterior/` (+ `codigo_anterior.json`); se a versão nova lançar erro antes disso, roda a cópia anterior com o aviso "Versão nova falhou, usando a anterior". Não carrega MAPA.md/README.
