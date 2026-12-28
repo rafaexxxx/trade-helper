@@ -480,7 +480,7 @@ async function executar(ctx) {
   if (!leve) guardarWidget(store, resultado);
 
   if (noWidget) {
-    resultado.imagens = awaitimagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
+    resultado.imagens = await imagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
     etapaWidget(store, passos, 'desenho');
     Script.setWidget(widget.montar(resultado, cfg));
     // v6.2: notificação-resumo (anúncios "Vale muito a pena" e riscos dos seus
@@ -1568,11 +1568,11 @@ async function executar(ctx) {
     itensTela = itens;
     pagina = html.gerar(resultado, cfg);
   }
-  // A tela abre SEM esperar a página carregar inteira: o loadHTML só termina depois das
-  // fontes e das fotos da internet, e com sinal fraco a tela ficava preta.
-  const carga = wv.loadHTML(pagina).catch(() => {});
+  // Primeiro carrega, depois mostra (mostrar antes deixava a janela preta). O loadHTML só
+  // termina depois das fotos da internet: com sinal fraco, espera no máximo 4 s.
+  const carga = wv.loadHTML(pagina);
+  await Promise.race([carga, new Promise((ok) => { Timer.schedule(4000, false, ok); })]);
   const tela = wv.present(true);
-  await Promise.race([carga, new Promise((ok) => { Timer.schedule(6000, false, ok); })]);
   // Aberto pelo toque num aviso: vai direto para o anúncio ou o item dele.
   let direto = false;
   if (pedido.anuncio) direto = !!(await naPagina(pgAbrirAnuncio, pedido.anuncio));
