@@ -1,22 +1,30 @@
 // Ponto de entrada: decide entre painel completo (no app) e widget (tela inicial).
 const cfg = require('config');
 const hist = require('historico');
-const api = require('api');
 const analise = require('analise');
-const html = require('html');
 const widget = require('widget');
-const avaliador = require('avaliador');
-const anuncios = require('anuncios');
-const diario = require('diario');
-const notificacoes = require('notificacoes');
-const disparos = require('disparos');
-const cartao = require('cartao');
-const spam = require('spam');
-const chegada = require('chegada');
-const temas = require('temas');
-const velho = require('velho');
-const resumo = require('resumo');
-const { quando } = require('html-item');
+
+// O resto só é carregado em executar(), DEPOIS de o widget decidir se roda no modo
+// leve (que não usa nada disto): carregar tudo pesa e o iOS corta o widget por isso.
+let api, avaliador, anuncios, diario, notificacoes, disparos, cartao, chegada, temas, velho;
+let html, spam, resumo, quando; // só o app
+function carregarModulos(noWidget) {
+  api = require('api');
+  avaliador = require('avaliador');
+  anuncios = require('anuncios');
+  diario = require('diario');
+  notificacoes = require('notificacoes');
+  disparos = require('disparos');
+  cartao = require('cartao');
+  chegada = require('chegada');
+  temas = require('temas');
+  velho = require('velho');
+  if (noWidget) return;
+  html = require('html');
+  spam = require('spam');
+  resumo = require('resumo');
+  quando = require('html-item').quando;
+}
 
 // v6.2: o que abrir pelo toque na notificação: { aba, anuncio, item } (?aba=&anuncio=&item=
 // no scriptable:///run/..., ou o userInfo da notificação). args é global do
@@ -188,7 +196,12 @@ async function imagensParaWidget(dirDados, itens, miniaturas, limite) {
 // parada. Cada rodada anota em que etapa está (dados, desenho, avisos, fim). Se a
 // anterior morreu nos avisos (a parte pesada), eles ficam de fora por 6 h; se morreu
 // antes do desenho, esta não grava o retrato do catálogo.
+// Depois de uma rodada que morreu, a seguinte usa o MODO LEVE: desenha só com
+// dados/widget_pronto.json (gravado pelo app e pelo widget a cada carga), sem rede de
+// dados, catálogo nem os módulos do painel. Se morre várias vezes seguidas, o modo leve
+// dura mais (30 min por queda, até 3 h) antes de tentar a rodada completa de novo.
 const ETAPAS_WIDGET = 'widget_passos';
+const WIDGET_PRONTO = 'widget_pronto';
 function comecarWidget(store) {
   const agora = Date.now();
   let p = {};
@@ -199,9 +212,14 @@ function comecarWidget(store) {
   }
   // Menos de 2 min: pode ser outro widget ainda rodando, não uma rodada que morreu.
   const morreu = p.ini && p.etapa !== 'fim' && agora - p.ini > 120000 ? p.etapa : null;
+  const quedas = (Number(p.quedas) || 0) + (morreu ? 1 : 0);
+  // Se o próprio modo leve morreu, tenta a rodada completa.
+  const leveAte = morreu === 'leve' ? 0 : morreu ? agora + Math.min(quedas, 6) * 30 * 60000 : Number(p.leveAte) || 0;
   return {
     ini: agora,
     etapa: 'dados',
+    quedas,
+    leveAte,
     leve: morreu === 'dados',
     semAvisosAte: morreu === 'avisos' ? agora + 6 * 3600000 : Number(p.semAvisosAte) || 0,
     corte: morreu ? { em: p.ini, etapa: morreu } : p.corte || null,
@@ -218,12 +236,67 @@ function etapaWidget(store, passos, etapa) {
     // sem anotar: a rodada segue igual
   }
 }
+// Só o que widget.montar usa, para o modo leve.
+function guardarWidget(store, r) {
+  const dia = r.comparacoes.dia;
+  const base = dia.base && dia.base.itens ? { data: dia.base.data, itens: {} } : null;
+  if (base) {
+    for (const i of r.itens) {
+      const b = dia.base.itens[i.uaid];
+      if (b) base.itens[i.uaid] = { rap: b.rap };
+    }
+  }
+  try {
+    store.gravar(WIDGET_PRONTO, {
+      usuario: { nome: r.usuario.nome },
+      itens: r.itens.map((i) => ({
+        assetId: i.assetId, uaid: i.uaid, nome: i.nome, sigla: i.sigla, rap: i.rap, value: i.value,
+        hold: i.hold ? 1 : 0, demanda: i.demanda, tendencia: i.tendencia, projected: i.projected,
+      })),
+      totais: r.totais,
+      riscos: r.riscos.map((x) => ({
+        item: { nome: x.item.nome },
+        motivos: x.motivos.map((m) => ({ texto: m.texto, grav: m.grav, queda: m.queda })),
+      })),
+      dia: {
+        base,
+        var: dia.var,
+        mudancas: dia.mudancas ? dia.mudancas.map((m) => ({
+          item: { nome: m.item.nome },
+          mudancas: m.mudancas.slice(0, 1).map((x) => ({ texto: x.texto, dir: x.dir })),
+        })) : dia.mudancas,
+      },
+      miniaturas: r.miniaturas,
+      dadosEm: r.diag.origem.dadosEm || r.agora,
+    });
+  } catch (e) {
+    // sem guardar: o modo leve usa o anterior
+  }
+}
+// true = desenhou. A hora mostrada é a dos dados guardados (em vermelho se velhos).
+async function desenharLeve(store, dirDados) {
+  const g = store.ler(WIDGET_PRONTO);
+  if (!g || !g.itens || !g.dia || !g.totais) return false;
+  const agora = Date.now();
+  Script.setWidget(widget.montar({
+    usuario: g.usuario,
+    itens: g.itens,
+    totais: g.totais,
+    riscos: g.riscos || [],
+    comparacoes: { dia: g.dia },
+    imagens: await imagensParaWidget(dirDados, g.itens, g.miniaturas || {}, cfg.WIDGET_MAX_ITENS_GRANDE),
+    agora,
+    diag: { origem: { dadosEm: g.dadosEm, dadosVelhos: agora - g.dadosEm > 30 * 60000 } },
+  }, cfg));
+  return true;
+}
 function textoWidget(store) {
   const p = store.ler(ETAPAS_WIDGET);
   if (!p || !p.ini) return 'nunca rodou nesta versão';
   return 'última rodada ' + analise.fmtData(p.ini) + ' (parou em: ' + p.etapa + ')' +
     ' · último desenho ' + (p.desenhouEm ? analise.fmtData(p.desenhouEm) : 'nenhum') +
     (p.corte ? ' · último corte ' + analise.fmtData(p.corte.em) + ' em ' + p.corte.etapa : '') +
+    (p.leveAte > Date.now() ? ' · modo leve até ' + analise.fmtData(p.leveAte) + ' (' + p.quedas + ' cortes seguidos)' : '') +
     (p.semAvisosAte > Date.now() ? ' · avisos pausados até ' + analise.fmtData(p.semAvisosAte) : '');
 }
 
@@ -234,8 +307,23 @@ async function executar(ctx) {
   if (noWidget) {
     cfg.TENTATIVAS = 1; // sem repetir pedido no widget: falhou, usa o guardado
     passos = comecarWidget(store);
+    if (passos.leveAte > Date.now()) {
+      etapaWidget(store, passos, 'leve');
+      let desenhou = false;
+      try {
+        desenhou = await desenharLeve(store, ctx.dirDados);
+      } catch (e) {
+        // sem o modo leve: segue para a rodada completa
+      }
+      if (desenhou) {
+        passos.desenhouEm = passos.ini;
+        etapaWidget(store, passos, 'fim');
+        return;
+      }
+    }
     etapaWidget(store, passos, 'dados');
   }
+  carregarModulos(noWidget);
   // v8.5.3: bloqueio do Rolimon's (dados/bloqueio.json) vale para o app inteiro.
   api.ligarBloqueio(store);
   // v8.0.6: o teste da chave Open Cloud saiu; apaga a chave que sobrou no arquivo.
@@ -389,8 +477,10 @@ async function executar(ctx) {
     },
   };
 
+  if (!leve) guardarWidget(store, resultado);
+
   if (noWidget) {
-    resultado.imagens = await imagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
+    resultado.imagens = awaitimagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
     etapaWidget(store, passos, 'desenho');
     Script.setWidget(widget.montar(resultado, cfg));
     // v6.2: notificação-resumo (anúncios "Vale muito a pena" e riscos dos seus
@@ -414,6 +504,7 @@ async function executar(ctx) {
         // nada
       }
     }
+    passos.quedas = 0; // a rodada completa chegou ao fim
     etapaWidget(store, passos, 'fim');
     return;
   }

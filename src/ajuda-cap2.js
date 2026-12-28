@@ -120,11 +120,11 @@ function capitulo4(cfg) {
   <h3 id="aj-notif">Notificações</h3>
   <p>Quando o widget atualiza, o app pode mandar <b>uma notificação-resumo</b>, só sobre os seus itens e os seus Alvos. <b>O toque abre direto o anúncio ou o item do aviso.</b> Das ${cfg.SILENCIO_INICIO_H}h às ${cfg.SILENCIO_FIM_H}h fica em silêncio. Quem decide a hora do widget é o iOS, então o aviso pode atrasar.</p>
   <ul class="aj-lista">
-    <li><b>Anúncio que pede item seu:</b> só no "Vale muito" e quando o item principal que você recebe gira (1 venda por dia ou mais; sem esse dado, demanda Normal ou melhor). 1 por 1 não avisa, nem item desmarcado em Itens para dar.</li>
+    <li><b>Anúncio que pede item seu:</b> no "Vale muito" ou com overpay a partir de ${cfg.NOTIF_OVERPAY_MIN_PCT}% e ${cfg.NOTIF_OVERPAY_MIN_VALUE} de value (vale também no 1 por 1), quando o item principal que você recebe gira (1 venda por dia ou mais; sem esse dado, demanda Normal ou melhor). Não avisa item hyped, value muito acima do RAP nem item desmarcado em Itens para dar.</li>
     <li><b>Item seu dispara ou cai:</b> RAP +${cfg.DISPARO_RAP_ALTA_PCT}% ou −${cfg.DISPARO_RAP_QUEDA_PCT}% em 24h, value ou demanda mudou, ou virou projected.</li>
     <li><b>Saiu do hold:</b> na hora em que o item já pode ser trocado.</li>
     <li><b>Alvo:</b> o value dele subiu ou caiu, ou um anúncio oferece o alvo numa trade que fecha com os seus itens livres (mais Robux, até o saldo do Perfil).</li>
-    <li><b>Limite:</b> no máximo ${cfg.NOTIF_MAX_DIA} avisos de anúncio e de alvo por dia. O mesmo aviso não se repete.</li>
+    <li><b>Limite:</b> no máximo ${cfg.NOTIF_MAX_DIA} avisos de anúncio e de alvo por dia, até ${cfg.NOTIF_OVERPAY_MAX_DIA} deles só de overpay. A mesma pessoa ou trade igual espera ${cfg.NOTIF_REPETIR_H}h.</li>
   </ul>
 
   <h3 id="aj-widget">Widget</h3>
