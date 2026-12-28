@@ -169,11 +169,23 @@ function separarParaAviso(store, ativos) {
     if (!a) continue;
     const m = principal(a, true);
     if (!m) continue;
-    lista.push({ id, nome: a.nome, motivo: m, texto: textoAviso(m, a.motivos[m]) });
-    for (const k of Object.keys(a.motivos)) a.motivos[k].av = 1;
+    const marcados = Object.keys(a.motivos).filter((k) => !a.motivos[k].av);
+    lista.push({ id, nome: a.nome, motivo: m, texto: textoAviso(m, a.motivos[m]), marcados });
+    for (const k of marcados) a.motivos[k].av = 1;
   }
   if (lista.length) store.gravar(ARQ, est);
   return lista;
+}
+
+// DD-11: a notificação não saiu: os disparos voltam a contar como não avisados.
+function desfazerAviso(store, lista) {
+  if (!lista.length) return;
+  const est = ler(store);
+  for (const x of lista) {
+    const ms = est.ativos[x.id] && est.ativos[x.id].motivos;
+    for (const k of x.marcados || []) if (ms && ms[k]) ms[k].av = 0;
+  }
+  store.gravar(ARQ, est);
 }
 
 // ---------- v8.27 (LC-1): value de um ALVO mudou ----------
@@ -238,7 +250,7 @@ function mudancasAlvos(o) {
     const p = est.pend[id];
     if (p && (p.de === p.para || est.avisados[id] === p.para)) delete est.pend[id];
     est.vistos[id] = cur;
-    if (est.pend[id]) lista.push({ id, nome: String(r[0] || id), de: est.pend[id].de, para: est.pend[id].para });
+    if (est.pend[id]) lista.push({ id, nome: String(r[0] || id), de: est.pend[id].de, para: est.pend[id].para, antes: est.avisados[id] });
   }
   store.gravar(ARQ_ALVOS_VALUE, est);
   return lista;
@@ -255,4 +267,13 @@ function marcarAlvosAvisados(store, lista) {
   store.gravar(ARQ_ALVOS_VALUE, est);
 }
 
-module.exports = { atualizar, paraPagina, separarParaAviso, mudancasAlvos, marcarAlvosAvisados };
+// DD-11: a notificação deste alvo não saiu: a mudança volta para a espera.
+function desfazerAlvo(store, x) {
+  const est = lerAlvosValue(store);
+  est.pend[x.id] = { de: x.de, para: x.para };
+  if (x.antes != null) est.avisados[x.id] = x.antes;
+  else delete est.avisados[x.id];
+  store.gravar(ARQ_ALVOS_VALUE, est);
+}
+
+module.exports = { atualizar, paraPagina, separarParaAviso, desfazerAviso, mudancasAlvos, marcarAlvosAvisados, desfazerAlvo };

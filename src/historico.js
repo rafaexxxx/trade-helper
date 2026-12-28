@@ -111,8 +111,11 @@ function registrarHistorico(store, snapshot, cfg) {
 
 // Retrato mais recente feito há pelo menos 24h. Se ainda não existir,
 // usa o mais antigo disponível (desde que tenha ao menos 1h).
+// Retrato com mais de BASE_MAX_H não serve: depois de dias sem abrir o app, a
+// variação de vários dias aparecia como se fosse a de 24h.
+const BASE_MAX_H = 48;
 function base24h(store, agora, fonte) {
-  const h = (store.ler('historico_horario') || []).filter((s) => s.fonte === fonte);
+  const h = (store.ler('historico_horario') || []).filter((s) => s && s.fonte === fonte && s.data <= agora && agora - s.data <= BASE_MAX_H * 3600000);
   if (!h.length) return null;
   const alvo = agora - 24 * 3600000;
   let escolhido = null;
@@ -159,7 +162,12 @@ function registrarRetratoCatalogo(dirDados, items, agora, cfg) {
     const r = items[id];
     if (Array.isArray(r)) compacto[id] = [r[2], r[3]];
   }
-  fm.writeString(fm.joinPath(pasta, agora + '.json'), JSON.stringify(compacto));
+  // Grava num .tmp e só então dá o nome final: se o iOS matar o widget no meio, não
+  // fica um retrato pela metade (que apagaria a variação de 24h por horas).
+  const tmp = fm.joinPath(pasta, 'retrato.tmp');
+  if (fm.fileExists(tmp)) fm.remove(tmp);
+  fm.writeString(tmp, JSON.stringify(compacto));
+  fm.move(tmp, fm.joinPath(pasta, agora + '.json'));
 
   const limite = agora - cfg.RETRATO_CATALOGO_HORAS * 3600000;
   for (const d of datas) {
@@ -180,17 +188,19 @@ function baseCatalogo24h(dirDados, agora) {
   const datas = datasRetratosCatalogo(dirDados);
   if (!datas.length) return null;
   const alvo = agora - 24 * 3600000;
-  let escolhida = null;
-  for (const d of datas) if (d <= alvo) escolhida = d;
-  if (escolhida == null) escolhida = datas[0];
-  if (agora - escolhida < 3600000) return null;
+  let k = 0;
+  for (let n = 0; n < datas.length; n++) if (datas[n] <= alvo) k = n;
   const fm = FileManager.local();
-  try {
-    const itens = JSON.parse(fm.readString(fm.joinPath(pastaCatalogo(dirDados), escolhida + '.json')));
-    return { data: escolhida, itens };
-  } catch (e) {
-    return null;
+  // Retrato ilegível: tenta o seguinte, em vez de ficar sem variação nenhuma.
+  for (; k < datas.length && agora - datas[k] >= 3600000; k++) {
+    try {
+      const itens = JSON.parse(fm.readString(fm.joinPath(pastaCatalogo(dirDados), datas[k] + '.json')));
+      if (itens && typeof itens === 'object') return { data: datas[k], itens };
+    } catch (e) {
+      // tenta o próximo
+    }
   }
+  return null;
 }
 
 module.exports = {

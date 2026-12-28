@@ -29,7 +29,7 @@
 // itens livres + Robux até o saldo salvo no Perfil; "Ainda não alcança" não avisa).
 // Uma notificação curta por anúncio, fora do resumo; mesma idade máxima, silêncio
 // e "já visto" dos outros anúncios; conta no NOTIF_MAX_DIA.
-// Tocar na notificação abre o Trade Helper (na aba Anúncios, se houver anúncio).
+// Tocar na notificação abre o Trade Helper no anúncio ou no item do título.
 const anuncios = require('anuncios');
 const avaliador = require('avaliador');
 const analise = require('analise');
@@ -303,18 +303,20 @@ function montarTexto(bons, riscos, disp) {
   return { titulo: todas[0], subtitulo: sub, corpo: todas.slice(sub ? 2 : 1).join('\n') };
 }
 
-// extra (opcional) entra no userInfo; v8.28 (LC-2): { anuncio: id } para um dia
-// abrir direto no cartão do anúncio.
+// extra (opcional) = o que o toque abre: { anuncio: id } ou { item: assetId }. Vai no
+// userInfo e no openURL (o painel lê os dois em pedidoDeAbertura).
 async function enviar(texto, aba, extra) {
   const n = new Notification();
   n.title = texto.titulo;
   n.subtitle = texto.subtitulo || '';
   n.body = texto.corpo;
   n.threadIdentifier = 'trade-helper';
-  n.userInfo = Object.assign({ aba: aba || 'inv' }, extra || {});
-  // O toque abre o próprio script; o painel lê ?aba= (args.queryParameters).
+  const info = Object.assign({ aba: aba || 'inv' }, extra || {});
+  n.userInfo = info;
+  // O toque abre o próprio script; o painel lê ?aba=&anuncio=&item= (args.queryParameters).
   try {
-    n.openURL = 'scriptable:///run/' + encodeURIComponent(Script.name()) + (aba ? '?aba=' + aba : '');
+    n.openURL = 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?' +
+      Object.keys(info).map((k) => k + '=' + encodeURIComponent(info[k])).join('&');
   } catch (e) {
     // sem openURL: o toque segue o padrão do Scriptable
   }
@@ -347,6 +349,8 @@ async function verificar(o) {
   if (typeof Notification === 'undefined') return 'Notification indisponível neste contexto';
   // Com os values de um cache antigo, a análise poderia avisar coisa errada.
   if (o.dados.origem && o.dados.origem.values === 'cache-antigo') return "pulou: values do Rolimon's de um cache antigo";
+  // Lista de itens velha (mais de 30 min): avisaria "Seu X" de item que já pode ter ido embora.
+  if (o.dados.origem && o.dados.origem.dadosVelhos) return 'pulou: lista de itens de um cache antigo';
 
   const est = ler(store);
   const primeira = !est.iniciado;
@@ -464,13 +468,23 @@ async function verificar(o) {
 
   if (tem) {
     const texto = montarTexto(bons, riscosTexto, disp);
+    // O toque abre o que está no título: o anúncio (bons[0], já em ordem) ou o item.
+    const alvoToque = bons.length ? { anuncio: String(bons[0].ad[0]) } : { item: String((disp[0] || riscosTexto[0]).id) };
     try {
-      await enviar(texto, bons.length ? 'anuncios' : null);
+      await enviar(texto, bons.length ? 'anuncios' : 'inv', alvoToque);
       enviada = texto.titulo;
     } catch (e) {
       erroEnvio = e.message || String(e);
-      // não saiu: não conta no limite do dia
+      // DD-11: não saiu: não conta no limite do dia e nada fica como "já visto"
+      // (tenta de novo na próxima atualização do widget).
       if (bons.length) est.dia.n--;
+      bons.forEach((r) => { delete est.anuncios[r.ad[0]]; });
+      riscos.forEach((x) => { delete est.riscos[x.id + '|' + x.motivo]; });
+      try {
+        disparos.desfazerAviso(store, disp);
+      } catch (e2) {
+        // sem desfazer: só estes disparos ficam sem aviso
+      }
     }
     est.ultima.enviada = enviada || 'falhou: ' + erroEnvio;
     est.ultima.ms = Date.now() - t0;
@@ -492,11 +506,16 @@ async function verificar(o) {
           titulo: '🎯 Value de ' + x.nome + (subiu ? ' subiu' : ' caiu') + ' de ' + analise.fmtNum(x.de) + ' para ' + analise.fmtNum(x.para),
           subtitulo: '',
           corpo: (subiu ? '+' : '−') + analise.fmtPct(Math.abs(pct)) + ' · item marcado como Alvo',
-        }, 'anuncios');
+        }, 'anuncios', { item: String(x.id) });
         alvosOk++;
       } catch (e) {
-        // não saiu: não conta no limite do dia
+        // não saiu: não conta no limite do dia e volta para a espera (DD-11)
         est.dia.n--;
+        try {
+          disparos.desfazerAlvo(store, x);
+        } catch (e2) {
+          // sem desfazer: só esta mudança fica sem aviso
+        }
       }
     }
     est.ultima.enviada = (tem ? est.ultima.enviada + ' + ' : '') + alvosOk + ' aviso(s) de alvo';
@@ -522,8 +541,9 @@ async function verificar(o) {
         }, 'anuncios', { anuncio: String(x.ad[0]) });
         ok++;
       } catch (e) {
-        // não saiu: não conta no limite do dia
+        // não saiu: não conta no limite do dia e o anúncio pode avisar de novo (DD-11)
         est.dia.n--;
+        delete est.anuncios[x.ad[0]];
       }
     }
     const antes = est.ultima.enviada === 'enviando' ? '' : est.ultima.enviada + ' + ';

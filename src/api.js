@@ -44,8 +44,23 @@ function ehRolimons(url) {
   return /rolimons\.com/i.test(String(url));
 }
 
+// DD-8: o widget é outro processo: relê o arquivo (no máximo a cada 15 s) para
+// enxergar o bloqueio que ele marcou com o app aberto. Vale sempre o mais longo.
+let LIDO_BLOQ = 0;
+function relerBloqueio() {
+  if (!ARM_BLOQ || Date.now() - LIDO_BLOQ < 15000) return;
+  LIDO_BLOQ = Date.now();
+  try {
+    const b = ARM_BLOQ.ler('bloqueio');
+    if (b && Number(b.ate) > BLOQ.ate) BLOQ = { ate: Number(b.ate), seguidos: Number(b.seguidos) || 1, em: Number(b.em) || 0, motivo: String(b.motivo || '') };
+  } catch (e) {
+    // sem reler: vale o que está na memória
+  }
+}
+
 // null = livre; senão { ate, seguidos, motivo }.
 function estadoBloqueio() {
+  relerBloqueio();
   return BLOQ.ate > Date.now() ? { ate: BLOQ.ate, seguidos: BLOQ.seguidos, motivo: BLOQ.motivo } : null;
 }
 
@@ -105,7 +120,7 @@ async function requisitar(url, opcoes) {
       texto = await r.loadString();
     } catch (e) {
       ultimoErro = erroApi('Falha de rede: ' + (e.message || e), 0, '', url);
-      await esperar(1000 * t);
+      if (t < cfg.TENTATIVAS) await esperar(1000 * t);
       continue;
     }
 
@@ -127,7 +142,7 @@ async function requisitar(url, opcoes) {
     if ((status === 403 || status === 429 || status === 503) && notarResposta(url, status)) throw erroBloqueio(url, 'HTTP ' + status);
     if (status === 429 || status >= 500) {
       ultimoErro = erroApi('HTTP ' + status + (status === 429 ? ' (muitas requisições)' : ''), status, texto, url);
-      await esperar(2500 * t);
+      if (t < cfg.TENTATIVAS) await esperar(2500 * t);
       continue;
     }
     throw erroApi('HTTP ' + status, status, texto, url);
@@ -141,11 +156,16 @@ async function requisitar(url, opcoes) {
 async function comCache(store, chave, minutos, buscar, avisos, rotulo) {
   const salvo = store.ler(chave);
   const idadeMin = salvo ? (Date.now() - salvo.salvoEm) / 60000 : Infinity;
-  if (salvo && idadeMin < minutos) return { dados: salvo.dados, origem: 'cache', salvoEm: Number(salvo.salvoEm) || 0 };
+  // idade negativa = o relógio do iPhone voltou: não confia no salvo.
+  if (salvo && idadeMin >= 0 && idadeMin < minutos) return { dados: salvo.dados, origem: 'cache', salvoEm: Number(salvo.salvoEm) || 0 };
   try {
     const dados = await buscar();
     const agora = Date.now();
-    store.gravar(chave, { salvoEm: agora, dados });
+    try {
+      store.gravar(chave, { salvoEm: agora, dados });
+    } catch (e) {
+      // sem gravar (iPhone cheio): o dado novo vale do mesmo jeito nesta abertura
+    }
     return { dados, origem: 'rede', salvoEm: agora };
   } catch (e) {
     if (salvo) {
@@ -252,12 +272,15 @@ async function buscarItensRolimons() {
 // v7.0: as fotos ficam grandes nas telas novas (Vitrine, Anúncios), então o
 // tamanho passou de 110x110 para 250x250. As guardadas no tamanho antigo (sem
 // "t: 250") são buscadas de novo na próxima vez; até lá, servem as antigas.
+// soGuardadas = true: não usa a rede (abertura rápida), devolve as que houver.
 const MINIATURA_TAM = 250;
-async function buscarMiniaturas(store, assetIds) {
+const MINIATURA_GUARDA_DIAS = 30;
+async function buscarMiniaturas(store, assetIds, soGuardadas) {
   const cache = store.ler('miniaturas') || {};
   const validade = cfg.MINIATURAS_CACHE_HORAS * 3600000;
   const agora = Date.now();
-  const faltando = assetIds.filter((id) => !cache[id] || cache[id].t !== MINIATURA_TAM || agora - cache[id].em > validade);
+  const novas = {};
+  const faltando = soGuardadas ? [] : assetIds.filter((id, k) => assetIds.indexOf(id) === k && (!cache[id] || cache[id].t !== MINIATURA_TAM || agora - cache[id].em > validade));
   for (let i = 0; i < faltando.length; i += 100) {
     const lote = faltando.slice(i, i + 100);
     try {
@@ -266,13 +289,23 @@ async function buscarMiniaturas(store, assetIds) {
           '&returnPolicy=PlaceHolder&size=' + MINIATURA_TAM + 'x' + MINIATURA_TAM + '&format=Png&isCircular=false'
       );
       for (const d of j.data || []) {
-        if (d.imageUrl && d.state === 'Completed') cache[String(d.targetId)] = { url: d.imageUrl, em: agora, t: MINIATURA_TAM };
+        if (d.imageUrl && d.state === 'Completed') cache[String(d.targetId)] = novas[String(d.targetId)] = { url: d.imageUrl, em: agora, t: MINIATURA_TAM };
       }
     } catch (e) {
       // sem miniaturas desta vez
     }
   }
-  if (faltando.length) store.gravar('miniaturas', cache);
+  if (Object.keys(novas).length) {
+    // Relê antes de gravar: outra busca pode ter gravado enquanto esta esperava a
+    // rede. DD-16: as que não são renovadas há 30 dias saem do arquivo.
+    try {
+      const junto = Object.assign(store.ler('miniaturas') || {}, novas);
+      for (const id of Object.keys(junto)) if (!junto[id] || !(agora - junto[id].em < MINIATURA_GUARDA_DIAS * 86400000)) delete junto[id];
+      store.gravar('miniaturas', junto);
+    } catch (e) {
+      // sem guardar: busca de novo na próxima
+    }
+  }
   const r = {};
   for (const id of assetIds) if (cache[id]) r[id] = cache[id].url;
   return r;
@@ -300,12 +333,19 @@ function miniaturasEmCache(store) {
 // demorava até um dia para aparecer). A guardada fica só como reserva.
 const AVATAR_CACHE_H = 0;
 const AVATAR_ESPERA_FALHA_H = 1;
-async function buscarAvatar(store, userId) {
+async function buscarAvatar(store, userId, soGuardada) {
   if (!userId) return { url: null, origem: 'sem id da conta' };
   const k = String(userId);
-  const cache = store.ler('avatares') || {};
-  const c = cache[k];
+  const c = (store.ler('avatares') || {})[k];
   const agora = Date.now();
+  // Abertura rápida: só a guardada, sem rede.
+  if (soGuardada) return { url: (c && c.url) || null, origem: 'guardada (atualiza por trás)' };
+  // Relê antes de gravar: o Sniper grava no mesmo arquivo enquanto a rede responde.
+  const guardar = (reg) => {
+    const cache = store.ler('avatares') || {};
+    cache[k] = reg;
+    store.gravar('avatares', cache);
+  };
   if (c && c.url && agora - c.em < AVATAR_CACHE_H * 3600000) return { url: c.url, origem: 'guardada' };
   if (c && c.falhaEm && agora - c.falhaEm < AVATAR_ESPERA_FALHA_H * 3600000) {
     return { url: c.url || null, origem: 'falhou há pouco (' + (c.motivo || '?') + '); tenta de novo em até 1h' };
@@ -318,8 +358,11 @@ async function buscarAvatar(store, userId) {
     );
     const d = j && j.data && j.data[0];
     if (d && d.imageUrl && d.state === 'Completed') {
-      cache[k] = { url: d.imageUrl, em: agora };
-      store.gravar('avatares', cache);
+      try {
+        guardar({ url: d.imageUrl, em: agora });
+      } catch (e) {
+        // sem guardar: a skin nova vale do mesmo jeito
+      }
       return { url: d.imageUrl, origem: 'buscada agora' };
     }
     motivo = 'sem imagem (estado ' + (d ? d.state : 'vazio') + ')';
@@ -327,8 +370,7 @@ async function buscarAvatar(store, userId) {
     motivo = 'falhou (' + (e.message || String(e)) + ')';
   }
   try {
-    cache[k] = Object.assign({}, c || {}, { falhaEm: agora, motivo: String(motivo).slice(0, 160) });
-    store.gravar('avatares', cache);
+    guardar(Object.assign({}, c || {}, { falhaEm: agora, motivo: String(motivo).slice(0, 160) }));
   } catch (e) {
     // sem guardar a falha: tenta de novo na próxima abertura
   }
@@ -369,9 +411,12 @@ async function garantirId(conta) {
 // v8.7.1: opcoes.forcar = true (↻ do Perfil) ignora os caches (minutos 0): busca
 // de novo o inventário, o do Roblox e os values; se a rede falhar, o comCache
 // ainda cai no salvo, com aviso. O bloqueio do Rolimon's continua valendo.
+// opcoes.ritmo = true (atualização por trás da tela): os pedidos ao Rolimon's entram
+// no ritmo global, para não somar com a fila das linhas que já está rodando.
 async function carregarTudo(store, ajustes, opcoes) {
   const noWidget = !!(opcoes && opcoes.widget);
   const forcar = !!(opcoes && opcoes.forcar);
+  const comRitmo = forcar || !!(opcoes && opcoes.ritmo);
   const minInv = forcar ? 0 : cfg.CACHE_INVENTARIO_MIN;
   const minRol = forcar ? 0 : cfg.CACHE_ROLIMONS_MIN;
   const avisos = [];
@@ -387,18 +432,34 @@ async function carregarTudo(store, ajustes, opcoes) {
   // DD-6: o salvo de antes, para voltar a ele se o Rolimon's responder a lista vazia.
   const chaveJogador = 'cache_jogador_' + usuario.id;
   const jogadorAntes = store.ler(chaveJogador);
+  // No app, o inventário do Roblox é buscado AO MESMO TEMPO que o do Rolimon's (são
+  // sites diferentes): a abertura não espera um para começar o outro.
+  const buscarRoblox = () => comCache(
+    store, 'cache_inventario_' + usuario.id, minInv,
+    () => buscarInventario(usuario.id), avisos, 'o inventário no Roblox'
+  ).then((x) => ({ x }), (e) => ({ e }));
+  const robloxJunto = noWidget ? null : buscarRoblox();
   try {
     jogador = await comCache(
       store, chaveJogador, minInv,
       async () => {
         // v8.7.1: recarga forçada segue o ritmo global do Rolimon's.
-        if (forcar) await pausarRede('rolimons');
+        if (comRitmo) await pausarRede('rolimons');
         return buscarJogadorRolimons(usuario.id);
       }, avisos, "o inventário no Rolimon's"
     );
   } catch (e) {
     erroJogador = e;
   }
+  // Os values saem logo depois do inventário (um pedido por vez ao Rolimon's), sem
+  // esperar as páginas do Roblox.
+  const rolJunto = comCache(
+    store, 'cache_catalogo', minRol,
+    async () => {
+      if (comRitmo) await pausarRede('rolimons');
+      return buscarItensRolimons();
+    }, avisos, "os values do Rolimon's"
+  ).then((x) => ({ x }), (e) => ({ e }));
   // v6.13.1: no widget, com os itens do Rolimon's em mãos, o inventário do Roblox
   // não é baixado (são várias páginas): usa o que o painel salvou, de qualquer
   // idade, só para completar os holds. Sem Rolimon's, busca normalmente (reserva).
@@ -406,20 +467,17 @@ async function carregarTudo(store, ajustes, opcoes) {
   if (salvoRoblox && salvoRoblox.dados) {
     roblox = { dados: salvoRoblox.dados, origem: 'cache-widget', salvoEm: Number(salvoRoblox.salvoEm) || 0 };
   } else {
-    try {
-      roblox = await comCache(
-        store, 'cache_inventario_' + usuario.id, minInv,
-        () => buscarInventario(usuario.id), avisos, 'o inventário no Roblox'
-      );
-    } catch (e) {
-      erroRoblox = e;
-    }
+    const rb = await (robloxJunto || buscarRoblox());
+    if (rb.x) roblox = rb.x;
+    else erroRoblox = rb.e;
   }
   // DD-6: "playerAssets" vazio enquanto o Roblox tem coletáveis = falha parcial do
   // Rolimon's, não verdade. Volta ao salvo anterior (se tinha itens) ou fica só com o Roblox.
   const robloxQtd = roblox && roblox.dados && Array.isArray(roblox.dados.itens) ? roblox.dados.itens.length : 0;
-  if (jogador && !Object.keys(jogador.dados.assets || {}).length && robloxQtd) {
-    const antesOk = jogador.origem === 'rede' && jogadorAntes && jogadorAntes.dados && Object.keys(jogadorAntes.dados.assets || {}).length;
+  // Também sem o Roblox para conferir: uma lista que tinha itens e veio vazia não é aceita.
+  const vazio = !!jogador && !Object.keys(jogador.dados.assets || {}).length;
+  const antesOk = vazio && jogador.origem === 'rede' && jogadorAntes && jogadorAntes.dados && Object.keys(jogadorAntes.dados.assets || {}).length;
+  if (vazio && (robloxQtd || (!roblox && antesOk))) {
     if (antesOk) {
       try {
         store.gravar(chaveJogador, jogadorAntes);
@@ -427,7 +485,7 @@ async function carregarTudo(store, ajustes, opcoes) {
         // sem regravar: o próximo pedido corrige
       }
       jogador = { dados: jogadorAntes.dados, origem: 'cache-antigo', salvoEm: Number(jogadorAntes.salvoEm) || 0 };
-      avisos.push("O Rolimon's devolveu o inventário vazio, mas o Roblox tem " + robloxQtd + ' itens. Mostrando a lista salva.');
+      avisos.push("O Rolimon's devolveu o inventário vazio" + (robloxQtd ? ', mas o Roblox tem ' + robloxQtd + ' itens' : ' e o Roblox não respondeu para conferir') + '. Mostrando a lista salva.');
     } else {
       erroJogador = new Error("o Rolimon's devolveu o inventário vazio, mas o Roblox tem " + robloxQtd + ' itens');
       jogador = null;
@@ -438,17 +496,42 @@ async function carregarTudo(store, ajustes, opcoes) {
   if (!roblox) avisos.push('Não deu para conferir com o Roblox (' + erroRoblox.message + ').');
   if (jogador && jogador.dados.privado) avisos.push("O Rolimon's marca o inventário como privado. A lista pode estar incompleta.");
 
-  const rol = await comCache(
-    store, 'cache_catalogo', minRol,
-    async () => {
-      if (forcar) await pausarRede('rolimons');
-      return buscarItensRolimons();
-    }, avisos, "os values do Rolimon's"
-  );
+  const rl = await rolJunto;
+  if (!rl.x) throw rl.e;
+  const rol = rl.x;
   if (rol.dados.versao !== 'v2') {
     avisos.push("Catálogo novo do Rolimon's indisponível, usando o antigo. Itens recentes podem ficar sem dados.");
   }
+  return empacotar(store, usuario, jogador, roblox, rol, avisos);
+}
 
+// Abertura rápida: monta o mesmo resultado de carregarTudo só com o que está
+// guardado, sem rede. null = falta algum dado ou ele tem mais de GUARDADO_MAX_H
+// (aí o app espera a rede, como sempre). O que passou do prazo do cache sai como
+// 'cache-antigo': a hora aparece certa e nada disso é gravado no histórico.
+const GUARDADO_MAX_H = 24;
+function carregarGuardado(store, ajustes) {
+  const id = ajustes.userId;
+  if (!id) return null;
+  const agora = Date.now();
+  const abrir = (chave, minutos) => {
+    const s = store.ler(chave);
+    const idade = s && s.dados ? agora - Number(s.salvoEm) : NaN;
+    if (!(idade >= 0)) return null;
+    return { dados: s.dados, origem: idade < minutos * 60000 ? 'cache' : 'cache-antigo', salvoEm: Number(s.salvoEm) };
+  };
+  const serve = (x) => !!x && agora - x.salvoEm < GUARDADO_MAX_H * 3600000;
+  const jogador = abrir('cache_jogador_' + id, cfg.CACHE_INVENTARIO_MIN);
+  if (!serve(jogador) || !jogador.dados.assets) return null;
+  const rol = abrir('cache_catalogo', cfg.CACHE_ROLIMONS_MIN);
+  if (!serve(rol) || !rol.dados.items) return null;
+  let roblox = abrir('cache_inventario_' + id, cfg.CACHE_INVENTARIO_MIN);
+  if (roblox && !Array.isArray(roblox.dados.itens)) roblox = null;
+  return empacotar(store, { id, nome: ajustes.nomeReal || ajustes.username }, jogador, roblox, rol, []);
+}
+
+// Junta as três fontes no formato que o resto do app usa.
+function empacotar(store, usuario, jogador, roblox, rol, avisos) {
   // DD-2: hora DOS DADOS = a mais antiga entre a lista de itens (Rolimon's; sem ele, Roblox)
   // e os values. "Velhos" = alguma das duas veio de cache antigo com mais de 30 min.
   const fonteItens = jogador || roblox;
@@ -697,4 +780,4 @@ async function testarHold(jogador, robloxItens, userId, aoProgresso) {
   return txt;
 }
 
-module.exports = { testarHold, carregarTudo, garantirId, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto, pausarRede, ligarBloqueio, estadoBloqueio, checarBloqueio, marcarBloqueio, notarResposta, sucessoRede, erroBloqueio, ritmoPorMin };
+module.exports = { testarHold, carregarTudo, carregarGuardado, buscarMiniaturas, miniaturasEmCache, buscarAvatar, buscarAnunciosRecentes, buscarPaginaItem, buscarMenorPreco, buscarTexto, pausarRede, ligarBloqueio, estadoBloqueio, checarBloqueio, marcarBloqueio, notarResposta, sucessoRede, erroBloqueio, ritmoPorMin };

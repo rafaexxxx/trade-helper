@@ -16,43 +16,114 @@ const chegada = require('chegada');
 const temas = require('temas');
 const velho = require('velho');
 const resumo = require('resumo');
+const { quando } = require('html-item');
 
-// v6.2: aba pedida ao abrir pelo toque na notificação (?aba=anuncios no
-// scriptable:///run/..., ou o userInfo da notificação). args é global do
+// v6.2: o que abrir pelo toque na notificação: { aba, anuncio, item } (?aba=&anuncio=&item=
+// no scriptable:///run/..., ou o userInfo da notificação). args é global do
 // Scriptable (como o Safari): se não existir, abre como sempre.
-function abaPedida() {
+function pedidoDeAbertura() {
+  const r = { aba: null, anuncio: null, item: null };
   try {
-    if (typeof args === 'undefined' || !args) return null;
+    if (typeof args === 'undefined' || !args) return r;
     const q = args.queryParameters || {};
-    if (q.aba) return String(q.aba);
     const n = args.notification;
-    if (n && n.userInfo && n.userInfo.aba) return String(n.userInfo.aba);
+    const de = q.aba ? q : (n && n.userInfo) || {};
+    if (de.aba) r.aba = String(de.aba);
+    if (/^[\w-]{1,40}$/.test(String(de.anuncio || ''))) r.anuncio = String(de.anuncio);
+    if (/^\d{1,20}$/.test(String(de.item || ''))) r.item = String(de.item);
   } catch (e) {
     // abre como sempre
   }
-  return null;
+  return r;
 }
 
 // v8.27.4: conta fixa (a do Rafael). userIdDe = username faz o api.garantirId
 // não buscar o id de novo.
 const CONTA_FIXA = { username: 'obsory', userId: 466264969, nomeReal: 'obsory', userIdDe: 'obsory' };
 
-// Sem uso desde a v8.27.4 (a conta é fixa); fica para o caso de voltar a perguntar.
-async function pedirUsername(atual) {
-  const al = new Alert();
-  al.title = 'Trade Helper';
-  al.message = 'Qual é o seu username do Roblox?\n(fica salvo só neste iPhone)';
-  al.addTextField('username', atual || '');
-  al.addAction('Salvar');
-  al.addCancelAction('Cancelar');
-  const escolha = await al.presentAlert();
-  const valor = al.textFieldValue(0).trim();
-  if (escolha === -1 || !valor) {
-    const e = new Error('Cancelado');
-    e.cancelado = true;
-    throw e;
+// ---------- Funções que rodam DENTRO da página (injetadas por toString) ----------
+// Não usam nada de fora delas. Chamadas por naPagina(), em executar.
+
+// Liga o "a pessoa já tocou na tela" e faz o ↻ girar enquanto a atualização corre.
+function pgPreparar(girar) {
+  if (window.__thToque === undefined) {
+    window.__thToque = 0;
+    document.addEventListener('touchstart', function () { window.__thToque = 1; }, { passive: true, capture: true });
   }
-  return valor;
+  var bs = document.querySelectorAll('.pf-atualizar');
+  for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('buscando', !!girar);
+  return 1;
+}
+
+// "1|anuncios" = já tocou, está na aba Anúncios.
+function pgEstado() {
+  return (window.__thToque ? '1' : '0') + '|' + (document.body.getAttribute('data-aba') || 'inv');
+}
+
+// Nada mudou nos itens: só a hora, a skin e o Diagnóstico ficam novos (sem recarregar a página).
+function pgHora(o) {
+  var h = document.querySelector('.pf-hora');
+  if (h) {
+    h.textContent = o.hora;
+    h.setAttribute('aria-label', 'Dados de ' + o.hora);
+    h.classList.remove('pf-velho');
+    h.removeAttribute('style');
+  }
+  var s = document.querySelector('img.pf-skin');
+  if (s && o.skin && s.getAttribute('src') !== o.skin) s.src = o.skin;
+  var t = document.querySelector('#d-folha .dg-in textarea');
+  if (t) t.value = o.diag;
+  return 1;
+}
+
+// Chegaram dados novos com a tela em uso: botão flutuante, no lugar do aviso do ↻.
+// Some sozinho; depois disso o ↻ mostra os mesmos dados na hora.
+function pgDadosNovos(ponte) {
+  var b = document.getElementById('th-novos');
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'th-novos';
+    b.type = 'button';
+    b.className = 'an-toast';
+    b.textContent = 'Dados novos · tocar para ver';
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      b.textContent = 'Atualizando…';
+      var f = document.createElement('iframe');
+      f.style.display = 'none';
+      f.src = ponte + 'vernovos?aba=' + (document.body.getAttribute('data-aba') || 'inv') + '&t=' + Date.now();
+      document.body.appendChild(f);
+    });
+    document.body.appendChild(b);
+  }
+  b.style.pointerEvents = 'auto';
+  b.style.minHeight = '44px';
+  b.classList.add('on');
+  setTimeout(function () { if (!b.disabled && b.parentNode) b.parentNode.removeChild(b); }, 12000);
+  return 1;
+}
+
+// A troca falhou: o botão não pode ficar preso em "Atualizando…" (o ↻ mostra os dados).
+function pgTirarNovos() {
+  var b = document.getElementById('th-novos');
+  if (b && b.disabled && b.parentNode) b.parentNode.removeChild(b);
+  return 1;
+}
+
+// Toque na notificação de um item: abre a tela dele (pelo cartão do Perfil, que traz
+// os alertas; se não for item seu, direto).
+function pgAbrirItem(o) {
+  var it = document.querySelector('.inv-lista .item[data-asset="' + o.id + '"]');
+  if (it) it.click();
+  else if (window.thItem) window.thItem.abrir({ id: o.id, nome: o.nome, thumb: o.thumb, alertas: [], mudancas: [], tituloMud: '' });
+  return 1;
+}
+
+// Toque na notificação de um anúncio: quem acha e abre o cartão é a aba Anúncios.
+function pgAbrirAnuncio(id) {
+  if (!window.thAbrirAnuncio) return 0;
+  window.thAbrirAnuncio(id);
+  return 1;
 }
 
 // v8.14.0: tira dos ajustes a conta 2 e o tema salvos (as duas coisas saíram) e
@@ -100,7 +171,9 @@ async function imagensParaWidget(dirDados, itens, miniaturas, limite) {
       if (fm.fileExists(p)) {
         r[id] = fm.readImage(p);
       } else if (miniaturas[id]) {
-        const img = await new Request(miniaturas[id]).loadImage();
+        const req = new Request(miniaturas[id]);
+        req.timeoutInterval = 8; // o padrão (60 s) fazia o iOS cortar o widget
+        const img = await req.loadImage();
         fm.writeImage(p, img);
         r[id] = img;
       }
@@ -123,7 +196,6 @@ async function executar(ctx) {
     // sem apagar: o arquivo fica parado, sem uso
   }
   let ajustes = store.ler('ajustes') || {};
-  const avisosIniciais = [];
 
   // v8.27.4: o app é só da conta do Rafael, em qualquer iPhone. A conta salva
   // no celular (de outra pessoa, ou um username pedido antes) é trocada pela
@@ -159,24 +231,33 @@ async function executar(ctx) {
   // novo (ponte 'recarregar'). dados/itens/guardados/baseCatalogo ficam aqui fora
   // porque as pontes abaixo leem sempre o valor mais novo. O corpo não foi
   // reindentado de propósito (diff pequeno).
+  // op.pronto = resultado do api já em mãos: monta a tela SEM rede e sem gravar
+  // histórico, Diário nem "última consulta" (abertura rápida e troca da tela).
+  // op.soDados = o contrário: busca e grava tudo, mas não prepara a página.
+  const pedido = pedidoDeAbertura();
   let dados;
   let itens;
+  let itensTela; // os itens que estão na tela (o Resumo marca como vistos só estes)
   let guardados;
   let baseCatalogo = null;
-  async function montarTudo(forcar, inicio) {
-  dados = await api.carregarTudo(store, ajustes, { widget: noWidget, forcar: !!forcar });
+  async function montarTudo(op) {
+  const leve = !!op.pronto;
+  const inicio = op.inicio || null;
+  dados = op.pronto || await api.carregarTudo(store, ajustes, { widget: noWidget, forcar: !!op.forcar, ritmo: !!op.ritmo });
   const montado0 = analise.montarItens(dados);
   itens = montado0.itens;
   const { fonte, divergencia } = montado0;
   const totais = analise.calcularTotais(itens);
   const agora = Date.now();
+  // Dado de cache antigo compara com 24h antes DELE, não de agora.
+  const momento = dados.origem.gravacaoPausada ? dados.origem.dadosEm : agora;
 
   // v6.1: diário de trades (só a conta principal). Painel e widget comparam os
   // itens com a consulta anterior e guardam a pergunta; só o painel pergunta.
   // Se algo falhar aqui, o resto segue.
   let diarioResumo;
   try {
-    diarioResumo = diario.detectar(store, dados, itens, fonte, agora, noWidget ? 'widget' : 'painel');
+    diarioResumo = leve ? 'tela montada com os dados em mãos' : diario.detectar(store, dados, itens, fonte, agora, noWidget ? 'widget' : 'painel');
   } catch (e) {
     diarioResumo = 'erro: ' + (e.message || String(e));
   }
@@ -184,16 +265,22 @@ async function executar(ctx) {
   // Só compara com retratos feitos a partir da mesma fonte de itens.
   const salvo = hist.lerSnapshot(store);
   const ultima = comparar(itens, totais, salvo && salvo.fonte === fonte ? salvo : null);
-  const dia = comparar(itens, totais, hist.base24h(store, agora, fonte));
+  const dia = comparar(itens, totais, hist.base24h(store, momento, fonte));
 
   // Painel e widget alimentam o histórico por hora (depois de calcular a base de 24h).
   const atual = analise.criarSnapshot(itens, totais, fonte);
-  hist.registrarHistorico(store, atual, cfg);
+  if (!leve) {
+    try {
+      hist.registrarHistorico(store, atual, cfg);
+    } catch (e) {
+      // sem gravar este retrato (iPhone cheio): a tela abre do mesmo jeito
+    }
+  }
 
   // Retrato do catálogo (variação de 24h no avaliador). Painel e widget gravam,
   // mas nunca a partir de um cache antigo (seria um retrato com data errada).
   const retratoCatalogo = { gravou: false, erro: null };
-  if (dados.origem.values !== 'cache-antigo') {
+  if (!leve && dados.origem.values !== 'cache-antigo') {
     try {
       retratoCatalogo.gravou = hist.registrarRetratoCatalogo(ctx.dirDados, dados.rolimons, agora, cfg);
     } catch (e) {
@@ -201,8 +288,8 @@ async function executar(ctx) {
     }
   }
 
-  const miniaturas = await api.buscarMiniaturas(store, itens.map((i) => String(i.assetId)));
-  const avisos = (ctx.avisos || []).concat(avisosIniciais, dados.avisos);
+  const miniaturas = await api.buscarMiniaturas(store, itens.map((i) => String(i.assetId)), leve);
+  const avisos = (ctx.avisos || []).concat(dados.avisos);
   const robloxItens = dados.roblox ? dados.roblox.itens : [];
 
   const resultado = {
@@ -255,12 +342,6 @@ async function executar(ctx) {
 
   if (noWidget) {
     resultado.imagens = await imagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
-    // v8.15.0: quando cada item chegou (só o guardado), para "chegou há N dias" (o hold fica só com o cadeado).
-    try {
-      resultado.chegadas = chegada.ler(store, itens);
-    } catch (e) {
-      resultado.chegadas = {};
-    }
     Script.setWidget(widget.montar(resultado, cfg));
     // v6.2: notificação-resumo (anúncios "Vale muito a pena" e riscos dos seus
     // itens). Depois do widget pronto; se algo falhar, o widget segue igual.
@@ -286,7 +367,7 @@ async function executar(ctx) {
   // v6.2: aberto pelo toque na notificação -> começa na aba pedida; e o
   // Diagnóstico mostra o que o widget fez na última verificação.
   // v8.7.1: no ↻ do Perfil (inicio = { aba }) volta para a mesma aba.
-  resultado.abaInicial = inicio ? inicio.aba : abaPedida();
+  resultado.abaInicial = inicio ? inicio.aba : pedido.aba;
   try {
     resultado.diag.notificacoes = notificacoes.ultimaVerificacao(store) +
       (resultado.abaInicial && !inicio ? ' · aberto pela notificação (' + resultado.abaInicial + ')' : '');
@@ -333,21 +414,31 @@ async function executar(ctx) {
     resultado.chegadas = {};
   }
   // v8.10: notificação local na hora em que cada item seu sai do hold.
-  try {
-    resultado.diag.hold = await chegada.agendarHold(cfg, itens, resultado.chegadas);
-  } catch (e) {
-    resultado.diag.hold = 'erro: ' + (e.message || String(e));
-  }
+  if (!leve) {
+    try {
+      resultado.diag.hold = await chegada.agendarHold(cfg, itens, resultado.chegadas);
+    } catch (e) {
+      resultado.diag.hold = 'erro: ' + (e.message || String(e));
+    }
 
-  // Só o painel grava o retrato da "última consulta".
-  hist.gravarSnapshot(store, atual);
+    // Só o painel grava o retrato da "última consulta".
+    try {
+      hist.gravarSnapshot(store, atual);
+    } catch (e) {
+      // sem gravar: só o Diagnóstico usa
+    }
+  }
 
   // v6.11: vendas/dia e Best Price na linha do item, do que ficou guardado no
   // iPhone (nada de rede aqui). A fila por trás atualiza depois que a tela abre.
-  try {
-    guardados = cartao.lerGuardados(store);
-  } catch (e) {
-    guardados = { v: 1, itens: {} };
+  // Uma leitura por abertura: depois disso a memória é sempre a mais nova (a fila das
+  // linhas grava no arquivo a cada mudança).
+  if (!guardados) {
+    try {
+      guardados = cartao.lerGuardados(store);
+    } catch (e) {
+      guardados = { v: 1, itens: {} };
+    }
   }
   resultado.linhas = cartao.linhas(guardados, itens);
 
@@ -361,7 +452,7 @@ async function executar(ctx) {
 
   // v7.5: skin da conta no topo do Perfil (só o painel; o widget não usa).
   try {
-    const av = await api.buscarAvatar(store, dados.usuario.id);
+    const av = await api.buscarAvatar(store, dados.usuario.id, leve);
     resultado.avatar = av.url;
     resultado.diag.skin = (av.url ? 'ok' : 'sem skin') + ' · ' + av.origem;
   } catch (e) {
@@ -371,9 +462,10 @@ async function executar(ctx) {
 
   // Avaliador de trade: catálogo enxuto + variação de 24h + miniaturas conhecidas.
   // Se algo falhar aqui, só a aba do avaliador mostra o erro; o inventário segue.
+  if (op.soDados) return resultado;
   baseCatalogo = null;
   try {
-    baseCatalogo = hist.baseCatalogo24h(ctx.dirDados, agora);
+    baseCatalogo = hist.baseCatalogo24h(ctx.dirDados, momento);
     const thumbs = Object.assign({}, api.miniaturasEmCache(store), miniaturas);
     // v6.12: o Avaliar recebe tudo o que está guardado (vendas/dia de qualquer
     // item já visto), para a linha da proposta aparecer na hora.
@@ -410,7 +502,7 @@ async function executar(ctx) {
   try {
     const pag = diario.paraPagina(store, dados.rolimons, dados.usuario.id);
     const ids = diario.idsDaPagina(pag);
-    const mini = ids.length ? await api.buscarMiniaturas(store, ids) : {};
+    const mini = ids.length ? await api.buscarMiniaturas(store, ids, leve) : {};
     resultado.diario = { dados: pag, miniaturas: mini, erro: null };
   } catch (e) {
     resultado.diario = { dados: null, miniaturas: {}, erro: e.message || String(e) };
@@ -418,11 +510,36 @@ async function executar(ctx) {
   return resultado;
   }
 
-  // Primeira carga (igual a antes). O widget termina dentro de montarTudo (sem resultado).
-  const resultado = await montarTudo(false, null);
+  // Abertura rápida: a tela sai na hora com o que está guardado (até 24 h, com a hora
+  // DOS DADOS no canto) e atualizarPorTras busca o novo com ela já aberta. Sem nada
+  // guardado (1ª vez) ou se algo falhar, espera a rede como sempre.
+  // O widget termina dentro de montarTudo (sem resultado).
+  let resultado = null;
+  let rapida = false;
+  if (!noWidget) {
+    try {
+      const pronto = api.carregarGuardado(store, ajustes);
+      if (pronto) resultado = await montarTudo({ pronto });
+      rapida = !!resultado;
+    } catch (e) {
+      resultado = null;
+    }
+  }
+  if (!resultado) resultado = await montarTudo({});
   if (!resultado) return;
+  itensTela = itens;
 
   const wv = new WebView();
+  let fechada = false; // a pessoa fechou a tela: as filas param de pedir
+
+  // Roda uma das funções pg... na página. Devolve o que ela retornar, ou null.
+  async function naPagina(fn, arg) {
+    try {
+      return await wv.evaluateJavaScript('(' + fn.toString() + ')(' + avaliador.serializar(arg == null ? null : arg) + ')', false);
+    } catch (e) {
+      return null;
+    }
+  }
 
   // Ponte das miniaturas: a página carrega um iframe em avaliador.PONTE com os ids;
   // aqui a navegação é barrada, as miniaturas são buscadas e devolvidas à página.
@@ -606,7 +723,7 @@ async function executar(ctx) {
     filaChegada = filaChegada.then(async () => {
       let mapa = null;
       try {
-        mapa = await chegada.atualizar(store, itens, robloxItens, dados.usuario.id);
+        mapa = await chegada.atualizar(store, itens, dados.roblox ? dados.roblox.itens : [], dados.usuario.id);
       } catch (e) {
         mapa = null;
       }
@@ -723,10 +840,6 @@ async function executar(ctx) {
     })();
   }
 
-  // v6.19: os sustos saíram junto com a Fita Perdida; a ponte antiga só é ignorada.
-  function atenderSustos() {
-  }
-
   // v6.1: ponte do diário: PONTE + 'diario?acao=sim|nao|apagar&id=<n>&r=<robux>'.
   // Grava no arquivo do diário e devolve o estado salvo para a página.
   function atenderDiario(url) {
@@ -786,9 +899,10 @@ async function executar(ctx) {
           if (pag.paginaOk) {
             cartao.guardarPagina(guardados, pag);
             gravarGuardados();
-          } else {
-            // DD-5: falhou (ou veio sem vendas/dia nem Best): fica o guardado
-            // anterior e a fila só tenta de novo daqui a CARTAO_FALHA_H.
+          } else if ([0, 403, 429, 503].indexOf(pag.status) < 0) {
+            // DD-5: a página veio sem vendas/dia nem Best: fica o guardado anterior e a
+            // fila só tenta de novo daqui a CARTAO_FALHA_H. Bloqueio ou falta de rede
+            // não é culpa do item: não marca (a pausa da fila já segura).
             cartao.marcarFalhaPagina(guardados, id);
             gravarGuardados();
           }
@@ -861,8 +975,8 @@ async function executar(ctx) {
   // A página pede PONTE + 'linhas' uns segundos depois de abrir. Um item por vez, do maior value
   // para o menor: página do Rolimon's se as vendas guardadas tiverem mais de
   // CARTAO_LINHA_PAGINA_H; senão, só o Best do Roblox se tiver mais de
-  // CARTAO_LINHA_BEST_MIN. Recusa (429/403) ou 3 falhas seguidas param aquela
-  // fonte nesta abertura. Falha = fica o último guardado.
+  // CARTAO_LINHA_BEST_MIN. Recusa (429/403) ou 3 falhas seguidas pausam aquela
+  // fonte até o fim do bloqueio (ou 5 min). Falha = fica o último guardado.
   const fila = {
     ids: [],
     vistos: {},
@@ -870,6 +984,7 @@ async function executar(ctx) {
     rodando: false,
     pausaRol: null,
     pausaRbx: null,
+    ate: { rol: 0, rbx: 0 }, // quando cada pausa acaba (antes só acabava fechando o app)
     falhasRol: 0,
     falhasRbx: 0,
     n: { pagina: 0, best: 0, guardado: 0, semRbx: 0, falhas: 0, adiadas: 0 },
@@ -905,12 +1020,27 @@ async function executar(ctx) {
     fila[k]++;
     if (st === 429 || st === 403 || fila[k] >= 3) {
       fila[fonte === 'rol' ? 'pausaRol' : 'pausaRbx'] = st ? 'HTTP ' + st : fila[k] + ' falhas seguidas';
+      const bloq = fonte === 'rol' ? api.estadoBloqueio() : null;
+      fila.ate[fonte] = bloq ? bloq.ate : Date.now() + 5 * 60000;
+    }
+  }
+
+  function soltarPausas() {
+    const agora = Date.now();
+    if (fila.pausaRol && agora > fila.ate.rol) {
+      fila.pausaRol = null;
+      fila.falhasRol = 0;
+    }
+    if (fila.pausaRbx && agora > fila.ate.rbx) {
+      fila.pausaRbx = null;
+      fila.falhasRbx = 0;
     }
   }
 
   // A pausa entre as páginas agora é o ritmo do Rolimon's (api.pausarRede('rolimons'),
   // dentro de api.buscarPaginaItem): DD-4.
   async function atualizarLinha(id, doAvaliar) {
+    soltarPausas();
     const agora = Date.now();
     const e0 = guardados.itens[id] || {};
     // DD-5: depois de uma falha, só tenta de novo daqui a CARTAO_FALHA_H horas.
@@ -969,7 +1099,7 @@ async function executar(ctx) {
   async function rodarFila() {
     if (fila.rodando) return;
     fila.rodando = true;
-    while (fila.ids.length) {
+    while (fila.ids.length && !fechada) {
       const id = fila.ids.shift();
       try {
         await atualizarLinha(id, !!fila.avisar[id]);
@@ -1023,12 +1153,123 @@ async function executar(ctx) {
   // página recebe receberRecarga({ erro }).
   let recarregando = false;
   let ultimaRecarga = 0;
+  let porTras = false; // a atualização da abertura está correndo
+  let abaPedidaNoMeio = null; // tocou no ↻ enquanto ela corria: troca a tela ao terminar
+  let prontosEm = 0; // dados novos já baixados, esperando a pessoa pedir (0 = nenhum)
+
+  // Troca a página pelos dados que já estão em `dados` (sem rede). Entra na filaPonte
+  // para vir DEPOIS do que a página mandou gravar (alvos, itens desmarcados, Diário):
+  // antes a busca inteira do ↻ ficava nessa fila e essas gravações saíam da tela nova.
+  function trocarTela(aba) {
+    const p = filaPonte.then(async () => {
+      if (fechada) return;
+      const novo = await montarTudo({ pronto: dados, inicio: { aba } });
+      fila.ids = [];
+      fila.vistos = {};
+      fila.avisar = {};
+      // DD-19: a página nova pede a chegada de novo.
+      chegadaPedida = false;
+      prontosEm = 0;
+      itensTela = itens;
+      await wv.loadHTML(html.gerar(novo, cfg));
+      await naPagina(pgPreparar, false);
+    });
+    filaPonte = p.catch(() => {});
+    return p;
+  }
+
+  function textoBloqueio() {
+    const bloq = api.estadoBloqueio();
+    if (!bloq) return null;
+    const ate = new Date(bloq.ate);
+    return "O Rolimon's está em pausa até " + String(ate.getHours()).padStart(2, '0') + ':' + String(ate.getMinutes()).padStart(2, '0');
+  }
+
+  // O que muda a tela do Perfil: item por item, disparos e fotos encontradas.
+  function assinatura(r) {
+    return JSON.stringify([
+      r.itens.map((i) => [i.uaid, i.rap, i.value, i.demanda, i.tendencia, i.projected, i.hold]),
+      r.disparos && r.disparos.por, Object.keys(r.miniaturas).length, !!r.avatar,
+    ]);
+  }
+  function perguntasDoDiario() {
+    try {
+      return ((store.ler('diario') || {}).pendentes || []).map((p) => p.id);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Depois da abertura rápida: busca tudo (o mesmo que a abertura fazia antes) com a
+  // tela já aberta. Nada mudou = só a hora troca. Mudou e a pessoa ainda não tocou em
+  // nada = a tela troca sozinha. Mudou com a tela em uso = botão "Dados novos".
+  // Falhou = fica a tela, com a hora dos dados, e um aviso curto.
+  async function atualizarPorTras(primeiro, segurarTela) {
+    recarregando = true;
+    porTras = true;
+    try {
+      await naPagina(pgPreparar, true);
+      const antes = assinatura(primeiro);
+      const perguntas = perguntasDoDiario();
+      // Catálogo com mais de 30 min: o Avaliar e os Anúncios também precisam do novo.
+      const catalogoVelho = Date.now() - primeiro.diag.origem.valuesEm > 30 * 60000;
+      let novo = null;
+      try {
+        novo = await montarTudo({ soDados: true, ritmo: true, inicio: { aba: null } });
+      } catch (e) {
+        novo = null;
+      }
+      if (fechada) return;
+      const og = novo ? novo.diag.origem : {};
+      const falhou = !novo || og.jogador === 'cache-antigo' || og.values === 'cache-antigo';
+      const mudou = !!novo && (assinatura(novo) !== antes || (catalogoVelho && og.values !== 'cache-antigo') ||
+        perguntasDoDiario().some((id) => perguntas.indexOf(id) < 0));
+      if (!falhou) ultimaRecarga = Date.now();
+      const est = String((await naPagina(pgEstado)) || '1|inv').split('|');
+      const pediu = abaPedidaNoMeio;
+      abaPedidaNoMeio = null;
+      if (falhou && !mudou) {
+        avisarRecarga(textoBloqueio() || 'sem resposta');
+      } else if (pediu || (mudou && est[0] === '0' && !segurarTela)) {
+        await trocarTela(pediu || est[1]);
+      } else {
+        await naPagina(pgPreparar, false);
+        if (mudou) {
+          prontosEm = Date.now();
+          await naPagina(pgDadosNovos, avaliador.PONTE);
+        } else {
+          await naPagina(pgHora, { hora: quando(og.dadosEm, Date.now()), skin: novo.avatar, diag: JSON.stringify(Object.assign({}, primeiro.diag, novo.diag), null, 2) });
+        }
+      }
+    } catch (e) {
+      abaPedidaNoMeio = null;
+      avisarRecarga(e.message || String(e));
+    } finally {
+      const aba = abaPedidaNoMeio;
+      abaPedidaNoMeio = null;
+      porTras = false;
+      recarregando = false;
+      // Tocou no ↻ bem no fim: não deixa o botão preso.
+      if (aba && prontosEm) trocarTela(aba).catch(() => avisarRecarga('erro'));
+      else if (aba) avisarRecarga('Espere um pouco');
+    }
+  }
+
   function avisarRecarga(erro) {
+    naPagina(pgTirarNovos);
     wv.evaluateJavaScript('window.receberRecarga && window.receberRecarga(' + JSON.stringify({ erro }) + ')', false).catch(() => {});
   }
   function atenderRecarregar(url) {
+    const ma = /[?&]aba=([a-z]+)/.exec(url);
+    const aba = ma ? ma[1] : 'inv';
     if (recarregando) {
+      if (porTras) abaPedidaNoMeio = aba;
       avisarRecarga('Já está atualizando');
+      return;
+    }
+    // Dados novos baixados há pouco e ainda não mostrados: mostra, sem buscar de novo.
+    if (prontosEm && Date.now() - prontosEm < 10 * 60000) {
+      atenderVerNovos(url);
       return;
     }
     // Pelo menos 60 s entre duas recargas forçadas (poupa o Rolimon's).
@@ -1037,37 +1278,35 @@ async function executar(ctx) {
       return;
     }
     recarregando = true;
-    const ma = /[?&]aba=([a-z]+)/.exec(url);
-    const aba = ma ? ma[1] : 'inv';
-    filaPonte = filaPonte.then(async () => {
+    (async () => {
       let erro = null;
       try {
-        const bloq = api.estadoBloqueio();
-        if (bloq) {
-          const ate = new Date(bloq.ate);
-          const hh = String(ate.getHours()).padStart(2, '0') + ':' + String(ate.getMinutes()).padStart(2, '0');
-          throw new Error("O Rolimon's está em pausa até " + hh);
-        }
+        const pausa = textoBloqueio();
+        if (pausa) throw new Error(pausa);
         ultimaRecarga = Date.now();
-        const novo = await montarTudo(true, { aba });
-        if (!novo) throw new Error('sem resultado');
-        fila.ids = [];
-        fila.vistos = {};
-        // DD-19: a página nova pede a chegada de novo.
-        chegadaPedida = false;
-        await wv.loadHTML(html.gerar(novo, cfg));
+        // A busca corre fora da filaPonte: não segura os Anúncios, as fotos nem o que a
+        // página manda gravar. Só a troca da tela entra na fila.
+        await montarTudo({ forcar: true, soDados: true, inicio: { aba } });
+        await trocarTela(aba);
       } catch (e) {
         erro = e.message || String(e);
       }
       recarregando = false;
-      if (erro) {
-        try {
-          await wv.evaluateJavaScript('window.receberRecarga && window.receberRecarga(' + JSON.stringify({ erro }) + ')', false);
-        } catch (e) {
-          // página fechada ou sem a função: ignora
-        }
-      }
-    });
+      if (erro) avisarRecarga(erro);
+    })();
+  }
+
+  // Botão "Dados novos" (pgDadosNovos): PONTE + 'vernovos?aba=<aba>'. Os dados já estão aqui.
+  function atenderVerNovos(url) {
+    const ma = /[?&]aba=([a-z]+)/.exec(url);
+    if (recarregando) {
+      avisarRecarga('Já está atualizando');
+      return;
+    }
+    recarregando = true;
+    trocarTela(ma ? ma[1] : 'inv')
+      .catch((e) => avisarRecarga(e.message || String(e)))
+      .then(() => { recarregando = false; });
   }
 
   // Links do menu de toque abrem fora do painel (Safari ou app do Roblox).
@@ -1075,6 +1314,10 @@ async function executar(ctx) {
     const url = (req && req.url) || '';
     if (url.indexOf(avaliador.PONTE + 'recarregar') === 0) {
       atenderRecarregar(url);
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'vernovos') === 0) {
+      atenderVerNovos(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'cartao') === 0) {
@@ -1111,7 +1354,7 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'resumovisto') === 0) {
       try {
-        resumo.gravarVisto(store, itens, Date.now());
+        resumo.gravarVisto(store, itensTela, Date.now());
       } catch (e) {
         // tenta na próxima vez que abrir
       }
@@ -1135,10 +1378,6 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'holdteste') === 0) {
       atenderHoldTeste();
-      return false;
-    }
-    if (url.indexOf(avaliador.PONTE + 'sustos') === 0) {
-      atenderSustos(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'anuncios') === 0) {
@@ -1168,8 +1407,33 @@ async function executar(ctx) {
     }
     return true;
   };
-  await wv.loadHTML(html.gerar(resultado, cfg));
-  await wv.present(true);
+  let pagina;
+  try {
+    pagina = html.gerar(resultado, cfg);
+  } catch (e) {
+    // Com os dados guardados a página não montou: tenta com os da rede antes de desistir.
+    if (!rapida) throw e;
+    rapida = false;
+    resultado = await montarTudo({});
+    itensTela = itens;
+    pagina = html.gerar(resultado, cfg);
+  }
+  await wv.loadHTML(pagina);
+  const tela = wv.present(true);
+  // Aberto pelo toque num aviso: vai direto para o anúncio ou o item dele.
+  let direto = false;
+  if (pedido.anuncio) direto = !!(await naPagina(pgAbrirAnuncio, pedido.anuncio));
+  else if (pedido.item) {
+    const linha = dados.rolimons[pedido.item];
+    direto = !!(await naPagina(pgAbrirItem, {
+      id: pedido.item,
+      nome: (Array.isArray(linha) && linha[0]) || 'Item ' + pedido.item,
+      thumb: api.miniaturasEmCache(store)[pedido.item] || null,
+    }));
+  }
+  if (rapida) atualizarPorTras(resultado, direto);
+  await tela;
+  fechada = true;
 }
 
 module.exports = { executar };

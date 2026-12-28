@@ -81,11 +81,6 @@ function rotulo(pilha, conteudo, cor) {
   return texto(pilha, conteudo, Font.semiboldSystemFont(10), cor || CORES.rotulo);
 }
 
-// Variação com seta: "▲ 2,1%".
-function textoVar(p) {
-  return (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + a.fmtPct(Math.abs(p));
-}
-
 function corVarK(p) {
   return p > 0 ? K.pos : p < 0 ? K.neg : K.sub;
 }
@@ -160,25 +155,18 @@ function rodapeContagem(r) {
 }
 
 // ---------- Peças comuns (W2) ----------
-const DIA_MS = 86400000;
-
-// v8.18.2: sem texto de tempo no hold: só a etiqueta "hold".
-function textoHold() {
-  return 'hold';
-}
-
 // v8.26 (GL-8): mesma cor do app: alerta grave vermelho, o resto laranja.
 function corAlerta(motivos) {
   return motivos.some((m) => m.grav === 'alta') ? CORES.neg : CORES.warn;
 }
 
-// Etiqueta lilás do hold.
-function etiquetaHold(pilha, txt) {
+// Etiqueta lilás do hold (v8.18.2: só a palavra, sem tempo).
+function etiquetaHold(pilha) {
   const s = pilha.addStack();
   s.backgroundColor = K.holdFundo;
   s.cornerRadius = 4;
   s.setPadding(1, 4, 1, 4);
-  texto(s, txt, Font.heavySystemFont(10), K.hold, 0.8);
+  texto(s, 'hold', Font.heavySystemFont(10), K.hold, 0.8);
 }
 
 // SF Symbol do iPhone pintado na cor pedida (sem o símbolo, segue sem ele).
@@ -287,7 +275,8 @@ function topoRap(w, r, c, o) {
   const v = c.var && c.var.rap && c.var.rap.pct != null ? c.var.rap.pct : null;
   const lado = l.addStack();
   lado.setPadding(0, 0, 3, 0);
-  if (v != null) texto(lado, textoVar(v) + (o.periodo ? ' em ' + rotuloPeriodo(c, r.agora) : ''), Font.semiboldSystemFont(o.fv), corVarK(v), 0.8);
+  // Abaixo de 0,05% não mostra nada (mesma regra do app, analise.fmtVar).
+  if (v != null && a.fmtVar(v)) texto(lado, a.fmtVar(v) + (o.periodo ? ' em ' + rotuloPeriodo(c, r.agora) : ''), Font.semiboldSystemFont(o.fv), corVarK(v), 0.8);
   t.addSpacer();
   const d = t.addStack();
   d.layoutHorizontally();
@@ -358,7 +347,7 @@ function linhaTabela(w, i, o) {
     meio.layoutVertically();
     texto(meio, o.limiteNome ? nomeCurto(i, o.limiteNome) : i.nome, Font.mediumSystemFont(o.fonte), cinza ? K.sub : K.fg, 0.75);
     if (i.hold) {
-      etiquetaHold(meio, textoHold(i, o.r));
+      etiquetaHold(meio);
     } else if (o.detalhe) {
       const d = detalhe(i);
       if (d.t) texto(meio, d.t, Font.systemFont(10), d.cor, 0.8);
@@ -369,7 +358,7 @@ function linhaTabela(w, i, o) {
   coluna(s, o.larg.rap, num(i.rap), Font.boldSystemFont(o.fonte), K.rap);
   if (o.valor) coluna(s, o.larg.val, i.value != null ? num(i.value) : '—', Font.semiboldSystemFont(o.fonte), cinza ? K.sub : K.fg);
   const vr = varRap(i, o.base);
-  if (vr != null) coluna(s, o.larg.var, a.fmtVar(vr),Font.semiboldSystemFont(Math.max(10, o.fonte - 1)), corVarK(vr));
+  if (vr != null) coluna(s, o.larg.var, a.fmtVar(vr), Font.semiboldSystemFont(Math.max(10, o.fonte - 1)), corVarK(vr));
   else coluna(s, o.larg.var, '—', Font.semiboldSystemFont(Math.max(10, o.fonte - 1)), K.sub);
 }
 
@@ -489,7 +478,7 @@ function pequeno(w, r) {
   l.layoutHorizontally();
   l.spacing = 4;
   texto(l, 'RAP', Font.semiboldSystemFont(10), K.sub, 0.8);
-  if (v != null) texto(l, textoVar(v), Font.semiboldSystemFont(10), corVarK(v), 0.8);
+  if (v != null && a.fmtVar(v)) texto(l, a.fmtVar(v), Font.semiboldSystemFont(10), corVarK(v), 0.8);
   w.addSpacer();
   const o = {
     foto, r, base: c.base, img: 20, fonte: 11, nome: false, valor: false, abrev: true,
