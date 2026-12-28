@@ -238,9 +238,10 @@ async function agendarHold(cfg, itens, mapa, prefixo) {
       x.threadIdentifier = 'trade-helper-hold';
       x.title = 'Trade Helper';
       x.body = '🔓 ' + q.i.nome + ' saiu do hold: já dá pra trocar';
-      x.userInfo = { aba: 'inv' };
+      // O toque abre a ficha do item que saiu do hold (painel.js lê "item").
+      x.userInfo = { aba: 'inv', item: String(q.i.assetId) };
       try {
-        x.openURL = 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?aba=inv';
+        x.openURL = 'scriptable:///run/' + encodeURIComponent(Script.name()) + '?aba=inv&item=' + encodeURIComponent(String(q.i.assetId));
       } catch (e) {
         // sem openURL: o toque segue o padrão do Scriptable
       }
