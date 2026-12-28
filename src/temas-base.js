@@ -83,7 +83,7 @@ body>.ceu>span{position:absolute;display:block;pointer-events:none}
 @keyframes pAnel{0%{transform:scale(.6);opacity:0}15%{opacity:.9}100%{transform:scale(1.3);opacity:0}}
 @keyframes pVarreV{0%{filter:none}30%{filter:brightness(1.5);box-shadow:0 0 24px rgba(120,255,60,.75)}100%{filter:none}}
 /* Vidro (o --vidro é none neste tema; fica para quando voltar a ter vidro). */
-.mais,.seg,.faixa,.chip,.grupo,.folha,.vazio,input[type=search]{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.mais,.seg,.faixa,.chip,.grupo,.folha,p.vazio,input[type=search]{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 
 /* ---------- Dark Aero: aurora verde, partículas subindo, brilho correndo nos botões e anéis pulsando ---------- */
 :root:not(.th0)[data-tema=darkaero] body>.ceu .k1{left:0;top:18%;width:calc(100% + 600px);height:220px;opacity:.5;will-change:transform;animation:thNuvem600 60s linear infinite;
@@ -92,7 +92,7 @@ body>.ceu>span{position:absolute;display:block;pointer-events:none}
   background:radial-gradient(circle at 30px 50px,rgba(140,255,100,.55) 0 1.4px,transparent 3px),radial-gradient(circle at 160px 140px,rgba(140,255,100,.4) 0 1px,transparent 2.4px),radial-gradient(circle at 90px 230px,rgba(200,255,180,.5) 0 1.2px,transparent 2.6px);background-size:200px 260px}
 :root:not(.th0)[data-tema=darkaero] .faixa{position:relative;overflow:hidden;isolation:isolate}
 :root:not(.th0)[data-tema=darkaero] .faixa::before{content:"";position:absolute;top:-40%;left:-10%;width:60%;height:180%;z-index:-1;pointer-events:none;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07) 40%,rgba(255,255,255,.12) 50%,transparent)}
-:root:not(.th0)[data-tema=darkaero] :is(.grupo,.an-grupo,.av-proposta){background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 30%),var(--card);border-top-color:rgba(160,255,120,.35)}
+:root:not(.th0)[data-tema=darkaero] :is(.grupo,.an-grupo){background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 30%),var(--card);border-top-color:rgba(160,255,120,.35)}
 :root:not(.th0)[data-tema=darkaero] .btn:not(.sec){padding-left:34px;
   background:radial-gradient(circle 6px at 17px 50%,#ffffff,#c8ffae 35%,rgba(70,255,30,.6) 70%,rgba(70,255,30,0) 100%),var(--acc-fundo)}
 [data-tema=darkaero] .btn,[data-tema=darkaero] .seg.abas button.on{position:relative;overflow:hidden;box-shadow:0 0 14px var(--p-brilho),inset 0 1px 0 rgba(255,255,255,.4)}

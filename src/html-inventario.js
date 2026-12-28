@@ -32,11 +32,9 @@ function inventario(r, cfg) {
   const lns = r.linhas || {};
   const disp = r.disparos && r.disparos.por ? r.disparos : { n: 0, por: {} };
   const G = cartao.parametrosGiro(cfg);
-  const cartoes = r.itens
-    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G, disp.por[String(i.assetId)] || ''));
-  // v8.18.4: mosaico em 3 colunas flex (a página redistribui pela coluna mais curta ao ordenar).
-  const linhas = [0, 1, 2]
-    .map((c) => '<div class="inv-col">' + cartoes.filter((x, k) => k % 3 === c).join('') + '</div>')
+  // Cartões direto na grade de 3 colunas (CSS); a página só muda a ordem deles.
+  const linhas = r.itens
+    .map((i) => linhaItem(i, r.miniaturas[String(i.assetId)], alertas[i.uaid], lns[String(i.assetId)] || null, G, disp.por[String(i.assetId)] || ''))
     .join('');
 
   // v7.5 (Perfil, protótipo A1): a skin à esquerda; à direita (v8.10.3: nome,
@@ -55,18 +53,26 @@ function inventario(r, cfg) {
   // à direita, o bloco grande do RAP e, embaixo dele, Value e "N itens / em hold".
   // 17/12 (pedido do dono): o bloco do Value aparece sempre, com o mesmo total do
   // Resumo (totais.value: value dos itens com value + RAP dos sem value).
+  // A letra do RAP acompanha o tamanho do número; com Value a partir de "123.456"
+  // o topo vira 3 faixas (pf-gd), porque Value e "N itens" não cabem lado a lado.
+  const rapTxt = a.fmtNum(t.rap);
+  const valTxt = a.fmtNum(t.value);
+  const tamRap = rapTxt.length > 9 ? ' r4' : rapTxt.length > 7 ? ' r3' : rapTxt.length > 6 ? ' r2' : '';
+  const gd = valTxt.length > 6 ? ' pf-gd' : '';
+  // Com 0 ou 1 item não há o que ordenar.
+  const temOrdem = r.itens.length > 1;
   const html = `<div class="faixa pf">
   <div class="pf-linha pf-topo"><span class="pf-hora${velho ? ' pf-velho' : ''}"${horaEstilo} aria-label="${esc(horaRot)}">${esc(horaTxt)}</span><span class="pf-nome">${esc(nome)}</span><button type="button" class="mais pf-atualizar" aria-label="Atualizar o perfil">↻</button></div>
-  <div class="pf-corpo">
+  <div class="pf-corpo${gd}">
   <div class="pf-palco">${skin}</div>
-  <div class="pf-num pf-brap"><span class="f-rot">RAP</span><span class="f-num pf-rap"><span class="pf-mk">${a.fmtNum(t.rap)}</span></span>${varTotal(d.var && d.var.rap, per)}</div>
-  <div class="pf-num pf-bval"><span class="f-rot">Value</span><span class="f-num pf-val">${a.fmtNum(t.value)}</span></div>
+  <div class="pf-num pf-brap"><span class="f-rot">RAP</span><span class="f-num pf-rap${tamRap}">${rapTxt}</span>${varTotal(d.var && d.var.rap, per)}</div>
+  <div class="pf-num pf-bval"><span class="f-rot">Value</span><span class="f-num pf-val">${valTxt}</span></div>
   <div class="pf-pe"><span class="f-rot">${t.qtd + (t.qtd === 1 ? ' item' : ' itens')}</span>${holdTxt}</div>
   </div>
 </div>
 
-<div class="inv-barra">
-  <div class="inv-ord" role="group" aria-label="Ordem dos itens">
+<div class="inv-barra${temOrdem || temAvisos ? '' : ' oculto'}">
+  <div class="inv-ord${temOrdem ? '' : ' oculto'}" role="group" aria-label="Ordem dos itens">
     <button type="button" class="chip inv-o on" data-campo="rap" aria-pressed="true">Por RAP<span class="o-seta">↓</span></button>
     <button type="button" class="chip inv-o" data-campo="value" aria-pressed="false">Por value<span class="o-seta"></span></button>
   </div>

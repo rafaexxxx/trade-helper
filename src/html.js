@@ -71,6 +71,8 @@ function gerar(r, cfg) {
   const menu = inv.menu;
   const tituloMud = inv.titulo;
   const dia = r.diario && r.diario.dados ? r.diario : null;
+  // O Diário deu erro ao montar: o bloco do Mais continua lá e avisa.
+  const diaErro = !dia && !!(r.diario && r.diario.erro);
 
   return `<!doctype html>
 <html lang="pt-BR" data-tema="${temas.atual(r.tema)}"><head>
@@ -119,7 +121,7 @@ ${spam.tela(cfg, av.erro)}
 <div id="m-folha" class="folha oculto">
   <div class="fo-topo"><b>Mais</b><button type="button" class="fo-x" data-fecha="m-cancelar" aria-label="Fechar">✕</button></div>
   <div class="blocos">
-    ${dia ? '<button type="button" id="m-diario" class="m-dia"><span class="ic">' + icBloco('lapis') + '</span><span class="m-txt"><b class="m-q" id="m-dia-q"></b><b>Diário de trades</b><small id="m-dia-n">Lucro e trades</small></span></button>' : ''}
+    ${dia || diaErro ? '<button type="button" id="m-diario" class="m-dia"><span class="ic">' + icBloco('lapis') + '</span><span class="m-txt"><b class="m-q" id="m-dia-q"></b><b>Diário de trades</b><small id="m-dia-n">' + (dia ? 'Lucro e trades' : 'Não abriu · toque para ver o motivo') + '</small></span></button>' : ''}
     <button type="button" id="m-ajuda" class="m-aj"><b>Ajuda</b><span class="ic">${icBloco('ajuda')}</span><small>Guia e perguntas rápidas</small></button>
     ${av.erro ? '' : '<button type="button" class="m-al" id="m-alvos"><b>Alvos</b><span class="ic">' + cartao.MIRA + '</span><small id="m-alvos-sub">Itens que você quer</small></button>'}
   </div>

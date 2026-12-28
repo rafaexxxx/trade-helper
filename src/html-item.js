@@ -138,8 +138,10 @@ function linhaItem(i, miniatura, motivos, ln, G, selo) {
   // v8.18.3: os outros disparos (value, projected, demanda) não têm mais pílula no cartão.
   const seloRap = selo && /RAP/.test(selo);
   const seloHtml = selo ? '<span class="vit-up">' + esc(selo) + '</span>' : '';
+  // Item de 1 milhão ou mais: letra menor, para o número inteiro caber no cartão.
+  const mi = Math.max(i.rap || 0, i.value || 0, (ln && ln.b) || 0) >= 1000000;
   return (
-    '<div class="item grupo vit' + (i.hold ? ' h' : '') + (selo ? ' up' : '') + (seloRap ? ' up-rap' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
+    '<div class="item grupo vit' + (mi ? ' vit-mi' : '') + (i.hold ? ' h' : '') + (selo ? ' up' : '') + (seloRap ? ' up-rap' : '') + '" data-uaid="' + esc(i.uaid) + '" data-asset="' + esc(i.assetId) + '" data-titulo="' + esc(i.nome) +
     '" role="button" tabindex="0" aria-label="' + esc(i.nome + ', RAP ' + a.fmtNum(i.rap)) +
     '" data-value="' + i.valorEfetivo + '" data-rap="' + i.rap +
     '" data-vendas="' + (ln && ln.v != null ? ln.v : -1) +
@@ -205,9 +207,8 @@ function quando(ms, agora) {
 
 // Variação de um total na faixa: "▲ 2,1% em 24h".
 function varTotal(v, per) {
-  // v8.29.5: sem histórico (conta/celular novo) não mostra nada. NUNCA usar a classe
-  // "vazio" aqui: ela é a caixa de lista vazia e virava uma caixa por cima do RAP.
-  if (!per || !v || v.pct == null) return '<span class="f-var f-sem">—</span>';
+  // Sem histórico (conta/celular novo) não mostra nada.
+  if (!per || !v || v.pct == null) return '';
   // v8.22 (GL-2): formato único (analise.fmtVar); abaixo de 0,05% = "estável".
   if (!a.fmtVar(v.pct)) return '<span class="f-var">estável ' + esc(per.curto) + '</span>';
   const s = v.pct > 0 ? '▲ ' : v.pct < 0 ? '▼ ' : '';

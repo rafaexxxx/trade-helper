@@ -414,6 +414,8 @@ function paraPagina(store, rolimons, userId) {
   const mesmaConta = d.userId === userId;
   return {
     comecou: !!d.ref && mesmaConta,
+    // Arquivo e cópia ilegíveis: a tela avisa (não pode parecer um Diário vazio).
+    ilegivel: d.estado === 'corrompido',
     // DD-16: soma das trades cortadas pelo limite (entra só no "Tudo" do placar).
     arquivo: mesmaConta && d.arquivo.n ? d.arquivo : null,
     pendentes: mesmaConta
@@ -598,6 +600,7 @@ function css() {
 .dt-g b{font-size:24px}
 .dia-apagar{width:100%;min-height:46px;margin:0;border:1.5px solid var(--neg);border-radius:14px;background:none;box-shadow:none;color:var(--neg);font:inherit;font-size:14px;font-weight:800}
 .dia-vazio{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;border:1.5px dashed var(--borda)}
+.dia-vazio.erro{border:1.5px solid var(--neg);background:var(--card)}
 .dia-vazio b{font-size:16px;font-weight:800}
 .dia-vazio span{font-size:13px;font-weight:600;color:var(--sub);line-height:1.45}
 /* Trade antiga à mão. */
@@ -698,9 +701,9 @@ function script(dadosJson, ponteJson, miniJson) {
   }
 
   function lado(l, classe, rotulo){
-    return '<div class="dia-lado ' + classe + '"><div class="dia-rot"><span>' + rotulo + '</span><span>' + fmt(soma(l)) + '</span></div>' +
+    return '<div class="dia-lado ' + classe + '"><div class="dia-rot"><span>' + rotulo + '</span><span>' + fmt(somaHoje(l)) + '</span></div>' +
       l.map(function(it){
-        return '<div class="dia-it">' + thumb(it) + '<span class="nome">' + esc(it.n) + '</span><span class="v">' + fmt(it.v) + '</span></div>';
+        return '<div class="dia-it">' + thumb(it) + '<span class="nome">' + esc(it.n) + '</span><span class="v">' + fmt(vHoje(it)) + '</span></div>';
       }).join('') + '</div>';
   }
 
@@ -820,10 +823,14 @@ function script(dadosJson, ponteJson, miniJson) {
       (pct ? '<div class="dp-pct"><strong>' + sobe + pct + '</strong>sobre o que deu</div>' : '') + '</div>' + chips + '</div>';
   }
   function desenharSecao(){
+    if (D.ilegivel) {
+      $('dia-secao').innerHTML = '<div class="dia-vazio erro"><b>O Diário não abriu</b><span>O arquivo das trades está ilegível, e a cópia também. Nada foi apagado, e o app não grava nada por cima enquanto estiver assim.</span>' +
+        '<span>Feche e abra o app. Se continuar, toque em Mais > Diagnóstico > Copiar diagnóstico.</span></div>';
+      return;
+    }
     var l = D.trades;
     var n = l.length;
-    // 17/12: o gráfico e os 4 números seguem o período do placar (antes eram de todas as
-    // trades e o fim do gráfico não batia com o "Lucro em 30 dias").
+    // O gráfico, os 4 números e a lista seguem o período do placar.
     var diasP = PERIODOS[periodo];
     var desdeP = diasP ? Date.now() - diasP * 86400000 : -Infinity;
     var lp = l.filter(function(t){ return t.data >= desdeP; });
@@ -838,7 +845,9 @@ function script(dadosJson, ponteJson, miniJson) {
     if (np2) {
       // D.trades vem da mais nova para a mais antiga. Em "Tudo", começa da soma das
       // trades guardadas só como total (DD-16), igual ao placar.
-      var acc = !diasP && D.arquivo && D.arquivo.n ? D.arquivo.lucro || 0 : 0;
+      var arq = !diasP && D.arquivo && D.arquivo.n ? D.arquivo : null;
+      var acc = arq ? arq.lucro || 0 : 0;
+      var media = (total + acc) / (np2 + (arq ? arq.n : 0));
       var antigas = lp.slice().reverse(), serie = [[antigas[0].data - 86400000, acc]];
       antigas.forEach(function(t){ acc += lucro(t); serie.push([t.data, acc]); });
       // v8.29 (Mosaico): gráfico em cima e os 4 números em blocos 2 × 2.
@@ -848,14 +857,17 @@ function script(dadosJson, ponteJson, miniJson) {
       h += '<div class="dia-bento"><div class="dia-gf"><small>Lucro acumulado</small>' + grafico(serie) + '</div>' +
         st('g', 'M12 20V6M5.5 12 12 5.5l6.5 6.5', 'Melhor', sinal(melhor), cor(melhor)) +
         st('p', 'M12 4v14M5.5 12l6.5 6.5 6.5-6.5', 'Pior', sinal(pior), cor(pior)) +
-        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(total / np2), cor(total / np2)) +
+        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(media), cor(media)) +
         st('l', 'M5 12.5l4.5 4.5L19 7.5', 'Com lucro', ganhou + ' de ' + np2, '') + '</div>';
     }
-    if (n) {
+    if (n && !np2) {
+      h += '<div class="dia-vazio"><b>Nenhuma trade nestes ' + diasP + ' dias</b><span>Toque em Tudo para ver ' + (n === 1 ? 'a trade guardada.' : 'as ' + n + ' trades guardadas.') + '</span></div>';
+    }
+    if (np2) {
       // v8.29 (Mosaico): cada trade = Dou | Recebo (fotos e soma) em cima; data e
       // Robux à esquerda e o resultado num bloco cheio à direita, embaixo.
-      // O toque mostra "Apagar do diário" (o 2º toque apaga).
-      h += '<div class="dia-trs">' + l.map(function(t){
+      // O toque mostra os itens e "Apagar do diário" (o 2º toque apaga).
+      h += '<div class="dia-trs">' + lp.map(function(t){
         var lu = lucro(t);
         var x = new Date(t.data);
         var rb = t.robux ? (t.robux > 0 ? 'Recebo ' : 'Dou ') + fmt(Math.abs(t.robux)) + ' Robux' : 'sem Robux';
@@ -865,6 +877,7 @@ function script(dadosJson, ponteJson, miniJson) {
           seta(lu, 'dia-seta') +
           '<span class="dt-d"><b>' + x.getDate() + ' ' + MESES[x.getMonth()] + (t.manual ? '<i class="dt-tag">à mão</i>' : '') + '</b><small>' + rb + '</small></span>' +
           '<span class="dt-g ' + fundo(lu) + '"><span>' + (Math.round(lu) < 0 ? 'perda' : 'lucro') + '</span><b class="dia-num">' + sinal(lu) + '</b></span></span></button>' +
+          (aberta === t.id ? (t.saiu.length ? lado(t.saiu, 'dou', 'Dou') : '') + (t.entrou.length ? lado(t.entrou, 'rec', 'Recebo') : '') : '') +
           // Trade à mão recém-salva (id < 0) só pode ser apagada depois que a ponte devolve o id.
           (aberta === t.id && t.id > 0 ? '<button type="button" class="dia-apagar" data-apagar="' + t.id + '">' + (apagarArmado ? 'Toque de novo para apagar' : 'Apagar do diário') + '</button>' : '') +
           '</div>';
@@ -885,7 +898,25 @@ function script(dadosJson, ponteJson, miniJson) {
     if (mais) mais.classList.toggle('oculto', !D.comecou);
     desenharPerguntas();
     desenharSecao();
-    if (window.thAoMudarDiario) { try { window.thAoMudarDiario(D.pendentes.length); } catch (e) {} }
+    if (window.thAoMudarDiario) { try { window.thAoMudarDiario(D.pendentes.length, D.ilegivel); } catch (e) {} }
+  }
+  // O último estado confirmado pelo arquivo: se a ponte recusar, a tela volta para ele.
+  var certo = { trades: D.trades.slice(), pendentes: D.pendentes.slice() };
+  // Aviso por cima de qualquer tela (o do topo do Perfil não aparece com o Diário aberto).
+  var toastTimer = null;
+  function avisoErro(txt){
+    var t = $('dia-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'dia-toast';
+      t.className = 'an-toast';
+      t.setAttribute('role', 'alert');
+      document.body.appendChild(t);
+    }
+    t.textContent = txt;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 4000);
   }
 
   function avisoOk(txt){
@@ -986,13 +1017,6 @@ function script(dadosJson, ponteJson, miniJson) {
       periodo = per;
       try { localStorage.setItem('th-dia-placar', per); } catch (e) {}
       desenharSecao();
-      return;
-    }
-    if (b.id === 'dt-responder') {
-      fecharTela();
-      var bi = document.querySelector('#abas button[data-aba="inv"]');
-      if (bi) bi.click();
-      window.scrollTo(0, 0);
       return;
     }
     var ap = b.getAttribute('data-apagar');
@@ -1118,6 +1142,8 @@ function script(dadosJson, ponteJson, miniJson) {
     ponte('acao=manual&d=' + data + '&r=' + r + '&s=' + lista(man.saiu) + '&e=' + lista(man.entrou));
     fecharMan();
     aberta = null;
+    // Trade de antes do período aberto: mostra "Tudo", senão ela sumiria ao salvar.
+    if (PERIODOS[periodo] && data < Date.now() - PERIODOS[periodo] * 86400000) periodo = 'tudo';
     tudo();
   }
   $('td-mais').addEventListener('click', abrirMan);
@@ -1198,24 +1224,27 @@ function script(dadosJson, ponteJson, miniJson) {
       var msg = res && res.erro ? res.erro : 'resposta vazia';
       var diag = $('diag-diario');
       if (diag) diag.textContent = 'Diário: ' + msg;
-      // v8.10: trade à mão recusada: sai da lista e a tela reabre com o que foi digitado.
-      var antes = D.trades.length;
-      D.trades = D.trades.filter(function(t){ return t.id > 0; });
-      if (D.trades.length !== antes) {
-        tudo();
-        if (ultimaMan) {
-          man = ultimaMan;
-          ultimaMan = null;
-          man.editando = null;
-          man.erro = 'Não salvou: ' + msg + '.';
-          desenharMan();
-          $('tela-dman').classList.remove('oculto');
-        }
-      }
+      // Não gravou: a tela volta ao que está no arquivo (a pergunta ou a trade reaparece).
+      D.trades = certo.trades.slice();
+      D.pendentes = certo.pendentes.slice();
+      aberta = null;
+      $('dia-ok').classList.add('oculto');
+      tudo();
+      // v8.10: trade à mão recusada: a tela reabre com o que foi digitado.
+      if (ultimaMan) {
+        man = ultimaMan;
+        ultimaMan = null;
+        man.editando = null;
+        man.erro = 'Não salvou: ' + msg + '.';
+        desenharMan();
+        $('tela-dman').classList.remove('oculto');
+      } else avisoErro('Não gravou no Diário. Tente de novo.');
       return;
     }
     ultimaMan = null;
-    // Não apaga perguntas que a pessoa já respondeu nesta tela.
+    certo = { trades: (res.trades || D.trades).slice(), pendentes: (res.pendentes || []).slice() };
+    D.ilegivel = !!res.ilegivel;
+    // Não traz de volta perguntas que a pessoa já respondeu nesta tela.
     D.trades = res.trades || D.trades;
     var ids = {};
     for (var k = 0; k < D.pendentes.length; k++) ids[D.pendentes[k].id] = 1;

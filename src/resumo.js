@@ -1,10 +1,11 @@
 // v8.18: linha "Resumo" no Perfil (entre o cartão do avatar e o "Robux para trade") que abre a folha:
 // (a) o que mudou desde a última vez que ele ABRIU a folha (retrato dados/resumo_visto.json,
-// uaid -> [rap, value, demanda], gravado pela ponte `resumovisto` só quando a folha abre);
+// uaid -> [rap, value, demanda, 1 se tem value], gravado pela ponte `resumovisto` só quando a folha abre);
 // (b) totais e variação em 24 h e 7 dias (7 dias: série própria dados/resumo_total.json);
 // (c) hold, riscos (projected / disparo) e Best abaixo do RAP.
 const avaliador = require('avaliador');
 const analise = require('analise');
+const { periodoReal } = require('html-item');
 
 const ARQ = 'resumo_visto';
 const ARQ_TOTAL = 'resumo_total';
@@ -27,7 +28,8 @@ function porAsset(itens) {
     if (!m[k]) {
       m[k] = {
         assetId: k, nome: i.nome || 'Item ' + k, rap: num(i.rap), value: num(i.valorEfetivo != null ? i.valorEfetivo : i.value),
-        demanda: i.demanda != null ? num(i.demanda) : -1, projected: !!i.projected, uaids: [], n: 0, hold: 0,
+        // temV: o item tem value de verdade (sem ele, "value" é só o RAP repetido).
+        temV: num(i.value) > 0, demanda: i.demanda != null ? num(i.demanda) : -1, projected: !!i.projected, uaids: [], n: 0, hold: 0,
       };
     }
     m[k].uaids.push(String(i.uaid));
@@ -51,7 +53,7 @@ function lerVisto(store) {
 function gravarVisto(store, itens, agora) {
   const mapa = {};
   for (const i of itens || []) {
-    mapa[String(i.uaid)] = [num(i.rap), num(i.valorEfetivo != null ? i.valorEfetivo : i.value), i.demanda != null ? num(i.demanda) : -1];
+    mapa[String(i.uaid)] = [num(i.rap), num(i.valorEfetivo != null ? i.valorEfetivo : i.value), i.demanda != null ? num(i.demanda) : -1, num(i.value) > 0 ? 1 : 0];
   }
   store.gravar(ARQ, { data: agora, itens: mapa });
 }
@@ -109,14 +111,19 @@ function paraPagina(o) {
       }
       if (!r0) continue;
       const dr = pct(num(r0[0]), a.rap);
-      const dv = num(r0[1]) > 0 && a.value > 0 ? pct(num(r0[1]), a.value) : 0;
+      // Retrato antigo (sem o 4º campo): value diferente do RAP = tinha value.
+      const tinhaV = r0.length > 3 ? !!num(r0[3]) : num(r0[1]) !== num(r0[0]) || a.temV;
+      const dv = tinhaV && a.temV ? pct(num(r0[1]), a.value) : 0;
+      const trocouV = tinhaV !== a.temV;
       const d0 = r0.length > 2 ? num(r0[2]) : -1;
       const mudouDem = d0 >= 0 && a.demanda >= 0 && d0 !== a.demanda;
       const forca = Math.max(Math.abs(dr), Math.abs(dv));
-      if (forca < 0.05 && !mudouDem) continue;
+      if (forca < 0.05 && !mudouDem && !trocouV) continue;
       r.mudou.push({
         nome: a.nome, img: mini[k] || null, n: a.n, rap0: num(r0[0]), rap1: a.rap, v0: num(r0[1]), v1: a.value, pr: dr, pv: dv,
-        forca: forca + (mudouDem ? 0.01 : 0), sinal: Math.abs(dr) >= Math.abs(dv) ? dr : dv,
+        // 1 = ganhou value, -1 = ficou sem value, 0 = igual.
+        gv: trocouV ? (a.temV ? 1 : -1) : 0,
+        forca: forca + (mudouDem ? 0.01 : 0) + (trocouV ? 100 : 0), sinal: Math.abs(dr) >= Math.abs(dv) ? dr : dv,
         dem: mudouDem ? [analise.rotuloDemanda(d0), analise.rotuloDemanda(a.demanda)] : null,
       });
     }
@@ -126,9 +133,16 @@ function paraPagina(o) {
 
   // (b) totais, 24 h e 7 dias
   const p7 = pct7d(store, totais, agora);
+  const per = periodoReal(dia && dia.base, agora);
+  const vr = dia && dia.var && dia.var.rap;
   r.totais = {
     value: num(totais.value),
     rap: num(totais.rap),
+    // Nenhum item com value: o total de Value é só o RAP repetido (a folha não mostra).
+    temV: num(totais.comValue) > 0,
+    // Período de verdade da comparação ("em 24h", "em 6h", "desde 13/11 14:05") e a diferença do RAP.
+    per: per ? per.curto : 'em 24h',
+    d24: vr ? num(vr.depois) - num(vr.antes) : 0,
     v24: pct24(dia, 'value'),
     r24: pct24(dia, 'rap'),
     v7: p7.value,
@@ -146,7 +160,8 @@ function paraPagina(o) {
     if (sel[k]) motivos.push(String(sel[k]));
     if (motivos.length) r.risco.push({ id: k, nome: a.nome, img: mini[k] || null, txt: motivos.join(' · ') });
     const l = linhas[k];
-    if (l && l.b > 0 && a.rap > 0 && l.b < a.rap) r.best.push({ id: k, nome: a.nome, img: mini[k] || null, rap: a.rap, best: l.b, p: pct(a.rap, l.b) });
+    // Só a partir de 1% abaixo (a mesma régua da tela do item): menos que isso é ruído.
+    if (l && l.b > 0 && a.rap > 0 && l.b <= a.rap * 0.99) r.best.push({ id: k, nome: a.nome, img: mini[k] || null, rap: a.rap, best: l.b, p: pct(a.rap, l.b) });
   }
   r.best.sort((x, y) => x.p - y.p);
   r.best = r.best.slice(0, MAX);
@@ -175,7 +190,7 @@ function css() {
 .rs-pill.neg{background:var(--neg);color:var(--on-status)}
 .rs-pill.mut{background:var(--card2);color:var(--sub)}
 #rs-fundo{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.4)}
-#rs-folha{position:fixed;left:0;right:0;bottom:0;height:auto;max-height:88%;box-sizing:border-box;z-index:70;background:var(--folha);border-top:1px solid var(--heroi-borda,var(--borda));border-radius:var(--r-folha,22px) var(--r-folha,22px) 0 0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 20px);overflow:auto;transform:translateY(105%);transition:transform .3s;color:var(--fg)}
+#rs-folha{position:fixed;left:0;right:0;bottom:0;height:auto;max-height:88%;box-sizing:border-box;z-index:70;background:var(--folha);border-top:1px solid var(--heroi-borda,var(--borda));border-radius:var(--r-folha,22px) var(--r-folha,22px) 0 0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 20px);overflow:auto;overscroll-behavior:contain;transform:translateY(105%);transition:transform .3s;color:var(--fg)}
 #rs-folha.v{transform:none}
 #rs-fundo.oculto{display:none}
 /* v8.23 (protótipo R-A): frase no topo, blocos empilhados, ritmo de 12px. */
@@ -191,6 +206,7 @@ function css() {
 .rs-bl1{display:inline-flex;align-items:center;gap:8px;color:var(--fg);font-weight:800}
 .rs-tt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .rs-tt>div{min-width:0;padding:12px;border-radius:14px;background:var(--card2)}
+.rs-tt>div:only-child{grid-column:1/-1}
 .rs-tt .k{font-size:12.5px;font-weight:700;color:var(--sub)}
 .rs-tt .n{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:30px;line-height:1.05;letter-spacing:-.01em;margin:3px 0 8px;font-variant-numeric:tabular-nums}
 .rs-tt .n.rap{color:var(--rap)}
@@ -243,7 +259,7 @@ function script(res) {
   function quieto(txt){ return '<div class="rs-quieto"><span class="rs-ic g">' + OK + '</span>' + txt + '</div>'; }
   function foto(nome, img){ return '<div class="rs-tl"><span>' + esc(String(nome).charAt(0).toUpperCase()) + '</span>' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.remove()">' : '') + '</div>'; }
   function tem(p){ return p != null && Math.abs(p) >= 0.05; }
-  function linha(nome, sub, dir, img){ return '<div class="rs-it"><div class="rs-tl">' + '<span>' + esc(String(nome).charAt(0).toUpperCase()) + '</span>' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.remove()">' : '') + '</div><div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
+  function linha(nome, sub, dir, img){ return '<div class="rs-it">' + foto(nome, img) + '<div class="rs-fl"><div class="rs-nm">' + esc(nome) + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>' + (dir || '') + '</div>'; }
   function pil(p){ return p == null ? '<span class="rs-pill mut">—</span>' : Math.abs(p) < 0.05 ? '<span class="rs-pill mut">estável</span>' :'<span class="rs-pill ' + cl(p) + '">' + sg(p) + '</span>'; }
 
   function parteA(){
@@ -252,10 +268,14 @@ function script(res) {
     var h = '<div class="rs-bl"><div class="rs-bt"><span class="rs-bl1">Mudou desde ' + dia(R.desde) + '</span><span>' + R.mudou.length + (R.mudou.length === 1 ? ' item' : ' itens') + '</span></div><div>';
     for (var i = 0; i < R.mudou.length; i++) {
       var m = R.mudou[i];
-      var sub = 'RAP ' + f(m.rap0) + ' → <b>' + f(m.rap1) + '</b>';
-      if (m.v0 > 0 && m.v1 > 0) sub += ' · Value ' + f(m.v0) + ' → ' + f(m.v1);
-      if (m.dem) sub += '<br>Demanda: ' + esc(m.dem[0]) + ' → ' + esc(m.dem[1]);
-      h += linha(m.nome + (m.n > 1 ? ' ×' + m.n : ''), sub, Math.abs(m.sinal) >= 0.05 ? pil(m.sinal) : '', m.img);
+      // Só o que mudou de verdade (o Value de item sem value é o RAP: não repete).
+      var ps = [];
+      if (tem(m.pr)) ps.push('RAP ' + f(m.rap0) + ' → <b>' + f(m.rap1) + '</b>');
+      if (m.gv > 0) ps.push('Ganhou value: ' + f(m.v1));
+      else if (m.gv < 0) ps.push('Ficou sem value (era ' + f(m.v0) + ')');
+      else if (tem(m.pv)) ps.push('Value ' + f(m.v0) + ' → ' + f(m.v1));
+      if (m.dem) ps.push('Demanda: ' + esc(m.dem[0]) + ' → ' + esc(m.dem[1]));
+      h += linha(m.nome + (m.n > 1 ? ' ×' + m.n : ''), ps.join('<br>'),Math.abs(m.sinal) >= 0.05 ? pil(m.sinal) : '', m.img);
     }
     return h + '</div></div>';
   }
@@ -282,21 +302,22 @@ function script(res) {
     return ordem;
   }
   function frase(lista){
-    var T = R.totais, p = T ? T.r24 : null, h = 'Seu inventário';
-    if (p != null) h += !tem(p) ? ' está estável em 24h' : p > 0 ? ' <em>subiu ' + num1(p) + '%</em> em 24h' : ' <s>caiu ' + num1(p) + '%</s> em 24h';
-    else h += ' agora';
+    // A frase diz quanto (em número); a % fica no bloco "Quanto vale", sem repetir.
+    var T = R.totais, p = T ? T.r24 : null, h;
+    if (p == null) h = 'Ainda sem comparação';
+    else if (!tem(p)) h = 'Seu inventário está estável ' + esc(T.per);
+    else h = 'Seu inventário ' + (p > 0 ? '<em>subiu ' : '<s>caiu ') + f(Math.abs(T.d24)) + (p > 0 ? '</em> ' : '</s> ') + esc(T.per);
     if (lista.length) h += ' · <s>' + lista.length + (lista.length === 1 ? ' alerta' : ' alertas') + '</s>';
     return '<div class="rs-fr">' + h + '</div>';
   }
-  function num1(p){ return Math.abs(p).toFixed(1).replace('.', ','); }
   function parteB(){
     var T = R.totais;
     function col(k, n, cls, p24, p7){
       return '<div><div class="k">' + k + '</div><div class="n ' + cls + '">' + f(n) + '</div>' +
         (tem(p24) ? pil(p24) : '') + (tem(p7) ? '<div class="d7">7 dias ' + pil(p7) + '</div>' : '') + '</div>';
     }
-    return '<div class="rs-bl"><div class="rs-bt"><span class="rs-bl1">Quanto vale</span>' + (tem(T.r24) || tem(T.v24) ? '<span>últimas 24h</span>' : '') + '</div>' +
-      '<div class="rs-tt">' + col('RAP', T.rap, 'rap', T.r24, T.r7) + col('Value', T.value, '', T.v24, T.v7) + '</div></div>';
+    return '<div class="rs-bl"><div class="rs-bt"><span class="rs-bl1">Quanto vale</span>' + (tem(T.r24) || (T.temV && tem(T.v24)) ? '<span>' + esc(T.per) + '</span>' : '') + '</div>' +
+      '<div class="rs-tt">' + col('RAP', T.rap, 'rap', T.r24, T.r7) + (T.temV ? col('Value', T.value, '', T.v24, T.v7) : '') + '</div></div>';
   }
   function atencao(lista){
     if (!lista.length) return quieto('Sem riscos agora.');
@@ -308,7 +329,7 @@ function script(res) {
     return h + '</div>';
   }
   function hold(){
-    if (!R.hold.length) return quieto('Nenhum item em hold.');
+    if (!R.hold.length) return '';
     var h = '', n = 0, i;
     for (i = 0; i < R.hold.length; i++) {
       n += R.hold[i].n;

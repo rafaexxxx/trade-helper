@@ -43,8 +43,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     marcarBarra();
     metaHora();
     try { localStorage.setItem('aba', x); } catch (e) {}
-    // v8.18.5: ao mostrar o Perfil, refaz o mosaico (a lista estava escondida ou os cartões mudaram).
-    if (x === 'inv') { var ri = $('inv-1'); if (ri && ri.thRebalancar) ri.thRebalancar(); }
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
     if (x === 'plano' && window.thAbrirPlano) window.thAbrirPlano();
@@ -82,23 +80,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   if (abaInicial && TITULOS[abaInicial]) aba(abaInicial);
   else try { var abaSalva = localStorage.getItem('aba'); if (abaSalva && abaSalva !== 'inv' && TITULOS[abaSalva]) aba(abaSalva); } catch (e) {}
 
-  // Blocos recolhíveis (Avaliar trade e Anúncios): lembram se você os abriu ou fechou.
-  // (No Inventário, alertas e mudanças ficam na linha de cada item.)
-  var recolhiveis = document.querySelectorAll('details.bloco[data-chave]');
-  for (var k = 0; k < recolhiveis.length; k++) {
-    (function(b){
-      var chave = 'aberto:' + b.getAttribute('data-chave');
-      try {
-        var s = localStorage.getItem(chave);
-        if (s === '1') b.open = true;
-        else if (s === '0') b.open = false;
-      } catch (e) {}
-      b.addEventListener('toggle', function(){
-        try { localStorage.setItem(chave, b.open ? '1' : '0'); } catch (e) {}
-      });
-    })(recolhiveis[k]);
-  }
-
   // v6.10: o toque no item abre a tela do item (cartao.js, usada pelas duas contas
   // e pelo Avaliar), com os alertas e as mudanças do período no fim.
 
@@ -126,33 +107,15 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       if (dir !== 'asc') dir = 'desc';
       raiz.thOrdem = campo;
       raiz.thDir = dir;
-      // v8.18.4: mosaico. Os cartões ficam em 3 colunas flex (.inv-col); tira todos, ordena e
-      // põe cada um na coluna mais curta no momento (escondida/sem medida: alterna 1,2,3).
       var linhas = Array.prototype.slice.call(lista.querySelectorAll('.item.vit'));
-      var cols = Array.prototype.slice.call(lista.querySelectorAll(':scope > .inv-col'));
-      while (cols.length < 3) {
-        var nc = document.createElement('div');
-        nc.className = 'inv-col';
-        lista.appendChild(nc);
-        cols.push(nc);
-      }
       linhas.sort(function(x, y){
         var p = numOrdem(x, campo), q = numOrdem(y, campo);
         if ((p === null) !== (q === null)) return p === null ? 1 : -1;
         if (p === null || p === q) return Number(y.getAttribute('data-rap')) - Number(x.getAttribute('data-rap'));
         return dir === 'desc' ? q - p : p - q;
       });
-      linhas.forEach(function(l){ if (l.parentNode) l.parentNode.removeChild(l); });
-      var medir = lista.offsetParent !== null;
-      linhas.forEach(function(l, n){
-        var alvo = cols[n % cols.length];
-        // 17/12: a grade (CSS: .inv-col sem caixa) segue esta ordem; cartões da linha com a mesma altura.
-        l.style.order = n;
-        if (medir) {
-          for (var c = 0; c < cols.length; c++) if (cols[c].offsetHeight < alvo.offsetHeight) alvo = cols[c];
-        }
-        alvo.appendChild(l);
-      });
+      // A grade de 3 colunas (CSS) segue a ordem dos cartões na lista.
+      linhas.forEach(function(l){ lista.appendChild(l); });
       // Realce do campo em cada cartão (CSS .inv-lista[data-campo=...]).
       lista.setAttribute('data-campo', campo);
       // v7.5.7: a direção também (v7.5.9: a seta saiu do rótulo; o atributo fica).
@@ -176,25 +139,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       }
     };
     raiz.thOrdenar('rap', 'desc');
-    // v8.18.5: refaz a distribuição do mosaico quando o Perfil aparece e depois que os campos dos
-    // cartões chegam (chegada, Anúncios, vendas/Best, conselho): debounce de 150 ms, só com a lista visível.
-    raiz.thRebalancar = function(){
-      clearTimeout(raiz.thRebal);
-      raiz.thRebal = setTimeout(function(){
-        if (lista.offsetParent !== null) raiz.thOrdenar(raiz.thOrdem, raiz.thDir);
-      }, 150);
-    };
-    try {
-      if (window.MutationObserver) {
-        // Ignora o que o próprio mosaico faz (mover cartões entre as colunas).
-        new MutationObserver(function(regs){
-          for (var q = 0; q < regs.length; q++) {
-            var al = regs[q].target;
-            if (al !== lista && !(al.classList && al.classList.contains('inv-col'))) { raiz.thRebalancar(); return; }
-          }
-        }).observe(lista, { childList: true, subtree: true, characterData: true });
-      }
-    } catch (e) {}
     for (var k = 0; k < botoesOrdem.length; k++) {
       botoesOrdem[k].addEventListener('click', function(ev){
         var campo = ev.currentTarget.getAttribute('data-campo');
@@ -448,16 +392,17 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   $('m-cancelar').addEventListener('click', fecharMenu);
   // ---------- Diário (v6.13: tela própria pelo menu ⋯) ----------
   // O número de perguntas aparece no bloco ("1 pergunta esperando"); diario.js avisa quando muda.
-  window.thAoMudarDiario = function(n){
+  window.thAoMudarDiario = function(n, ilegivel){
     // v8.30 (Mosaico): o número fica grande no bloco (#m-dia-q) e o texto embaixo dele.
     var el = $('m-dia-n');
-    if (el) el.textContent = n ? (n === 1 ? 'pergunta esperando' : 'perguntas esperando') + ' · lucro e trades' : 'Lucro e trades';
+    if (el) el.textContent = ilegivel ? 'O arquivo não abriu' : n ? (n === 1 ? 'pergunta esperando' : 'perguntas esperando') + ' · lucro e trades' : 'Lucro e trades';
     var q = $('m-dia-q');
     if (q) q.textContent = n ? String(n) : '';
   };
   if ($('m-diario')) $('m-diario').addEventListener('click', function(){
     fecharMenu();
     if (window.thAbrirDiario) window.thAbrirDiario();
+    else $('m-diag').click(); // o Diário não montou: o motivo está no Diagnóstico
   });
   // ---------- Ajuda (v5.4) ----------
   $('m-ajuda').addEventListener('click', function(){
