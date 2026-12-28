@@ -201,9 +201,17 @@ module.exports = {
   SILENCIO_FIM_H: 8,
   // Só avisa de anúncios criados há no máximo X min (os mais velhos já devem ter fechado).
   NOTIF_ANUNCIO_IDADE_MAX_MIN: 60,
-  // v8.16: notificação de anúncio SÓ quando o anúncio pede item seu e a trade exata
-  // é "Vale muito" (upgrade ou downgrade), com o item principal girando. As
-  // sugestões do app (itens aleatórios) não avisam mais, ficam só na aba.
+  // Notificação de anúncio SÓ quando ele pede item seu, a trade exata é boa e o item
+  // principal gira: "Vale muito" (seu upgrade ou downgrade) ou, abaixo disso e no
+  // 1 por 1, overpay: ganho em value de pelo menos MIN_PCT % E MIN_VALUE. As
+  // sugestões do app (itens aleatórios) não avisam, ficam só na aba.
+  NOTIF_OVERPAY_MIN_PCT: 8,
+  NOTIF_OVERPAY_MIN_VALUE: 300,
+  // Das NOTIF_MAX_DIA do dia, no máximo X só de overpay (o resto fica guardado para
+  // o "Vale muito" e os alvos).
+  NOTIF_OVERPAY_MAX_DIA: 5,
+  // A mesma pessoa, ou uma trade igual (mesmos itens), só avisa de novo após X horas.
+  NOTIF_REPETIR_H: 24,
   // v8.16: avisos sobre item SEU (disparos.js). RAP subiu (disparo) / caiu (queda
   // forte) X% ou mais em 24 h. Value que mudou (subiu/caiu) e saída do hold também
   // avisam (sem limiar).
@@ -211,7 +219,7 @@ module.exports = {
   DISPARO_RAP_QUEDA_PCT: 40,
   // v6.21: no máximo X notificações de anúncio por dia (os avisos de item seu e os
   // alertas de risco não contam). Passou disso, os anúncios ficam só na aba.
-  NOTIF_MAX_DIA: 5,
+  NOTIF_MAX_DIA: 8,
   // Tempo máximo (segundos) da análise dentro do widget. Passou disso, os
   // anúncios que faltaram ficam para a próxima atualização.
   NOTIF_TEMPO_MAX_S: 8,
