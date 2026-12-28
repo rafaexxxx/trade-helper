@@ -565,6 +565,7 @@ span.sp-ft{background:var(--card)}
 .rb-card .sp-k{font-size:12px;white-space:nowrap}
 .rb-card input{width:100%;min-width:80px;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:700 16px/1.2 var(--f-ui);padding:0 12px}
 .rb-card button{flex:none;position:relative;min-height:36px;height:36px;padding:0 13px;white-space:nowrap;border-radius:999px;font-size:12.5px;font-weight:800}
+.rb-card button svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .rb-card button::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 `;
 }
@@ -602,7 +603,9 @@ function paginaSpam(D, P, PS) {
     for (var k in PS.enviados || {}) if (Number(PS.enviados[k]) >= lim) ENV[k] = Number(PS.enviados[k]);
   })();
   var ICONES = {
-    certo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
+    certo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    // O mesmo desenho de ICONES.lapis do cartao.js.
+    lapis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>'
   };
 
   // tela: 0 fechada, 1 carregando a lista, 2 dono da vez, 3 "mandei" (Desfazer/Próximo), 4 fim.
@@ -1521,7 +1524,7 @@ function paginaSpam(D, P, PS) {
       return '<span class="sp-ic l">' + window.TH_RBX + '</span><div class="rb-t"><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="Robux para trade" aria-label="Robux para trade" autocomplete="off"></div>' +
         '<button type="button" class="btn sec" data-rb="cancelar">Cancelar</button><button type="button" class="btn" data-rb="salvar">Salvar</button>';
     }
-    return '<span class="sp-ic l">' + window.TH_RBX + '</span><div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">' + num(ROBUX) + '</div></div><button type="button" class="btn sec" data-rb="editar">Editar</button>';
+    return '<span class="sp-ic l">' + window.TH_RBX + '</span><div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">' + num(ROBUX) + '</div></div><button type="button" class="btn sec" data-rb="editar" aria-label="Editar Robux">' + ICONES.lapis + '</button>';
   }
   function garantirRobux() {
     try {

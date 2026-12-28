@@ -115,7 +115,7 @@ function pgTirarNovos() {
 function pgAbrirItem(o) {
   var it = document.querySelector('.inv-lista .item[data-asset="' + o.id + '"]');
   if (it) it.click();
-  else if (window.thItem) window.thItem.abrir({ id: o.id, nome: o.nome, thumb: o.thumb, alertas: [], mudancas: [], tituloMud: '' });
+  else if (window.thItem) window.thItem.abrir({ id: o.id, nome: o.nome, thumb: o.thumb, mudancas: [], tituloMud: '' });
   return 1;
 }
 

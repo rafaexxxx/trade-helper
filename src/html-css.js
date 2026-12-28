@@ -1,10 +1,5 @@
 // Painel: CSS base e CSS G1. Parte de html.js (v8.3.6).
 const temas = require('temas');
-const cartao = require('cartao');
-
-// O lápis (o mesmo desenho dos blocos do Mais) como máscara CSS, para o botão do Robux.
-const LAPIS = "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + cartao.ICONES.lapis +
-  '" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>') + "')";
 
 // v7.1: seletor do tema escuro (as cores de upgrade/downgrade ficam mais claras nele).
 // v8.14.0: só existe o Dark Aero.
@@ -406,8 +401,7 @@ const CSS_G1 = `
 #inv-1>.rs-linha+.rb-card:not(:has(input))>.rb-t{display:contents}
 #inv-1>.rs-linha+.rb-card:not(:has(input)) .sp-k{grid-column:1;grid-row:1;align-self:end;overflow:hidden;text-overflow:ellipsis}
 #inv-1>.rs-linha+.rb-card:not(:has(input)) .rb-n{grid-column:1;grid-row:2;min-width:0;font-size:19px;overflow:hidden;text-overflow:ellipsis}
-#inv-1>.rs-linha+.rb-card:not(:has(input))>button{grid-column:2;grid-row:1/3;align-self:center;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:14px;background:var(--card2);box-shadow:none;color:var(--fg);font-size:0}
-#inv-1>.rs-linha+.rb-card:not(:has(input))>button::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:${LAPIS} center/contain no-repeat;mask:${LAPIS} center/contain no-repeat}
+#inv-1>.rs-linha+.rb-card:not(:has(input))>button{grid-column:2;grid-row:1/3;align-self:center;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:14px;background:var(--card2);box-shadow:none;color:var(--fg)}
 /* Cartões dos itens: Vendas e Best um embaixo do outro (rótulo à esquerda, número à
    direita), sem nada sair do cartão. */
 #aba-inv .vit-in{flex:1 1 auto}
