@@ -1289,7 +1289,7 @@ async function executar(ctx) {
       abaPedidaNoMeio = null;
       if (falhou && !mudou) {
         avisarRecarga(textoBloqueio() || 'sem resposta');
-      } else if (pediu || (mudou && est[0] === '0' && !segurarTela)) {
+      } else if (pediu || (mudou && est[0] === '0' && est[1] === 'inv' && !segurarTela)) {
         await trocarTela(pediu || est[1]);
       } else {
         await naPagina(pgPreparar, false);

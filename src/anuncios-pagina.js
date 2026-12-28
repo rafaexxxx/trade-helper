@@ -329,7 +329,7 @@ function paginaAnuncios(D, P, PA) {
       } catch (e) {}
       toastAn('Colinha copiada');
     }
-    // Ao voltar do Roblox, a lista rola até este cartão (ver voltarAoCartao).
+    // Ao voltar do Roblox, este cartão ganha um destaque (ver voltarAoCartao).
     estado.voltar = { k: chave, em: Date.now() };
   }
   // ---------- FX-2: colinha, toast e volta ao cartão ----------
@@ -394,7 +394,16 @@ function paginaAnuncios(D, P, PA) {
     if (!id) {
       var ab = estado.aberto ? elLinha(estado.aberto) : null;
       var ra = ab ? ab.getBoundingClientRect() : null;
-      if (ra && ra.bottom > 60 && ra.top < window.innerHeight) return { id: estado.aberto, top: ra.top };
+      if (ra && ra.bottom > 60 && ra.top < window.innerHeight) {
+        // Grupo comprido: segura pela PESSOA que está na tela, não pelo topo do cartão
+        // (gente nova que entra em cima não empurra quem ele está olhando).
+        var bs = ra.top < 60 ? ab.querySelectorAll('[data-abrir], [data-menu]') : [];
+        for (var m = 0; m < bs.length; m++) {
+          var rb = bs[m].getBoundingClientRect();
+          if (rb.top > 60) return { id: estado.aberto, top: ra.top, chave: chaveBotao(bs[m]), topB: rb.top };
+        }
+        return { id: estado.aberto, top: ra.top };
+      }
       if ($('an-lista').getBoundingClientRect().top >= 0) return null;
       var els = document.querySelectorAll('#an-lista [data-l]');
       for (var n = 0; n < els.length && !id; n++) {
@@ -407,7 +416,15 @@ function paginaAnuncios(D, P, PA) {
   function segurarAncora(a) {
     var el = a ? elLinha(a.id) : null;
     var dif = el ? el.getBoundingClientRect().top - a.top : 0;
+    var bs = el && a.chave ? el.querySelectorAll('[data-abrir], [data-menu]') : [];
+    for (var n = 0; n < bs.length; n++) {
+      if (chaveBotao(bs[n]) === a.chave) { dif = bs[n].getBoundingClientRect().top - a.topB; break; }
+    }
     if (Math.abs(dif) > 1) window.scrollBy(0, dif);
+  }
+  // A chave do anúncio no botão "Abrir trade" ou "✓ Aberta".
+  function chaveBotao(b) {
+    return b.getAttribute('data-abrir') || b.getAttribute('data-menu');
   }
   // Redesenho de fundo (vendas, conferência de anúncio velho) espera o dedo sair da
   // tela, a rolagem parar e o mini-menu fechar: trocar a lista no meio perde o toque.
@@ -473,8 +490,8 @@ function paginaAnuncios(D, P, PA) {
     desenharLista(null);
     irPara(prox.id);
   }
-  // Rola até o cartão do botão com esta chave e dá um destaque leve.
-  function rolarAteChave(chave) {
+  // Destaque leve no cartão do botão com esta chave; rolar = true também leva a tela até ele.
+  function mostrarChave(chave, rolar) {
     var bs = document.querySelectorAll('#an-lista [data-abrir], #an-lista [data-menu]');
     var el = null;
     for (var n = 0; n < bs.length && !el; n++) {
@@ -485,7 +502,7 @@ function paginaAnuncios(D, P, PA) {
     var cx = sp || el.closest('.an-grupo') || el;
     // Já está à vista: só o destaque, sem mexer na tela.
     var rc = el.getBoundingClientRect();
-    if (rc.top < 60 || rc.bottom > window.innerHeight - 90) {
+    if (rolar && (rc.top < 60 || rc.bottom > window.innerHeight - 90)) {
       if (sp) sp.scrollIntoView({ block: 'center' });
       else irPara((el.closest('[data-l]') || el).getAttribute('data-l'));
     }
@@ -504,13 +521,14 @@ function paginaAnuncios(D, P, PA) {
       });
     })[0] || null;
   }
-  // Voltou do Roblox com a página viva: rola até o cartão aberto (uma vez).
+  // Voltou do Roblox com a página viva: a tela fica EXATAMENTE onde ele deixou (pedido
+  // de 28/12); só um destaque em quem ele abriu, sem rolar nem centralizar.
   function voltarAoCartao() {
     var v = estado.voltar;
     if (!v || document.hidden || $('aba-anuncios').classList.contains('oculto')) return;
     if (Date.now() - v.em > 2 * 3600000) { estado.voltar = null; return; }
     estado.voltar = null;
-    setTimeout(function () { rolarAteChave(v.k); }, 200);
+    setTimeout(function () { mostrarChave(v.k, false); }, 200);
   }
   document.addEventListener('visibilitychange', voltarAoCartao);
   window.addEventListener('pageshow', voltarAoCartao);
@@ -519,7 +537,8 @@ function paginaAnuncios(D, P, PA) {
   function restaurarUltimo() {
     if (estado.restaurou) return;
     estado.restaurou = true;
-    if (estado.aberto) return;
+    // Já rolou a lista: não mexe na tela dele.
+    if (estado.aberto || window.pageYOffset > 60) return;
     var k = '';
     var ms = Date.now() - 30 * 60000;
     var a = PA.abertos || {};
@@ -531,7 +550,7 @@ function paginaAnuncios(D, P, PA) {
     estado.segura = L.id;
     estado.ordemGrupo = null;
     desenharLista(null);
-    setTimeout(function () { rolarAteChave(k); }, 150);
+    mostrarChave(k, true);
   }
   // ---------- Toque na notificação: abre direto no cartão daquele anúncio ----------
   // window.thAbrirAnuncio(id do anúncio). Pode ser chamada a qualquer hora: vai para a
