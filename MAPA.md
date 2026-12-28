@@ -1,6 +1,14 @@
-# MAPA do Trade Helper (v8.16.0)
+# MAPA do Trade Helper (v8.29.6 + revisão de 28/12)
 
 > Ao mudar a estrutura (arquivo, função, ponte, dados/*.json), atualize este mapa. Linhas são aproximadas (confira com Grep).
+
+## Revisão de 28/12 (vale sobre o que está mais abaixo)
+- **Perfil**: `.inv-lista` é uma grade CSS de 3 colunas; `.inv-col`, `thRebalancar` e o masonry NÃO existem mais. Topo: `#aba-inv .pf-*` num bloco só em `html-css.js`; o RAP encolhe por tamanho (`.r2/.r3/.r4`), Value a partir de 123.456 põe `.pf-gd` no `.pf-corpo` (3 faixas) e item de 1 milhão ou mais leva `.vit-mi`. Os botões de ordem somem com 0 ou 1 item. O "Editar" do Robux (`spam.js`) vira lápis só por CSS (`LAPIS`, tirado de `cartao.ICONES`).
+- **Celular sem histórico**: `varTotal` devolve vazio; a caixa tracejada é `p.vazio` (nunca `.vazio` sozinho: a classe genérica pegava outros elementos).
+- **Diário**: `paraPagina` devolve `ilegivel` (a tela diz "O Diário não abriu" e nada é gravado por cima); se o módulo falhar, `html.js` (`diaErro`) mantém o bloco no Mais, que abre o Diagnóstico. Gráfico, números e lista seguem 7d/30d/Tudo. Se a ponte falhar, a página volta ao último estado confirmado (`certo`).
+- **Resumo**: retrato `resumo_visto.json` = uaid → [rap, value, demanda, tem value 1/0] (o antigo de 3 campos ainda serve). `totais.temV/per/d24`: sem nenhum value, a coluna Value some; a frase usa o período real.
+- **Dependências novas**: `resumo.js` → `html-item.js` (`periodoReal`); `html-css.js` → `cartao.js`.
+- **Abertura rápida** (`painel.js`): `montarTudo({pronto})` abre com os dados guardados e `atualizarPorTras` busca os novos; as funções `pg...` rodam na página e usam `.pf-hora`, `img.pf-skin`, `.pf-atualizar` e `.inv-lista .item[data-asset]` (não renomear). Ponte `vernovos?aba=`. O toque no aviso abre `?aba=&anuncio=&item=`.
 
 ## Loader e versão
 - `loader.js` (loader v2): colado à mão no Scriptable e NÃO se atualiza sozinho (mudou o loader = recolar nos iPhones). Compara o SHA do último commit do `main` com o salvo; se mudou, baixa os arquivos listados em `versao.json` (cada `src/x.js` vira `codigo/src__x.js`) e executa `src/painel.js` (ou o widget). O widget não baixa código (só o app), salvo na 1ª vez. Quando a tela abre (`WebView.present`) ou o widget é montado (`Script.setWidget`), copia a versão para `codigo_anterior/` (+ `codigo_anterior.json`); se a versão nova lançar erro antes disso, roda a cópia anterior com o aviso "Versão nova falhou, usando a anterior". Não carrega MAPA.md/README.

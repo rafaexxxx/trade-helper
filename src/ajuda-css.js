@@ -108,7 +108,6 @@ function css() {
 .aj-grupo>.item+.item{border-top:1px solid var(--borda)}
 .aj-tela .item:active{background:none}
 span.thumb.aj-mini{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--sub);background-color:var(--card2);background-size:cover;background-position:center}
-.an-grp span.thumb.aj-mini{font-size:8px}
 .an-ft span.thumb.aj-mini{font-size:10px}
 .aj-tela .an-lx{cursor:default}
 .aj-veredito{border:1px solid var(--card-borda)}
@@ -196,7 +195,6 @@ span.thumb.aj-mini{display:grid;place-items:center;font-size:13px;font-weight:70
 .aj-armas div+div{border-top:1px solid var(--borda)}
 .aj-armas dt{margin:0}
 .aj-armas dd{margin:0;font-size:15px;line-height:1.45}
-.aj-faixa .f-pe{border-top-color:var(--heroi-linha)}
 
 .aj-glos{margin:0;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
 .aj-glos div{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:11px 14px;font-size:14px;line-height:1.4}

@@ -12,7 +12,7 @@ function capitulo1(cfg) {
   <p>É um item do catálogo do Roblox que parou de ser vendido na loja. Como as cópias são limitadas, quem tem uma pode trocar com outros jogadores (a <b>trade</b>) ou vender. Alguns têm um <b>serial</b>: o número da cópia, como #318.</p>
   <p>Cada Limited tem dois números que você vai ver o tempo todo no app: o <b>value</b> e o <b>RAP</b>.</p>
 
-  <span class="aj-exemplo">Exemplo · uma linha do Perfil</span>
+  <span class="aj-exemplo">Exemplo · os dois números de um item</span>
   <div class="grupo aj-grupo">${linha('dc', '<span><span class="pos">Alta</span> · Estável · #318</span>', 45000, 41230, {
     v: '<span class="aj-bal">1</span> ',
     r: '<span class="aj-bal">2</span> ',
@@ -94,16 +94,11 @@ function capitulo2(cfg) {
   const linhaDou = (k, dem, v) =>
     '<div class="item">' + mini(k) + '<div class="item-txt"><span class="nome">' + esc(IT[k].nome) + '</span><span class="det">' + dem +
     '</span></div><div class="item-num"><span class="v">' + num(v) + '</span></div></div>';
-  // v7.7: exemplo no desenho novo dos Anúncios (linha L3 e cartão C1 com só a
-  // Abertura). rk = sinal de risco ('↑' ou '↓'); cor = cor do giro.
-  const ftRisco = (k, rk) => '<span class="an-ft">' + mini(k) + (rk ? '<i class="an-rk">' + rk + '</i>' : '') + '</span>';
-  const l3It = (k, cor, txt, rk) =>
-    '<span class="an-l3-it">' + ftRisco(k, rk) + '<span class="an-gv ' + cor + '">' + txt + '</span></span>';
-  const ciIt = (k, cor, vd, dem, rap, val, best, rk) =>
-    '<div class="an-ci">' + ftRisco(k, rk) + '<span class="t"><span class="nm">' + esc(IT[k].nome) + '</span>' +
-    '<small><span class="an-gt ' + cor + '">' + vd + '</span> · ' + dem + '</small></span>' +
-    '<span class="n"><span><i>RAP</i><b class="r">' + num(rap) + '</b></span><span><i>Value</i><b>' + num(val) + '</b></span>' +
-    '<span><i>Best</i><b>' + num(best) + '</b></span></span></div>';
+  // Exemplo no desenho da linha fechada dos Anúncios (ladoMo, em anuncios-pagina.js).
+  // rk = sinal de risco ('↑' ou '↓'); cor = cor do giro.
+  const moIt = (k, cor, txt, rk) =>
+    '<span class="an-mo-it"><span class="an-ft">' + mini(k) + (rk ? '<i class="an-rk">' + rk + '</i>' : '') + '</span>' +
+    '<span class="an-gv ' + cor + '">' + txt + '</span></span>';
   const alta = '<span class="pos">Alta</span>';
   const normal = '<span>Normal</span>';
 
@@ -165,7 +160,7 @@ function capitulo2(cfg) {
 
   <h3>Exemplo de upgrade</h3>
   <p>Você junta três itens (28.500 no total) para levar um Valkyrie Helm de 27.500. Você paga 1.000 a mais, ou ${pct(pUp)}. Num upgrade, o app diz "${vUp[0]}".</p>
-  <span class="aj-exemplo">Exemplo · aba Avaliar trade (valores inventados)</span>
+  <span class="aj-exemplo">Exemplo · a trade e o veredito (valores inventados)</span>
   <div class="aj-prop">
     <div class="aj-lado dou">
       <div class="aj-lado-topo"><h4>Dou</h4><span>3/${max}</span></div>
@@ -205,45 +200,35 @@ function capitulo2(cfg) {
     <div class="aj-meio">→</div>
     <div class="aj-bx"><small>Para você é</small><b class="pos">seu downgrade</b><span>Você recebe a mais</span></div>
   </div>
-  <p>Por isso a etiqueta das linhas na aba Anúncios já vem traduzida: "seu upgrade", "seu downgrade" ou "sidegrade". Desde a v8.16 o app ignora a tag e o pedido do dono: se o anúncio não pede item seu (ou pede e a trade não serve), ele monta uma sugestão (o lado Dou fica tracejado) no formato que costuma ser aceito, e pode pedir <b>só uma parte</b> do que ele oferece:</p>
+  <p>Por isso a etiqueta das linhas na aba Anúncios já vem traduzida: "seu upgrade", "seu downgrade" ou "sidegrade". Se o anúncio não pede item seu (ou pede e a trade não serve), o app ignora a tag e monta uma sugestão (o lado Dou fica tracejado) no formato que costuma ser aceito, e pode pedir <b>só uma parte</b> do que ele oferece:</p>
   <ul class="aj-lista">
     <li><b>Seu downgrade</b>: você dá <b>1 item só</b> e pede pelo menos ${minMedios} itens médios dele.</li>
     <li><b>Seu upgrade</b>: você dá vários itens (de 2 a ${max}) por <b>1 item só</b> dele.</li>
-    <li><b>Em degraus</b>, como fazem os traders experientes: comece pela pior oferta que ainda não faz o outro te ignorar e vá cedendo. A <b>abertura</b> é a primeira oferta que você manda: no seu upgrade, paga perto de ${pct(upAb)} a mais; no seu downgrade, pede perto de ${pct(downAb)} a mais. Se ele recusar, o 2º degrau é o seu limite: o <b>teto</b> do upgrade (até ${pct(upTeto)} a mais) ou o <b>mínimo</b> do downgrade (pelo menos ${pct(downMin)}). Cada degrau traz a própria combinação de itens.</li>
-    <li>Na aba <b>Anúncios</b> aparece só a <b>abertura</b> (a oferta que você manda): a %, o veredito e os itens dela. "Maior ganho" também ordena por ela. O 2º degrau (teto ou mínimo) continua sendo calculado, mas não aparece em nenhuma tela.</li>
+    <li><b>Em degraus</b>, como fazem os traders experientes: comece pela melhor oferta para você que ainda não faz o outro te ignorar e vá cedendo. A aba <b>Anúncios</b> mostra essa <b>abertura</b>: no seu upgrade, paga perto de ${pct(upAb)} a mais; no seu downgrade, pede perto de ${pct(downAb)} a mais. Se ele recusar, o seu limite é pagar até ${pct(upTeto)} no upgrade ou ganhar pelo menos ${pct(downMin)} no downgrade.</li>
     <li><b>Adds</b>: itens de até ${num(addMax)} de value (ovos e itens pequenos). No seu downgrade entram no máximo ${addsMax}, e só como complemento: os itens médios sozinhos já têm que fechar a conta.</li>
     <li><b>Sidegrade</b> (tag any): o app não sugere, porque quase ninguém aceita. Mas o anúncio com essa tag (ou sem tag) recebe a sugestão de upgrade ou de downgrade como os outros.</li>
     <li>A sugestão nunca põe o mesmo item dos dois lados.</li>
   </ul>
-  <span class="aj-exemplo">Exemplo · o mesmo upgrade, num anúncio aberto (vendas, RAP e Best inventados)</span>
+  <span class="aj-exemplo">Exemplo · o mesmo upgrade, na lista dos Anúncios (vendas inventadas)</span>
   <div class="an-grupo aj-grupo">
-    <div class="an-it aberto">
+    <div class="an-it">
       <div class="an-lx">
-        <span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n"><b>jogador_exemplo</b></span><span class="an-lx-s"><span class="an-etq">seu upgrade</span><span class="an-tempo">há 12 min</span></span></span>
-          <span class="an-pct" data-cor="${vUp[1]}"><b>${pctS(pUp)}</b></span><span class="an-chev">›</span></span>
-        <span class="an-vband" data-cor="${vUp[1]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/></svg>${vUp[0]}</span>
-        <span class="an-l3">
-          <span class="an-l3-c dou sug"><span class="an-l3-h"><small>Dou</small><b>28.500</b></span><span class="an-l3-f">${l3It('sf', 'pos', '2,4/d', '↑')}${l3It('ch', 'cin', '1,5/d')}${l3It('bh', 'neg', '0,6/d')}</span></span>
-          <span class="an-l3-c rec"><span class="an-l3-h"><small>Recebo</small><b>27.500</b></span><span class="an-l3-f">${l3It('vh', 'pos', '1,2/d')}</span></span>
+        <span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n"><b>jogador</b></span><span class="an-lx-s"><span class="an-etq sug">seu upgrade</span><span class="an-tempo">há 12 min</span></span></span><span class="an-chev">›</span></span>
+        <span class="an-mo">
+          <span class="an-mo-l dou n3 sug"><span class="an-mo-q">Dou · sugerido</span><b class="an-mo-t">28.500</b><span class="an-mo-f">${moIt('sf', 'pos', '2,4/d', '↑')}${moIt('ch', 'cin', '1,5/d')}${moIt('bh', 'neg', '0,6/d')}</span></span>
+          <span class="an-mo-l rec n1"><span class="an-mo-q">Recebo</span><b class="an-mo-t">27.500</b><span class="an-mo-f">${moIt('vh', 'pos', '1,2/d')}</span><span class="an-mo-nm">${esc(IT.vh.nome)}</span></span>
+          <span class="an-gan pago"><b class="an-gan-n gx">${pctS(pUp)}</b><span class="an-gan-v"><small>pago</small>${vUp[0]}</span></span>
         </span>
-      </div>
-      <div class="an-cd">
-        <div class="an-cl"><div class="an-cl-h">Dou</div>${ciIt('sf', 'pos', '2,4/dia', alta, 11800, 12000, 12500, '↑')}${ciIt('ch', 'cin', '1,5/dia', normal, 9300, 9500, 9200)}${ciIt('bh', 'neg', '0,6/dia', normal, 6900, 7000, 6800)}</div>
-        <div class="an-cl"><div class="an-cl-h">Recebo</div>${ciIt('vh', 'pos', '1,2/dia', alta, 27000, 27500, 26800)}</div>
-        <div class="an-of" data-cor="${vUp[1]}"><small>Oferta</small><span class="l"><b>${pctS(pUp)}</b><em>−1.000 ${cartao.RBX}</em></span><span class="vd">${vUp[0]}</span></div>
-        <span class="btn an-trade">Abrir trade</span>
       </div>
     </div>
   </div>
-  <p class="aj-legenda">Na lista, toque na linha para abrir o cartão; toque num item do cartão para abrir a tela dele. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Boas para você". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
+  <p class="aj-legenda">O bloco fica rosa porque você paga a mais, mas num upgrade isso é normal: quem diz se vale é o veredito. Toque na linha para abrir o cartão. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Boas para você". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
 
   <h3 id="aj-conselho">O conselho de cada item (Perfil)</h3>
-  <p>O conselho fica no <b>Perfil</b> e funciona mesmo sem anúncio. A aba <b>Plano</b> voltou na v8.24, com outro conteúdo (ver <b>Plano</b> no capítulo 4).</p>
+  <p>Fica na <b>tela do item</b> (toque no item), logo embaixo do nome: um ícone, a palavra e o motivo. Funciona mesmo sem anúncio.</p>
   <ul class="aj-lista">
-    <li><b>O conselho</b> não aparece mais escrito no cartão do item. Ele fica na <b>tela do item</b> (toque no item), logo embaixo do nome: um ícone, a palavra na cor dela (Travado em lilás, Passar adiante em laranja, Segurar em verde) e o motivo embaixo. Os Alertas não repetem o conselho (sem alerta, o bloco some). Os conselhos: <b>Travado</b> (em hold), <b>Segurar</b>, <b>Passar adiante</b>, <b>Descer</b> ou <b>Juntar</b>.</li>
-    <li><b>24h</b> (no selo da foto do cartão): quanto o RAP do item mudou em 24h, com ▲ ou ▼ (sem RAP de 24 h atrás para comparar, o selo não aparece).</li>
     <li><b>Risco</b>, em laranja: projected, giro vermelho ou "pode cair" (value bem acima do RAP e do Best). Itens abaixo de 500 de value (ou de RAP, sem value) ficam sem esse aviso: eles sobem e descem o tempo todo.</li>
-    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto (e o conselho <b>Travado</b> na tela do item). O hold não mostra tempo: só o cadeado (o hold dura 2 dias; se o item veio de compra no catálogo, são 7). Sem hold, perto do fim do cartão, em cinza, aparece <b>"chegou há N dias"</b>. Quando o hold acaba, chega a notificação <b>"🔓 Nome saiu do hold: já dá pra trocar"</b> (agendada no iPhone para a hora certa, mesmo com o app fechado) e, por 24 h, o canto da foto mostra o selo lilás <b>"liberou"</b> no lugar do cadeado. A hora da chegada vem do inventário do Roblox e fica guardada no iPhone; se não der para buscar, a linha não aparece.</li>
+    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto, sem contagem de tempo (o hold dura 2 dias; se o item veio de compra no catálogo, são 7). Quando acaba, chega a notificação <b>"🔓 Nome saiu do hold: já dá pra trocar"</b>, mesmo com o app fechado, e por 24h a foto mostra <b>"liberou"</b>. Sem hold, o cartão diz <b>"chegou há N dias"</b>.</li>
     <li><b>A ordem do conselho:</b> em hold, <b>Travado</b>. Best 15% ou mais acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
   </ul>
   ${subir()}
