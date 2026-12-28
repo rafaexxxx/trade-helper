@@ -489,7 +489,12 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .sp-it .sp-tit2{font-size:20px}
 /* v8.8.0: o visual vem da classe .btn (e .btn.sec); aqui a altura e o canto do mosaico. */
 .sp-btn{min-height:52px;width:100%;border-radius:14px}
-.sp-botoes{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+/* Presos logo acima do "‹ Voltar" fixo (.ti-pe: 65px + a folga do iPhone): nunca ficam
+   cobertos, por mais alto que seja o cartão da trade. */
+.sp-botoes{position:sticky;bottom:calc(65px + max(12px,env(safe-area-inset-bottom)));z-index:2;display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:0 -16px;padding:8px 16px;background:var(--bg)}
+/* OLED: o .btn do tema é só contorno; o "Abrir trade" é o botão principal, cheio. */
+[data-tema=oled] #sp-tela .sp-btn[data-sp=abrir]{background:var(--acc-fundo);color:var(--on-acc)}
+[data-tema=oled] #sp-tela .sp-btn[data-sp=abrir]:active{background:var(--acc-press)}
 .sp-prog{display:flex;gap:4px}
 .sp-prog span{flex:1;min-width:2px;height:8px;border-radius:4px;background:var(--card2)}
 .sp-prog span.f{background:var(--sub);opacity:.55}
@@ -513,7 +518,6 @@ span.sp-ft{background:var(--card)}
 .sp-seta{position:absolute;z-index:2;left:50%;top:80px;transform:translateX(-50%);display:grid;place-items:center;width:34px;height:34px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:2.5px solid var(--pos);color:var(--pos);pointer-events:none}
 .sp-seta svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .sp-gan{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:0 16px;border-radius:14px;background:var(--pos);color:var(--on-status)}
-.sp-gan.pago{background:var(--neg)}
 .sp-gan small{font-size:12px;font-weight:800}
 .sp-gan b{font-size:28px;white-space:nowrap}
 .sp-nota{margin-top:6px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:12.5px;font-weight:600;line-height:1.4;color:var(--sub)}
@@ -1172,7 +1176,8 @@ function paginaSpam(D, P, PS) {
   function tradeGrade(t) {
     return '<div class="sp-trd">' + ladoTrade('Dou', t.td, t.dou, t.rbx, false) + ladoTrade('Recebo', t.tr, t.rec, null, true) +
       '<span class="sp-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>' +
-      '<div class="sp-gan' + (t.tipo === 'down' ? '' : ' pago') + '"><small>' + (t.tipo === 'down' ? 'Seu downgrade' : 'Seu upgrade') + '</small><b class="sp-gx">' + esc(pctTxt(t)) + '</b></div></div>';
+      // Sempre verde: a fila só traz trade que vale a pena (upgrade pagando de 1% a 5%).
+      '<div class="sp-gan"><small>' + (t.tipo === 'down' ? 'Seu downgrade' : 'Seu upgrade') + '</small><b class="sp-gx">' + esc(pctTxt(t)) + '</b></div></div>';
   }
   function notaRobux(t) {
     if (!t.rbx) return '';
@@ -1225,9 +1230,10 @@ function paginaSpam(D, P, PS) {
   }
 
   function progresso() {
-    var n = Math.max(S.fila.length, 1), h = '<div class="sp-prog">';
-    var ate = S.tela === 3 ? S.pos + 1 : S.pos;
-    for (var k = 0; k < n && k < 60; k++) h += '<span class="' + (k < ate ? 'f' : (k === ate ? 'a' : '')) + '"></span>';
+    // Fila grande: no máximo 40 pedaços, em proporção (antes o pedaço da vez sumia depois do 60º).
+    var total = Math.max(S.fila.length, 1), n = Math.min(total, 40), h = '<div class="sp-prog">';
+    var ate = Math.floor((S.tela === 3 ? S.pos + 1 : S.pos) * n / total);
+    for (var k = 0; k < n; k++) h += '<span class="' + (k < ate ? 'f' : (k === ate ? 'a' : '')) + '"></span>';
     return h + '</div>';
   }
   function topoFila() {

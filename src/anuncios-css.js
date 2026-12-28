@@ -495,9 +495,16 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-pe2>.an-trade,.an-pe2>.an-trade.an-feito:not(.an-mini){flex:1.5 1 0;width:auto;padding:16px 8px}
 .an-prox{min-height:54px;padding:0 8px;border-radius:14px;font-size:15px;font-weight:800;white-space:nowrap}
 .an-cd .an-pe2>.an-fechar{min-height:54px}
-/* Cartão aberto: o nome inteiro na linha de cima; etiqueta e tempo embaixo. */
-#aba-anuncios .an-it.aberto .an-lx-q{flex-direction:column;align-items:flex-start;gap:4px}
-#aba-anuncios .an-it.aberto .an-lx-n{flex:none;width:100%}
+/* O nome inteiro na linha de cima; etiqueta e tempo embaixo (fechado também: numa
+   linha só, o nome e o "8 pessoas" saíam cortados). */
+#aba-anuncios .an-it .an-lx-q{flex-direction:column;align-items:flex-start;gap:4px}
+#aba-anuncios .an-it .an-lx-n{flex:none;width:100%}
+/* "Cuidado" (projected, demanda, RAP disparado): laranja, como no Avaliar. */
+.an-gan.cuid,.an-b2.cuid{background:var(--warn)}
+.an-j2-pc.cuid{border-color:color-mix(in srgb,var(--warn) 45%,transparent);color:var(--warn)}
+/* OLED: o .btn do tema é só contorno; o "Abrir trade" é o botão principal, cheio. */
+[data-tema=oled] #aba-anuncios .an-trade:not(.an-feito){background:var(--acc-fundo);color:var(--on-acc)}
+[data-tema=oled] #aba-anuncios .an-trade:not(.an-feito):active{background:var(--acc-press)}
 /* Números de milhão: Value/RAP descem para a linha de baixo em vez de sobrepor. */
 .an-b2{display:flex;flex-wrap:wrap}
 .an-b2-pc{flex:999 1 124px}

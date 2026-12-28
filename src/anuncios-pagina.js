@@ -1384,6 +1384,13 @@ function paginaAnuncios(D, P, PA) {
     var ja = jaAbri(r);
     return h + '<div class="an-pe2">' + (ja ? botaoFeito(r, '') : botaoTrade(r, '')) + botaoProximo(!ja) + '</div></div>';
   }
+  // A cor da % segue o VEREDITO, como no Avaliar (pagar pouco num upgrade que vale a
+  // pena é verde): '' verde, pago rosa, cuid laranja (Cuidado), zero neutro (justa).
+  function corPct(p, v) {
+    var c = corVeredito(v);
+    if (p == null) return ' zero';
+    return c === 'pos' || c === 'muito' ? '' : c === 'neg' || c === 'nenhum' ? ' pago' : c === 'cuidado' ? ' cuid' : ' zero';
+  }
   // B2: bloco da % do cartão aberto (mesmas cores e textos do ganHtml).
   function blocoB2(r, g, dif, nb) {
     if (longe(r)) {
@@ -1393,7 +1400,7 @@ function paginaAnuncios(D, P, PA) {
     var p = g.pct;
     var tit = g.v && g.v.titulo ? g.v.titulo : '';
     var num = p == null ? '—' : p > 0.049 ? '+' + fmtPct(p) : p < -0.049 ? '−' + fmtPct(-p) : fmtPct(0);
-    var tipo = p == null || (p <= 0.049 && p >= -0.049) ? ' zero' : p < 0 ? ' pago' : '';
+    var tipo = corPct(p, g.v);
     return '<div class="an-b2' + tipo + '" data-cor="' + corVeredito(g.v) + '">' +
       '<span class="an-b2-pc" role="img" aria-label="' + esc(pctTxt(p, r.tipo) + (tit ? ', ' + tit : '')) + '">' +
       '<b class="gx">' + num + '</b><span>' + esc(tit) + (dif ? (tit ? ' · ' : '') + dif : '') + '</span></span>' + nb + '</div>';
@@ -1499,7 +1506,7 @@ function paginaAnuncios(D, P, PA) {
     var tit = g.v && g.v.titulo ? g.v.titulo : '';
     var num = p == null ? '—' : p > 0.049 ? '+' + fmtPct(p) : p < -0.049 ? '−' + fmtPct(-p) : fmtPct(0);
     var palavra = p == null ? '' : p > 0.049 ? 'ganho' : p < -0.049 ? (r.tipo === 'upgrade' ? 'pago' : 'perco') : 'igual';
-    var tipo = p == null || (p <= 0.049 && p >= -0.049) ? ' zero' : p < 0 ? ' pago' : '';
+    var tipo = corPct(p, g.v);
     return '<span class="' + cls + tipo + '" data-cor="' + corVeredito(g.v) + '" role="img" aria-label="' + esc(pctTxt(p, r.tipo) + (tit ? ', ' + tit : '')) + '">' +
       '<b class="an-gan-n gx">' + num + '</b><span class="an-gan-v"><small>' + palavra + '</small>' + esc(tit) + '</span></span>';
   }
@@ -1543,7 +1550,7 @@ function paginaAnuncios(D, P, PA) {
     var t = quandoAbri(L);
     var p = g.pct;
     var num = p == null ? '—' : p > 0.049 ? '+' + fmtPct(p) : p < -0.049 ? '−' + fmtPct(-p) : fmtPct(0);
-    var cor = longe(r) || p == null || (p <= 0.049 && p >= -0.049) ? ' zero' : p < 0 ? ' pago' : '';
+    var cor = longe(r) ? ' zero' : corPct(p, g.v);
     var rbx = '<span class="thumb an-rbx2">' + window.TH_RBX + '</span>';
     function fotos(itens) { return itens.map(function (i) { return miniatura(i.id); }).join(''); }
     // 7 fotos ou mais: menores, para caber na mesma linha com a %.
