@@ -236,7 +236,8 @@ function criarAnalisador(D, P, PA) {
     for (var k = 0; k < rec.length; k++) {
       var r = rec[k];
       var vb = valorEfetivo(r);
-      if (!(vb > 0)) continue;
+      // RG-9: não se paga OP por item hyped ou com o value caindo.
+      if (!(vb > 0) || r.hyped || r.tend === 0) continue;
       var proibidos = {};
       proibidos[r.id] = true;
       var c = melhorCombinacao(vb, 2, P.maxItens, -PA.rec.upMax, -PA.rec.upMin, -PA.upAbertura, proibidos, fixo, op);
@@ -278,7 +279,8 @@ function criarAnalisador(D, P, PA) {
     for (var id in C) {
       if (A.donos[id]) continue;
       var i = itemDoCatalogo(C, id);
-      if (!i || i.projected || !(i.rap > 0)) continue;
+      // RG-9: hyped (preço de moda) também não é sugerido.
+      if (!i || i.projected || i.hyped || !(i.rap > 0)) continue;
       var semDem = i.dem == null || i.dem < 0;
       if (!semDem && !(i.dem >= PA.rec.planoDemMin)) continue;
       if (i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * i.rap) continue;
@@ -376,52 +378,79 @@ function criarAnalisador(D, P, PA) {
   };
 
   // Downgrade: você dá 1 item livre e recebe 2 (ou 3) candidatos que somam de
-  // downMin a downMax % a mais. Pares só entre os 150 primeiros menores que o seu
-  // item e trios entre os 40 primeiros (senão são milhões de contas). Ordem: 2
-  // itens antes de 3, a pior demanda do par mais alta, e o ganho mais perto do
-  // meio da faixa.
+  // downMin a downMax % a mais. Pares entre até 500 menores que o seu item e trios
+  // entre até 60 (senão são milhões de contas), espalhados por TODA a faixa de
+  // value (espalhar): antes eram os 150 primeiros da lista, que vem do maior para
+  // o menor, e faltava o item pequeno que completa o par. Ordem: 2 itens antes de
+  // 3, a pior demanda do par mais alta, e o ganho mais perto do meio da faixa.
+  // espalhar: l já em ordem de value; primeiro quem tem demanda no Rolimon's; o
+  // que passar de n sai salteado, não de uma ponta só. Volta em ordem de value.
+  function espalhar(l, n) {
+    if (l.length <= n) return l;
+    function saltear(g, m) {
+      if (g.length <= m) return g;
+      var r = [];
+      for (var k = 0; k < m; k++) r.push(g[Math.floor(k * g.length / m)]);
+      return r;
+    }
+    var com = saltear(l.filter(function (i) { return !i.semDem; }), n);
+    var sem = saltear(l.filter(function (i) { return i.semDem; }), n - com.length);
+    return com.concat(sem).sort(function (p, q) { return p.vb - q.vb; });
+  }
   A.contasDowngrade = function (cands) {
     var saida = [];
     var meio = (PA.rec.downMin + PA.rec.downMax) / 2;
     var vistos = {};
-    var usados = 0;
-    A.meusOrdenados.forEach(function (x) {
-      // item que não paga 2 médios não entra; no máximo os 30 maiores (tempo).
-      if (!(x.vb > 0) || vistos[x.id] || x.vb * (1 + PA.rec.downMax / 100) <= 2 * PA.addMax || usados >= 30) return;
+    var crescente = cands.slice().sort(function (p, q) { return p.vb - q.vb; });
+    function ordem(p, q) {
+      return p.rec.length - q.rec.length || q.dem - p.dem || Math.abs(p.pct - meio) - Math.abs(q.pct - meio);
+    }
+    // item que não paga 2 médios não entra; no máximo os 30 maiores (tempo).
+    var dar = A.meusOrdenados.filter(function (x) {
+      if (!(x.vb > 0) || vistos[x.id] || x.vb * (1 + PA.rec.downMax / 100) <= 2 * PA.addMax) return false;
       vistos[x.id] = 1;
-      usados++;
+      return true;
+    }).slice(0, 30);
+    // Quantas contas guardar de cada item seu (memória do iPhone).
+    var cota = Math.max(400, Math.floor(6000 / Math.max(1, dar.length)));
+    dar.forEach(function (x) {
       var min = x.vb * (1 + PA.rec.downMin / 100) - 1e-6;
       var max = x.vb * (1 + PA.rec.downMax / 100) + 1e-6;
-      var menores = cands.filter(function (i) { return i.vb < x.vb && i.id !== x.id; }).slice(0, 150);
-      // Só é chamada com a soma já dentro da faixa (não cria array à toa).
-      function guarda(rec, soma) {
+      var menores = crescente.filter(function (i) { return i.vb < x.vb && i.id !== x.id; });
+      var pares = [];
+      var trios = [];
+      function conta(rec, soma) {
         var dem = Math.min.apply(null, rec.map(function (i) { return i.demOrd != null ? i.demOrd : i.dem; }));
-        saida.push({ dar: x, rec: rec, soma: soma, pct: ((soma - x.vb) / x.vb) * 100, dem: dem });
+        return { dar: x, rec: rec, soma: soma, pct: ((soma - x.vb) / x.vb) * 100, dem: dem };
       }
       var a;
       var b;
       var c;
       var s;
-      for (a = 0; a < menores.length; a++) {
-        for (b = a + 1; b < menores.length; b++) {
-          s = menores[a].vb + menores[b].vb;
-          if (s >= min && s <= max) guarda([menores[a], menores[b]], s);
+      // Em ordem de value: passou do máximo, os próximos também passam.
+      var l = espalhar(menores, 500);
+      for (a = 0; a < l.length; a++) {
+        for (b = a + 1; b < l.length; b++) {
+          s = l[a].vb + l[b].vb;
+          if (s > max) break;
+          if (s >= min) pares.push(conta([l[a], l[b]], s));
         }
       }
-      var n = Math.min(menores.length, 40);
-      for (a = 0; a < n; a++) {
-        for (b = a + 1; b < n; b++) {
-          for (c = b + 1; c < n; c++) {
-            s = menores[a].vb + menores[b].vb + menores[c].vb;
-            if (s >= min && s <= max) guarda([menores[a], menores[b], menores[c]], s);
+      l = espalhar(menores, 60);
+      for (a = 0; a < l.length; a++) {
+        for (b = a + 1; b < l.length; b++) {
+          for (c = b + 1; c < l.length; c++) {
+            s = l[a].vb + l[b].vb + l[c].vb;
+            if (s > max) break;
+            if (s >= min) trios.push(conta([l[a], l[b], l[c]], s));
           }
         }
       }
+      // Um quarto da cota é dos trios: muitos pares não os empurram para fora.
+      var t = trios.sort(ordem).slice(0, Math.max(Math.floor(cota / 4), cota - pares.length));
+      saida = saida.concat(pares.sort(ordem).slice(0, cota - t.length), t);
     });
-    saida.sort(function (p, q) {
-      return p.rec.length - q.rec.length || q.dem - p.dem || Math.abs(p.pct - meio) - Math.abs(q.pct - meio);
-    });
-    return saida;
+    return saida.sort(ordem);
   };
 
   // ---------- Análise de um anúncio ----------

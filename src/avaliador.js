@@ -71,8 +71,12 @@ function somarLado(itens, robuxBruto, recebe, P) {
 }
 
 // Do ponto de vista de quem dá "td" e recebe "tr".
+// Mesmo número de itens, mas você põe Robux para levar itens MAIORES que os seus:
+// é upgrade (os Robux fazem o papel dos itens a mais). Sem isto, o "1 item +
+// Robux por 1" do Plano e dos Alvos caía na régua do 1 por 1 ("Não vale a pena").
 function tipoTrocaLados(td, tr) {
-  if (!td.qtd || !tr.qtd || td.qtd === tr.qtd) return null;
+  if (!td.qtd || !tr.qtd) return null;
+  if (td.qtd === tr.qtd) return td.robux > 0 && tr.value - tr.robux > td.value - td.robux ? 'upgrade' : null;
   return tr.qtd < td.qtd ? 'upgrade' : 'downgrade';
 }
 
@@ -374,7 +378,7 @@ function bloco(lado, titulo, rotuloRobux) {
     '<button type="button" class="av-add" id="add-' + lado + '">+ Adicionar</button>' +
     '<label class="av-rb" id="rbl-' + lado + '">' + cartao.RBX +
     '<input class="av-rbx" id="rb-' + lado + '" type="number" inputmode="numeric" min="0" step="1" aria-label="' + (rotuloRobux || 'Robux') + '" placeholder="Robux">' +
-    (rotuloRobux ? '<small>que chega</small>' : '') + '</label>' +
+    (rotuloRobux ? '<small>que<br>chega</small>' : '') + '</label>' +
     '</div>'
   );
 }
@@ -397,6 +401,8 @@ function secao(cfg, baseData, erro) {
     // v8.12.0: no Recebo digita o que chega (o número que o Roblox mostra).
     '<div class="av-trade"><span class="av-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></span>' +
     bloco('dou', 'Dou') + bloco('recebo', 'Recebo', 'Robux que chega') + '</div>' +
+    // LC-3: contraproposta (o que falta para "Vale a pena"), só quando não vale.
+    '<div class="av-ct oculto" id="av-ct"><b>Para valer a pena</b><div class="av-ct-l" id="av-ct-l"></div></div>' +
     // v5.4: atalho para a régua do veredito na tela de Ajuda.
     '<div class="av-pe">' + ajuda.link('aj-regua', 'Como o veredito funciona?') +
     '<button class="av-limpar" id="av-limpar">Limpar proposta</button></div>' +
@@ -412,7 +418,7 @@ function secao(cfg, baseData, erro) {
     '<div class="av-linha"><button type="button" class="av-barra" id="av-barra" aria-expanded="false">' +
     '<b id="av-ver-pct" class="oculto"></b><span class="s"><span class="selo oculto" id="av-ver-titulo"></span>' +
     '<small id="av-ver-sub">Adicione itens nos dois lados para ver o veredito</small></span>' +
-    '<span class="av-mbt oculto" id="av-mbt"><span class="tx">Motivos</span> <i>▴</i></span></button>' +
+    '<span class="av-mbt oculto" id="av-mbt"><em class="av-na oculto" id="av-na"></em><span class="tx">Motivos</span> <i>▴</i></span></button>' +
     '<button type="button" class="av-salvar oculto" id="av-salvar" aria-pressed="false"><i aria-hidden="true">☆</i>Salvar</button></div>' +
     '</div>' +
     '</div>'
@@ -486,6 +492,19 @@ function css() {
 .av-rb:focus-within{border-color:var(--fg)}
 .av-rb.cheio{background:var(--hold);border-color:var(--hold);color:var(--on-hold,var(--on-status))}
 .av-rb.cheio .av-rbx{color:var(--on-hold,var(--on-status))}
+/* Milhões: número menor para caber inteiro no bloco. */
+.av-tn.av-gr{font-size:20px;line-height:1.35}
+.av-tile .n b.av-gr{font-size:11.5px;line-height:1.4}
+/* Contraproposta: cada botão já faz a mudança; sobrou 1 na linha, ele estica. */
+.av-ct{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
+.av-ct>b{padding:0 2px;font-size:14px;font-weight:800}
+.av-ct-l{display:flex;flex-wrap:wrap;gap:8px}
+.av-ct button{flex:1 1 140px;min-width:0;min-height:52px;margin:0;padding:7px 12px;border:0;border-radius:14px;background:var(--card2);box-shadow:none;color:var(--fg);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.av-ct button:active{opacity:.8}
+.av-ct button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.av-ct small{display:block;font-size:11.5px;font-weight:700;color:var(--sub)}
+.av-ct button b{display:block;font-size:16px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-ct .rbx{width:15px;height:15px;margin-right:3px;vertical-align:-2px}
 .av-pe{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .av-limpar{width:auto;min-height:44px;padding:0 4px;background:none;border:0;box-shadow:none;font-size:var(--fs-2);font-weight:800;color:var(--neg)}
 .av-vazio{flex:1;display:flex;align-items:center;justify-content:center;margin:0;min-height:96px;padding:14px 8px;border-radius:14px;background:var(--card2);font-size:13px;line-height:1.35;text-align:center;color:var(--sub)}
@@ -512,7 +531,7 @@ function css() {
 .av-fixo:not([data-cor=vazio]):not([data-cor=justa]) .av-barra{border-color:var(--vb)}
 #av-ver-pct{flex:none;padding:0;border-radius:0;background:none;color:inherit;font-size:26px;line-height:1.05;white-space:nowrap}
 .av-barra .s{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
-#av-ver-titulo{box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0;border-radius:0;background:none;color:inherit;font-size:14px;font-weight:900;white-space:nowrap}
+#av-ver-titulo{box-sizing:border-box;max-width:100%;padding:0;border-radius:0;background:none;color:inherit;font-size:14px;font-weight:900;line-height:1.15}
 .av-barra small{max-width:100%;font-size:11.5px;font-weight:700;line-height:1.2;color:inherit;opacity:.75}
 .av-fixo[data-cor=vazio] .av-barra small{opacity:1;color:var(--sub);white-space:normal}
 .av-fixo.com-salvar .av-mbt .tx{display:none}
@@ -542,7 +561,9 @@ function css() {
 .av-sv b.saiu{font-family:inherit;font-stretch:normal;font-size:var(--fs-2);color:var(--warn)}
 .av-sv small{font-size:var(--fs-1);font-weight:600;color:var(--sub);white-space:nowrap}
 .av-sv:focus-visible,.av-salvar:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.av-mbt{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--fg)}
+.av-mbt{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:inherit}
+.av-na{display:grid;place-items:center;min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;border-radius:999px;background:var(--vt);color:var(--vb);font-style:normal;font-size:12px;font-weight:900}
+.av-na.oculto{display:none}
 .av-mbt i{font-style:normal;display:inline-block;transition:transform .2s}
 .av-fixo.aberto .av-mbt i{transform:rotate(180deg)}
 @media (prefers-reduced-motion: reduce){.av-mbt i{transition:none}}
@@ -572,6 +593,7 @@ body.digitando .barra,body.digitando .av-fixo{display:none}
 .fb-info{color:var(--sub);font-size:14px;margin:0}
 .fb-info:empty{display:none}
 .fb-info{padding:24px 8px;text-align:center;font-size:var(--fs-2)}
+.fb-info.fb-dica{padding:0 4px;text-align:left}
 .fb-lista:empty{background:none}
 .fb-lista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px 16px 0 0;background:var(--card);padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .fb-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--borda);background:none;color:var(--fg);font:inherit;font-size:15px;text-align:left;-webkit-tap-highlight-color:transparent}
@@ -937,6 +959,9 @@ function paginaAvaliador(D, P) {
   // v7.6 (protótipo final, A2): uma linha da largura toda por item: foto
   // pequena, nome inteiro, "vendas/dia · demanda" embaixo (hold e simulação
   // também ficam nessa linha) e, à direita, RAP (lilás) e Value ("—" sem value).
+  function milhao(n) {
+    return n >= 999999.5 ? ' av-gr' : '';
+  }
   function blocoItem(i, lado, k) {
     var s = [];
     var ln = LINHAS[i.id];
@@ -954,8 +979,8 @@ function paginaAvaliador(D, P) {
       miniatura(i.id) +
       '<span class="nm">' + esc(i.nome) + '</span>' +
       (s.length ? '<span class="mt">' + s.join(' · ') + '</span>' : '') +
-      '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
-      '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span></div>'
+      '<span class="n"><span><i>RAP</i><b class="r' + milhao(i.rap) + '">' + fmtNum(i.rap) + '</b></span>' +
+      '<span><i>Value</i>' + (i.value != null ? '<b class="' + milhao(i.value) + '">' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span></div>'
     );
   }
   function desenharLado(lado, itens) {
@@ -974,6 +999,7 @@ function paginaAvaliador(D, P) {
   function desenharTotal(lado, t, n) {
     var tem = n > 0 || t.robux > 0;
     $('tot-' + lado).textContent = tem ? fmtNum(t.value) : '—';
+    $('tot-' + lado).classList.toggle('av-gr', !!milhao(t.value));
     $('trap-' + lado).classList.toggle('oculto', !tem);
     $('rapt-' + lado).textContent = fmtNum(t.rap);
     $('rbl-' + lado).classList.toggle('cheio', t.robux > 0);
@@ -985,7 +1011,87 @@ function paginaAvaliador(D, P) {
   function tipoTroca(td, tr) {
     return tipoTrocaLados(td, tr);
   }
-  function montarAlertas(dou, rec, tipo) {
+  // ---------- Contraproposta (LC-3): o menor pedido que vira "Vale a pena" ----------
+  // Cada saída é conferida com o próprio veredito (a forma pode mudar quando
+  // entra ou sai um item). null = já vale, é "Cuidado" ou falta um lado.
+  function contraproposta(dou, rec, td, tr, v) {
+    if (!v || v.nivel == null || v.nivel < 0 || v.nivel >= 3 || !dou.length || !rec.length || !(td.value > 0)) return null;
+    var rD = proposta.robuxDou;
+    var rR = proposta.robuxRecebo;
+    function vale(d, r, a, b) {
+      var x = somar(d, a, false);
+      var y = somar(r, b, false);
+      var n = calcularVeredito(d, r, x, y, tipoTroca(x, y), b, P);
+      return !!n && n.nivel >= 3;
+    }
+    // Do "Vale a pena" e do "Vale muito" (se a demanda derruba um nível).
+    function metas(tipo) {
+      var g = tipo === 'upgrade' ? P.reguaUp : tipo === 'downgrade' ? P.reguaDown : null;
+      return g ? [g[2], g[3]] : [P.faixa, P.forte];
+    }
+    function dezena(n) { return Math.ceil(n / 10 - 1e-9) * 10; }
+    var c = { menos: null, robux: 0, item: 0, tirar: -1 };
+    metas(tipoTroca(td, tr)).forEach(function (m) {
+      var k = 1 + m / 100;
+      // Você já põe Robux: pôr menos vem antes de pedir de volta.
+      if (rD > 0 && c.menos == null) {
+        var fica = Math.floor((rD - (td.value - tr.value / k)) / 10) * 10;
+        if (fica >= 0 && fica < rD && vale(dou, rec, fica, rR)) c.menos = fica;
+      }
+      // Robux que chega, até o limite do Roblox (metade do value dos itens dele).
+      var chega = dezena(td.value * k - tr.value);
+      if (!rD && !c.robux && chega > 0 && (rR + chega) / (1 - P.taxaRobux) <= (tr.value - rR) * 0.5 && vale(dou, rec, rD, rR + chega)) c.robux = chega;
+    });
+    // Mais um item dele (value mínimo).
+    if (rec.length < P.maxItens) {
+      metas(tipoTroca(td, { qtd: tr.qtd + 1, value: td.value * 2, robux: rR })).forEach(function (m) {
+        var y = dezena(td.value * (1 + m / 100) - tr.value);
+        if (!c.item && y > 0 && vale(dou, rec.concat([{ value: y, rap: y, dem: 2, rap24: null }]), rD, rR)) c.item = y;
+      });
+    }
+    // Um item seu a menos: a saída de menor ganho (sem pesar a mão).
+    if (dou.length > 1) {
+      var menor = Infinity;
+      dou.forEach(function (i, k) {
+        var d = dou.filter(function (x, j) { return j !== k; });
+        var p = pctTrade(somar(d, rD, false), tr);
+        if (p != null && p < menor && p <= P.reguaDown[3] && vale(d, rec, rD, rR)) { menor = p; c.tirar = k; }
+      });
+    }
+    return c.menos != null || c.robux || c.item || c.tirar >= 0 ? c : null;
+  }
+  var contra = null;
+  function desenharContra(c, dou) {
+    contra = c;
+    $('av-ct').classList.toggle('oculto', !c);
+    if (!c) { $('av-ct-l').innerHTML = ''; return; }
+    function bt(acao, rotulo, valor) {
+      return '<button type="button" data-ct="' + acao + '"><small>' + rotulo + '</small><b>' + valor + '</b></button>';
+    }
+    $('av-ct-l').innerHTML =
+      (c.menos != null ? bt('menos', c.menos ? 'Baixe seus Robux para' : 'Seus Robux', c.menos ? (window.TH_RBX || '') + fmtNum(c.menos) : 'Tire todos') : '') +
+      (c.robux ? bt('robux', 'Peça Robux (que chega)', (window.TH_RBX || '') + '+' + fmtNum(c.robux)) : '') +
+      (c.item ? bt('item', 'Peça mais um item', fmtNum(c.item) + ' ou mais') : '') +
+      (c.tirar >= 0 ? bt('tirar', 'Tire o seu', esc(dou[c.tirar].nome)) : '');
+  }
+  $('av-ct-l').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-ct]');
+    var c = contra;
+    if (!b || !c) return;
+    var acao = b.getAttribute('data-ct');
+    if (acao === 'item') { abrirBusca('recebo', c.item); return; }
+    if (acao === 'tirar') { tirarItem('dou', c.tirar); return; }
+    if (acao === 'menos') {
+      proposta.robuxDou = c.menos;
+      $('rb-dou').value = c.menos || '';
+    } else {
+      proposta.robuxRecebo += c.robux;
+      $('rb-recebo').value = proposta.robuxRecebo;
+    }
+    atualizar();
+  });
+
+  function montarAlertas(dou, rec, tipo, td, tr) {
     var L = [];
     var porChave = {};
     // Avisos iguais (cópias do mesmo item) aparecem uma vez só, com a contagem.
@@ -999,7 +1105,18 @@ function paginaAvaliador(D, P) {
       L.push(porChave[chave]);
     }
     avisosCarga.forEach(function (t) { add(null, t, 'warn'); });
+    // RG-11: ganho fora do normal para a forma da trade.
+    var pctT = dou.length && rec.length ? pctTrade(td, tr) : null;
+    if (pctT != null && (tipo === 'upgrade' ? pctT >= 0 : pctT >= (tipo ? 25 : P.forte))) {
+      add(null, 'bom demais: confira por que a pessoa aceitaria', 'warn');
+    }
     rec.forEach(function (i) {
+      // RG-5: os dois sinais que os Anúncios já usavam (só aviso; não mudam o veredito).
+      var ln = LINHAS[i.id];
+      if (corVendas(i, ln) === 'neg') add(i, 'vende pouco (' + (ln.tv || fmtNum(ln.v) + '/dia') + '): pode ficar parado', 'warn');
+      if (ln && ln.b > 0 && i.value != null && i.value >= (1 + P.giro.riscoPct / 100) * Math.max(i.rap, ln.b)) {
+        add(i, 'value bem acima do RAP e do Best: pode cair', 'warn');
+      }
       if (i.projected) {
         add(i, i.value == null
           ? 'projected sem value: o RAP está inflado e entra inteiro no value'
@@ -1026,6 +1143,10 @@ function paginaAvaliador(D, P) {
   // "Motivos" da barra, embaixo dos motivos, depois de uma linha fina.
   function desenharAlertas(L) {
     var fortes = L.filter(function (x) { return x.cor === 'neg' || x.cor === 'warn'; });
+    // Quantos alertas há, à vista na barra (o texto fica no painel dos Motivos).
+    $('av-na').textContent = fortes.length || '';
+    $('av-na').classList.toggle('oculto', !fortes.length);
+    $('av-na').setAttribute('aria-label', fortes.length + (fortes.length === 1 ? ' alerta' : ' alertas'));
     $('av-alertas').classList.toggle('oculto', !fortes.length);
     $('av-alertas').innerHTML = fortes.map(function (x) {
       return '<li><span class="marca ' + x.cor + '">!</span><span class="txt">' +
@@ -1098,8 +1219,10 @@ function paginaAvaliador(D, P) {
     desenharTotal('recebo', tr, rec.length);
     // v8.22 (AV-1): "Limpar" só quando há algo na proposta.
     $('av-limpar').classList.toggle('oculto', !dou.length && !rec.length && !td.robux && !tr.robux);
-    desenharVeredito(veredito(dou, rec, td, tr, tipo), td, tr);
-    desenharAlertas(montarAlertas(dou, rec, tipo));
+    var v = veredito(dou, rec, td, tr, tipo);
+    desenharVeredito(v, td, tr);
+    desenharContra(contraproposta(dou, rec, td, tr, v), dou);
+    desenharAlertas(montarAlertas(dou, rec, tipo, td, tr));
     // v8.27: botão "☆ Salvar"/"★ Salva" e a faixa "De olho" (recalculada com os números de hoje).
     var atual = indiceSalva();
     desenharSalvar(dou, rec, atual);
@@ -1111,7 +1234,7 @@ function paginaAvaliador(D, P) {
 
   // ---------- Busca (folha) ----------
   // v7.9 (AV-2): começa sempre em Por RAP e não salva (igual à Ordem do Perfil).
-  var busca = { lado: 'dou', fonte: 'inv', ordem: 'rap', timer: null, resultados: [], externo: null };
+  var busca = { lado: 'dou', fonte: 'inv', ordem: 'rap', timer: null, resultados: [], externo: null, minimo: 0 };
   // Dois índices do catálogo, do maior para o menor: por valor efetivo e por RAP.
   // Cada linha: [id, nome minúsculo, sigla minúscula, valor efetivo, RAP]
   var indice = null;
@@ -1133,10 +1256,42 @@ function paginaAvaliador(D, P) {
     if (i.hold) d.push('hold');
     return d.join(' · ');
   }
+  // Menos toques: no Recebo, antes de digitar, itens do catálogo que servem. Com
+  // busca.minimo (contraproposta) = a partir desse value; senão = perto do que
+  // falta para igualar o Dou. Só demanda Normal para cima (sem dado vai depois),
+  // sem projected, hyped, RAP disparando nem value muito acima do RAP.
+  function itensPerto() {
+    if (busca.lado !== 'recebo' || busca.externo) return null;
+    var alvo = busca.minimo;
+    if (!alvo) {
+      if (!proposta.dou.length) return null;
+      alvo = somar(proposta.dou.map(resolver), proposta.robuxDou, false).value -
+        somar(proposta.recebo.map(resolver), proposta.robuxRecebo, false).value;
+    }
+    if (!(alvo >= 50)) return null;
+    var de = busca.minimo ? alvo : alvo * 0.85;
+    var ate = busca.minimo ? alvo * 1.25 + 50 : alvo * 1.15;
+    var usados = {};
+    proposta.dou.concat(proposta.recebo).forEach(function (e) { var i = resolver(e); if (i) usados[i.id] = 1; });
+    var l = [];
+    for (var id in C) {
+      var i = deCatalogo(id);
+      var vb = valorEfetivo(i);
+      if (!(vb >= de && vb <= ate) || usados[id] || i.projected || i.hyped || !(i.rap > 0) || i.dem === 0 || i.dem === 1) continue;
+      if (i.value != null && i.value >= (1 + P.giro.riscoPct / 100) * i.rap) continue;
+      if (i.rap24 != null && i.rap24 >= P.alertaRap24) continue;
+      l.push({ e: { id: id }, i: i, nota: Math.abs(vb - alvo) / alvo + (i.dem >= 2 ? 0 : 1) });
+    }
+    l.sort(function (x, y) { return x.nota - y.nota; });
+    return { alvo: alvo, itens: l.slice(0, P.maxBusca) };
+  }
   function listarBusca() {
     var q = $('fb-q').value.trim().toLowerCase();
     var res = [];
     var info = '';
+    var perto = busca.fonte === 'cat' && q.length < 2 ? itensPerto() : null;
+    if (perto && !perto.itens.length) perto = null;
+    $('fb-info').classList.toggle('fb-dica', !!perto);
     if (busca.fonte === 'inv') {
       var usados = {};
       proposta.dou.forEach(function (e) { if (e.u) usados[e.u] = 1; });
@@ -1150,7 +1305,13 @@ function paginaAvaliador(D, P) {
         ? function (r) { return r.i.rap; }
         : function (r) { return valorEfetivo(r.i); };
       res.sort(function (x, y) { return chave(y) - chave(x); });
-      if (!res.length) info = q ? 'Nada com esse nome no seu inventário.' : 'Todos os seus itens já estão na proposta.';
+      if (!res.length) {
+        info = !ordemInv.length ? 'Nenhum item no seu inventário agora. Use o Catálogo para simular.' :
+          q ? 'Nada com esse nome no seu inventário.' : 'Todos os seus itens já estão na proposta.';
+      }
+    } else if (perto) {
+      res = perto.itens;
+      info = (busca.minimo ? 'Itens de ' + fmtNum(perto.alvo) + ' ou mais' : 'Itens perto de ' + fmtNum(perto.alvo)) + '. Ou digite o nome.';
     } else if (q.length < 2) {
       info = 'Digite pelo menos 2 letras do nome ou a sigla.';
     } else {
@@ -1186,16 +1347,19 @@ function paginaAvaliador(D, P) {
     $('fb-q').placeholder = f === 'inv' ? 'Buscar no seu inventário' : 'Nome ou sigla do item';
     listarBusca();
   }
-  function abrirBusca(lado) {
+  function abrirBusca(lado, minimo) {
     if (proposta[lado].length >= P.maxItens) return;
     busca.lado = lado;
+    busca.minimo = minimo || 0;
     $('fb-titulo').textContent = 'Adicionar em ' + NOMES_LADO[lado];
     $('fb-seg').classList.toggle('oculto', lado !== 'dou');
     $('fb-q').value = '';
     $('fb-fundo').classList.remove('oculto');
     $('fb-folha').classList.remove('oculto');
     fonteBusca(lado === 'dou' ? 'inv' : 'cat');
-    if (lado === 'recebo') $('fb-q').focus();
+    $('fb-lista').scrollTop = 0;
+    // Com sugestões na lista, o teclado não sobe por cima delas.
+    if (lado === 'recebo' && !busca.resultados.length) $('fb-q').focus();
   }
   function fecharBusca() {
     $('fb-q').blur();

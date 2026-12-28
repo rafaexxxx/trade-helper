@@ -139,8 +139,9 @@ function demandaPorVendas(v) {
 // Avaliar (injetada por toString: não pode usar nada de fora dela).
 function opFaixas(base, demanda, R) {
   var mult = R.mult && typeof R.mult[demanda] === 'number' ? R.mult[demanda] : 1;
-  var dar = [0, -R.up[3] * mult];
-  var pedir = [R.down[2] * mult, R.down[3] * mult];
+  // RG-15: nunca menos que o OP mínimo (ninguém aceita 0%).
+  var dar = [R.dar[0], Math.max(R.dar[0], R.dar[1] * mult)];
+  var pedir = [R.pedir[0] * mult, R.pedir[1] * mult];
   function robux(l) {
     return l.map(function (p) {
       var r = (base * p) / 100;
@@ -150,8 +151,14 @@ function opFaixas(base, demanda, R) {
   return { base: base, mult: mult, dar: { pct: dar, robux: robux(dar) }, pedir: { pct: pedir, robux: robux(pedir) } };
 }
 
+// As mesmas faixas do Plano, dos Anúncios e do Sniper (ALVOS_*): antes a ficha
+// dizia "pedir 7–12%" e o Plano, 9,5–12%.
 function reguaOp() {
-  return { up: cfg.VEREDITO_UPGRADE_PCT, down: cfg.VEREDITO_DOWNGRADE_PCT, mult: cfg.CARTAO_OP_DEMANDA_MULT || {} };
+  return {
+    dar: [cfg.ALVOS_UP_OP_MIN_PCT, cfg.ALVOS_UP_OP_MAX_PCT],
+    pedir: [cfg.ALVOS_DOWN_MIN_PCT, cfg.ALVOS_DOWN_MAX_PCT],
+    mult: cfg.CARTAO_OP_DEMANDA_MULT || {},
+  };
 }
 
 function opDoItem(base, demanda) {
@@ -556,6 +563,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-n4>span:nth-child(2){background:var(--card2)}
 .ti-n4 small{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
 .ti-n4 b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-size:26px;letter-spacing:-.01em;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti-n4 b.ti-gr{font-size:20px;line-height:1.35}
 .ti-n4 b i{font-style:normal;font-size:.6em;margin-left:3px}
 .ti-n4 .rap{color:var(--rap)}.ti-n4 .pos{color:var(--pos)}.ti-n4 .neg{color:var(--neg)}.ti-n4 .best{color:var(--best)}
 .ti-n4 .sem{color:var(--sub);font-weight:600}
@@ -719,13 +727,15 @@ function paginaItem(PONTE, G) {
       return cel('Vendas', e) + cel('RAP', e) + cel('Value', e) + cel('Best', e);
     }
     var semDado = '<b class="sem">—</b>';
+    // Milhões: número menor para caber inteiro no bloco.
+    function gr(n) { return num(n).length > 7 ? ' ti-gr' : ''; }
     var base = res.value != null ? res.value : res.rap;
     var cg = res.vendasDia != null && typeof giroCor === 'function' ? giroCor(res.vendasDia, base, G) : null;
     var acima = res.best && res.rap != null && res.best > res.rap;
     return cel('Vendas', res.vendasDia != null ? '<b class="' + (cg === 'pos' || cg === 'neg' ? cg : '') + '">' + vendasTxt(res.vendasDia) + '</b>' : semDado) +
-      cel('RAP', res.rap != null ? '<b class="rap">' + num(res.rap) + '</b>' : semDado) +
-      cel('Value', res.value != null ? '<b>' + num(res.value) + '</b>' : semDado) +
-      cel('Best', res.best ? '<b' + (acima ? ' class="best"' : '') + '>' + num(res.best) + (acima ? '<i>▲</i>' : '') + '</b>' : semDado);
+      cel('RAP', res.rap != null ? '<b class="rap' + gr(res.rap) + '">' + num(res.rap) + '</b>' : semDado) +
+      cel('Value', res.value != null ? '<b class="' + gr(res.value) + '">' + num(res.value) + '</b>' : semDado) +
+      cel('Best', res.best ? '<b class="' + (acima ? 'best' : '') + gr(res.best) + '">' + num(res.best) + (acima ? '<i>▲</i>' : '') + '</b>' : semDado);
   }
 
   // v7.9 (ES-3): erro em português simples, com "Tentar de novo"; o detalhe
@@ -774,17 +784,19 @@ function paginaItem(PONTE, G) {
     h += li('Demanda', res.demanda ? '<span class="' + corDemanda(res.demandaN) + '">' + esc(res.demanda) + '</span>' : S,
       res.demanda && res.demandaEstimada ? 'estimada pelas vendas' : '');
     if (op) {
-      h += li('OP para pedir', faixa(op.pedir.pct, pct) + '%', faixa(op.pedir.robux, num) + ' · você pede a mais', 'ganho');
-      h += li('OP para dar', faixa(op.dar.pct, pct) + '%', faixa(op.dar.robux, num) + ' · você paga a mais', 'pago');
+      h += li('OP para pedir', faixa(op.pedir.pct, pct) + '%', '+' + faixa(op.pedir.robux, num) + ' de value', 'ganho');
+      h += li('OP para dar', faixa(op.dar.pct, pct) + '%', '+' + faixa(op.dar.robux, num) + ' de value', 'pago');
     } else {
       h += li('OP para pedir', S) + li('OP para dar', S);
     }
     h += '</div>';
     if (op) {
       var aj = Math.round((op.mult - 1) * 100);
-      var ca = aj > 0 ? 'pos' : aj < 0 ? 'neg' : '';
-      h += '<div class="ct-nota">OP ' + (res.demanda ? '<b class="' + ca + '">' + (aj > 0 ? '+' : aj < 0 ? '−' : '') + Math.abs(aj) + '%</b> pela demanda' : 'sem ajuste (sem dado de demanda)') +
-        ', sobre o ' + (res.semValue ? 'RAP (item sem value)' : 'value') + ' de ' + num(op.base) + '.</div>';
+      // Só quando muda algo: o value e o RAP já estão nos blocos de cima.
+      if (aj || res.semValue) {
+        h += '<div class="ct-nota">OP' + (aj ? ' <b class="' + (aj > 0 ? 'pos' : 'neg') + '">' + (aj > 0 ? '+' : '−') + Math.abs(aj) + '%</b> pela demanda' : '') +
+          (res.semValue ? (aj ? ',' : '') + ' sobre o RAP (item sem value)' : '') + '.</div>';
+      }
     }
     return h;
   }
@@ -807,8 +819,46 @@ function paginaItem(PONTE, G) {
     pass: 'M4 12h12M12 6l6 6-6 6M20 4v16',
     sg: 'M3 17l6-6 4 4 8-8M15 7h6v6',
     desc: 'M12 4v14M6 12l6 6 6-6',
-    junt: 'M6 4v5a6 6 0 0 0 12 0V4M12 15v5'
+    junt: 'M6 4v5a6 6 0 0 0 12 0V4M12 15v5',
+    evita: 'M12 4.5v9.5M12 18.8v.4',
+    ok: 'M5 12.5l4.5 4.5L19 7.5'
   };
+  // Bloco da decisão: k = classe da cor, icone = CS_IC.
+  function pintarConselho(k, icone, rot, mot) {
+    var el = $('ti-cs');
+    el.className = 'ti-cs ' + k;
+    // v8.30 (Mosaico): ícone redondo cheio + palavra e motivo ao lado.
+    el.innerHTML = '<span class="ti-cs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CS_IC[icone] + '"/></svg></span>' +
+      '<span class="ti-cs-tx"><b class="ti-cs-l">' + esc(rot) + '</b><span class="ti-cs-m">' + esc(mot) + '</span></span>';
+  }
+  // Item SEU aberto fora do Perfil (Avaliar, Plano, Anúncios): o mesmo conselho do
+  // cartão do Perfil (data-cs). Com várias cópias, a que não está travada.
+  // '' = é seu, sem conselho ainda; null = não é seu.
+  function conselhoDoPerfil(id) {
+    if (!/^\d+$/.test(id)) return null;
+    var its = document.querySelectorAll('#inv-1 .item[data-asset="' + id + '"]');
+    if (!its.length) return null;
+    var txt = '';
+    for (var k = 0; k < its.length; k++) {
+      var c = its[k].getAttribute('data-cs') || '';
+      if (c && (!txt || txt.indexOf('Travado') === 0)) txt = c;
+    }
+    return txt;
+  }
+  // Item que você NÃO tem: pegar ou evitar, pela régua dele (giro, demanda, value
+  // contra RAP e Best). Sem vendas = sem palpite.
+  function decidirPegar(res) {
+    var cat = typeof TH_D !== 'undefined' && TH_D && TH_D.catalogo ? TH_D.catalogo[res.id] : null;
+    if (cat && (cat[6] & 1)) return ['pass', 'evita', 'Evitar', 'Projected: o RAP está inflado.'];
+    if (res.value != null && G && res.value >= (1 + G.riscoPct / 100) * Math.max(res.rap || 0, res.best || 0)) {
+      return ['pass', 'evita', 'Evitar', 'Value bem acima do RAP e do Best: pode cair.'];
+    }
+    var cor = res.vendasDia != null ? giroCor(res.vendasDia, res.value != null ? res.value : res.rap, G) : null;
+    if (!cor) return null;
+    if (cor === 'neg' || res.demandaN === 0) return ['pass', 'evita', 'Evitar', 'Vende pouco: pode ficar parado com você.'];
+    if (cor === 'pos' && res.demandaN >= 2) return ['sg', 'ok', 'Bom de pegar', 'Gira bem e tem demanda.'];
+    return ['desc', 'ok', 'Dá para pegar', 'Giro ou demanda no meio: só com a conta boa.'];
+  }
   function separarConselho(lista) {
     var cs = null, resto = [];
     (lista || []).forEach(function (x) {
@@ -834,10 +884,7 @@ function paginaItem(PONTE, G) {
     if (!c) { el.className = 'ti-cs oculto'; el.innerHTML = ''; return alertas; }
     var mot = c.t.charAt(0).toUpperCase() + c.t.slice(1);
     if (c.k === 'trav') mot = mot.replace(/\.?$/, '.');
-    el.className = 'ti-cs ' + c.k;
-    // v8.30 (Mosaico): ícone redondo cheio + palavra e motivo ao lado.
-    el.innerHTML = '<span class="ti-cs-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CS_IC[c.k] + '"/></svg></span>' +
-      '<span class="ti-cs-tx"><b class="ti-cs-l">' + esc(c.rot) + '</b><span class="ti-cs-m">' + esc(mot) + '</span></span>';
+    pintarConselho(c.k, c.k, c.rot, mot);
     var resto = sep.resto;
     // "Passar adiante" por "pode cair": o alerta "Pode cair…" seria repetido.
     if (c.k === 'pass' && /pode cair/i.test(c.t)) {
@@ -869,7 +916,13 @@ function paginaItem(PONTE, G) {
     var th = $('ti-thumb');
     if (o.thumb) { th.src = o.thumb; th.classList.remove('oculto'); }
     else { th.removeAttribute('src'); th.classList.add('oculto'); }
-    bloco('ti-alertas', 'Alertas', mostrarConselho(id, o.alertas), function () { return '!'; });
+    var alertas = o.alertas;
+    if (!alertas) {
+      var cp = conselhoDoPerfil(id);
+      atual.fora = cp == null;
+      if (cp) alertas = [[cp, 'sub']];
+    }
+    bloco('ti-alertas', 'Alertas', mostrarConselho(id, alertas), function () { return '!'; });
     bloco('ti-mud', o.tituloMud || 'Mudanças', o.mudancas, function (c) { return c === 'pos' ? '▲' : c === 'neg' ? '▼' : '•'; });
     $('ti-rol').href = 'https://www.rolimons.com/item/' + id;
     $('ti-rbx').href = 'https://www.roblox.com/catalog/' + id;
@@ -933,6 +986,8 @@ function paginaItem(PONTE, G) {
     // do nome e foram para a faixa grande (vendas/dia, RAP, Value, Best).
     $('ti-nums').innerHTML = faixaNums(res.erro ? { rap: null, value: null, best: null, vendasDia: null } : res);
     $('ti-card').innerHTML = desenhar(res);
+    var dc = atual.fora && !res.erro ? decidirPegar(res) : null;
+    if (dc) pintarConselho(dc[0], dc[1], dc[2], dc[3]);
   };
   window.thItem = { abrir: abrir, fechar: fechar };
 }

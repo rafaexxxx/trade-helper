@@ -114,9 +114,9 @@ module.exports = {
   // vendas por dia: a partir de cada número = Baixa, Normal, Alta, Incrível
   // (abaixo do primeiro = Terrível).
   CARTAO_DEMANDA_VENDAS: [0.3, 1, 3, 10],
-  // OP do card: a base sai das réguas do veredito (dar = de 0 até o "Vale muito"
-  // do upgrade; pedir = o "Vale a pena" do downgrade) e é multiplicada pela
-  // demanda do item no Rolimon's (0 terrível .. 4 incrível; sem dado = 1).
+  // OP do card: a base é a faixa do Plano (dar = ALVOS_UP_OP_*, pedir =
+  // ALVOS_DOWN_*, mais abaixo), multiplicada pela demanda do item no Rolimon's
+  // (0 terrível .. 4 incrível; sem dado = 1). O mínimo de dar não muda.
   CARTAO_OP_DEMANDA_MULT: { 0: 0.6, 1: 0.8, 2: 1, 3: 1.2, 4: 1.4 },
   // v6.11: vendas/dia e Best Price na linha de cada item do Inventário (as duas
   // contas). Buscados POR TRÁS, depois que a tela abriu, um item por vez, do

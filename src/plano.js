@@ -55,6 +55,7 @@ function css() {
 .pl-rb{display:flex;align-items:center;gap:9px}
 .pl-rb .pl-ic{width:34px;height:34px}
 .pl-rb b{display:block;font-size:21px}
+.pl-big.lg{font-size:21px;line-height:1.4}.pl-rb b.lg{font-size:17px}
 /* Abas em blocos: número grande; a aberta inteira verde */
 .pl-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pl-tab{display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;min-width:0;height:80px;margin:0;padding:10px 12px;border-radius:16px;border:1px solid var(--borda);background:var(--card);box-shadow:none;color:var(--sub);font:inherit;text-align:left;letter-spacing:0;text-transform:none;-webkit-tap-highlight-color:transparent}
@@ -97,13 +98,13 @@ function css() {
 .pl-r .pl-vl{font-size:11px;margin-top:1px}
 .pl-seta{position:absolute;z-index:2;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:2.5px solid var(--pos);color:var(--pos);left:calc((100% - 12px) * 1.3 / 3.3 - 12px);top:46px;pointer-events:none}
 .pl-seta svg{width:15px;height:15px}
-.pl-gan{grid-area:gan;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:0 14px;border-radius:14px;background:var(--pos);color:var(--on-status)}
+.pl-gan{grid-area:gan;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:0 11px;border-radius:14px;background:var(--pos);color:var(--on-status)}
 .pl-gan.pago{background:var(--neg)}
 .pl-gan.zero{background:var(--card2);color:var(--fg)}
 .pl-gan b{font-size:26px;white-space:nowrap}
 .pl-gan span{font-size:12px;font-weight:700;line-height:1.2;text-align:right}
-.pl-gan strong{display:block;font-size:15px}
-.pl-st{display:flex;align-items:center;gap:6px;min-width:0;padding:0 8px;border-radius:14px;background:var(--card2)}
+.pl-gan strong{display:block;font-size:14px}
+.pl-st{display:flex;align-items:center;gap:6px;min-width:0;padding:0 6px;border-radius:14px;background:var(--card2)}
 .pl-st .pl-ic{width:22px;height:22px}
 .pl-st div{min-width:0}
 .pl-st b{display:block;font-size:13px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -150,7 +151,7 @@ function css() {
 .pl-fx{display:grid;grid-template-columns:1fr 1.15fr;grid-auto-rows:86px;gap:6px}
 .pl-fb{position:relative;min-width:0;border-radius:14px;background:var(--card);border:1px solid var(--borda)}
 .pl-fb.big{grid-row:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 10px 10px;text-align:center}
-.pl-fb.big .thumb{width:84px;height:84px;margin-bottom:6px}
+.pl-fb.big .thumb{width:76px;height:76px;margin-bottom:6px}
 .pl-fb.sm{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 6px}
 .pl-fb.lg{grid-column:span 2}
 .pl-fb.sm .thumb{flex:none;width:52px;height:52px}
@@ -222,8 +223,9 @@ function paginaPlano(A, SALDO0) {
     // Vários por 1.
     var up = [];
     for (var k = 0; k < cands.length && up.length < 30; k++) {
+      if (caindo(cands[k])) continue;
       var u = AN.contaUpgrade(cands[k]);
-      if (u) up.push({ item: cands[k], dou: u.dou, pct: u.pct });
+      if (u && aprovada(u.dou, 0, [cands[k]])) up.push({ item: cands[k], dou: u.dou, pct: u.pct });
     }
     // Itens + Robux por 1, pagando a partir de upMin.
     var robA = [];
@@ -235,10 +237,10 @@ function paginaPlano(A, SALDO0) {
       var maxR0 = Math.min(s, topo * 0.5);
       var teto = (topo + fica * maxR0) / (1 + PA.rec.upMin / 100);
       // Os mais perto do meio do que os Robux alcançam são testados primeiro.
-      var comR = porAlvo(AN.candidatos(teto).filter(function (x) { return x.vb > piso; }), topo + fica * maxR0 / 2);
+      var comR = porAlvo(AN.candidatos(teto).filter(function (x) { return x.vb > piso && !caindo(x); }), topo + fica * maxR0 / 2);
       for (var j = 0; j < comR.length && j < 80 && robA.length < 20; j++) {
         var a = AN.contaRobux(comR[j], s, PA.rec.upMin);
-        if (a) robA.push({ item: comR[j], dou: a.dou, robux: a.robux, pct: a.pct });
+        if (a && aprovada(a.dou, a.robux, [comR[j]])) robA.push({ item: comR[j], dou: a.dou, robux: a.robux, pct: a.pct });
       }
     }
     // 1 por 1 (com Robux se precisar), com os seus maiores itens; intercalados.
@@ -261,6 +263,16 @@ function paginaPlano(A, SALDO0) {
     };
     return est.cache;
   }
+  // A mesma conta do Avaliar: o Plano não mostra troca que lá sai "Não vale a
+  // pena" ou "Cuidado" (só de "Troca justa" para cima).
+  function aprovada(dou, robux, rec) {
+    var td = somarLado(dou, robux, false, A.P);
+    var tr = somarLado(rec, 0, false, A.P);
+    var v = calcularVeredito(dou, rec, td, tr, tipoTrocaLados(td, tr), 0, A.P);
+    return !!v && v.nivel >= 2;
+  }
+  // Não se paga OP por item com o value caindo.
+  function caindo(i) { return i.tend === 0; }
   // Ordem de teste (quem tem as vendas buscadas primeiro): o mais perto do alvo,
   // e cada nível de demanda vale 5% de distância (sem demanda no Rolimon's, conta
   // a mínima até as vendas chegarem: demOrd).
@@ -272,7 +284,8 @@ function paginaPlano(A, SALDO0) {
   // item) por 1 item. O outro recebe (1 − taxa) dos Robux: o que chega a ele fica
   // de upMin a upMax % acima do value (a régua do upgrade), com os Robux mínimos.
   // A taxa sai do seu lado (a % do cartão conta os Robux cheios). Sem Robux
-  // quando o seu item sozinho já fica na faixa.
+  // quando o seu item sozinho já fica na faixa; aí é 1 por 1 puro e o Avaliar só
+  // chama de justa até FAIXA_JUSTA_PCT (aprovada() tira o que passa disso).
   function umPorUm(x, s) {
     var r = [];
     if (!(x.vb > 0)) return r;
@@ -280,15 +293,17 @@ function paginaPlano(A, SALDO0) {
     var fica = 1 - A.P.taxaRobux;
     var lo = 1 - PA.rec.upMin / 100;
     var hi = 1 - PA.rec.upMax / 100;
-    var cs = AN.candidatos((x.vb + fica * maxR) * lo).filter(function (i) { return i.id !== x.id && i.vb >= x.vb * hi; });
+    // Sem Robux salvos: também o item um pouco maior que o seu, dentro da troca justa.
+    var justo = maxR ? 0 : x.vb * (1 + A.P.faixa / 100);
+    var cs = AN.candidatos(Math.max((x.vb + fica * maxR) * lo, justo)).filter(function (i) { return i.id !== x.id && i.vb >= x.vb * hi && !caindo(i); });
     // Alvo: o meio entre o seu item e o máximo que os Robux alcançam.
     cs = porAlvo(cs, x.vb + fica * maxR / 2);
     for (var k = 0; k < cs.length && r.length < 30; k++) {
       var i = cs[k];
       var gMin = i.vb / lo;
-      var robux = gMin > x.vb ? Math.ceil((gMin - x.vb) / fica / 10 - 1e-9) * 10 : 0;
+      var robux = gMin > x.vb && i.vb > justo ? Math.ceil((gMin - x.vb) / fica / 10 - 1e-9) * 10 : 0;
       var chega = x.vb + fica * robux;
-      if (robux > maxR || chega > i.vb / hi + 1e-6) continue;
+      if (robux > maxR || chega > i.vb / hi + 1e-6 || !aprovada([x], robux, [i])) continue;
       var gasto = x.vb + robux;
       r.push({ item: i, dou: [x], robux: robux, pct: ((i.vb - gasto) / gasto) * 100 });
     }
@@ -302,20 +317,23 @@ function paginaPlano(A, SALDO0) {
     var fica = 1 - A.P.taxaRobux;
     if (d.topo > 0) {
       // Acima disso nem metade do value em Robux cobre.
-      var l = AN.candidatos(d.topo * (1 + 0.5 * fica)).filter(function (i) { return i.vb > d.piso; });
+      var l = AN.candidatos(d.topo * (1 + 0.5 * fica)).filter(function (i) { return i.vb > d.piso && !caindo(i); });
       l.sort(function (a, b) { return a.vb - b.vb; });
       for (var k = 0; k < l.length && k < 60; k++) {
         var a = AN.contaRobux(l[k], 1e9, PA.rec.upMin);
-        if (a && a.robux > d.saldo) r.push({ item: l[k], dou: a.dou, robux: a.robux, pct: a.pct, falta: a.robux - d.saldo });
+        if (a && a.robux > d.saldo && aprovada(a.dou, a.robux, [l[k]])) r.push({ item: l[k], dou: a.dou, robux: a.robux, pct: a.pct, falta: a.robux - d.saldo });
       }
       r.sort(function (x, y) { return x.falta - y.falta; });
     }
     d.quase = r.slice(0, 12);
     return d.quase;
   }
-  // As 2 mais perto, sem giro vermelho.
-  function listaQuase(d) {
-    return quase(d).filter(function (x) { return !vermelho(x.item); }).slice(0, 2);
+  // As 2 mais perto: primeiro quem já teve o giro visto (verde ou médio); quem
+  // ainda não teve só entra depois da busca (buscando = true fica de fora).
+  function listaQuase(d, buscando) {
+    var l = quase(d);
+    var sem = buscando ? [] : l.filter(function (x) { return A.vendas(x.item) == null; });
+    return l.filter(function (x) { return visto(x.item); }).concat(sem).slice(0, 2);
   }
 
   // ---------- Giro (vendas/dia) e demanda ----------
@@ -362,18 +380,21 @@ function paginaPlano(A, SALDO0) {
     return !i.projected && !(i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * Math.max(i.rap || 0, b));
   }
   // Até n downgrades sem repetir item recebido; o mesmo item seu, no máximo 2
-  // vezes (com 1 item livre, até n). vales = um teste ou vários, em ordem: os
+  // vezes (com poucos itens livres, o que precisar para chegar a n). vales = um teste ou vários, em ordem: os
   // que passam no 1º vêm antes (ex.: [verde, visto] = verdes, depois os médios).
   function pares(lista, vales, n) {
     var usados = {};
     var meus = {};
     var saida = [];
-    var cap = AN.meus.length < 2 ? n : 2;
+    var cap = Math.max(2, Math.ceil(n / Math.max(1, AN.meus.length)));
     [].concat(vales).forEach(function (vale) {
       for (var k = 0; k < lista.length && saida.length < n; k++) {
         var c = lista[k];
         if ((meus[c.dar.id] || 0) >= cap || saida.indexOf(c) >= 0) continue;
-        if (!c.rec.every(function (i) { return !usados[i.id] && vale(i); })) continue;
+        if (c.ok === false || !c.rec.every(function (i) { return !usados[i.id] && vale(i); })) continue;
+        // Veredito (o do Avaliar) só dos que chegam aqui, uma vez cada.
+        if (c.ok == null) c.ok = aprovada([c.dar], 0, c.rec);
+        if (!c.ok) continue;
         c.rec.forEach(function (i) { usados[i.id] = 1; });
         meus[c.dar.id] = (meus[c.dar.id] || 0) + 1;
         saida.push(c);
@@ -462,9 +483,23 @@ function paginaPlano(A, SALDO0) {
     if (sec === 'up') return listaUp(d).filter(semMedio).length >= MAX_TROCAS;
     return listaFaixa(d).filter(verde).length >= MAX_FAIXA;
   }
+  // Downgrades com mais itens de giro já aprovado primeiro: um item bom espera só
+  // o par dele, em vez de gastar a busca em pares novos do zero.
+  function maisVistos(l) {
+    var naTela = {};
+    pares(l, [verde, visto], MAX_TROCAS).forEach(function (c) { c.rec.forEach(function (i) { naTela[i.id] = 1; }); });
+    var g = [[], [], []];
+    l.forEach(function (c) {
+      if (!c.rec.every(function (i) { return !naTela[i.id] && podeMedio(i); })) return;
+      var n = c.rec.filter(visto).length;
+      // Tudo visto: nada a buscar.
+      if (n < c.rec.length) g[n].push(c);
+    });
+    return g[2].concat(g[1], g[0]);
+  }
   function candidatosDe(sec, d) {
     // Giro verde ou médio entra: busca quem ainda pode não ser vermelho.
-    if (sec === 'down') return pares(d.down, [pode, podeMedio], 10).map(recDe);
+    if (sec === 'down') return pares(maisVistos(d.down), [pode, podeMedio], 10).map(recDe);
     if (sec === 'faixa') return d.faixa.filter(function (i) { return podeMedio(i) && seguro(i); }).map(so);
     function ok(x) { return podeMedio(x.item); }
     var up = d.up.filter(ok).map(item);
@@ -478,6 +513,8 @@ function paginaPlano(A, SALDO0) {
       if (up[k]) grupos.push([up[k]]);
       if (rb[k]) grupos.push([rb[k]]);
     }
+    // "Quase dá" por último: só com o giro visto ele é uma dica boa.
+    quase(d).forEach(function (x) { if (podeMedio(x.item)) grupos.push([x.item]); });
     return grupos;
   }
   // Uma rodada por vez: espera a anterior responder, dá a pausa e só então pede.
@@ -510,6 +547,20 @@ function paginaPlano(A, SALDO0) {
       return;
     }
     conferir(sec, grupos);
+  }
+  // Por que a aba está sem nada, em 1 linha (depois da busca).
+  function porque(sec, d) {
+    if (sec === 'faixa') {
+      return d.faixa.length ? 'Os itens perto do seu giram pouco agora' : 'Nenhum item bom do catálogo perto do seu maior item livre';
+    }
+    if (sec === 'down') {
+      var min = 2 * PA.addMax / (1 + PA.rec.downMax / 100);
+      if (d.maior <= min) return 'Downgrade precisa de um item livre acima de ' + fmtNum(min) + '; o seu maior vale ' + fmtNum(d.maior);
+      return d.down.length ? 'Os itens que fechariam a conta giram pouco agora' : 'Nenhum par de itens soma ' + pctTxt(PA.rec.downMin) + ' a ' + pctTxt(PA.rec.downMax) + ' a mais que o seu';
+    }
+    if (d.up.length || d.robA.length || d.um.length) return 'Os itens que fechariam a conta giram pouco agora';
+    if (AN.meus.length < 2 && !(d.saldo >= 10)) return 'Com 1 item livre e sem Robux não dá para subir agora';
+    return 'Nenhum item fecha pagando ' + pctTxt(PA.rec.upMin) + ' a ' + pctTxt(PA.rec.upMax) + ' com o que você tem';
   }
   // A linha única da aba sem nada para mostrar.
   function motivo(sec, vazio) {
@@ -630,8 +681,7 @@ function paginaPlano(A, SALDO0) {
   }
   // Quase dá (embaixo do Upgrade): quanto falta de Robux e a barra do saldo.
   function quaseHtml(d) {
-    if (motivo('up', '') === '…') return '';
-    return listaQuase(d).map(function (x) {
+    return listaQuase(d, motivo('up', '') === '…').map(function (x) {
       var quem = x.dou.length === 1 ? x.dou[0].nome : x.dou.length + ' itens';
       var barra = Math.max(0, Math.min(100, (d.saldo / x.robux) * 100));
       return '<div class="pl-quase">' + botaoItem(x.dou[0], 'pl-mt', A.miniatura(x.dou[0].id)) +
@@ -662,7 +712,7 @@ function paginaPlano(A, SALDO0) {
       var largo = m % 2 === 1 && k === n - 1;
       return botaoItem(i, 'pl-fb sm' + (largo ? ' lg' : ''), A.miniatura(i.id) +
         '<span class="pl-fi"><span class="pl-nm">' + esc(i.nome) + '</span><span class="pl-pr pl-num">' + fmtNum(i.vb) + '</span>' +
-        '<span class="pl-dm"><span class="' + (verdeI ? 'pl-g' : 'pl-c') + '">' + esc(tv) + '</span><span>' + demTxt + '</span></span></span>');
+        '<span class="pl-dm"><span class="' + (verdeI ? 'pl-g' : 'pl-c') + '">' + esc(tv.replace('/dia', '/d')) + '</span><span>' + demTxt + '</span></span></span>');
     }).join('') + '</div>';
   }
   function vazio(t) {
@@ -673,6 +723,7 @@ function paginaPlano(A, SALDO0) {
   function dica(sec, d) {
     var R = PA.rec;
     if (sec === 'down') return 'Seu item por 2 ou 3 menores, ganhando ' + pctTxt(R.downMin) + ' a ' + pctTxt(R.downMax);
+    if (sec === 'up' && AN.meus.length < 2 && !(d.saldo >= 10)) return 'Sem Robux, seu item por 1 parecido (até ' + pctTxt(A.P.faixa) + ' de diferença)';
     if (sec === 'up') return 'Vários itens por 1, ou 1 por 1 + Robux, pagando ' + pctTxt(R.upMin) + ' a ' + pctTxt(R.upMax);
     return 'Itens bons de ' + fmtNum(d.maior * FAIXA_MIN) + ' a ' + fmtNum(d.maior * FAIXA_MAX) + ', perto do seu maior item livre. Toque para ver o item.';
   }
@@ -682,11 +733,11 @@ function paginaPlano(A, SALDO0) {
     var h = '<p class="pl-dica">' + esc(dica(sec, d)) + '</p>';
     if (sec === 'faixa') {
       est.trocas = [];
-      return h + (l.length ? faixaHtml(l) + pg : pg + vazio(motivo('faixa', 'Nenhum item bom perto dos seus agora')));
+      return h + (l.length ? faixaHtml(l) + pg : pg + vazio(motivo('faixa', porque('faixa', d))));
     }
     est.trocas = l;
     h += l.length ? l.map(function (t, k) { return k ? linha(t, k) : bento(t, k); }).join('') + pg :
-      pg + vazio(motivo(sec, sec === 'down' ? 'Nenhum downgrade bom na sua faixa agora' : 'Nenhum upgrade bom agora'));
+      pg + vazio(motivo(sec, porque(sec, d)));
     if (sec === 'up') {
       if (!(d.saldo >= 10)) h += '<p class="pl-hold">Salve seus Robux no Perfil para ver trocas com Robux</p>';
       h += quaseHtml(d);
@@ -695,8 +746,11 @@ function paginaPlano(A, SALDO0) {
   }
   function cabeca(d) {
     var todos = AN.meus.length === AN.todosOrdenados.length && !Object.keys(AN.emHold).length;
-    return '<div class="pl-blk"><small>' + (todos ? 'Seu inventário' : 'Itens livres') + '</small><span class="pl-num pl-big">' + fmtNum(d.total) + '</span></div>' +
-      '<div class="pl-blk pl-rb"><span class="pl-ic l">' + window.TH_RBX + '</span><div><b class="pl-num">' + fmtNum(d.saldo) + '</b><small>Robux</small></div></div>';
+    var t = fmtNum(d.total);
+    var r = fmtNum(d.saldo);
+    // Milhões: número um pouco menor para caber inteiro nos 390px.
+    return '<div class="pl-blk"><small>' + (todos ? 'Seu inventário' : 'Itens livres') + '</small><span class="pl-num pl-big' + (t.length > 7 ? ' lg' : '') + '">' + t + '</span></div>' +
+      '<div class="pl-blk pl-rb"><span class="pl-ic l">' + window.TH_RBX + '</span><div><b class="pl-num' + (r.length > 7 ? ' lg' : '') + '">' + r + '</b><small>Robux</small></div></div>';
   }
   // Número de cada aba = quantas trocas (ou itens) ela tem agora; "—" antes de buscar.
   function contar(listas) {
@@ -732,7 +786,7 @@ function paginaPlano(A, SALDO0) {
     if (!AN.meus.length) {
       $('pl-head').innerHTML = '';
       contar({ down: null, up: null, faixa: null });
-      $('pl-pane').innerHTML = linhaHold() + vazio('Sem itens livres para dar agora');
+      $('pl-pane').innerHTML = linhaHold() + vazio(AN.todosOrdenados.length ? 'Todos os seus itens livres estão desmarcados em Anúncios › Filtrar › Itens para dar' : 'Sem itens livres para dar agora');
       return;
     }
     buscar(est.sec, d);
@@ -798,6 +852,8 @@ function paginaPlano(A, SALDO0) {
 function script(saldoRobux) {
   return '<script>\n' +
     'if (window.thAN) (' + paginaPlano.toString() + ')(window.thAN, ' + (Math.floor(Number(saldoRobux)) || 0) + ');\n' +
+    // Sem a aba Anúncios (falhou ao montar), o esqueleto não pode ficar para sempre.
+    'else { var plSem = document.getElementById("pl-pane"); if (plSem) plSem.innerHTML = \'<p class="pl-vazio">O Plano não carregou. Feche e abra o app de novo.</p>\'; }\n' +
     '</script>';
 }
 
