@@ -81,8 +81,9 @@ function gerar(r, cfg) {
 <meta name="color-scheme" content="dark">
 <title>Perfil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,700&display=swap">
+<!-- media=print: as fontes não seguram a tela (com internet fraca ela ficava preta). -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,700&display=swap">
 <style>
 ${CSS_BASE}
 ${avaliador.css()}

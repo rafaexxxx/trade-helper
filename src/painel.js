@@ -1568,8 +1568,11 @@ async function executar(ctx) {
     itensTela = itens;
     pagina = html.gerar(resultado, cfg);
   }
-  await wv.loadHTML(pagina);
+  // A tela abre SEM esperar a página carregar inteira: o loadHTML só termina depois das
+  // fontes e das fotos da internet, e com sinal fraco a tela ficava preta.
+  const carga = wv.loadHTML(pagina).catch(() => {});
   const tela = wv.present(true);
+  await Promise.race([carga, new Promise((ok) => { Timer.schedule(6000, false, ok); })]);
   // Aberto pelo toque num aviso: vai direto para o anúncio ou o item dele.
   let direto = false;
   if (pedido.anuncio) direto = !!(await naPagina(pgAbrirAnuncio, pedido.anuncio));
