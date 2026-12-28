@@ -107,7 +107,8 @@ async function requisitar(url, opcoes) {
   let ultimoErro = null;
   for (let t = 1; t <= cfg.TENTATIVAS; t++) {
     const r = new Request(url);
-    r.timeoutInterval = 25;
+    // No widget o iOS dá pouco tempo: sem resposta em 8 s, usa o guardado.
+    r.timeoutInterval = config.runsInWidget ? 8 : 25;
     r.headers = { Accept: 'application/json' };
     if (opcoes.method) r.method = opcoes.method;
     if (opcoes.body) {

@@ -184,9 +184,58 @@ async function imagensParaWidget(dirDados, itens, miniaturas, limite) {
   return r;
 }
 
+// v8.30.1: o iOS corta o widget que gasta memória ou tempo demais, e a tela antiga fica
+// parada. Cada rodada anota em que etapa está (dados, desenho, avisos, fim). Se a
+// anterior morreu nos avisos (a parte pesada), eles ficam de fora por 6 h; se morreu
+// antes do desenho, esta não grava o retrato do catálogo.
+const ETAPAS_WIDGET = 'widget_passos';
+function comecarWidget(store) {
+  const agora = Date.now();
+  let p = {};
+  try {
+    p = store.ler(ETAPAS_WIDGET) || {};
+  } catch (e) {
+    // sem o arquivo: rodada normal
+  }
+  // Menos de 2 min: pode ser outro widget ainda rodando, não uma rodada que morreu.
+  const morreu = p.ini && p.etapa !== 'fim' && agora - p.ini > 120000 ? p.etapa : null;
+  return {
+    ini: agora,
+    etapa: 'dados',
+    leve: morreu === 'dados',
+    semAvisosAte: morreu === 'avisos' ? agora + 6 * 3600000 : Number(p.semAvisosAte) || 0,
+    corte: morreu ? { em: p.ini, etapa: morreu } : p.corte || null,
+    desenhouEm: p.desenhouEm || 0,
+  };
+}
+function etapaWidget(store, passos, etapa) {
+  if (!passos) return;
+  passos.etapa = etapa;
+  if (etapa === 'avisos' || etapa === 'fim') passos.desenhouEm = passos.ini;
+  try {
+    store.gravar(ETAPAS_WIDGET, passos);
+  } catch (e) {
+    // sem anotar: a rodada segue igual
+  }
+}
+function textoWidget(store) {
+  const p = store.ler(ETAPAS_WIDGET);
+  if (!p || !p.ini) return 'nunca rodou nesta versão';
+  return 'última rodada ' + analise.fmtData(p.ini) + ' (parou em: ' + p.etapa + ')' +
+    ' · último desenho ' + (p.desenhouEm ? analise.fmtData(p.desenhouEm) : 'nenhum') +
+    (p.corte ? ' · último corte ' + analise.fmtData(p.corte.em) + ' em ' + p.corte.etapa : '') +
+    (p.semAvisosAte > Date.now() ? ' · avisos pausados até ' + analise.fmtData(p.semAvisosAte) : '');
+}
+
 async function executar(ctx) {
   const noWidget = config.runsInWidget;
   const store = hist.criarArmazenamento(ctx.dirDados);
+  let passos = null;
+  if (noWidget) {
+    cfg.TENTATIVAS = 1; // sem repetir pedido no widget: falhou, usa o guardado
+    passos = comecarWidget(store);
+    etapaWidget(store, passos, 'dados');
+  }
   // v8.5.3: bloqueio do Rolimon's (dados/bloqueio.json) vale para o app inteiro.
   api.ligarBloqueio(store);
   // v8.0.6: o teste da chave Open Cloud saiu; apaga a chave que sobrou no arquivo.
@@ -280,7 +329,7 @@ async function executar(ctx) {
   // Retrato do catálogo (variação de 24h no avaliador). Painel e widget gravam,
   // mas nunca a partir de um cache antigo (seria um retrato com data errada).
   const retratoCatalogo = { gravou: false, erro: null };
-  if (!leve && dados.origem.values !== 'cache-antigo') {
+  if (!leve && !(passos && passos.leve) && dados.origem.values !== 'cache-antigo') {
     try {
       retratoCatalogo.gravou = hist.registrarRetratoCatalogo(ctx.dirDados, dados.rolimons, agora, cfg);
     } catch (e) {
@@ -342,11 +391,15 @@ async function executar(ctx) {
 
   if (noWidget) {
     resultado.imagens = await imagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
+    etapaWidget(store, passos, 'desenho');
     Script.setWidget(widget.montar(resultado, cfg));
     // v6.2: notificação-resumo (anúncios "Vale muito a pena" e riscos dos seus
     // itens). Depois do widget pronto; se algo falhar, o widget segue igual.
     try {
-      await notificacoes.verificar({ store, cfg, dados, itens, dirDados: ctx.dirDados, agora });
+      if (passos.semAvisosAte <= Date.now()) {
+        etapaWidget(store, passos, 'avisos');
+        await notificacoes.verificar({ store, cfg, dados, itens, dirDados: ctx.dirDados, agora });
+      }
       // v8.10: o widget também reagenda o aviso "saiu do hold" (só o guardado).
       try {
         await chegada.agendarHold(cfg, itens, chegada.ler(store, itens));
@@ -361,7 +414,13 @@ async function executar(ctx) {
         // nada
       }
     }
+    etapaWidget(store, passos, 'fim');
     return;
+  }
+  try {
+    resultado.diag.widget = textoWidget(store);
+  } catch (e) {
+    resultado.diag.widget = 'erro: ' + (e.message || String(e));
   }
 
   // v6.2: aberto pelo toque na notificação -> começa na aba pedida; e o
