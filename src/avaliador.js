@@ -858,6 +858,7 @@ function paginaAvaliador(D, P) {
   };
   function carregarTrade(s, em) {
     fecharDesfazer();
+    var antes = { proposta: proposta, origem: origem, avisos: avisosCarga };
     avisosCarga = [];
     var nova = { dou: [], recebo: [], robuxDou: inteiro(s.robuxDou), robuxRecebo: inteiro(s.robuxRecebo) };
     // v8.30: sem origem (troca vinda do Plano) o aviso fala só "desta troca".
@@ -875,8 +876,17 @@ function paginaAvaliador(D, P) {
     });
     proposta = nova;
     origem = em != null ? { em: em, chave: chaveTrade(nova) } : null;
-    $('rb-dou').value = nova.robuxDou || '';
-    $('rb-recebo').value = nova.robuxRecebo || '';
+    mostrarProposta();
+    // A proposta que estava montada volta pelo "Desfazer".
+    var a = antes.proposta;
+    if ((a.dou.length || a.recebo.length || a.robuxDou || a.robuxRecebo) && chaveTrade(a) !== chaveTrade(nova)) {
+      desf.antes = antes;
+      avisarDesfazer('A proposta anterior saiu');
+    }
+  }
+  function mostrarProposta() {
+    $('rb-dou').value = proposta.robuxDou || '';
+    $('rb-recebo').value = proposta.robuxRecebo || '';
     abrirMotivos(false);
     atualizar();
     pedirVendas();
@@ -1310,7 +1320,10 @@ function paginaAvaliador(D, P) {
           q ? 'Nada com esse nome no seu inventário.' : 'Todos os seus itens já estão na proposta.';
       }
     } else if (perto) {
-      res = perto.itens;
+      var ordemPerto = busca.ordem === 'rap'
+        ? function (r) { return r.i.rap; }
+        : function (r) { return valorEfetivo(r.i); };
+      res = perto.itens.sort(function (x, y) { return ordemPerto(y) - ordemPerto(x); });
       info = (busca.minimo ? 'Itens de ' + fmtNum(perto.alvo) + ' ou mais' : 'Itens perto de ' + fmtNum(perto.alvo)) + '. Ou digite o nome.';
     } else if (q.length < 2) {
       info = 'Digite pelo menos 2 letras do nome ou a sigla.';
@@ -1406,11 +1419,19 @@ function paginaAvaliador(D, P) {
   }
 
   // ---------- v7.9 (AV-1): tirar pelo ✕ da linha, com "Desfazer" ----------
-  var desf = { timer: null, lado: null, pos: -1, e: null };
+  // antes = a proposta inteira trocada por uma salva ou pela do Plano.
+  var desf = { timer: null, lado: null, pos: -1, e: null, antes: null };
   function fecharDesfazer() {
     clearTimeout(desf.timer);
     desf.e = null;
+    desf.antes = null;
     $('av-desf').classList.add('oculto');
+  }
+  function avisarDesfazer(txt) {
+    $('av-desf-t').textContent = txt;
+    $('av-desf').classList.remove('oculto');
+    clearTimeout(desf.timer);
+    desf.timer = setTimeout(fecharDesfazer, 6000);
   }
   function tirarItem(lado, k) {
     var e = proposta[lado][k];
@@ -1420,14 +1441,17 @@ function paginaAvaliador(D, P) {
     desf.lado = lado;
     desf.pos = k;
     desf.e = e;
-    $('av-desf-t').textContent = (i ? i.nome : 'O item') + ' saiu do ' + NOMES_LADO[lado];
-    $('av-desf').classList.remove('oculto');
-    clearTimeout(desf.timer);
-    desf.timer = setTimeout(fecharDesfazer, 6000);
+    desf.antes = null;
+    avisarDesfazer((i ? i.nome : 'O item') + ' saiu do ' + NOMES_LADO[lado]);
     atualizar();
   }
   $('av-desf-b').addEventListener('click', function () {
-    if (desf.e && proposta[desf.lado].length < P.maxItens) {
+    if (desf.antes) {
+      proposta = desf.antes.proposta;
+      origem = desf.antes.origem;
+      avisosCarga = desf.antes.avisos;
+      mostrarProposta();
+    } else if (desf.e && proposta[desf.lado].length < P.maxItens) {
       proposta[desf.lado].splice(Math.min(desf.pos, proposta[desf.lado].length), 0, desf.e);
       atualizar();
     }

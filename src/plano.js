@@ -131,6 +131,11 @@ function css() {
 .pl-pct.pago b{color:var(--neg)}
 .pl-pct.zero b{color:var(--fg)}
 .pl-pct span{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
+/* 5 fotos: a % cabe na mesma linha ("recebe" em cima do número). */
+.pl-lin.t5{gap:4px}
+.t5 .pl-pct{width:min-content}
+.t5 .pl-pct b{font-size:17px;white-space:nowrap}
+.t5 .pl-pct span{display:block;line-height:1.2;white-space:normal}
 .pl-lin2{display:flex;align-items:center;gap:14px;margin-top:8px;padding:0 3px}
 .pl-chip{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px;font-weight:800;white-space:nowrap}
 .pl-chip .pl-ic{width:24px;height:24px}
@@ -191,7 +196,7 @@ function paginaPlano(A, SALDO0) {
   var est = {
     sec: 'down', ativo: false, cache: null, timer: null, trocas: [],
     pedidos: {}, gasto: { down: 0, up: 0, faixa: 0 }, por: { down: [], up: [], faixa: [] },
-    rodando: false, livreEm: 0, proxima: null, aguarda: null,
+    rodando: false, livreEm: 0, proxima: null, aguarda: null, fixos: {},
   };
   var MAX_TROCAS = 5;
   var MAX_FAIXA = 12;
@@ -217,6 +222,7 @@ function paginaPlano(A, SALDO0) {
     // Robux novos (Editar no Perfil): outros candidatos no Upgrade, então a busca
     // de vendas dele recomeça do zero.
     if (c && c.saldo !== s) est.gasto.up = 0;
+    est.fixos = {};
     var fica = 1 - A.P.taxaRobux;
     var topo = AN.somaTopo();
     var cands = AN.candidatos();
@@ -265,11 +271,14 @@ function paginaPlano(A, SALDO0) {
   }
   // A mesma conta do Avaliar: o Plano não mostra troca que lá sai "Não vale a
   // pena" ou "Cuidado" (só de "Troca justa" para cima).
-  function aprovada(dou, robux, rec) {
+  function nivelDe(dou, robux, rec) {
     var td = somarLado(dou, robux, false, A.P);
     var tr = somarLado(rec, 0, false, A.P);
     var v = calcularVeredito(dou, rec, td, tr, tipoTrocaLados(td, tr), 0, A.P);
-    return !!v && v.nivel >= 2;
+    return v ? v.nivel : null;
+  }
+  function aprovada(dou, robux, rec) {
+    return nivelDe(dou, robux, rec) >= 2;
   }
   // Não se paga OP por item com o value caindo.
   function caindo(i) { return i.tend === 0; }
@@ -456,6 +465,34 @@ function paginaPlano(A, SALDO0) {
     return emOrdem(d.faixa.filter(function (i) { return visto(i) && seguro(i); }), so).slice(0, MAX_FAIXA);
   }
 
+  // Lista parada enquanto as vendas chegam (o toque não cai na troca errada): o que
+  // já está na tela fica no lugar e o novo entra no fim. A ordem é refeita ao
+  // trocar de aba (est.fixos). rec(x) = itens recebidos; vale(i) = ainda serve.
+  function parada(chave, l, rec, vale, max) {
+    var usados = {};
+    var meus = {};
+    var cap = Math.max(2, Math.ceil(max / Math.max(1, AN.meus.length)));
+    var saida = (est.fixos[chave] || []).filter(function (x) { return rec(x).every(vale); });
+    function marcar(x) {
+      rec(x).forEach(function (i) { usados[i.id] = 1; });
+      if (chave === 'down') meus[x.dou[0].id] = (meus[x.dou[0].id] || 0) + 1;
+    }
+    saida.forEach(marcar);
+    l.forEach(function (x) {
+      if (saida.length >= max || rec(x).some(function (i) { return usados[i.id]; })) return;
+      if (chave === 'down' && meus[x.dou[0].id] >= cap) return;
+      saida.push(x);
+      marcar(x);
+    });
+    est.fixos[chave] = saida;
+    return saida;
+  }
+  function naTela(sec, d) {
+    if (sec === 'down') return parada(sec, listaDown(d), recDe, visto, MAX_TROCAS);
+    if (sec === 'up') return parada(sec, listaUp(d), recDe, visto, MAX_TROCAS);
+    return parada(sec, listaFaixa(d), so, function (i) { return visto(i) && seguro(i); }, MAX_FAIXA);
+  }
+
   // ---------- Busca das vendas/dia ----------
   // Pede as vendas que faltam da aba aberta (grupos = itens que só servem juntos).
   function conferir(sec, grupos) {
@@ -632,7 +669,11 @@ function paginaPlano(A, SALDO0) {
     var t = fmtPct(Math.abs(p)).replace(',0%', '%');
     return p > 0.049 ? '+' + t : p < -0.049 ? '−' + t : '0%';
   }
-  function tipoPct(p) { return p > 0.049 ? '' : p < -0.049 ? ' pago' : ' zero'; }
+  // A cor segue o veredito do Avaliar: vale a pena = verde; troca justa = neutra.
+  function tipoPct(t) {
+    var n = nivelDe(t.dou, t.robuxDou, t.rec);
+    return n >= 3 ? '' : n === 2 ? ' zero' : ' pago';
+  }
   function rotuloPct(t) {
     var p = fmtPct(Math.abs(t.pct)).replace(',0%', '%');
     return (t.pct > 0.049 ? 'Você ganha ' + p : t.pct < -0.049 ? 'Você paga ' + p : 'Troca igual') + ', recebe ' + fmtNum(soma(t.rec));
@@ -653,7 +694,7 @@ function paginaPlano(A, SALDO0) {
     var rec = '<div class="pl-rec" style="--nr:' + t.rec.length + '">' + t.rec.map(function (i) {
       return botaoItem(i, 'pl-r', A.miniatura(i.id) + '<span class="pl-nm">' + esc(i.nome) + '</span><span class="pl-vl">' + fmtNum(valorEfetivo(i)) + '</span>');
     }).join('') + '</div>';
-    var gan = '<div class="pl-gan' + tipoPct(t.pct) + '" role="img" aria-label="' + esc(rotuloPct(t)) + '"><b class="pl-num">' + pctPlano(t.pct) + '</b>' +
+    var gan = '<div class="pl-gan' + tipoPct(t) + '" role="img" aria-label="' + esc(rotuloPct(t)) + '"><b class="pl-num">' + pctPlano(t.pct) + '</b>' +
       '<span>recebe<strong class="pl-num">' + fmtNum(soma(t.rec)) + '</strong></span></div>';
     var g = giroDe(t.rec);
     var dm = demandaDe(t.rec);
@@ -673,7 +714,7 @@ function paginaPlano(A, SALDO0) {
     var dm = demandaDe(t.rec);
     return '<div class="pl-tr"><div class="pl-lin' + (n >= 5 ? ' t5' : '') + '">' + dou.join('') +
       '<span class="pl-ms" aria-hidden="true">' + ico('seta') + '</span>' + rec.join('') +
-      '<div class="pl-pct' + tipoPct(t.pct) + '" role="img" aria-label="' + esc(rotuloPct(t)) + '"><b class="pl-num">' + pctPlano(t.pct) + '</b><span>recebe ' + fmtNum(soma(t.rec)) + '</span></div></div>' +
+      '<div class="pl-pct' + tipoPct(t) + '" role="img" aria-label="' + esc(rotuloPct(t)) + '"><b class="pl-num">' + pctPlano(t.pct) + '</b><span>recebe ' + fmtNum(soma(t.rec)) + '</span></div></div>' +
       '<div class="pl-lin2">' +
       '<div class="pl-chip"><span class="pl-ic ' + g.cor + '">' + ico('raio', 'ch') + '</span><div><small>' + (g.cor === 'g' ? 'giro' : 'giro médio') + '</small>' + esc(g.txt) + '</div></div>' +
       '<div class="pl-chip"><span class="pl-ic b">' + ico('fogo', 'ch') + '</span><div><small>demanda</small>' + dm.nome + '</div></div>' +
@@ -681,7 +722,7 @@ function paginaPlano(A, SALDO0) {
   }
   // Quase dá (embaixo do Upgrade): quanto falta de Robux e a barra do saldo.
   function quaseHtml(d) {
-    return listaQuase(d, motivo('up', '') === '…').map(function (x) {
+    return parada('quase', listaQuase(d, motivo('up', '') === '…'), doItem, function (i) { return !vermelho(i); }, 2).map(function (x) {
       var quem = x.dou.length === 1 ? x.dou[0].nome : x.dou.length + ' itens';
       var barra = Math.max(0, Math.min(100, (d.saldo / x.robux) * 100));
       return '<div class="pl-quase">' + botaoItem(x.dou[0], 'pl-mt', A.miniatura(x.dou[0].id)) +
@@ -792,6 +833,7 @@ function paginaPlano(A, SALDO0) {
     buscar(est.sec, d);
     $('pl-head').innerHTML = cabeca(d);
     var listas = { down: listaDown(d), up: listaUp(d), faixa: listaFaixa(d) };
+    listas[est.sec] = naTela(est.sec, d);
     contar(listas);
     $('pl-pane').innerHTML = linhaHold() + pane(d, listas[est.sec]);
     var ids = [];
@@ -801,6 +843,7 @@ function paginaPlano(A, SALDO0) {
   }
   // Primeira vez: mostra a aba com "…" e só depois faz as contas.
   function abrir() {
+    est.fixos = {};
     if (est.ativo) { desenhar(); return; }
     est.ativo = true;
     setTimeout(desenhar, 60);
@@ -832,6 +875,7 @@ function paginaPlano(A, SALDO0) {
     var s = ev.target.closest('[data-pl]');
     if (s) {
       est.sec = s.getAttribute('data-pl');
+      est.fixos = {};
       marcarSec();
       desenhar();
       return;

@@ -598,6 +598,8 @@ function css() {
 .dt-g{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:0 14px;border-radius:14px}
 .dt-g span{font-size:11px;font-weight:800}
 .dt-g b{font-size:24px}
+.dt-g b.dia-gr,.dia-st b.dia-gr{font-size:16px}
+.dp-t b.dia-gr{font-size:32px}
 .dia-apagar{width:100%;min-height:46px;margin:0;border:1.5px solid var(--neg);border-radius:14px;background:none;box-shadow:none;color:var(--neg);font:inherit;font-size:14px;font-weight:800}
 .dia-vazio{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;border:1.5px dashed var(--borda)}
 .dia-vazio.erro{border:1.5px solid var(--neg);background:var(--card)}
@@ -662,6 +664,8 @@ function script(dadosJson, ponteJson, miniJson) {
   function cor(n){ n = Math.round(n); return n > 0 ? 'pos' : n < 0 ? 'neg' : 'sub'; }
   // v8.29 (Mosaico): bloco cheio do resultado (verde, rosa ou neutro).
   function fundo(n){ n = Math.round(n); return n > 0 ? 'dia-g' : n < 0 ? 'dia-p' : 'dia-z'; }
+  // De 100 mil para cima (com o sinal), o número diminui para caber no bloco.
+  function gr(n){ return Math.abs(Math.round(n)) >= 100000 ? ' dia-gr' : ''; }
   // Tamanho das fotos pelo número de itens do lado.
   function nc(l){ return l.length <= 1 ? 'n1' : l.length === 2 ? 'n2' : l.length <= 4 ? 'n3' : 'n5'; }
   function icone(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
@@ -819,7 +823,7 @@ function script(dadosJson, ponteJson, miniJson) {
     // v8.29 (Mosaico): bloco cheio com o lucro do período; o % ao lado; os 3 períodos embaixo.
     var rotulo = !n ? (dias ? 'Nenhuma trade nos últimos ' + dias + ' dias' : 'Nenhuma trade ainda') : dias ? 'Lucro em ' + dias + ' dias' : 'Lucro de todas as trades';
     return '<div class="dp-mos" role="group" aria-label="Período do lucro"><div class="dp-luc ' + (n ? fundo(luc) : 'dia-z') + '">' +
-      '<div class="dp-t"><small>' + rotulo + '</small><b class="dia-num">' + (n ? sinal(luc) : '—') + '</b></div>' +
+      '<div class="dp-t"><small>' + rotulo + '</small><b class="dia-num' + gr(luc) + '">' + (n ? sinal(luc) : '—') + '</b></div>' +
       (pct ? '<div class="dp-pct"><strong>' + sobe + pct + '</strong>sobre o que deu</div>' : '') + '</div>' + chips + '</div>';
   }
   function desenharSecao(){
@@ -855,9 +859,9 @@ function script(dadosJson, ponteJson, miniJson) {
         return '<div class="dia-st"><span class="dia-ic ' + ic + '">' + icone(d) + '</span><div><small>' + rot + '</small><b class="dia-num ' + classe + '">' + val + '</b></div></div>';
       };
       h += '<div class="dia-bento"><div class="dia-gf"><small>Lucro acumulado</small>' + grafico(serie) + '</div>' +
-        st('g', 'M12 20V6M5.5 12 12 5.5l6.5 6.5', 'Melhor', sinal(melhor), cor(melhor)) +
-        st('p', 'M12 4v14M5.5 12l6.5 6.5 6.5-6.5', 'Pior', sinal(pior), cor(pior)) +
-        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(media), cor(media)) +
+        st('g', 'M12 20V6M5.5 12 12 5.5l6.5 6.5', 'Melhor', sinal(melhor), cor(melhor) + gr(melhor)) +
+        st('p', 'M12 4v14M5.5 12l6.5 6.5 6.5-6.5', 'Pior', sinal(pior), cor(pior) + gr(pior)) +
+        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(media), cor(media) + gr(media)) +
         st('l', 'M5 12.5l4.5 4.5L19 7.5', 'Com lucro', ganhou + ' de ' + np2, '') + '</div>';
     }
     if (n && !np2) {
@@ -876,7 +880,7 @@ function script(dadosJson, ponteJson, miniJson) {
           '<span class="dt-l r ' + nc(t.entrou) + '"><small class="dia-quem">Recebo</small><span class="m">' + mini(t.entrou) + '</span><b class="dia-num">' + fmt(somaHoje(t.entrou)) + '</b></span>' +
           seta(lu, 'dia-seta') +
           '<span class="dt-d"><b>' + x.getDate() + ' ' + MESES[x.getMonth()] + (t.manual ? '<i class="dt-tag">à mão</i>' : '') + '</b><small>' + rb + '</small></span>' +
-          '<span class="dt-g ' + fundo(lu) + '"><span>' + (Math.round(lu) < 0 ? 'perda' : 'lucro') + '</span><b class="dia-num">' + sinal(lu) + '</b></span></span></button>' +
+          '<span class="dt-g ' + fundo(lu) + '"><span>' + (Math.round(lu) < 0 ? 'perda' : 'lucro') + '</span><b class="dia-num' + gr(lu) + '">' + sinal(lu) + '</b></span></span></button>' +
           (aberta === t.id ? (t.saiu.length ? lado(t.saiu, 'dou', 'Dou') : '') + (t.entrou.length ? lado(t.entrou, 'rec', 'Recebo') : '') : '') +
           // Trade à mão recém-salva (id < 0) só pode ser apagada depois que a ponte devolve o id.
           (aberta === t.id && t.id > 0 ? '<button type="button" class="dia-apagar" data-apagar="' + t.id + '">' + (apagarArmado ? 'Toque de novo para apagar' : 'Apagar do diário') + '</button>' : '') +
