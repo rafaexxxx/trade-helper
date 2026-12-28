@@ -31,54 +31,6 @@ function css() {
 .an-volta{animation:anVolta 2.4s ease-out}
 @keyframes anVolta{0%,35%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
 @media (prefers-reduced-motion: reduce){.an-toast{transition:none}.an-volta{animation:none;outline:2px solid var(--acc)}}
-/* v7.0 (protótipo B · Um por vez): fila em cima e um anúncio aberto embaixo.
-   O anúncio aberto é um .an-grupo (os temas já pintam essa classe).
-   v7.4: a aba Anúncios voltou à lista da v6.21; estas regras seguem para o
-   anúncio aberto dentro do Plano ("Serve agora"). */
-.an-um{display:flex;flex-direction:column;gap:10px}
-.an-cab .j span .f-up,.an-cab .j span .f-down{font-weight:700}
-.an-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px}
-.an-cab .j{display:flex;flex-direction:column;gap:2px;min-width:0}
-.an-cab .j b{font-size:15.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.an-cab .j span{font-size:12.5px;color:var(--sub)}
-.an-cab .selo{flex:none;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
-.an-cena{min-width:0;display:flex;flex-direction:column;padding:10px 8px 40px;background:var(--card2)}
-.an-cena.r{background:var(--heroi);color:var(--on-heroi)}
-.an-cena .q{font-size:12.5px;font-weight:600;opacity:.85}
-.an-cena .q b{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1;opacity:1}
-.an-cena.r .q{text-align:right}
-/* v7.1: fotos grandes, sem sobreposição: 1 item ocupa o lado; 2 ou mais ficam
-   em grade de 2 com linhas finas entre eles. Selinhos (value e vendas/dia) por
-   cima da parte de cima da foto; o nome curto embaixo. */
-.an-fts{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;min-height:178px;margin-top:6px}
-.an-fts:is(.n2,.n3,.n4){display:grid;grid-template-columns:1fr 1fr;align-content:start}
-/* v7.4: presas em .an-fts (a lista da v6.21 também usa a classe .an-it). */
-.an-fts .an-it{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;margin:0;padding:6px 5px 8px;border:0;background:none;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
-.an-fts.n1 .an-it{width:92%;max-width:180px}
-.an-fts:is(.n2,.n3,.n4) .an-it:nth-child(odd){border-right:1px solid var(--heroi-linha,var(--borda))}
-.an-fts:is(.n3,.n4) .an-it:nth-child(-n+2){border-bottom:1px solid var(--heroi-linha,var(--borda))}
-.an-fts .an-it .an-foto{display:block;width:100%;aspect-ratio:1}
-.an-fts .an-it .thumb{width:100%;height:100%}
-.an-fts .an-it>small{max-width:100%;font-size:12px;font-weight:700;line-height:1.2;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.an-sl{position:absolute;top:4px;left:3px;right:3px;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px;pointer-events:none}
-.an-sl span{padding:2px 6px;border-radius:999px;font-size:11px;font-weight:800;line-height:1.3;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.an-sl .vv{background:var(--folha);color:var(--acc-t);border:1px solid var(--card-borda)}
-.an-sl .vd.pos{background:var(--pos-bg);color:var(--pos)}
-.an-sl .vd.neg{background:var(--neg-bg);color:var(--neg)}
-.an-sl .vd.esp{background:var(--card2);color:var(--sub)}
-.an-sl .vd.cin{background:var(--card2);color:var(--fg)}
-.an-fts .so-rbx{align-self:center;font-size:20px;font-weight:800}
-.an-cena .rbx{margin-top:2px;font-size:12.5px;font-weight:700;text-align:center;opacity:.9}
-.an-vs{position:absolute;left:50%;bottom:-28px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:16px;background:var(--folha);border:2px solid var(--c);color:var(--c);font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.05;white-space:nowrap}
-.an-vs small{margin-top:2px;font-size:14px;font-weight:800;letter-spacing:0}
-.an-corpo{display:flex;flex-direction:column;gap:12px;padding:40px 13px 14px}
-.an-tb{display:flex;flex-direction:column}
-.an-tb>div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--borda)}
-.an-tb>div:last-child{border-bottom:0}
-.an-tb>div>span{font-size:11px;font-weight:700;color:var(--sub);text-align:center}
-.an-tb b{min-width:0;font-size:14.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-.an-tb b:last-child{text-align:right}
-.an-um .an-acoes .btn{padding:14px 8px;font-size:15px;font-weight:700}
 .an-ftodos{display:grid;place-items:center;color:var(--sub);font-size:15px}
 .folha .op.on{font-weight:700}
 .folha .op.on::after{content:"  ✓"}
@@ -86,7 +38,6 @@ function css() {
    do sinal de risco é o --warn), para valer nos 21 temas e na conta 2.
    Lista em três partes (Itens bons, Buscando…, Outros). */
 #an-lista{display:flex;flex-direction:column;gap:10px}
-#an-lista .an-mais{margin:0}
 .an-parte{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px;padding:0 2px}
 .an-parte h2{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-size:19px;font-weight:var(--t-peso);letter-spacing:-.01em}
 .an-parte span{font-size:12px;color:var(--sub);text-align:right}
@@ -159,14 +110,11 @@ button.an-ci:active{background:var(--card2)}
 .an-tempo{flex:none;font-size:12px;color:var(--sub)}
 .an-etq{flex:none;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.02em;background:var(--card2);color:var(--sub)}
 .an-etq.seus{background:var(--dou-bg);color:var(--acc-t)}
-.an-l2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .an-grp{display:flex;align-items:center;gap:3px;padding:3px;border-radius:9px}
 .an-grp.rec{background:var(--rec-bg)}
 .an-grp.dou{background:var(--dou-bg)}
 .an-grp.sug{outline:1.5px dashed var(--borda);outline-offset:-1.5px}
 .an-grp .thumb{width:24px;height:24px;border-radius:6px}
-.an-rbx{padding:0 4px;font-size:11px;font-weight:700;color:var(--pos)}
-.an-tr{font-size:13px;color:var(--sub)}
 .an-pct{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
 .an-pct b{font-size:20px;font-weight:700;line-height:1;letter-spacing:-.01em;color:var(--c)}
 .an-pct small{font-size:11px;font-weight:600;color:var(--c);white-space:nowrap}
@@ -181,21 +129,13 @@ button.an-ci:active{background:var(--card2)}
 .an-av{display:inline-flex;flex:none;padding-left:7px}
 .an-av svg{width:20px;height:20px;margin-left:-7px;border-radius:50%;box-shadow:0 0 0 2px var(--card)}
 .an-it.aberto .an-av svg{box-shadow:0 0 0 2px var(--card2)}
-/* v7.9.4 (G1): itens do grupo aberto, com foto maior. */
-.an-gi .an-ci .an-ft .thumb{width:40px;height:40px;border-radius:10px}
 .an-chev{flex:none;color:var(--sub);font-size:20px;line-height:1;transition:transform .15s}
 .an-it.aberto .an-chev{transform:rotate(90deg)}
 
-.an-nota{margin:0;font-size:13px;color:var(--sub)}
 .an-aviso{margin:0;padding:8px 10px;border-radius:10px;background:var(--card);font-size:13px;color:var(--sub)}
 .an-aviso b{color:var(--fg)}
 .an-cd .an-aviso{background:none;border:1px solid var(--borda);border-radius:10px;padding:10px 12px}
-.an-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.an-acoes .btn{display:flex;align-items:center;justify-content:center;padding:0 8px;font-size:var(--fs-2);text-align:center;text-decoration:none}
-.an-mais{margin:8px 0 0;font-size:13px;color:var(--sub)}
-/* v6.16: degraus (abertura + teto/mínimo). v7.7: só o Plano mostra o 2º degrau. */
 .an-pct b{white-space:nowrap}
-.dg-dica{margin:0;font-size:12px;color:var(--sub)}
 
 .an-fl{position:fixed;left:0;right:0;bottom:0;max-height:75vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:var(--bg);box-shadow:0 -6px 24px rgba(0,0,0,.25);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .an-fl-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
@@ -224,8 +164,6 @@ button.an-ci:active{background:var(--card2)}
 .an-mira{flex:none;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--fg);color:var(--bg)}
 .an-mira .mira{width:13px;height:13px}
 .an-mira.na-foto{position:absolute;top:-5px;left:-5px;z-index:1;box-shadow:0 0 0 2px var(--card)}
-.an-mira.no-titulo{width:21px;height:21px;margin-right:7px;vertical-align:-3px}
-.an-mira.no-titulo .mira{width:16px;height:16px}
 .an-lx-n{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
 .an-lx-n b{min-width:0}
 /* v8.24: selo de Alvo ao lado do nome e a conta do alvo (Robux a colocar). */
@@ -322,11 +260,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-lx-q b{font-size:15px;font-weight:600}
 .an-lx-s{flex:none;flex-wrap:nowrap;gap:8px}
 .an-lx-s .an-tempo{flex:none;white-space:nowrap}
-.an-etq,.an-etq.seus{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--borda);border-radius:999px;background:none;color:var(--sub);font-size:12px;font-weight:600;line-height:18px;letter-spacing:0;white-space:nowrap}/* A % grifada na cor do veredito, e o veredito escrito ao lado. */
-.an-g1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:7px 0 10px}
-.an-g1 .an-pct{display:inline;font-size:26px}
-.an-g1 .an-pct b{font-size:inherit;font-weight:800;color:var(--mk-fg)}
-.an-vd{font-size:14px;font-weight:700;color:var(--c)}
+.an-etq,.an-etq.seus{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border:1px solid var(--borda);border-radius:999px;background:none;color:var(--sub);font-size:12px;font-weight:600;line-height:18px;letter-spacing:0;white-space:nowrap}
 /* Dou | Recebo: sem fundo colorido, separados por uma linha fina. */
 .an-l3{gap:12px;border-radius:0;overflow:visible}
 .an-l3-c,.an-l3-c.rec,.an-l3-c.dou{padding:0;background:none}
@@ -340,17 +274,6 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 /* Cartão aberto: a Oferta em cima, com a % grande grifada. */
 .an-cd{gap:12px;padding:2px 14px 16px;background:none;border-top:1px solid var(--borda)}
 .an-of{gap:10px;padding:14px 0 2px;border-radius:0;background:none}
-.an-of-p{font-size:52px}
-.an-of-p{line-height:1}
-.an-of-p b{font-size:inherit;line-height:1.05;color:var(--mk-fg)}
-.an-of-f{margin:0;font-size:16px;line-height:1.4;color:var(--fg)}
-.an-of-f .vd{color:var(--c);font-weight:800}
-/* Alvo que ainda não alcança: o veredito é o título; a % fica pequena e neutra. */
-.an-g1.an-longe{flex-direction:column;align-items:flex-start;gap:2px}
-.an-longe .an-lg-t,.an-of.an-longe .an-lg-t{font-size:19px;font-weight:800;line-height:1.2;letter-spacing:0;color:var(--fg)}
-.an-of.an-longe .an-lg-t{font-size:24px}
-.an-longe .an-lg-p{margin:0;font-size:13px;font-weight:600;line-height:1.35;color:var(--sub)}
-.an-of.an-longe{gap:4px}
 .an-cl{background:none;border:1px solid var(--borda);border-radius:10px}
 .an-cl-h{padding:9px 12px 4px;color:var(--sub)}
 .an-trade{padding:16px;font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:17px}
@@ -358,19 +281,6 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 /* v8.28.1: "Fechar" no fim do cartão aberto (secundário, abaixo do Abrir trade). */
 .an-fechar{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;-webkit-tap-highlight-color:transparent}
 .an-vermais p{font-size:12.5px}
-/* v8.16 (protótipo T2): mini-tabela de totais acima da %: Value e RAP, colunas Dou e Recebo. */
-.an-tt{--tt-dou:rgba(208,220,208,.06);--tt-rec:rgba(143,224,184,.08);--tt-trac:rgba(140,255,100,.38);display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);border-radius:10px;overflow:hidden;background:var(--card);font-variant-numeric:tabular-nums}
-[data-tema=oled] .an-tt{--tt-dou:#111116;--tt-rec:#0c1712;--tt-trac:#4a4a52}
-.an-tt>*{box-sizing:border-box}
-.an-tt .rt{padding:2px 0 2px 10px;font-size:11px;font-weight:700;color:var(--sub)}
-.an-tt .ch{padding:6px 10px 3px;font-size:11px;font-weight:700;color:var(--sub);text-align:right}
-.an-tt .ch.d,.an-tt b.d{background:var(--tt-dou)}
-.an-tt .ch.r,.an-tt b.r2{background:var(--tt-rec);border-left:1px solid var(--borda)}
-.an-tt b.r2.rp,.an-tt b.d.rp{padding-bottom:7px}
-.an-tt.sug .ch.d{outline:1.5px dashed var(--tt-trac);outline-offset:-1.5px}
-.an-tt b{padding:2px 10px;font-size:13.5px;font-weight:800;text-align:right;white-space:nowrap}
-.an-tt b.rp{padding-bottom:7px;font-size:13px;font-weight:700;color:var(--rap)}
-.an-tt .rt.rp{padding-bottom:7px}
 /* ===== v8.30: protótipo P2 "Mosaico" (mosaico-anuncios.html). Só tokens do tema
    (verde --pos = ganho, rosa --neg = pago, lilás --hold = alvo/Robux), vale no
    Dark Aero e no OLED. As regras antigas acima ficam para a Ajuda (exemplos). */
@@ -462,17 +372,6 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-gan.longe .an-lg-p{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--sub)}
 /* Cartão aberto: bloco grande da % ao lado dos totais; listas em blocos. */
 .an-cd{gap:6px;padding:0;border-top:0;background:none}
-.an-big{display:grid;grid-template-columns:1.25fr 1fr;gap:6px}
-.an-gan.grande{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:104px;padding:12px 14px}
-.an-gan.grande .an-gan-n{font-size:36px}
-.an-gan.grande .an-gan-v{font-size:13px;text-align:left}
-.an-tt2{display:grid;grid-template-rows:1fr 1fr;gap:6px;min-width:0}
-.an-tc{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:6px 10px;border-radius:14px;background:var(--card2)}
-.an-tc small{font-size:10.5px;font-weight:700;color:var(--sub)}
-.an-tc div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.an-tc i{margin-right:3px;font-style:normal;font-size:10.5px;font-weight:800;color:var(--sub)}
-.an-tc.rp div{color:var(--rap)}
-.an-tt2.sug .an-tc span:first-child{text-decoration:underline dashed var(--sub);text-underline-offset:3px}
 .an-cd .an-aviso{border:1.5px dashed var(--borda);border-radius:14px}
 .an-cl,.an-cd .an-cl{border:0;border-radius:14px;background:var(--card2)}
 .an-cl.sug{background:none;outline:1.5px dashed var(--sub);outline-offset:-1.5px}
@@ -547,15 +446,6 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-mo:not(.so-gan) .an-gan-v{max-width:100%;font-size:11.5px;line-height:1.2;text-align:left;overflow-wrap:anywhere}
 .an-mo:not(.so-gan) .an-gan-v small{display:inline;font-size:11.5px}
 .an-mo:not(.so-gan) .an-gan-v small:not(:empty)::after{content:" · "}
-/* Cartão aberto: o bloco da % na largura toda em cima; Value e RAP lado a lado
-   embaixo (meia largura cada). O .an-gan tem grid-area:gan da linha fechada, que
-   aqui criava uma área solta e deixava o buraco. */
-.an-big{grid-template-columns:1fr}
-.an-big .an-gan{grid-area:auto;grid-column:1/-1}
-.an-gan.grande{min-height:88px}
-.an-tt2{grid-template-columns:1fr 1fr;grid-template-rows:auto}
-.an-tc{padding:8px 10px}
-.an-tc div{flex-direction:column;gap:2px}
 /* A2 (17/12, protótipo anuncio-compacto): já aberto e fechado = cartão baixo com
    borda tracejada cinza, sem fundo; nome e "✓ Aberta há N min" em cima, miniaturas
    em cinza e a % só com contorno embaixo. */
@@ -588,6 +478,44 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .an-b2-nb.sug .d{text-decoration:underline dashed;text-underline-offset:3px}
 .an-b2:is(.zero,.longe) .an-b2-nb{background:var(--card)}
 .an-b2:is(.zero,.longe) .an-b2-nb .rp{color:var(--rap)}
+/* Revisão de 28/12. Toque: sem o zoom de toque duplo do iPhone. */
+#aba-anuncios button,#aba-anuncios a,#sp-tela button,.an-mn button{touch-action:manipulation}
+/* Item sem foto (ou foto que falhou): a inicial. */
+.thumb.an-ini{display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;color:var(--sub)}
+/* Lista vazia: o motivo, o que fazer e, se der, o botão. */
+.an-nada{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 16px;border:1.5px dashed var(--borda);border-radius:22px;text-align:center}
+.an-nada b{font-size:16px;font-weight:800;line-height:1.25;color:var(--fg)}
+.an-nada p{margin:0;font-size:13.5px;font-weight:600;line-height:1.4;color:var(--sub)}
+.an-nada .btn{min-height:48px;margin-top:8px;padding:0 20px;border-radius:14px}
+/* "Do aviso": o anúncio da notificação tocada. */
+.an-parte .an-pic.doaviso{background:var(--fg);color:var(--bg)}
+/* Pé do cartão aberto: Abrir trade (ou Fechar, no grupo) e Próximo lado a lado. */
+.an-pe2{display:flex;gap:6px}
+.an-pe2>.btn{flex:1 1 0;min-width:0;margin:0}
+.an-pe2>.an-trade,.an-pe2>.an-trade.an-feito:not(.an-mini){flex:1.5 1 0;width:auto;padding:16px 8px}
+.an-prox{min-height:54px;padding:0 8px;border-radius:14px;font-size:15px;font-weight:800;white-space:nowrap}
+.an-cd .an-pe2>.an-fechar{min-height:54px}
+/* Cartão aberto: o nome inteiro na linha de cima; etiqueta e tempo embaixo. */
+#aba-anuncios .an-it.aberto .an-lx-q{flex-direction:column;align-items:flex-start;gap:4px}
+#aba-anuncios .an-it.aberto .an-lx-n{flex:none;width:100%}
+/* Números de milhão: Value/RAP descem para a linha de baixo em vez de sobrepor. */
+.an-b2{display:flex;flex-wrap:wrap}
+.an-b2-pc{flex:999 1 124px}
+.an-b2-nb{flex:1 0 auto;grid-template-columns:auto 1fr}
+.an-cd .an-ci{flex-wrap:wrap}
+.an-cd .an-ci .t{flex:999 1 84px}
+.an-cd .an-ci .n{flex:1 0 auto;justify-content:flex-end}
+.an-gi{display:flex;flex-direction:column;gap:6px}
+/* 3 itens de um lado: o 3º no meio (sem buraco). */
+.an-mo-l.n3 .an-mo-it:last-child:nth-child(odd){grid-column:span 2}
+/* Já aberto com 7 fotos ou mais: menores, para caber com a %. */
+.an-j2m .an-j2-l2{gap:5px}
+.an-it.an-ja2.an-j2m>.an-lx .an-j2-l2 .thumb{width:26px;height:26px;border-radius:7px}
+.an-toast{box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);border-radius:18px;white-space:normal;text-align:center}
+/* Volta do Roblox num grupo: o destaque na linha da pessoa (por dentro, a lista corta). */
+.an-sp.an-volta{animation-name:anVoltaSp}
+@keyframes anVoltaSp{0%,35%{box-shadow:inset 0 0 0 2px var(--acc)}100%{box-shadow:inset 0 0 0 2px transparent}}
+@media (prefers-reduced-motion: reduce){.an-sp.an-volta{outline-offset:-2px}}
 `;
 }
 

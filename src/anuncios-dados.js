@@ -76,7 +76,10 @@ async function carregar(store, cfg, manual) {
   const tentouEm = Math.max(salvo.tentouEm || 0, buscadoEm);
   let leitura = salvo.leitura || null;
   let origem = 'guardados';
+  // A última tentativa falhou: enquanto não dá para tentar de novo, o erro continua valendo
+  // (sem isto, o ↻ logo depois de uma falha dizia que tinha acabado de atualizar).
   let erro = null;
+  let falhou = salvo.falhou || null;
   const intervalo = manual ? 30000 : cfg.ANUNCIOS_CACHE_MIN * 60000;
 
   if (agora - tentouEm >= intervalo) {
@@ -106,6 +109,7 @@ async function carregar(store, cfg, manual) {
       lista = Object.keys(porId).map((k) => porId[k]);
       buscadoEm = agora;
       origem = 'rede';
+      falhou = null;
       leitura = {
         em: agora,
         recebidos: r.lista.length,
@@ -117,6 +121,7 @@ async function carregar(store, cfg, manual) {
       };
     } catch (e) {
       erro = e.message || String(e);
+      falhou = erro;
       origem = lista.length ? 'guardados (busca falhou)' : 'falhou';
     }
   }
@@ -127,7 +132,7 @@ async function carregar(store, cfg, manual) {
     .sort((x, y) => y[1] - x[1])
     .slice(0, cfg.ANUNCIOS_MAX_GUARDADOS);
   try {
-    store.gravar('anuncios', { buscadoEm, tentouEm: erro ? agora : tentouEm, lista, leitura });
+    store.gravar('anuncios', { buscadoEm, tentouEm: erro ? agora : tentouEm, falhou, lista, leitura });
   } catch (e) {
     // segue sem guardar
   }
@@ -137,7 +142,9 @@ async function carregar(store, cfg, manual) {
     buscadoEm,
     liberaEm: (erro ? agora : Math.max(tentouEm, buscadoEm)) + intervalo,
     origem,
-    erro,
+    erro: erro || falhou,
+    // Rolimon's bloqueado: até quando (ms), para a página dizer a hora da volta.
+    pausaAte: (api.estadoBloqueio() || {}).ate || 0,
     leitura,
   };
 }

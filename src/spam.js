@@ -105,7 +105,7 @@ function paraPagina(store, cfg) {
       filas[id] = { em: Number(f.em), vistos: f.vistos.slice(0, 400).map(String), total: Number(f.total) || 0 };
     }
   }
-  return { enviados, filas, dias, robux: lerRobux(store) };
+  return { enviados, filas, dias, filaDias: FILA_DIAS, robux: lerRobux(store) };
 }
 
 // Saldo de Robux para trade (dados/robux.json). 0 = sem saldo.
@@ -490,7 +490,6 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 /* v8.8.0: o visual vem da classe .btn (e .btn.sec); aqui a altura e o canto do mosaico. */
 .sp-btn{min-height:52px;width:100%;border-radius:14px}
 .sp-botoes{display:grid;grid-template-columns:1fr 2fr;gap:12px}
-.sp-botoes.um{grid-template-columns:1fr}
 .sp-prog{display:flex;gap:4px}
 .sp-prog span{flex:1;min-width:2px;height:8px;border-radius:4px;background:var(--card2)}
 .sp-prog span.f{background:var(--sub);opacity:.55}
@@ -506,6 +505,7 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 span.sp-ft{background:var(--card)}
 .sp-fts.n2 .sp-ft,.sp-fts.n3 .sp-ft,.sp-fts.n4 .sp-ft{width:54px;height:54px;font-size:16px}
 .sp-fts.n3,.sp-fts.n4{display:grid;grid-template-columns:repeat(2,54px)}
+.sp-fts.n3 .sp-ft:last-child{grid-column:1/-1;justify-self:center}
 .sp-nms{max-width:100%;font-size:12.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .sp-vl{margin-top:1px;font-size:11.5px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
 .sp-rbx{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:3px 9px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -924,9 +924,13 @@ function paginaSpam(D, P, PS) {
     });
     return Math.min(n, FILTROS.alvoAprovados);
   }
+  function achTxt() {
+    var n = achados();
+    return n + (n === 1 ? ' trade boa de ' : ' trades boas de ') + FILTROS.alvoAprovados;
+  }
   function atualizarContador() {
     var e = raiz.querySelector('#sp-ach');
-    if (e) e.textContent = achados() + ' trades boas de ' + FILTROS.alvoAprovados;
+    if (e) e.textContent = achTxt();
   }
   // Pausa do Rolimon's: tenta de novo sozinho depois de um tempo (o botão manual continua).
   // v8.5.3: no bloqueio (S.bloq) a volta é no fim da pausa (5/15/30 min); senão em 90 s.
@@ -1195,8 +1199,8 @@ function paginaSpam(D, P, PS) {
     }
     if (S.bloq && S.bloq.ate > Date.now()) {
       return '<div class="sp-pc"><div class="sp-gx sp-tit">Rolimon\'s bloqueou</div>' +
-        '<p class="sp-msg cola">O Rolimon\'s bloqueou por excesso de pedidos. Volto em <b id="sp-cd">' + esc(faltaTxt()) + '</b>. A fila não se perde.</p></div>' +
-        '<button type="button" class="btn sp-btn" data-sp="tentar">Tentar agora</button>';
+        // Sem botão: durante o bloqueio nenhum pedido sai, e a volta é sozinha.
+        '<p class="sp-msg cola">Foram pedidos demais. Continuo sozinho em <b id="sp-cd">' + esc(faltaTxt()) + '</b>. A fila não se perde.</p></div>';
     }
     return '<div class="sp-pc"><div class="sp-gx sp-tit">Rolimon\'s pediu uma pausa</div>' +
       '<p class="sp-msg cola">Tente de novo em alguns minutos. A fila não se perde.</p></div>' +
@@ -1233,27 +1237,24 @@ function paginaSpam(D, P, PS) {
   // Fim da fila (ou nenhum dono livre): explica o que ficou de fora.
   function telaFim() {
     var h = topoBase() + '</div>';
-    var partes = [];
-    if (S.nEnv) partes.push(S.nEnv + ' já receberam sua trade (marca de ' + (PS.dias || 4) + ' dias)');
-    if (S.hold.length) partes.push(S.hold.length + ' em hold (o primeiro ' + liberaTxt(S.hold[0].b + HOLD_DIAS * DIA) + ')');
-    if (S.nParado) partes.push(S.nParado + ' parados (sem mexer no item há mais de ' + FILTROS.ativoDias + ' dias e sem anúncio)');
+    // Nada seu fecha trade por este item: nem chegou a procurar os donos (abrirFila).
+    if (S.semTrade) {
+      return h + '<div class="sp-pc"><div class="sp-gx sp-tit2">' + (S.plano.semItens ? 'Você não tem item livre' : 'Seus itens não fecham trade por este') + '</div>' +
+        '<p class="sp-msg cola">' + (S.plano.semItens ? 'Tudo que você tem está em hold, sem preço ou ainda não carregou. Quando um item liberar, tente de novo.'
+          : 'Nenhum item seu serve para downgrade, e nenhuma soma deles chega a 1% a 5% acima dele. Tente um item de outro valor.') + '</p></div>';
+    }
     var vazio = !S.donos.length;
     var meta = FILTROS.alvoAprovados;
     var titulo = vazio ? 'Nenhum dono Premium' : (S.achou ? 'Fim da busca' : (S.nAuto ? 'Nenhum dono com trade boa agora' : (S.base ? 'Fila terminada' : 'Nenhum dono livre agora')));
-    var txt = vazio ? 'A página do item não listou donos Premium.' : (S.achou
-      ? 'Conferi todos os donos da fila e achei ' + S.achou + ' de ' + meta + ' com trade boa (conferi todos os que pegaram o item há até ' + FILTROS.recenteDias + ' dias).'
-      : (S.nAuto
-        ? 'Conferi todos os donos da fila (pegaram o item há até ' + FILTROS.recenteDias + ' dias) e nenhum fecha uma trade boa com seus itens.'
-        : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.')));
-    var curto = vazio ? txt : (S.achou
+    var curto = vazio ? 'A página do item não listou donos Premium.' : (S.achou
       ? 'Achei ' + S.achou + ' de ' + meta + ' com trade boa. Conferi os donos que pegaram o item há até ' + FILTROS.recenteDias + ' dias.'
-      : (S.nAuto ? 'Conferi os donos que pegaram o item há até ' + FILTROS.recenteDias + ' dias.' : txt));
+      : (S.nAuto ? 'Conferi os donos que pegaram o item há até ' + FILTROS.recenteDias + ' dias.'
+        : (S.base ? 'Você passou por todos os donos da fila.' : 'Ninguém pegou o item nos últimos ' + FILTROS.recenteDias + ' dias, ou estão em hold ou já receberam sua trade.')));
     var lis = '';
-    if (S.nEnv) lis += '<li><b>' + S.nEnv + '</b> já receberam sua trade (marca de ' + (PS.dias || 4) + ' dias)</li>';
+    if (S.nEnv) lis += '<li><b>' + S.nEnv + '</b> ' + (S.nEnv === 1 ? 'já recebeu' : 'já receberam') + ' sua trade (marca de ' + (PS.dias || 4) + ' dias)</li>';
     if (S.hold.length) lis += '<li><b>' + S.hold.length + '</b> em hold (o primeiro ' + esc(liberaTxt(S.hold[0].b + HOLD_DIAS * DIA)) + ')</li>';
-    if (S.nParado) lis += '<li><b>' + S.nParado + '</b> parados (sem mexer no item há mais de ' + FILTROS.ativoDias + ' dias e sem anúncio)</li>';
-    if (partes.length) lis += '<li>Volte mais tarde.</li>';
-    h += '<div class="sp-pc"><div class="sp-gx sp-tit2">' + titulo + '</div><p class="sp-msg cola">' + curto + (partes.length ? '' : ' Volte mais tarde.') + '</p>' +
+    if (S.nParado) lis += '<li><b>' + S.nParado + '</b> ' + (S.nParado === 1 ? 'parado' : 'parados') + ' (sem mexer no item há mais de ' + FILTROS.ativoDias + ' dias e sem anúncio)</li>';
+    h += '<div class="sp-pc"><div class="sp-gx sp-tit2">' + titulo + '</div><p class="sp-msg cola">' + curto + ' Volte mais tarde.</p>' +
       (lis ? '<ul class="sp-fora">' + lis + '</ul>' : '') + '</div>';
     if (S.base) h += '<button type="button" class="btn sec sp-btn" data-sp="recomecar">Recomeçar a fila</button>';
     return h;
@@ -1283,10 +1284,10 @@ function paginaSpam(D, P, PS) {
     var d = dono(u), det = detDe(u);
     // Enquanto o inventário do dono da vez não chegou (só quando há downgrade possível), um indicador simples.
     if (!det) {
-      return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen" aria-live="polite">Procurando dono com trade… <span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span></p>' + ESQUELETOS);
+      return topoBase() + '</div>' + (S.pausa ? pausaHtml() : '<p class="sp-msg cen" aria-live="polite">Procurando dono com trade… <span id="sp-ach">' + achTxt() + '</span></p>' + ESQUELETOS);
     }
     var h = topoFila() + progresso();
-    h += '<div class="sp-msg sp-achl"><span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span>' +
+    h += '<div class="sp-msg sp-achl"><span id="sp-ach">' + achTxt() + '</span>' +
       (S.base ? ' <button type="button" class="sp-x" data-sp="recomecar">Recomeçar</button>' : '') + '</div>';
     var podeAbrir = !det.falha && !!det.trade && !det.trade.vazio;
     h += cartaoTrade(u, det);
@@ -1296,7 +1297,7 @@ function paginaSpam(D, P, PS) {
       '<div class="sp-k em">' + esc(temHa(d.b)) + '</div>' +
       tagsHtml(u) + '</div></div>';
     h += '<div class="sp-botoes"><button type="button" class="btn sec sp-btn" data-sp="pular">Pular</button><button type="button" class="btn sp-btn" data-sp="abrir"' + (podeAbrir ? '' : ' disabled') + '>Abrir trade</button></div>' +
-      '<p class="sp-msg cen">Pular tira da fila de hoje</p>';
+      '<p class="sp-msg cen">Pular tira o dono da fila por ' + (PS.filaDias || 3) + ' dias</p>';
     return h;
   }
 
@@ -1306,7 +1307,7 @@ function paginaSpam(D, P, PS) {
     var h = topoBase() + '</div>';
     h += '<div class="sp-pc sp-prox sp-apagada"><span class="sp-av">' + (AV[u] ? '<img src="' + esc(AV[u]) + '" alt="">' : '') + '</span><div class="sp-cx"><div class="sp-v">' + esc(d.n || u) + '</div>' +
       '<div class="sp-k">' + esc(det && det.trade && det.trade.dou ? resumoTrade(det.trade) : 'Trade aberta') + '</div></div></div>';
-    h += '<div class="sp-pc sp-feito"><span class="sp-ok">' + ICONES.certo + '</span><div><b>Aberta.</b> Fica marcada por ' + (PS.dias || 4) + ' dias e sai da fila. Não chegou a mandar? Toque em <b>Não mandei</b>.</div></div>';
+    h += '<div class="sp-pc sp-feito"><span class="sp-ok">' + ICONES.certo + '</span><div><b>Aberta' + (det && det.trade && det.trade.dou ? ' · colinha copiada' : '') + '.</b> Fica marcada por ' + (PS.dias || 4) + ' dias e sai da fila. Não chegou a mandar? Toque em <b>Não mandei</b>.</div></div>';
     // v8.5.0: "A seguir" mostra só donos já conferidos e aprovados (nada de "conferindo…").
     var prox = [];
     for (var q = S.pos + 1; q < S.fila.length && prox.length < 2; q++) {
@@ -1322,7 +1323,7 @@ function paginaSpam(D, P, PS) {
       });
     }
     if (S.pausa) h += pausaHtml();
-    h += '<p class="sp-msg cen"><span id="sp-ach">' + achados() + ' trades boas de ' + FILTROS.alvoAprovados + '</span></p>';
+    h += '<p class="sp-msg cen"><span id="sp-ach">' + achTxt() + '</span></p>';
     h += '<div class="sp-botoes"><button type="button" class="btn sec sp-btn" data-sp="desfazer">Não mandei</button><button type="button" class="btn sp-btn" data-sp="proximo">Mandei, próximo</button></div>';
     return h;
   }
@@ -1363,9 +1364,14 @@ function paginaSpam(D, P, PS) {
     try { S.plano = planejar(S.item); } catch (e) { S.plano = { vL: 0, cand: [], up: null, precisaInv: false, semPreco: true, semItens: false }; }
     tela.classList.remove('oculto');
     document.documentElement.classList.add('sp-aberta');
+    // Sem upgrade nem downgrade possível com os seus itens, nenhum dono serviria: explica
+    // na hora, sem pedir a página do item (~850 KB).
+    S.semTrade = !S.plano.semPreco && !S.plano.up && !S.plano.cand.length;
+    if (S.semTrade) S.tela = 4;
     desenhar();
     rolarTopo();
     pedirMini([S.item].filter(function (x) { return !THUMBS[x]; }));
+    if (S.semTrade) return;
     pedir('pagina', 'i=' + S.item);
   }
   function sair() {
@@ -1396,6 +1402,12 @@ function paginaSpam(D, P, PS) {
     garantir();
     rolarTopo();
   }
+  // "Dou: A + 500 Robux · Recebo: B + C · ganho 9,8%" (como nos Anúncios). Sem trade montada, nada.
+  function colinha(t) {
+    if (!t || !t.dou) return '';
+    function nomes(l) { return l.map(function (x) { return itemDe(x.id).nome; }).join(' + '); }
+    return 'Dou: ' + nomes(t.dou) + (t.rbx ? ' + ' + num(t.rbx.r) + ' Robux' : '') + ' · Recebo: ' + nomes(t.rec) + ' · ' + pctTxt(t);
+  }
   function abrirTrade() {
     var u = S.fila[S.pos];
     var det = u && detDe(u);
@@ -1407,7 +1419,10 @@ function paginaSpam(D, P, PS) {
     desenhar();
     var f = document.createElement('iframe');
     f.style.display = 'none';
-    f.src = P.ponte + 'abrirtrade?u=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(chave) + '&t=' + Date.now();
+    // A colinha (o que dar e receber) vai junto; o painel.js copia antes de abrir o Roblox.
+    var cola = colinha(det.trade);
+    f.src = P.ponte + 'abrirtrade?u=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(chave) +
+      (cola ? '&c=' + encodeURIComponent(cola) : '') + '&t=' + Date.now();
     document.body.appendChild(f);
     setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
     pedirAvatares();
@@ -1470,13 +1485,17 @@ function paginaSpam(D, P, PS) {
   tela.addEventListener('click', function (ev) {
     try { cliqueTela(ev); } catch (e) { erroPagina('clique', e); }
   });
+  var MUDO = 0;
   function cliqueTela(ev) {
     var el = ev.target;
     while (el && el !== tela && !(el.getAttribute && el.getAttribute('data-sp'))) el = el.parentNode;
     if (!el || el === tela) return;
     var a = el.getAttribute('data-sp');
-    if (a === 'sair') sair();
-    else if (a === 'pular') { if (S.tela === 2) avancar(); }
+    if (a === 'sair') { sair(); return; }
+    // Toque duplo: a tela acabou de trocar e o 2º toque cairia em outro botão.
+    if (Date.now() < MUDO) return;
+    MUDO = Date.now() + 450;
+    if (a === 'pular') { if (S.tela === 2) avancar(); }
     else if (a === 'abrir') { if (S.tela === 2) abrirTrade(); }
     else if (a === 'proximo') { if (S.tela === 3) avancar(); }
     else if (a === 'desfazer') { if (S.tela === 3) desfazer(); }
