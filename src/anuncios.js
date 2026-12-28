@@ -26,29 +26,29 @@ function esc(s) {
 // O título "Anúncios N" saiu (o número já está na barra da forma).
 // v7.4: a aba Anúncios VOLTOU ao desenho da v6.21 (pedido do Rafael: o desenho
 // da v7 ficou ruim). Topo em três linhas, lista de cartões e o chip "Um item".
+// Protótipo anuncios-v2 (28/12): as 3 formas; Ordem, Filtrar e ↻ numa linha; e a frase
+// da busca. O número de cada forma e os textos são desenhados na página.
+function traco(d) {
+  return '<svg class="an-tr" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+}
 function secao(cfg, erro) {
   if (erro) {
     return '<div id="aba-anuncios" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar a aba Anúncios. Feche e abra o app de novo; se repetir, copie o Diagnóstico no menu Mais.</p></div>';
   }
   return (
     '<div id="aba-anuncios" class="aba oculto">' +
-    '<div class="an-topo">' +
-    // v8.0.2 (H3): sem o título grande. Em cima, numa linha discreta, o chip da
-    // conta (v8.14.0: sem a conta 2, #an-conta-slot ficou vazio), a hora da busca, o total e o ↻.
-    '<div class="an-status"><span id="an-conta-slot"></span>' +
-    '<span class="an-st-txt"><span class="an-hora oculto" id="an-hora"></span>' +
-    '<span class="an-info" id="an-info">Os anúncios são buscados quando você abre esta aba.</span></span>' +
-    '<button type="button" class="mais" id="an-atualizar" aria-label="Atualizar anúncios">↻</button></div>' +
-    // v6.8: forma da trade do SEU ponto de vista (o número é desenhado na página).
-    '<div class="seg peq" id="an-forma">' +
-    '<button type="button" data-f="todos">Todos<small></small></button>' +
-    '<button type="button" data-f="upgrade">Upgrade<small></small></button>' +
-    '<button type="button" data-f="downgrade">Downgrade<small></small></button>' +
+    '<div class="an-topo" id="an-topo">' +
+    // v6.8: forma da trade do SEU ponto de vista.
+    '<div id="an-forma">' +
+    '<button type="button" data-f="todos"><b></b><span>Todos</span></button>' +
+    '<button type="button" data-f="upgrade"><b></b><span>' + traco('M12 20V5M5.5 11.5 12 5l6.5 6.5') + 'Upgrade</span></button>' +
+    '<button type="button" data-f="downgrade"><b></b><span>' + traco('M12 4v15M5.5 12.5 12 19l6.5-6.5') + 'Downgrade</span></button>' +
     '</div>' +
     // v8.0.2 (H3): a Ordem fica à vista; "Filtrar por item" e "Itens para dar"
     // ficam juntos no botão Filtrar (folha #af-folha), que mostra o que está ativo.
-    '<div class="an-sel"><button type="button" class="an-ord" id="an-ordem"></button>' +
-    '<button type="button" class="an-filtrar" id="an-filtrar"></button></div>' +
+    '<div class="an-sel"><button type="button" id="an-ordem"></button><button type="button" id="an-filtrar"></button>' +
+    '<button type="button" id="an-atualizar" aria-label="Buscar anúncios de novo">' + traco('M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5') + '</button></div>' +
+    '<p class="an-info" id="an-info"></p>' +
     '</div>' +
     '<p class="aviso oculto" id="an-erro"></p>' +
     '<div id="an-lista"></div>' +
@@ -119,8 +119,6 @@ function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux) {
   PA.alvos = Array.isArray(alvos) ? alvos : [];
   PA.abertos = abertos && typeof abertos === 'object' ? abertos : {};
   PA.mira = cartao.MIRA;
-  // v7.9 (AN-3): ícones S1 dos chips (o ic() roda aqui, no Scriptable).
-  PA.ic = { cubo: cartao.ic('cubo', '', 20, ''), mochila: cartao.ic('mochila', '', 20, ''), ordem: cartao.ic('ordem', '', 20, '') };
   return (
     '<script>\n' +
     criarAnalisador.toString() + '\n' +
