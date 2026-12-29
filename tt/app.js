@@ -3,7 +3,7 @@
 // Não envia trade, não posta anúncio e não usa login, cookie, senha nem token.
 
 const PONTE = 'https://trade-test.invalid/';
-const URL_ANUNCIOS = 'https://www.rolimons.com/tradeads';
+const URL_ANUNCIOS = 'https://www.rolimons.com/trades';
 const MIN = 60000;
 const HORA = 60 * MIN;
 const DIA = 24 * HORA;
@@ -208,7 +208,7 @@ function lerEstado() {
     online: d.online || null, // teste do último online: { t, item, total, com, d1, d7 }
     linkTeste: d.linkTeste || null, // { t, tipo, dou, quero }
     modo: d.modo === 'dentro' ? 'dentro' : 'safari',
-    lembrete: d.lembrete && d.lembrete.ini > 0 ? d.lembrete : null, // { ini, n }
+    lembrete: d.lembrete && d.lembrete.ini > 0 ? d.lembrete : null, // { ini, n, url }
     dou: lista(d.dou).map(String).slice(0, LADO_MAX),
     quero: lista(d.quero).map(String).slice(0, LADO_MAX),
     filtros: {
@@ -250,6 +250,26 @@ function novoAviso(id, titulo, corpo) {
   return n;
 }
 
+async function agendarLembrete(ini, k, n) {
+  const x = novoAviso(PREF_LEMBRETE + k, 'Hora do trade ad', 'Toque para abrir os Trade Ads. Aviso ' + k + ' de ' + n + '.');
+  x.setTriggerDate(new Date(ini + k * LEMBRETE_MIN * MIN));
+  await x.schedule();
+}
+
+// Lembrete criado com outro endereço: reagenda só os que faltam, nos mesmos horários, uma vez.
+async function corrigirLembretes(est) {
+  const l = est.lembrete;
+  if (!l || l.url === URL_ANUNCIOS) return;
+  const ids = await idsPendentes();
+  for (let k = 1; k <= l.n; k++) {
+    // Quase na hora fica como está: reagendar poderia disparar agora ou perder o aviso.
+    if (ids.indexOf(PREF_LEMBRETE + k) < 0 || l.ini + k * LEMBRETE_MIN * MIN < Date.now() + 10000) continue;
+    await agendarLembrete(l.ini, k, l.n);
+  }
+  l.url = URL_ANUNCIOS;
+  salvar(est);
+}
+
 // Os ids são fixos (1..n): agendar de novo substitui, não duplica.
 async function agendarLembretes(est, horas) {
   const ids = await idsPendentes();
@@ -259,18 +279,14 @@ async function agendarLembretes(est, horas) {
   if (n <= 0) throw new Error('já há ' + outros + ' avisos na fila do iPhone, sem espaço para mais');
   const ini = Date.now();
   try {
-    for (let k = 1; k <= n; k++) {
-      const x = novoAviso(PREF_LEMBRETE + k, 'Hora do trade ad', 'Toque para abrir os Trade Ads. Aviso ' + k + ' de ' + n + '.');
-      x.setTriggerDate(new Date(ini + k * LEMBRETE_MIN * MIN));
-      await x.schedule();
-    }
+    for (let k = 1; k <= n; k++) await agendarLembrete(ini, k, n);
     const sobra = ids.filter((id) => ehLembrete(id) && Number(id.slice(PREF_LEMBRETE.length)) > n);
     if (sobra.length) await Notification.removePending(sobra);
   } catch (e) {
     await cancelarLembretes(est);
     throw e;
   }
-  est.lembrete = { ini, n };
+  est.lembrete = { ini, n, url: URL_ANUNCIOS };
   salvar(est);
   return n < quer ? 'Só couberam ' + n + ' avisos' : n + ' avisos agendados';
 }
@@ -1139,7 +1155,8 @@ async function abrirTela(ctx) {
   const wv = new WebView();
   let fechada = false;
   let mostrada = false;
-  let fila = Promise.resolve();
+  // Na fila: não segura a abertura e termina antes de qualquer botão. Falhou, tenta na próxima.
+  let fila = corrigirLembretes(est).catch((e) => anotarErro('corrigir lembretes', e));
   let ultimo = '';
   let errosPagina = 0;
 
