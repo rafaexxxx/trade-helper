@@ -29,7 +29,6 @@ const PAUSAS_MIN = [5, 15, 30]; // bloqueio do Rolimon's: cresce a cada um segui
 // Trava "Revisei": abaixo disto a régua do Rafael já diz "não vale" (no downgrade, qualquer perda).
 const PERDA_MAX = { upgrade: -9, sidegrade: -3, downgrade: 0 };
 const TESTES = {
-  cacador: 'Caçador roda com o iPhone bloqueado',
   pulso: 'Segundo plano',
   lembrete: 'Lembrete de 15 em 15 min',
   botoes: 'Aviso com botões',
@@ -40,7 +39,6 @@ const TESTES = {
   dentro: 'Dentro do TT abre a página de trade da pessoa',
   link: 'Trade abre com os itens já marcados',
 };
-const COM_VOTO = Object.keys(TESTES).filter((id) => id !== 'lembrete'); // o lembrete virou ferramenta
 const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou', lado: 'Só um lado' }; // 'lado' só no link
 const VOTOS_VERSAO = 3; // até a 2, safari, dentro e link foram respondidos por engano
 const TESTE_PESSOAS = 3; // inventários consultados por teste de trade montada
@@ -210,7 +208,6 @@ function lerEstado() {
   return {
     votos, // teste -> { r (VOTOS), t }
     votosVersao: VOTOS_VERSAO,
-    cacar: d.cacar === true, // caçar overpay em cada execução do Atalhos
     vistos: objeto(d.vistos), // userId -> { t, m (VISTO; sem m = abri) }
     nunca: objeto(d.nunca), // userId -> { n: nome, t, m (NUNCA) }
     enviadas: lista(d.enviadas).filter((t) => t > 0), // ms de cada "Sim" em "Mandou?"
@@ -351,6 +348,30 @@ async function mandarAviso(k) {
   return segundos === 60 ? 'Chega em 1 min. Bloqueie a tela agora.' : 'Chega em 10 s';
 }
 
+// ---------- Tempo de montar uma tela leve e uma pesada ----------
+// Numa WebView que não aparece. Três vezes cada, uma por vez, no máximo 8 s cada.
+async function medirTelas() {
+  const topo = '<!doctype html><html><head><meta charset="utf-8"><style>body{background:#000;color:#fff;font:15px sans-serif}.c{display:flex;gap:8px;margin:8px;padding:12px;border-radius:16px;background:#1c1c20;box-shadow:0 2px 8px #000}</style></head><body>';
+  const cartoes = [];
+  for (let k = 1; k <= 1500; k++) {
+    cartoes.push('<div class="c"><svg width="44" height="44"><circle cx="22" cy="22" r="20" fill="#7ee0ae"/></svg><div><b>Item de teste número ' + k + '</b><p>Value ' + k * 137 + ', RAP ' + k * 129 + '</p><button type="button">Abrir</button></div></div>');
+  }
+  const pesada = topo + cartoes.join('') + '</body></html>';
+  const medir = async (texto) => {
+    const wv = new WebView();
+    const t = [];
+    for (let k = 0; k < 3; k++) {
+      const ini = Date.now();
+      const ok = await Promise.race([Promise.resolve(wv.loadHTML(texto)).then(() => true), esperar(8000)]);
+      if (!ok) return null;
+      t.push(Date.now() - ini);
+    }
+    return t.sort((x, y) => x - y)[1];
+  };
+  const leve = await medir(topo + '<p>Leve</p></body></html>');
+  return { leve, pesada: await medir(pesada), kb: Math.round(pesada.length / 1024), t: Date.now() };
+}
+
 // ---------- Rede: só páginas públicas do Rolimon's, um pedido por vez ----------
 const dirTH = () => fm.joinPath(fm.joinPath(fm.libraryDirectory(), 'trade-helper'), 'dados');
 
@@ -369,8 +390,7 @@ const SEM_INTERNET = 'sem resposta da internet';
 let filaRede = Promise.resolve();
 let ultimoPedido = 0;
 // Uma tentativa só. aindaVale() = false depois da espera: não pede e devolve null.
-// info (opcional) recebe { status, kb, ms } do que veio, mesmo quando dá erro.
-function pedirRede(url, segundos, aindaVale, info) {
+function pedirRede(url, segundos, aindaVale) {
   const p = filaRede.then(async () => {
     const falta = ENTRE_PEDIDOS_MS - (Date.now() - ultimoPedido);
     if (falta > 0) await esperar(falta);
@@ -384,12 +404,10 @@ function pedirRede(url, segundos, aindaVale, info) {
     try {
       texto = await Promise.race([r.loadString(), esperar((segundos + 5) * 1000)]);
     } catch (e) {
-      texto = null;
+      throw new Error(SEM_INTERNET);
     }
-    if (info) info.ms = Date.now() - ultimoPedido;
     if (texto === null || texto === undefined) throw new Error(SEM_INTERNET);
     const status = r.response ? r.response.statusCode : 0;
-    if (info) Object.assign(info, { status, kb: Math.round(texto.length / 1024) });
     const titulo = /<title[^>]*>([^<]*)<\/title>/i.exec(texto.slice(0, 8000));
     const desafio = !!titulo && /just a moment|cloudflare|attention required/i.test(titulo[1]);
     if (status === 403 || status === 429 || status === 503 || desafio) {
@@ -441,12 +459,11 @@ function msDe(v) {
 }
 
 // Donos Premium do item: { em, donos: [[userId, nome, último online ms, pegou o item ms]] }.
-// Com info (sondas), pede sempre à rede.
-async function carregarDonos(id, info) {
+async function carregarDonos(id) {
   const cache = objeto(ler('donos'));
   const g = objeto(cache[id]);
-  if (!info && Array.isArray(g.donos) && Date.now() - g.em < DONOS_MIN * MIN) return g;
-  const bc = lerVariavel(await pedirRede('https://www.rolimons.com/item/' + encodeURIComponent(id), 20, null, info), 'bc_copies_data');
+  if (Array.isArray(g.donos) && Date.now() - g.em < DONOS_MIN * MIN) return g;
+  const bc = lerVariavel(await pedirRede('https://www.rolimons.com/item/' + encodeURIComponent(id), 20), 'bc_copies_data');
   if (bc === undefined) throw new Error('a página não trouxe a lista de donos');
   if (!bc || !Array.isArray(bc.owner_ids)) throw new Error('não consegui ler a lista de donos');
   const porId = {};
@@ -500,25 +517,21 @@ async function conferirPessoa(u, aindaVale) {
 }
 
 // ---------- 4. Mass Send (somente leitura dos dados do Trade Helper) ----------
-let TH = { falta: 'tudo', salvoEm: 0, eu: 0, meus: {}, uaids: {}, catalogo: {}, anuncios: [], alvos: [], fotos: {} };
+let TH = { falta: 'tudo', eu: 0, meus: {}, uaids: {}, catalogo: {}, anuncios: [], alvos: [], fotos: {} };
 let PLANO = null; // o ensaio que está na tela; "Começar" usa exatamente ele
 
 function lerTradeHelper() {
-  const r = { falta: 'tudo', salvoEm: 0, eu: 0, meus: {}, uaids: {}, catalogo: {}, anuncios: [], alvos: [], fotos: {} };
+  const r = { falta: 'tudo', eu: 0, meus: {}, uaids: {}, catalogo: {}, anuncios: [], alvos: [], fotos: {} };
   const dir = dirTH();
   if (!fm.fileExists(dir)) return r;
   r.eu = Number(objeto(lerArquivo(dir, 'ajustes')).userId) || 0;
-  const cat = objeto(lerArquivo(dir, 'cache_catalogo'));
-  r.catalogo = objeto(objeto(cat.dados).items);
+  r.catalogo = objeto(objeto(objeto(lerArquivo(dir, 'cache_catalogo')).dados).items);
   r.fotos = objeto(lerArquivo(dir, 'miniaturas'));
   if (!r.eu || !Object.keys(r.catalogo).length) return r;
 
   // Cópias livres (fora do hold) de cada item meu: { assetId: quantidade }.
-  const salvoRolimons = objeto(lerArquivo(dir, 'cache_jogador_' + r.eu));
-  const rolimons = objeto(salvoRolimons.dados);
+  const rolimons = objeto(objeto(lerArquivo(dir, 'cache_jogador_' + r.eu)).dados);
   const salvoRoblox = objeto(lerArquivo(dir, 'cache_inventario_' + r.eu));
-  // Hora do dado mais velho entre os values e o inventário usado.
-  r.salvoEm = Math.min(Number(cat.salvoEm) || 0, Number((rolimons.assets ? salvoRolimons : salvoRoblox).salvoEm) || 0);
   const itensRoblox = lista(objeto(salvoRoblox.dados).itens);
   if (rolimons.assets) {
     const presos = {};
@@ -728,11 +741,6 @@ function montarPlano(est, D) {
   };
 }
 
-function resumoOnline(id, g) {
-  const ha = (dias) => g.donos.filter((d) => d[2] && Date.now() - d[2] <= dias * DIA).length;
-  return { t: g.em, item: descreverItem(id).nome, total: g.donos.length, com: g.donos.filter((d) => d[2]).length, d1: ha(1), d7: ha(7) };
-}
-
 // Busca os donos do item mais valioso que ele quer (1 pedido) e monta o ensaio.
 async function ensaiar(est) {
   let D = null;
@@ -742,7 +750,8 @@ async function ensaiar(est) {
     try {
       const g = await carregarDonos(id);
       D = { id, em: g.em, donos: g.donos };
-      est.online = resumoOnline(id, g);
+      const ha = (dias) => g.donos.filter((d) => d[2] && Date.now() - d[2] <= dias * DIA).length;
+      est.online = { t: g.em, item: descreverItem(id).nome, total: g.donos.length, com: g.donos.filter((d) => d[2]).length, d1: ha(1), d7: ha(7) };
       salvar(est);
     } catch (e) {
       anotarErro('donos', e);
@@ -881,357 +890,6 @@ function resumoTrade(r, nome) {
     '\nRecebo, value ' + fmtNum(c.quero.value) + ':\n' + linhas(c.quero) + '\nDiferença para mim: ' + textoPct(c.pct);
 }
 
-// ---------- 5. Caçador, fôlego e sondas ----------
-// Cada um tem o próprio arquivo: a automação nunca grava o estado, que é da tela.
-const URL_LISTA = 'https://api.rolimons.com/tradeads/v1/getrecentads';
-const CACA_ENTRE_MS = MIN; // duas execuções juntas: a segunda não pede nada
-const CACA_PCT = 8;
-const CACA_VALUE = 300;
-const CACA_FREIO = 1.75; // oferta boa demais: value errado ou golpe
-const CACA_AVISOS_DIA = 5;
-const CACA_IDADE_MS = HORA;
-const CACA_DADOS_MS = DIA; // values e inventário mais velhos que isto não geram aviso
-const CACA_REPETE_MS = 7 * DIA;
-const SILENCIO = [0, 8]; // SILENCIO_INICIO_H e SILENCIO_FIM_H do Trade Helper
-const FOLEGO_PASSO_MS = 20000;
-const FOLEGO_MAX_MS = 30 * MIN;
-const FOLEGO_PAUSA_MS = MIN; // batida mais atrasada que isto: o iOS congelou a execução
-const ANDANDO = {}; // o que roda por fora da fila da tela: { cacarAgora, sondar }
-
-// Lê, muda e grava sem esperar nada no meio: outra execução não entra entre os passos.
-function mudar(nome, fn) {
-  const d = objeto(ler(nome));
-  const r = fn(d);
-  gravar(nome, d);
-  return r;
-}
-
-// Linha da API -> { id, ms, u, nome, da, robux, pede, tags } ou null se vier em outro formato.
-function lerAnuncio(x) {
-  const a = Array.isArray(x) ? x : x && typeof x === 'object'
-    ? [x.id != null ? x.id : x.ad_id, x.created, x.user_id != null ? x.user_id : x.userId, x.username, x.offer, x.request] : [];
-  const of = a[4];
-  const pd = a[5];
-  if (a[0] == null || !of || typeof of !== 'object' || !pd || typeof pd !== 'object') return null;
-  const ids = (l) => lista(l).map((i) => String(i && typeof i === 'object' ? i.id || i.assetId : i));
-  const da = ids(of.items);
-  const pede = ids(pd.items);
-  if (!da.concat(pede).every((i) => /^\d+$/.test(i))) return null;
-  return { id: String(a[0]), ms: msDe(a[1]), u: Number(a[2]) || 0, nome: String(a[3] || ''), da, robux: Math.max(Math.floor(Number(of.robux) || 0), 0), pede, tags: lista(pd.tags) };
-}
-
-// Os anúncios que pagam a mais por itens livres dele, do maior ganho (%) para o menor.
-function acharOverpay(ads, nunca) {
-  const livres = [];
-  for (const id of Object.keys(TH.meus)) for (let k = 0; k < TH.meus[id]; k++) livres.push(id);
-  const r = { bons: [], tag: 0, freio: 0 };
-  for (const ad of ads) {
-    if (!ad.u || ad.u === TH.eu || nunca[ad.u] || !ad.pede.length || !ad.da.length) continue;
-    if (quantosTem(livres, ad.pede) < ad.pede.length) continue;
-    // Uma tag junto do item pede algo a mais: a conta exata não vale.
-    if (ad.tags.length) {
-      r.tag++;
-      continue;
-    }
-    const dou = ad.pede.map(descreverItem);
-    const rec = ad.da.map(descreverItem);
-    if (dou.concat(rec).some((i) => !(valorDe(i) > 0)) || rec.some((i) => i.projected)) continue;
-    const d = dou.reduce((s, i) => s + valorDe(i), 0);
-    const v = rec.reduce((s, i) => s + valorDe(i), 0) + ad.robux * 0.7; // o Roblox fica com 30% dos Robux
-    const pct = ((v - d) / d) * 100;
-    if (pct < CACA_PCT || v - d < CACA_VALUE) continue;
-    if (v > d * CACA_FREIO) {
-      r.freio++;
-      continue;
-    }
-    const nomes = (l) => l.map((i) => i.nome).join(' + ');
-    r.bons.push({
-      u: ad.u, nome: ad.nome, ms: ad.ms, id: ad.id, pct,
-      chave: ad.u + '|' + ad.da.slice().sort().join() + '|' + ad.robux + '|' + ad.pede.slice().sort().join(),
-      ganho: '+' + fmtNum(v - d) + ' (' + textoPct(pct) + ')',
-      troca: 'Dá ' + nomes(dou) + '. Recebe ' + nomes(rec) + (ad.robux ? ' + ' + fmtNum(ad.robux) + ' Robux' : '') + '.',
-    });
-  }
-  r.bons.sort((a, b) => b.pct - a.pct);
-  return r;
-}
-
-// Uma caçada: 1 pedido, no máximo 1 aviso. o = 'a' (Atalhos) ou 'b' (botão). Devolve o texto do toast.
-async function cacar(o, nunca) {
-  const t = Date.now();
-  // A linha entra antes da rede: se o iOS matar no meio, a etapa mostra onde parou.
-  const vez = mudar('cacador', (d) => {
-    d.hist = lista(d.hist);
-    const u = d.hist[d.hist.length - 1];
-    if (u && Math.abs(t - u.t) < CACA_ENTRE_MS) return false;
-    d.hist = d.hist.concat([{ t, o, app: config.runsInApp ? 1 : 0, etapa: 'esperando a rede' }]).slice(-60);
-    return true;
-  });
-  if (!vez) return 'Rodou agora há pouco. Espere 1 min.';
-  const noHist = (d, x) => Object.assign(lista(d.hist).find((h) => h.t === t) || {}, x);
-  const anotar = (x) => mudar('cacador', (d) => { noHist(d, x); });
-  const info = {};
-  try {
-    const texto = await pedirRede(URL_LISTA, 10, null, info); // com a folga, 15 s no total
-    anotar({ net: 1, status: info.status, ms: info.ms, etapa: 'lendo a lista' });
-    let j;
-    try {
-      j = JSON.parse(texto);
-    } catch (e) {
-      throw new Error('a lista veio ilegível');
-    }
-    if (!j || j.success === false || !Array.isArray(j.trade_ads)) throw new Error('a resposta veio sem a lista de anúncios');
-    const ads = j.trade_ads.map(lerAnuncio).filter(Boolean);
-    if (j.trade_ads.length && !ads.length) throw new Error('os anúncios vieram em outro formato');
-    anotar({ ads: ads.length, etapa: 'lendo os dados do Trade Helper' });
-    TH = lerTradeHelper();
-    if (TH.falta === 'tudo') throw new Error('sem os seus itens: abra o Trade Helper uma vez');
-    const r = acharOverpay(ads, nunca);
-    const agora = Date.now();
-    const manda = mudar('cacador', (d) => {
-      d.vistos = objeto(d.vistos);
-      d.avisados = objeto(d.avisados);
-      for (const k of Object.keys(d.vistos)) if (!(agora - d.vistos[k] < DIA)) delete d.vistos[k];
-      for (const k of Object.keys(d.avisados)) if (!(agora - d.avisados[k] < CACA_REPETE_MS)) delete d.avisados[k];
-      const novos = ads.filter((a) => !d.vistos[a.id]).length;
-      for (const a of ads) d.vistos[a.id] = agora;
-      const hoje = new Date(agora).toDateString();
-      if (objeto(d.dia).d !== hoje) d.dia = { d: hoje, n: 0 };
-      const h = new Date(agora).getHours();
-      const c = r.bons.find((x) => !d.avisados[x.chave] && (!x.ms || agora - x.ms < CACA_IDADE_MS));
-      const segura = !c ? (r.bons.length ? 'já avisado' : '') : h >= SILENCIO[0] && h < SILENCIO[1] ? 'silêncio'
-        : agora - TH.salvoEm > CACA_DADOS_MS ? 'dados velhos, abra o Trade Helper' : d.dia.n >= CACA_AVISOS_DIA ? 'limite do dia' : '';
-      const vai = c && !segura ? c : null;
-      if (vai) {
-        d.avisados[vai.chave] = agora;
-        d.dia.n++;
-      }
-      const melhor = vai || r.bons[0];
-      noHist(d, {
-        novos, achados: r.bons.length, tag: r.tag, freio: r.freio, segura, avisos: vai ? 1 : 0,
-        melhor: melhor ? melhor.ganho + '. ' + melhor.troca : '', etapa: vai ? 'mandando o aviso' : '',
-      });
-      return vai;
-    });
-    if (manda) {
-      const n = novoAviso('tt-caca-' + manda.id, manda.ganho + ' de ' + (manda.nome || 'alguém'), manda.troca);
-      n.openURL = enderecoTrade(manda.u);
-      try {
-        await n.schedule();
-      } catch (e) {
-        // Não saiu: pode tentar de novo na próxima.
-        mudar('cacador', (d) => {
-          delete objeto(d.avisados)[manda.chave];
-          if (d.dia) d.dia.n--;
-          noHist(d, { avisos: 0 });
-        });
-        throw new Error('o aviso não saiu: ' + ((e && e.message) || e));
-      }
-      anotar({ etapa: '' });
-    }
-    return manda ? 'Achou e avisou' : r.bons.length ? 'Achou ' + r.bons.length + ', sem aviso novo' : 'Nada bom agora';
-  } catch (e) {
-    const m = (e && e.message) || String(e);
-    anotar({ net: info.status ? 1 : m === SEM_INTERNET ? 0 : null, status: info.status || null, ms: info.ms || null, erro: m.slice(0, 200), etapa: '' });
-    return 'Não deu: ' + m;
-  }
-}
-
-function linhaCaca(h) {
-  if (h.etapa) return Date.now() - h.t < MIN ? 'rodando' : 'o iOS parou no meio (' + h.etapa + ')';
-  if (h.erro) return h.erro;
-  return h.ads + ' anúncios, ' + h.novos + ' novos, ' + h.achados + (h.achados === 1 ? ' achado' : ' achados') +
-    (h.avisos ? ', avisou' : h.segura ? ', sem aviso: ' + h.segura : '');
-}
-
-// Vivo gravando a hora, sem rede. Desarma antes de começar. false = não estava armado.
-async function tomarFolego() {
-  const ini = Date.now();
-  if (!objeto(ler('folego')).armado) return false;
-  mudar('folego', (d) => {
-    d.armado = false;
-    d.runs = lista(d.runs).concat([{ ini, ult: ini, fim: '' }]).slice(-10);
-  });
-  const anotar = (x) => mudar('folego', (d) => { Object.assign(lista(d.runs).find((r) => r.ini === ini) || {}, x); });
-  let ult = ini;
-  while (ult - ini < FOLEGO_MAX_MS) {
-    await esperar(FOLEGO_PASSO_MS);
-    const agora = Date.now();
-    if (agora - ult > FOLEGO_PAUSA_MS) {
-      anotar({ fim: 'pausa', volta: agora });
-      return true;
-    }
-    ult = agora;
-    anotar({ ult });
-  }
-  anotar({ fim: 'completa' });
-  return true;
-}
-
-function linhaFolego(r) {
-  return duracao(r.ult - r.ini) + (r.fim === 'completa' ? ', chegou ao fim' : r.fim === 'pausa' ? ', depois o iOS congelou até ' + horaCurta(r.volta)
-    : Date.now() - r.ult > FOLEGO_PAUSA_MS ? ', depois o iOS encerrou' : ', ainda rodando');
-}
-
-const amostra = (x) => String(JSON.stringify(x)).slice(0, 200);
-function lerJson(texto) {
-  try {
-    return JSON.parse(texto);
-  } catch (e) {
-    throw new Error('não veio JSON');
-  }
-}
-
-async function sondarValues(info) {
-  const j = lerJson(await pedirRede('https://api.rolimons.com/items/v3/itemdetails', 20, null, info));
-  const p = objeto(objeto(j).payload);
-  // [id, linha] de lista ou de objeto por id.
-  const pares = (x) => (Array.isArray(x) ? x.map((l) => [String(Array.isArray(l) ? l[0] : objeto(l).id || objeto(l).assetId), l]) : Object.keys(objeto(x)).map((id) => [id, x[id]]));
-  const assets = pares(p.assets);
-  const bundles = pares(p.bundles);
-  // Em que campo está o value: o que mais bate com o v2 salvo.
-  const conta = {};
-  let n = 0;
-  for (const [id, l] of assets) {
-    const v = Number(lista(TH.catalogo[id])[3]);
-    if (!(v > 0) || !l || typeof l !== 'object') continue;
-    if (++n > 500) break;
-    for (const k of Object.keys(l)) if (Number(l[k]) === v) conta[k] = (conta[k] || 0) + 1;
-  }
-  n = Math.min(n, 500);
-  const campo = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
-  return {
-    serve: n > 0 && !!campo && conta[campo] >= n * 0.9,
-    texto: assets.length || bundles.length
-      ? assets.length + ' assets e ' + bundles.length + ' bundles. ' + (n ? 'Value igual ao v2 em ' + (campo ? conta[campo] : 0) + ' de ' + n + (campo ? ' (campo ' + campo + ')' : '') : 'Sem v2 salvo para comparar')
-      : 'Sem assets nem bundles. Campos: ' + Object.keys(objeto(j)).join(', ').slice(0, 100),
-    amostras: assets.length || bundles.length ? ['asset ' + amostra(assets[0]), 'bundle ' + amostra(bundles[0])] : [amostra(j)],
-  };
-}
-
-// Vendas ou ofertas: formato sem documentação oficial, então descobre os campos de hora e de item.
-async function sondarMercado(url, info) {
-  const j = lerJson(await pedirRede(url, 20, null, info));
-  let l = [];
-  const procurar = (x, nivel) => {
-    if (Array.isArray(x)) {
-      if (x.length > l.length && x[0] && typeof x[0] === 'object') l = x;
-    } else if (x && typeof x === 'object' && nivel < 3) for (const k of Object.keys(x)) procurar(x[k], nivel + 1);
-  };
-  procurar(j, 0);
-  if (!l.length) return { serve: false, texto: 'Sem lista na resposta', amostras: [amostra(j)] };
-  const agora = Date.now();
-  const linhas = l.filter((x) => x && typeof x === 'object');
-  const campos = Object.keys(linhas[0]);
-  const quantas = (k, vale) => linhas.filter((x) => vale(x[k])).length;
-  const ehHora = (v) => msDe(v) > agora - 60 * DIA && msDe(v) < agora + HORA;
-  const ehItem = (v) => (typeof v === 'number' || typeof v === 'string') && Array.isArray(TH.catalogo[v]);
-  const cHora = campos.find((k) => quantas(k, ehHora) >= linhas.length * 0.9);
-  const cItem = campos.filter((k) => k !== cHora).sort((a, b) => quantas(b, ehItem) - quantas(a, ehItem))[0];
-  const ids = {};
-  if (cItem !== undefined) for (const x of linhas) if (ehItem(x[cItem])) ids[x[cItem]] = 1;
-  const meus = Object.keys(ids).filter((id) => TH.uaids[id]).length;
-  const horas = cHora === undefined ? [] : linhas.map((x) => msDe(x[cHora])).filter((t) => t > 0).sort((a, b) => a - b);
-  return {
-    serve: cHora !== undefined && Object.keys(ids).length > 0,
-    texto: linhas.length + ' linhas, ' + Object.keys(ids).length + ' itens diferentes, ' + meus + ' seus. ' +
-      (horas.length ? 'Cobre ' + duracao(horas[horas.length - 1] - horas[0]) + ', a mais nova há ' + haQuanto(horas[horas.length - 1]) : 'Sem campo de hora'),
-    amostras: [campos.length + ' campos, hora no ' + (cHora === undefined ? '?' : cHora) + ', item no ' + (Object.keys(ids).length ? cItem : '?'), amostra(linhas[0])],
-  };
-}
-
-async function sondarOnline(est, info) {
-  const id = Object.keys(TH.meus).sort((a, b) => valorDe(descreverItem(b)) - valorDe(descreverItem(a)))[0];
-  if (!id) throw new Error('nenhum item seu livre para olhar');
-  const o = resumoOnline(id, await carregarDonos(id, info));
-  est.online = o;
-  salvar(est);
-  return {
-    serve: o.com > 0, amostras: [],
-    texto: o.com + ' de ' + o.total + ' donos de ' + o.item + ' com último online. ' + o.d1 + ' em 24 h, ' + o.d7 + ' em 7 dias',
-  };
-}
-
-// As sondas não oficiais ficam por último: se bloquearem, as outras já rodaram.
-async function sondar(est, continua, mostrar) {
-  const antes = Number(objeto(ler('sondas')).t) || 0;
-  if (Date.now() - antes < HORA) return 'Próxima sondagem às ' + hora(antes + HORA);
-  if (pausaAte()) return "Rolimon's em pausa até " + hora(pausaAte());
-  const S = [
-    ['Values v3', (i) => sondarValues(i)],
-    ['Último online', (i) => sondarOnline(est, i)],
-    ['Vendas', (i) => sondarMercado('https://api.rolimons.com/market/v1/saleactivity', i)],
-    ['Ofertas', (i) => sondarMercado('https://api.rolimons.com/market/v1/dealactivity', i)],
-  ];
-  const R = { t: Date.now(), lista: S.map((x) => ({ nome: x[0], texto: 'não rodou', serve: false, amostras: [] })) };
-  gravar('sondas', R);
-  for (let k = 0; k < S.length && continua(); k++) {
-    ANDANDO.sondar = k + 1 + ' de ' + S.length;
-    mostrar();
-    const info = {};
-    let x;
-    let m = '';
-    try {
-      x = await S[k][1](info);
-    } catch (e) {
-      m = (e && e.message) || String(e);
-      x = { serve: false, amostras: [], texto: info.status === 401 ? 'pede login' : info.status === 404 ? 'não existe' : m };
-    }
-    Object.assign(R.lista[k], x, { status: info.status || null, kb: info.kb == null ? null : info.kb, ms: info.ms || null });
-    gravar('sondas', R);
-    if (m === SEM_INTERNET || pausaAte()) return 'Parou: ' + (m || "Rolimon's em pausa");
-  }
-  return 'Sondas prontas';
-}
-
-function estadoLab(est) {
-  const c = objeto(ler('cacador'));
-  const f = objeto(ler('folego'));
-  const s = objeto(ler('sondas'));
-  const hist = lista(c.hist).slice(-6).reverse().map((h) => ({
-    hora: horaCurta(h.t), o: h.o === 'a' ? 'Atalhos' : 'botão', texto: linhaCaca(h), melhor: h.melhor || '',
-    net: h.net === 1 ? 'internet ok, ' + h.ms + ' ms' : h.net === 0 ? 'sem internet' : '',
-  }));
-  const r = lista(f.runs).slice(-1)[0];
-  const livre = (Number(s.t) || 0) + HORA;
-  return {
-    caca: { ligado: est.cacar, andando: !!ANDANDO.cacarAgora, hist, hoje: objeto(c.dia).d === new Date().toDateString() ? c.dia.n : 0, max: CACA_AVISOS_DIA },
-    folego: { armado: !!f.armado, ultimo: r ? { hora: horaCurta(r.ini), durou: duracao(r.ult - r.ini), texto: linhaFolego(r) } : null },
-    sondas: {
-      andando: ANDANDO.sondar || null, hora: s.t ? horaCurta(s.t) : null, libera: livre > Date.now() ? hora(livre) : null,
-      lista: lista(s.lista).map((x) => ({ nome: x.nome, serve: !!x.serve, texto: x.texto, medida: medidaSonda(x) })),
-    },
-  };
-}
-const medidaSonda = (x) => [x.status ? 'HTTP ' + x.status : '', x.kb != null ? x.kb + ' KB' : '', x.ms ? x.ms + ' ms' : ''].filter(Boolean).join(', ');
-
-// Sem nome de outras pessoas.
-function relatorioLab(est) {
-  const c = objeto(ler('cacador'));
-  const L = ['', 'Caçador: ' + (est.cacar ? 'ligado' : 'desligado') + ', regra +' + CACA_PCT + '% e +' + CACA_VALUE + ', freio ' + CACA_FREIO + 'x'];
-  const hist = lista(c.hist);
-  const soma = (k) => hist.reduce((s, h) => s + (h[k] || 0), 0);
-  if (hist.length) {
-    L.push('- ' + hist.length + ' execuções: ' + hist.filter((h) => h.net === 1).length + ' com internet, ' + soma('avisos') + ' avisos, ' +
-      soma('freio') + ' cortes do freio, ' + soma('tag') + ' cortes por tag');
-  }
-  for (const h of hist.slice(-30)) {
-    L.push('- ' + diaHora(h.t) + ' ' + (h.o === 'a' ? 'Atalhos' : 'botão') + (h.app ? ' (com o app aberto)' : '') + ': ' +
-      (h.net === 1 ? 'internet ok, ' + h.ms + ' ms, ' : h.net === 0 ? 'sem internet, ' : '') + (h.ads != null && (h.erro || h.etapa) ? h.ads + ' anúncios, ' : '') + linhaCaca(h) +
-      (h.freio ? ', freio ' + h.freio : '') + (h.tag ? ', tag ' + h.tag : '') + (h.melhor ? '. Melhor: ' + h.melhor.slice(0, 200) : ''));
-  }
-  const f = objeto(ler('folego'));
-  L.push('', 'Fôlego: ' + (f.armado ? 'armado, esperando a automação' : lista(f.runs).length ? '' : 'não testado'));
-  for (const r of lista(f.runs)) L.push('- ' + diaHora(r.ini) + ': ' + linhaFolego(r));
-  const s = objeto(ler('sondas'));
-  L.push('', 'Sondas: ' + (s.t ? diaHora(s.t) : 'não rodaram'));
-  for (const x of lista(s.lista)) {
-    L.push('- ' + x.nome + ': ' + (x.serve ? 'serve' : 'não serve') + (medidaSonda(x) ? ' (' + medidaSonda(x) + ')' : '') + '. ' + x.texto);
-    for (const a of lista(x.amostras)) L.push('  ' + String(a).slice(0, 200));
-  }
-  return L;
-}
-
 // ---------- Tela ----------
 const serializar = (x) => JSON.stringify(x === undefined ? null : x)
   .replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -1278,10 +936,8 @@ async function montarEstado(est, aviso, ir) {
   const pulsos = lerPulsos();
   const ult = pulsos.length ? pulsos[pulsos.length - 1][0] : 0;
   const votos = {};
-  for (const id of COM_VOTO) if (est.votos[id]) votos[id] = est.votos[id].r;
+  for (const id of Object.keys(TESTES)) if (est.votos[id]) votos[id] = est.votos[id].r;
   return {
-    lab: estadoLab(est),
-    passaram: COM_VOTO.filter((id) => votos[id] === 'sim').map((id) => ({ id, nome: TESTES[id] })),
     aviso: aviso || null,
     ir: ir || null,
     pulso: {
@@ -1294,7 +950,7 @@ async function montarEstado(est, aviso, ir) {
     },
     lembrete: await verLembretes(est),
     votos,
-    testes: COM_VOTO.length,
+    testes: Object.keys(TESTES).length,
     teste: estadoTeste(est),
     testeFalha: FALHA_TESTE,
     modo: est.modo,
@@ -1309,6 +965,7 @@ async function montarEstado(est, aviso, ir) {
     onlines: ONLINE,
     motivosNunca: NUNCA,
     ladoMax: LADO_MAX,
+    tempo: est.tempo,
     peloAviso: est.peloAviso ? horaCurta(est.peloAviso) : null,
     falta: TH.falta,
     inv: Object.keys(TH.meus).map((id) => Object.assign(descreverItem(id), { livres: TH.meus[id] })).sort((a, b) => valorDe(b) - valorDe(a)),
@@ -1331,7 +988,6 @@ async function textoRelatorio(est, ctx) {
   L.push('', 'Testes:');
   for (const id of Object.keys(TESTES)) {
     const v = est.votos[id];
-    if (!v && COM_VOTO.indexOf(id) < 0) continue;
     L.push('- ' + TESTES[id] + ': ' + (v ? VOTOS[v.r] + ' (' + diaHora(v.t) + ')' : 'sem resposta'));
   }
   L.push('Última abertura do TT pelo toque no aviso: ' + (est.peloAviso ? diaHora(est.peloAviso) : 'nenhuma'));
@@ -1347,7 +1003,6 @@ async function textoRelatorio(est, ctx) {
   if (k) L.push('  1 item de cada lado, número usado: uaid, endereço: ' + enderecoMontado('ID', ['UAID_MEU'], ['UAID_DELA']));
   if (FALHA_TESTE) L.push('  Último preparo falhou: ' + FALHA_TESTE);
   L.push("Rolimon's: " + (pausaAte() ? 'em pausa até ' + hora(pausaAte()) : 'livre'));
-  L.push(...relatorioLab(est));
   L.push('', 'Pulsos:');
   for (const [o, nome] of [['w', 'Widget'], ['a', 'Atalhos']]) {
     const r = resumoPulsos(pulsos, o);
@@ -1410,15 +1065,6 @@ async function atender(p, est, ctx) {
       if (est.votos[p.id] && est.votos[p.id].r === p.r) delete est.votos[p.id];
       else est.votos[p.id] = { r: p.r, t: agora };
       salvar(est);
-      return est.votos[p.id] ? (p.r === 'sim' ? { aviso: 'Foi para "Já passaram"' } : {}) : { aviso: 'Resposta apagada' };
-
-    // Caçador e fôlego
-    case 'ligar':
-      est.cacar = !est.cacar;
-      salvar(est);
-      return {};
-    case 'armar':
-      mudar('folego', (d) => { d.armado = !d.armado; });
       return {};
 
     // Trade já montada: preparar e abrir
@@ -1442,6 +1088,10 @@ async function atender(p, est, ctx) {
       return { aviso: 'Lembretes cancelados' };
     case 'avisar':
       return { aviso: await mandarAviso(p.k) };
+    case 'medir':
+      est.tempo = await medirTelas();
+      salvar(est);
+      return { aviso: 'Medido' };
     case 'modo':
       est.modo = p.m === 'dentro' ? 'dentro' : 'safari';
       salvar(est);
@@ -1632,27 +1282,6 @@ async function abrirTela(ctx) {
     });
   }
 
-  // Caçada e sondas: por fora da fila, uma de cada por vez (toque duplo não repete).
-  const PORFORA = {
-    cacarAgora: () => cacar('b', est.nunca),
-    sondar: (mostrar) => sondar(est, () => !fechada, mostrar),
-  };
-  function porFora(nome) {
-    if (ANDANDO[nome]) return;
-    ANDANDO[nome] = '…';
-    const mostrar = (aviso) => {
-      fila = fila.then(async () => rodarNaPagina('receber', await montarEstado(est, aviso))).catch((e) => anotarErro(nome, e));
-    };
-    mostrar();
-    PORFORA[nome](mostrar).catch((e) => {
-      anotarErro(nome, e);
-      return 'Não deu: ' + ((e && e.message) || e);
-    }).then((aviso) => {
-      delete ANDANDO[nome];
-      mostrar(aviso);
-    });
-  }
-
   wv.shouldAllowRequest = (req) => {
     const url = (req && req.url) || '';
     if (url.indexOf(PONTE) !== 0) return true;
@@ -1661,10 +1290,6 @@ async function abrirTela(ctx) {
     ultimo = p.t;
     if (p.acao === 'conferir') {
       conferir(p.u);
-      return false;
-    }
-    if (p.acao === 'cacarAgora' || p.acao === 'sondar') {
-      porFora(p.acao);
       return false;
     }
     const preparar = p.acao === 'preparar';
@@ -1741,20 +1366,12 @@ button:disabled{opacity:.45}
 .mass{background:var(--menta)}
 .mass h2{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em}
 .mass button{min-height:56px;border-radius:18px;font-size:18px}
-.t:empty{display:none}
-.caca h2{color:var(--menta);font-size:28px;font-weight:900;line-height:1.05;letter-spacing:-.03em}
-.caca .passos h2{color:var(--luz);font-size:17px;letter-spacing:0}
-.ult{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:var(--grafite)}
-.fol{background:var(--lilas)}
-.fol h2{font-size:28px;font-weight:900;line-height:1;letter-spacing:-.03em}
-.fol button{min-height:52px}
-.tres{padding-left:20px}
-.tres li{margin:2px 0}
-.num{display:block;font-size:34px;font-weight:900;line-height:1.1}
-.lemb{background:var(--anil)}
-.lemb .hs{display:flex;gap:8px}
-.lemb .hs button{flex:1;min-height:52px;font-size:20px;font-weight:900}
+.lemb{grid-row:span 2;background:var(--anil)}
+.lemb .hs{display:flex;flex:1;flex-direction:column;gap:8px}
+.lemb .hs button{flex:1;min-height:72px;border-radius:18px;font-size:30px;font-weight:900}
 .lemb .prox{display:block;font-size:34px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.vel{background:var(--lilas)}
+.vel b{display:block;font-size:24px;font-weight:900;line-height:1.1}
 .cont{gap:8px;background:var(--rosa)}
 .cont b{font-size:34px;font-weight:900;line-height:1}
 .pontos{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
@@ -1797,8 +1414,6 @@ button:disabled{opacity:.45}
 .lista li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:4px 6px 4px 14px}
 .lista li>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lista li>.mini{flex:none;max-width:60%;padding-right:8px;text-align:right}
-.lista.solta li{padding:8px 14px}
-.lista.solta li>span:first-child{overflow-wrap:anywhere;white-space:normal}
 .lista button{flex:none;color:var(--menta)}
 input{width:100%;min-height:50px;padding:0 16px;border:2px solid var(--risco);border-radius:16px;background:var(--grafite);color:var(--luz);font:inherit;font-size:17px;-webkit-appearance:none;appearance:none}
 input::placeholder{color:var(--cinza)}
@@ -1875,7 +1490,6 @@ function pagina(PONTE, S) {
     return '<div class="voto"><span class="mini">' + (sobre || 'Funcionou?') + '</span><div>' + b('sim', 'Sim', 'Funcionou') + b('nao', 'Não', 'Não funcionou') +
       (id === 'link' ? b('lado', 'Só um lado', 'Só um lado') : '') + '</div></div>';
   }
-  function passou(id) { return S.votos[id] === 'sim'; } // sai da tela e vai para "Já passaram"
   function cab(titulo, volta) {
     return '<div class="cab"><button type="button" data-ir="' + volta + '">Voltar</button><h2>' + titulo + '</h2></div>';
   }
@@ -1919,63 +1533,7 @@ function pagina(PONTE, S) {
       (r.n ? 'último ' + r.ultimo : 'nenhum pulso') +
       (r.maior ? '<br>maior intervalo ' + r.maior + '<br>menor intervalo ' + r.menor : '') + '</div></div>';
   }
-  function passosAutomacao() {
-    return '<h2>Automação</h2><ol><li>No app Atalhos: Automação, +, Hora do Dia.</li>' +
-      '<li>Escolha o horário, Diariamente e Executar Imediatamente.</li>' +
-      '<li>Adicione a ação Run Script, do Scriptable, e escolha o script do Trade Test.</li>' +
-      '<li>Desligue Abrir ao Executar e Mostrar ao Executar.</li>' +
-      '<li>Para testar na hora, toque em ▶ e volte aqui: aparece uma linha nova.</li></ol>' +
-      '<p>Cada automação roda uma vez por dia, no horário dela. Se o horário de hoje já passou, só roda amanhã.</p>';
-  }
-  function tCacador() {
-    var c = S.lab.caca;
-    var u = c.hist[0];
-    var ab = !!abertos.caca;
-    var hist = !!abertos.cacaHist;
-    return '<div><h2>Caçar overpay sozinho</h2><p class="cinza" style="margin-top:6px">Em cada automação, o TT lê os anúncios e avisa se alguém paga a mais por um item seu.</p></div>' +
-      '<button type="button" class="chave' + (c.ligado ? ' on' : '') + '" data-a="ligar" aria-pressed="' + c.ligado + '">' + (c.ligado ? '✓ Caçando na automação' : 'Caçar overpay na automação') + '</button>' +
-      (u ? '<div class="ult"><span class="mini cinza">Última, ' + u.hora + ', pelo ' + u.o + (u.net ? ', ' + u.net : '') + '</span><b>' + e(u.texto) + '</b>' +
-        (u.melhor ? '<span class="mini verde">' + e(u.melhor) + '</span>' : '') + '</div>' : '<p class="mini cinza">Ainda não rodou. Toque em Rodar agora para ver como fica.</p>') +
-      '<button type="button" class="grande" data-a="cacarAgora"' + (c.andando ? ' disabled' : '') + '>' + (c.andando ? 'Lendo os anúncios…' : 'Rodar agora') + '</button>' +
-      '<p class="mini cinza">Avisos hoje: ' + c.hoje + ' de ' + c.max + '. Das 0h às 8h não avisa.</p>' +
-      (c.hist.length > 1 ? '<button type="button" data-abre="cacaHist" aria-expanded="' + hist + '">' + (hist ? 'Fechar histórico' : 'Ver as últimas') + '</button>' +
-        (hist ? '<ul class="lista solta">' + c.hist.slice(1).map(function (h) {
-          return '<li><span>' + h.hora + ', ' + h.o + ': ' + e(h.texto) + '</span></li>';
-        }).join('') + '</ul>' : '') : '') +
-      '<button type="button" data-abre="caca" aria-expanded="' + ab + '">' + (ab ? 'Fechar passo a passo' : 'Como ligar a automação') + '</button>' +
-      (ab ? '<div class="passos">' + passosAutomacao() + '</div>' : '') +
-      (passou('cacador') ? '' : voto('cacador', 'Rodou com o iPhone bloqueado?'));
-  }
-  function tFolego() {
-    var f = S.lab.folego;
-    return '<div><h2>Fôlego</h2><p style="margin-top:6px">Quanto tempo o iPhone deixa o TT vivo na automação? Se for muito, uma só cobre horas.</p></div>' +
-      '<ol class="tres"><li>No Atalhos, ligue Allow Long Running na ação do TT.</li><li>Toque em Armar aqui.</li>' +
-      '<li>Rode o atalho no ▶, bloqueie o iPhone e volte em 30 min.</li></ol>' +
-      (f.ultimo ? '<div><span class="mini">Durou, em ' + f.ultimo.hora + '</span><b class="num">' + f.ultimo.durou + '</b><span class="mini">' + e(f.ultimo.texto) + '</span></div>' : '') +
-      '<button type="button" data-a="armar" aria-pressed="' + f.armado + '">' + (f.armado ? 'Armado. Agora rode o atalho' : 'Armar') + '</button>' +
-      (f.armado ? '<p class="mini">Tocar de novo desarma. Nessa vez o caçador não roda.</p>' : '');
-  }
-  function tSondas() {
-    var s = S.lab.sondas;
-    return '<div><h2>Sondas</h2><p class="cinza" style="margin-top:6px">Vê quais dados do Rolimon\'s dá para usar. Toque e espere até 1 min.</p></div>' +
-      (s.lista.length ? '<ul class="lista solta">' + s.lista.map(function (x) {
-        return '<li><span><b class="' + (x.serve ? 'verde' : 'risco') + '">' + e(x.nome) + (x.serve ? ': serve' : ': não serve') + '</b><br>' + e(x.texto) +
-          (x.medida ? '<br><span class="mini cinza">' + x.medida + '</span>' : '') + '</span></li>';
-      }).join('') + '</ul>' : '') +
-      '<button type="button" data-a="sondar"' + (s.andando || s.libera ? ' disabled' : '') + '>' +
-      (s.andando ? 'Sondando ' + s.andando : s.libera ? 'Sondar de novo às ' + s.libera : 'Sondar') + '</button>';
-  }
-  function tPassaram() {
-    var l = S.passaram;
-    if (!l.length) return '';
-    var ab = !!abertos.passaram;
-    return '<button type="button" data-abre="passaram" aria-expanded="' + ab + '">Já passaram (' + l.length + ')</button>' +
-      (ab ? '<ul class="lista solta">' + l.map(function (x) {
-        return '<li><span>' + x.nome + '</span><button type="button" data-a="voto" data-id="' + x.id + '" data-r="sim">Testar de novo</button></li>';
-      }).join('') + '</ul>' : '');
-  }
   function tPulso() {
-    if (passou('pulso')) return '';
     var p = S.pulso;
     var ab = !!abertos.passos;
     return '<div><h2>Vivo em segundo plano</h2>' +
@@ -1986,11 +1544,15 @@ function pagina(PONTE, S) {
       '<button type="button" data-abre="passos" aria-expanded="' + ab + '">' + (ab ? 'Fechar passo a passo' : 'Como ligar') + '</button>' +
       (ab ? '<div class="passos"><h2>Widget</h2><ol><li>Segure a tela inicial e adicione o Scriptable no tamanho pequeno.</li>' +
         '<li>Segure o widget, Editar Widget, e em Script escolha o script do Trade Test.</li></ol>' +
-        passosAutomacao() + '</div>' : '') +
+        '<h2>Automação</h2><ol><li>No app Atalhos: Automação, +, Hora do Dia.</li>' +
+        '<li>Escolha o horário, Diariamente e Executar Imediatamente.</li>' +
+        '<li>Adicione a ação Run Script, do Scriptable, e escolha o script do Trade Test.</li>' +
+        '<li>Desligue Abrir ao Executar e Mostrar ao Executar.</li>' +
+        '<li>Para testar na hora, toque em ▶ e veja se Atalhos soma 1.</li></ol>' +
+        '<p>Cada automação roda uma vez por dia, no horário dela. Se o horário de hoje já passou, só roda amanhã. Para testar de 15 em 15 min, crie uma para cada horário. Quatro seguidas já bastam.</p></div>' : '') +
       voto('pulso');
   }
   function tMontada() {
-    if (passou('link')) return '';
     var t = S.teste;
     var h = '<div><h2>Trade já montada</h2>';
     var falha = S.testeFalha ? '<p>' + e(S.testeFalha) + '</p>' : '';
@@ -2017,10 +1579,10 @@ function pagina(PONTE, S) {
     return '<h2>Lembrete de trade ad</h2>' +
       (l ? '<div><span class="mini">Próximo às</span><b class="prox">' + l.proximo + '</b><span class="mini">' +
         (l.faltam === 1 ? 'Falta 1' : 'Faltam ' + l.faltam) + ', até ' + l.fim + '</span></div>'
-        : '<p class="mini">Avisa a cada 15 min, por:</p>') +
+        : '<p class="mini">Avisa a cada 15 min. O toque abre a criação do anúncio.</p>') +
       '<div class="hs"><button type="button" data-a="lembrar" data-h="2" aria-label="Lembrar por 2 horas">2 h</button>' +
       '<button type="button" data-a="lembrar" data-h="4" aria-label="Lembrar por 4 horas">4 h</button></div>' +
-      (l ? '<button type="button" data-a="cancelar">Cancelar</button>' : '');
+      (l ? '<button type="button" data-a="cancelar">Cancelar</button>' : '') + voto('lembrete');
   }
   function tContador() {
     var s = '';
@@ -2029,15 +1591,22 @@ function pagina(PONTE, S) {
       (S.vaga ? '<p class="mini">Próxima vaga volta às ' + S.vaga + '.</p>' : '') +
       '<p class="mini">Conta só os seus "Sim". ' + S.maximo + ' é o limite que a comunidade cita, sem confirmação.</p>';
   }
+  function tVelocidade() {
+    var t = S.tempo;
+    var ms = function (x) { return x === null ? 'travou' : num(x) + ' ms'; };
+    return '<h2>Tempo de tela</h2>' + (t ? '<div><span class="mini">Leve</span><b>' + ms(t.leve) + '</b><span class="mini">Pesada, ' + t.kb + ' KB</span><b>' + ms(t.pesada) + '</b></div>'
+      : '<p class="mini">Compara montar uma tela leve e uma pesada.</p>') +
+      '<button type="button" data-a="medir" style="margin-top:auto">' + (t ? 'Medir de novo' : 'Medir') + '</button>';
+  }
   function tAvisos() {
     var um = function (k, titulo, texto, botao) {
-      return passou(k) ? '' : '<div class="av"><div><h2>' + titulo + '</h2><p class="mini cinza">' + texto + '</p></div><button type="button" data-a="avisar" data-k="' + k + '">' + botao + '</button>' + voto(k) + '</div>';
+      return '<div class="av"><div><h2>' + titulo + '</h2><p class="mini cinza">' + texto + '</p></div><button type="button" data-a="avisar" data-k="' + k + '">' + botao + '</button>' + voto(k) + '</div>';
     };
-    var h = um('botoes', 'Com botões', 'Segure o aviso: aparecem 2 botões.', 'Mandar em 10 s') +
+    return '<h2>Avisos</h2>' +
+      um('botoes', 'Com botões', 'Segure o aviso: aparecem 2 botões.', 'Mandar em 10 s') +
       um('bloqueado', 'iPhone bloqueado', 'Bloqueie a tela e veja se chega na hora.', 'Mandar em 1 min') +
       um('abrett', 'Toque abre o TT', S.peloAviso ? 'O toque já abriu o TT às ' + S.peloAviso + '.' : 'Feche o TT e toque no aviso.', 'Mandar em 10 s') +
       um('abresafari', 'Toque abre o Safari', 'O toque deve abrir a criação do trade ad.', 'Mandar em 10 s');
-    return h && '<h2>Avisos</h2>' + h;
   }
   function tRelatorio() {
     return '<div class="linha"><h2>Relatório</h2><span class="mini">' + Object.keys(S.votos).length + ' de ' + S.testes + ' testes respondidos</span></div>' +
@@ -2202,7 +1771,7 @@ function pagina(PONTE, S) {
       '<div><h3>Abrir a trade</h3><div class="seg">' + [['safari', 'No Safari'], ['dentro', 'Dentro do TT']].map(function (m) {
         return '<button type="button" data-a="modo" data-m="' + m[0] + '" aria-pressed="' + (S.modo === m[0]) + '"' + (S.modo === m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>';
       }).join('') + '</div></div>' +
-      (passou(S.modo) ? '' : voto(S.modo, 'Abriu a página de trade da pessoa?')) +
+      voto(S.modo, 'Abriu a página de trade da pessoa?') +
       (abertos.encerrar ? '<div class="dupla"><button type="button" data-a="encerrar">Encerrar e perder o lugar</button><button type="button" data-abre="encerrar">Manter</button></div>'
         : '<button type="button" data-abre="encerrar">Encerrar fila</button>');
     // Botões presos embaixo: não mudam de lugar entre uma pessoa e outra.
@@ -2234,10 +1803,7 @@ function pagina(PONTE, S) {
     por('mass', tMass());
     por('lembrete', tLembrete());
     por('contador', tContador());
-    por('cacador', tCacador());
-    por('folego', tFolego());
-    por('sondas', tSondas());
-    por('passaram', tPassaram());
+    por('velocidade', tVelocidade());
     por('avisos', tAvisos());
     por('relatorio', tRelatorio());
     por('montar', tMontar());
@@ -2318,9 +1884,9 @@ function pagina(PONTE, S) {
     var acao = b.getAttribute('data-a');
     // Um pedido por vez; se a resposta não vier, libera (os que usam a rede ou medem demoram mais).
     if (!acao || Date.now() < ocupado) return;
-    ocupado = Date.now() + (acao === 'preparar' ? 75000 : acao === 'ensaiar' ? 40000 : 5000);
+    ocupado = Date.now() + (acao === 'preparar' ? 75000 : acao === 'ensaiar' || acao === 'medir' ? 40000 : 5000);
     abertos.porque = false;
-    var espera = { ensaiar: ['Buscando…', 'montar'], preparar: ['Procurando alguém…', 'montada'], conferir: ['…', 'rodar'] }[acao];
+    var espera = { medir: ['Medindo…', 'velocidade'], ensaiar: ['Buscando…', 'montar'], preparar: ['Procurando alguém…', 'montada'], conferir: ['…', 'rodar'] }[acao];
     if (espera) {
       b.textContent = espera[0];
       feito[espera[1]] = null; // redesenha mesmo se o resultado for igual
@@ -2347,9 +1913,8 @@ function html(estado) {
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Trade Test</title><style>' + CSS + '</style></head><body>' +
     camada('inicio', '<div class="dentro"><h1>Trade Test</h1><main class="mosaico">' +
-      bloco('cacador', 'larga escura caca') + bloco('folego', 'larga cor fol') + bloco('sondas', 'larga escura') +
-      bloco('montada', 'larga cor mont') + bloco('mass', 'larga cor mass') + bloco('pulso', 'larga escura') + bloco('avisos', 'larga escura') +
-      bloco('lembrete', 'cor lemb') + bloco('contador', 'cor cont') + bloco('passaram', 'larga escura') + bloco('relatorio', 'larga cor rel') + '</main></div>', true) +
+      bloco('montada', 'larga cor mont') + bloco('mass', 'larga cor mass') + bloco('pulso', 'larga escura') + bloco('lembrete', 'cor lemb') + bloco('contador', 'cor cont') +
+      bloco('velocidade', 'cor vel') + bloco('avisos', 'larga escura') + bloco('relatorio', 'larga cor rel') + '</main></div>', true) +
     camada('montar', '<div class="dentro coluna" id="montar"></div>') +
     camada('escolher', '<div class="dentro coluna"><div class="coluna" id="esc-topo"></div>' +
       '<input id="busca" type="search" placeholder="Nome do item" aria-label="Nome do item" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">' +
@@ -2362,17 +1927,8 @@ function html(estado) {
 
 async function executar(ctx) {
   DIR = ctx.dir;
-  if (!ctx.origem) return abrirTela(ctx);
-  pulsar(ctx.origem);
-  if (ctx.origem === 'widget') return; // o widget não faz rede
-  try {
-    // Armado, esta execução é só do fôlego (sem rede).
-    if (await tomarFolego()) return;
-    const d = objeto(ler('estado'));
-    if (d.cacar === true) await cacar('a', objeto(d.nunca));
-  } catch (e) {
-    anotarErro('atalhos', e);
-  }
+  if (ctx.origem) pulsar(ctx.origem);
+  else await abrirTela(ctx);
 }
 
 module.exports = { executar };
