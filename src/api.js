@@ -250,7 +250,15 @@ function formatoValido(items) {
   });
 }
 
-async function buscarItensRolimons() {
+// A v1 não tem os itens novos: eles ficariam sem value, demanda e às vezes com RAP 0, e isso
+// entraria no histórico e nos avisos. Se a v2 falhar e houver uma v2 salva há menos de 24 h,
+// não usa a v1: o comCache mostra a salva.
+function temV2Salva(store) {
+  const s = store.ler('cache_catalogo');
+  return !!(s && s.dados && s.dados.versao === 'v2' && Date.now() - Number(s.salvoEm) < GUARDADO_MAX_H * 3600000);
+}
+
+async function buscarItensRolimons(store) {
   const falhas = [];
   for (const c of CATALOGOS) {
     try {
@@ -263,6 +271,7 @@ async function buscarItensRolimons() {
       return { items: j.items, qtd: j.item_count || Object.keys(j.items).length, versao: c.versao, falhas };
     } catch (e) {
       falhas.push(c.versao + ': ' + e.message);
+      if (c.versao === 'v2' && temV2Salva(store)) break;
     }
   }
   throw new Error("Catálogo do Rolimon's indisponível (" + falhas.join(' | ') + ')');
@@ -458,7 +467,7 @@ async function carregarTudo(store, ajustes, opcoes) {
     store, 'cache_catalogo', minRol,
     async () => {
       if (comRitmo) await pausarRede('rolimons');
-      return buscarItensRolimons();
+      return buscarItensRolimons(store);
     }, avisos, "os values do Rolimon's"
   ).then((x) => ({ x }), (e) => ({ e }));
   // v6.13.1: no widget, com os itens do Rolimon's em mãos, o inventário do Roblox
