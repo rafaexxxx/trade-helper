@@ -1434,12 +1434,13 @@ function pagina(PONTE, S) {
       '<div class="origens">' + origem('w', 'Widget', p.w) + origem('a', 'Atalhos', p.a) + '</div>' +
       '<button type="button" data-abre="passos" aria-expanded="' + ab + '">' + (ab ? 'Fechar passo a passo' : 'Como ligar') + '</button>' +
       (ab ? '<div class="passos"><h2>Widget</h2><ol><li>Segure a tela inicial e adicione o Scriptable no tamanho pequeno.</li>' +
-        '<li>Segure o widget, Editar Widget, e em Script escolha Trade Test.</li></ol>' +
+        '<li>Segure o widget, Editar Widget, e em Script escolha o script do Trade Test.</li></ol>' +
         '<h2>Automação</h2><ol><li>No app Atalhos: Automação, +, Hora do Dia.</li>' +
         '<li>Escolha o horário, Diariamente e Executar Imediatamente.</li>' +
-        '<li>Adicione a ação Run Script, do Scriptable, com o script Trade Test.</li>' +
-        '<li>Em Parameter escreva <b>pulso</b>. Deixe Run In App (Executar no app) desligado.</li></ol>' +
-        '<p>Cada automação roda uma vez por dia, no horário dela. Para testar de 15 em 15 min, crie uma para cada horário. Quatro seguidas já bastam.</p></div>' : '') +
+        '<li>Adicione a ação Run Script, do Scriptable, e escolha o script do Trade Test.</li>' +
+        '<li>Desligue Abrir ao Executar e Mostrar ao Executar.</li>' +
+        '<li>Para testar na hora, toque em ▶ e veja se Atalhos soma 1.</li></ol>' +
+        '<p>Cada automação roda uma vez por dia, no horário dela. Se o horário de hoje já passou, só roda amanhã. Para testar de 15 em 15 min, crie uma para cada horário. Quatro seguidas já bastam.</p></div>' : '') +
       voto('pulso');
   }
   function tMass() {
@@ -1462,7 +1463,7 @@ function pagina(PONTE, S) {
   function tContador() {
     var s = '';
     for (var k = 0; k < S.maximo; k++) s += '<i' + (k < S.enviadas ? ' class="on"' : '') + '></i>';
-    return '<h2>Enviadas em 24 h</h2><b>' + S.enviadas + '</b><div class="pontos" aria-hidden="true">' + s + '</div>' +
+    return '<h2>Enviadas em 24&nbsp;h</h2><b>' + S.enviadas + '</b><div class="pontos" aria-hidden="true">' + s + '</div>' +
       (S.vaga ? '<p class="mini">Próxima vaga volta às ' + S.vaga + '.</p>' : '') +
       '<p class="mini">Conta só os seus "Sim". ' + S.maximo + ' é o limite que a comunidade cita, sem confirmação.</p>';
   }

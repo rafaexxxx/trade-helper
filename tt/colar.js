@@ -13,7 +13,7 @@
 const REPO = 'rafaexxxx/trade-helper';
 const BRANCH = 'trade-test';
 const ARQUIVO = 'tt/app.js';
-const LOADER_VERSAO = 1;
+const LOADER_VERSAO = 2;
 
 const fm = FileManager.local();
 const DIR = fm.joinPath(fm.libraryDirectory(), 'trade-test');
@@ -30,15 +30,15 @@ const GLOBAIS = {
 // 'widget', 'atalhos' ou null (aberto por você, com tela).
 function descobrirOrigem() {
   if (config.runsInWidget || config.runsInAccessoryWidget) return 'widget';
-  let p = null;
+  // Caminho extra: a palavra "pulso" vinda do Atalhos vale até com o app aberto.
   try {
-    p = args.shortcutParameter;
+    if (/pulso/i.test(JSON.stringify([args.shortcutParameter, args.plainTexts]))) return 'atalhos';
   } catch (e) {
     // sem parâmetro
   }
-  if (p != null && /pulso/i.test(typeof p === 'string' ? p : String(JSON.stringify(p)))) return 'atalhos';
-  if (config.runsWithSiri && !config.runsInApp) return 'atalhos';
-  return null;
+  // Abrir pelo Scriptable, pelo ícone, pelo toque no aviso ou no widget roda dentro do app: mostra a tela.
+  if (config.runsInApp || config.runsFromHomeScreen || config.runsInNotification) return null;
+  return 'atalhos';
 }
 const ORIGEM = descobrirOrigem();
 
