@@ -36,8 +36,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
       var el = $('aba-' + nome);
       if (el) el.classList.toggle('oculto', nome !== x);
     }
-    // v8.0.2 (H3): nos Anúncios o título grande sai (a busca ocupa a linha).
-    document.body.classList.toggle('an-h3', x === 'anuncios' && !!$('an-conta-slot'));
     // v7.0: a página sabe a aba atual (o Avaliar prende a barra do veredito embaixo).
     document.body.setAttribute('data-aba', x);
     marcarBarra();

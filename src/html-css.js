@@ -106,7 +106,7 @@ input[type=search]::placeholder{color:var(--sub)}
 /* v8.13.0 (GL-1): ícone do Robux (hexágono) no lugar de "R$"; acompanha a cor e o tamanho do texto. */
 .rbx{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .mais{border:1px solid var(--borda);border-radius:50%;background:var(--card);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.mais,.an-status button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important;padding:0!important;font-family:inherit!important;font-size:20px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;-webkit-appearance:none;appearance:none}
+button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important;padding:0!important;font-family:inherit!important;font-size:20px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;-webkit-appearance:none;appearance:none}
 .mais:disabled{opacity:.6}
 .mais.buscando{animation:maisGira .9s linear infinite}
 @keyframes maisGira{to{transform:rotate(360deg)}}
@@ -188,7 +188,7 @@ ${temasEscuros}{--best:#c084fc}
 /* v7.1 (protótipo de ajustes, opção A): as fotos dos itens ficam soltas, só com
    uma sombra leve. Os temas põem moldura, recorte e animação na miniatura
    pequena (.thumb); nas fotos grandes das telas novas isso sai. */
-:is(.vit-ft,.an-fts,.av-tile,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+:is(.vit-ft,.av-tile,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
 ${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .f-up{color:var(--c-up)}.f-down{color:var(--c-down)}
@@ -229,7 +229,7 @@ textarea{width:100%;height:240px;margin-top:8px;font:12px/1.4 ui-monospace,Menlo
 // Vem DEPOIS de todo o CSS dos módulos. Só usa as variáveis dos temas: cada um
 // dos 21 continua pintando as peças do seu jeito (cor, cantos, moldura); o G1
 // acrescenta o degrau, a tipografia e o grifo.
-const PECAS = '.grupo,.an-grupo,.faixa,.veredito,p.vazio,.folha .blocos button,.ti-graf,.ti-bloco,.an-cl';
+const PECAS = '.grupo,.an-grupo,.faixa,.veredito,p.vazio,.folha .blocos button,.ti-graf,.ti-bloco';
 const CSS_G1 = `
 /* Degrau: a cor da borda do tema (neutra em todos); no OLED, o cinza do G1. */
 :root,[data-tema]{--degrau:var(--borda)}
@@ -239,10 +239,10 @@ const CSS_G1 = `
 /* Títulos de parte na letra do título do tema (Archivo larga nos temas sem fonte própria). */
 .an-parte h2,.al-cab b{font-stretch:var(--t-largura,100%);font-weight:var(--t-peso)}
 /* Rótulos: sem CAIXA ALTA nem espaçamento; cinza pequeno, em letra comum. */
-.f-rot,.tf .rp,.an-cl-h,.an-ci .n i,
+.f-rot,.tf .rp,
 .av-tile .n i,.ti-graf small,.ct-c small,.ti-leg small,.ti-bloco h3,.dia-rot,
 .aj-eb,.aj-exemplo,.aj-pas{text-transform:none!important;letter-spacing:0!important;font-weight:500}
-.f-rot,.tf .rp,.an-cl-h,.an-ci .n i{font-size:12.5px}
+.f-rot,.tf .rp{font-size:12.5px}
 /* Números grandes na letra larga. */
 .f-num,.av-barra>b{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em}
 /* Barra de baixo (G1): linha fina em cima, sem sombra; o nome da tela na letra

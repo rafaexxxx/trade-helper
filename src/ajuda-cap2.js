@@ -218,7 +218,7 @@ function perguntas(cfg) {
     ['Como eu evoluo o meu inventário?', 'Alternando upgrade com pouco OP e downgrade pedindo mais OP, com calma e só com itens de boa demanda.', 'aj-escada', 'Ver a escadinha'],
     ['A trade parece ótima. Aceito logo?', "Antes, confira a demanda e quantas vendas o item tem no Rolimon's.", 'aj-calma', 'Ver o que conferir'],
     ['Paguei 4% a mais num upgrade. Fiz besteira?', 'Não: num upgrade, pagar até ' + pct(ru[3]) + ' a mais é ótimo, desde que o item que você recebeu tenha boa demanda.', 'aj-regua', 'Ver as réguas'],
-    ['O anúncio diz "downgrade", mas o app mostra "seu upgrade". Está errado?', 'Não. A tag é do dono do anúncio; o app mostra a trade do seu lado.', 'aj-tags', 'Ver a explicação'],
+    ['O anúncio diz "downgrade", mas o app mostra "Upgrade". Está errado?', 'Não. A tag é do dono do anúncio; o app mostra a trade do seu lado.', 'aj-tags', 'Ver a explicação'],
     ['Por que o app ignora o RAP no veredito?', 'Porque o RAP chega atrasado e pode ser manipulado. Ele aparece como informação; quem decide é o value.', 'aj-cap1', 'Ver no capítulo 1'],
     ['Recebi 1.000 Robux, mas a conta mostra ' + num(Math.floor(1000 * (1 - cfg.TAXA_ROBUX))) + '. Por quê?', 'O Roblox fica com ' + taxa + '% dos Robux de quem recebe. Nos Anúncios o app já mostra o que sobra; no Avaliar, digite o que chega.', 'aj-robux', 'Ver no capítulo 1'],
     ['Por que não consigo colocar um item meu na trade?', 'Ele deve estar em hold (2 dias depois de uma trade, 7 dias depois de comprar no catálogo) ou é um UGC, que só pode ser revendido, não trocado.', 'aj-regras', 'Ver as regras'],
