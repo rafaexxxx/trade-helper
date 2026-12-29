@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
-<meta name="tt-versao" content="9.0 teste 4">
+<meta name="tt-versao" content="9.0 teste 5">
 <title>Trade Helper novo, prévia com dados falsos</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -187,11 +187,7 @@ button.L:active,.L button:active{background:var(--s1)}
 .ov button{padding:0 4px;white-space:nowrap}.ov [aria-pressed=true]{background:#111;color:#fff}.os{display:grid;grid-template-columns:1fr 1fr;gap:8px}.os [aria-pressed=true]{background:#111;color:#fff}
 .oe textarea{display:block;width:100%;height:64px;margin-top:8px;padding:10px;border-radius:10px;background:#f1f1f5;font-size:16px;resize:none;-webkit-appearance:none}
 .ol{display:block;width:100%;min-height:50px;border-radius:12px;background:#111;color:#fff;text-align:center;font-weight:700;margin-top:10px}.ol.cl{background:#fff;color:#b3261e}
-/* no TT há uma aba fixa na borda direita, a 45% da altura: nada que se toca passa por baixo dela */
-.tt #app :is(.T,.L,.det,.buscar,.chips,.pe,.dois,.gr){padding-right:52px}
-.tt #app :is(.duo .L:first-child:not(:last-child),.L>.L){padding-right:0}
-.tt #app .T>.bs{margin-right:0}.tt #app .fi{margin-right:52px}
-.tt #app .fh{padding-right:52px}.tt #app .x{right:48px}.tt #opf{padding-right:52px}
+.eu{flex:none;width:48px;height:48px;border-radius:50%;background:var(--s2)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style id="estilos"></style>
@@ -580,7 +576,7 @@ var GUARDA = (function () {
   let g = null;
   try { g = window.salvarPrevia ? window.PREVIA_ESTADO : JSON.parse(localStorage.getItem('th-previa')); } catch (e) { g = null; }
   /* mudou o formato dos dados falsos? some 1 aqui: eles recomeçam sozinhos e os votos ficam */
-  const VER = 2, op = g && g.op && g.op.votos ? g.op : { estilo: 'cartaz', votos: {} };
+  const VER = 3, op = g && g.op && g.op.votos ? g.op : { estilo: 'cartaz', votos: {} };
   if (!g || g.ver !== VER) g = { ver: VER, sit: 'normal', sits: {}, tela: null, op };
   let t, avisou = false;
   const LIM = 190000; /* o TT recusa acima de 200 mil caracteres */
@@ -595,6 +591,8 @@ var GUARDA = (function () {
   }
   function ja() {
     let ok = false;
+    /* o relógio daqui é acelerado: o widget recebe a hora de verdade */
+    const D = window.APP && APP.dados; if (D && D.auto) g.widget = { rap: D.resumo.rap, rap24: Math.round(D.resumo.rap24 * 10) / 10, estado: D.auto.estado, proximo: Date.now() + D.auto.proximoEm * 1000 };
     try { const s = enxuga(); if (window.salvarPrevia) ok = window.salvarPrevia(g); else { localStorage.setItem('th-previa', s); ok = true; } } catch (e) { ok = false; }
     if (!ok && !avisou) GUARDA.falhou();
     avisou = !ok;
@@ -606,7 +604,7 @@ var APP = (function () {
   const R = REGRAS, P = R.P;
   /* nome|value|rap|demanda|tendência|sinal (1 inflado, 2 moda)|RAP 24 h|value 24 h|vendas por dia|forma|cor */
   const LISTA = `Crimson Catseye|13700|13920|3|2|0|2.2|0|2.2|olho|0
-Silverthorn Antlers|9000|7977|3|3|0|1.8|0|2.4|galho|1
+Marble Antlers|9000|7977|3|3|0|1.8|0|2.4|galho|1
 Radioactive Beast Mode|5800|6010|3|2|0|1.1|0|2.8|bicho|2
 Blizzard Beast Mode|5200|5480|3|3|0|6.2|8.3|3.1|bicho|3
 Sapphire Gaze|4100|3890|2|2|0|-0.7|0|3.2|olho|3
@@ -676,33 +674,68 @@ Broken Halo|3000|2950|0|0|0|-1.0|-6|0.2|coroa|1
 Sinking Cap|4700|4600|2|0|0|-4.0|-9|1.6|bone|4
 Forgotten Relic|0|2650|-1|-1|0|0.8|0|1.1|espada|5
 Chrome Circuit Hair|0|5850|-1|-1|0|1.4|0|3.2|cabelo|1
-Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|galho|7`.split('\n');
-  /* cópias no inventário: índice e, se houver, o hold */
-  const INV = [[0], [1], [2], [3], [3], [4], [5], [6], [6], [7], [8], [9, 'Libera em 2 dias'], [10], [11], [11], [12], [13], [14], [15], [16, 'Libera amanhã'], [17], [18], [19], [20], [21]];
-  const GENTE = 'luke_rbx nanda07 tradezin kaio_fps mel_doce77 zeca.trader blockstar_br duda_limiteds pedrin_op VortexCollector mari_rbx01 ghostly_noah theo_swaps bia_upgrades juninho_v2 NeonKitsune rafa_nao_sou_eu cometa_azul lipe_downs iris_trade toca_do_drago KingOfAdds vivi_plays samu_caps lua_nova22 dino_rico tatu_trader sol_limiteds bento_bx alice_w0nder guto_valk maré_alta kiwi_pro nina_rbx oliver_offers pixel_puma quique_br rubi_red skye_sales tomzinho'.split(' ');
+Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|galho|7
+Solar Dominion Crown|98000|96400|3|2|0|0.9|0|0.8|coroa|5
+Celestial Emperor Crown|185000|181200|3|3|0|1.6|0|0.6|coroa|3`.split('\n');
+  const EU = 'nico_trades';
+  /* inventário dele: value que cada vaga procura no catálogo, cópias e, se houver, o hold */
+  const INV = [[35000], [24000], [17000], [12500], [10500], [7800], [6500], [6000, 1, 'Libera em 2 dias'], [5000, 2], [4400], [3600], [3000], [2500, 2], [2100], [1700], [1450, 1, 'Libera amanhã'], [1200], [900], [650], [450]];
+  /* ÚNICO lugar que conhece o formato de PREVIA_CATALOGO: { id, nome, sigla, rap, value ou null, demanda e tendencia de -1 a 4, inflado, moda }.
+     rap24, value24 e vendas são inventados a partir do id, então ficam iguais em toda abertura. */
+  const FORMAS = [[/crown|tiara|halo|helm|domino/i, 'coroa'], [/antler|horn|wing|ear/i, 'galho'], [/sword|axe|blade|katana/i, 'espada'], [/fedora|top hat|hat/i, 'chapeu'], [/hair|shaggy|scarf|bandana/i, 'cabelo'], [/shade|glass|goggle|eye|gaze|visor|wink/i, 'olho'], [/cap|headphone|beanie/i, 'bone']];
+  function lerCatalogo() {
+    const l = Array.isArray(window.PREVIA_CATALOGO) ? window.PREVIA_CATALOGO : [], n = (v, p) => typeof v === 'number' && isFinite(v) ? v : p;
+    const r = l.filter(x => x && x.id && x.nome && x.rap > 0 && !/^Silverthorn/i.test(x.nome)).map(x => {
+      const s = Number(x.id) % 9973 || 1, dem = n(x.demanda, -1), v = [.3, .9, 2.2, 3.2, 5][dem < 0 ? 1 : dem] + s % 7 / 10;
+      return { id: String(x.id), nome: String(x.nome), sigla: x.sigla || '', rap: x.rap, value: x.value > 0 ? x.value : null, demanda: dem, tendencia: n(x.tendencia, -1), inflado: !!x.inflado, moda: !!x.moda, rap24: x.inflado ? 38.5 : (s * 7 % 56 - 20) / 10, value24: !x.value || x.inflado ? 0 : s % 17 === 3 ? -6.2 : s % 13 === 5 ? 4.8 : 0, vendas: +(x.rap > 20000 ? v / 2 : v).toFixed(1), foto: '', forma: (FORMAS.find(f => f[0].test(x.nome)) || [0, 'bicho'])[1], cor: s % 9 };
+    });
+    return r.length >= 60 ? r : null;
+  }
+  const REAIS = lerCatalogo();
+  const BASE = REAIS || LISTA.map((l, n) => { const p = l.split('|'), x = p.slice(1, 9).map(Number); return { id: String(1000 + n), nome: p[0], sigla: '', rap: x[1], value: x[0] || null, demanda: x[2], tendencia: x[3], inflado: !!(x[4] & 1), moda: !!(x[4] & 2), rap24: x[5], value24: x[6], vendas: x[7], foto: '', forma: p[9], cor: +p[10] }; });
+  const GENTE = 'luke_rbx nanda07 tradezin kaio_fps mel_doce77 zeca.trader blockstar_br duda_limiteds pedrin_op VortexCollector mari_rbx01 ghostly_noah theo_swaps bia_upgrades juninho_v2 NeonKitsune otavio_rbx cometa_azul lipe_downs iris_trade toca_do_drago KingOfAdds vivi_plays samu_caps lua_nova22 dino_rico tatu_trader sol_limiteds bento_bx alice_w0nder guto_valk maré_alta kiwi_pro nina_rbx oliver_offers pixel_puma quique_br rubi_red skye_sales tomzinho'.split(' ');
   const FAT = { normal: 1, vazia: 1, dois: 1, limite: 1, parada: 1, longos: 140 };
   const TAGS = ['any', 'demand', 'rap', 'upgrade', 'downgrade', 'robux', 'rares', 'wishlist', 'adds'];
   const MINV = 60000, HV = 60 * MINV, ESPERA = 15 * MINV, LIMITE = 60;
   let sorte = 7; const rnd = () => { sorte |= 0; sorte = sorte + 0x6D2B79F5 | 0; let t = Math.imul(sorte ^ sorte >>> 15, 1 | sorte); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const um = l => l[Math.floor(rnd() * l.length)];
 
-  let sit, B, C, X, AN, PL, meusBrutos;
+  let sit, B, C, X, MAPA, AN, PL, meusBrutos;
   const ouvem = [], avisa = e => ouvem.forEach(f => f(e));
 
   function catalogo() {
     C = {}; X = {}; const k = FAT[sit];
-    /* com fotos do TT, cada item falso ganha um nome e uma foto que combinam; a escolha fica salva para não trocar entre aberturas */
-    const F = window.PREVIA_FOTOS || {}, NM = GUARDA.g.nomes = LISTA.map((l, n) => { const p = l.split('|')[0], a = (GUARDA.g.nomes || [])[n]; return F[p] ? p : F[a] ? a : ''; }), livres = Object.keys(F).filter(x => !NM.includes(x));
-    NM.forEach((x, n) => { if (!x) NM[n] = livres.shift() || LISTA[n].split('|')[0]; });
-    LISTA.forEach((l, n) => {
-      const p = l.split('|'), id = String(1000 + n), x = p.slice(1, 9).map(Number), arr = v => k > 1 ? Math.round(v * k / 50) * 50 : v;
-      const nome = k > 1 ? NM[n] + ' of the Everlasting Northern Frost' : NM[n];
-      C[id] = [nome, '', arr(x[1]), arr(x[0]) || -1, x[2], x[3], x[4], x[5], x[6]];
-      X[id] = { id, nome, base: NM[n], rap: arr(x[1]), value: arr(x[0]) || null, demanda: x[2], tendencia: x[3], inflado: !!(x[4] & 1), moda: !!(x[4] & 2), rap24: x[5], value24: x[6], vendas: x[7], forma: p[9], cor: +p[10] };
-      if (k > 1) X[id].vendas = +(x[7] / 2).toFixed(1);
+    const F = window.PREVIA_FOTOS || {}, arr = v => k > 1 ? Math.round(v * k / 50) * 50 : v;
+    /* item da conta que saiu do catálogo continua, com os últimos dados que ele tinha */
+    MAPA = {}; if (REAIS) Object.assign(MAPA, GUARDA.g.itens);
+    BASE.forEach(b => { MAPA[b.id] = b; });
+    Object.values(MAPA).forEach(b => {
+      b.foto = F[b.nome] || b.foto;
+      const x = X[b.id] = Object.assign({}, b, { rap: arr(b.rap), value: arr(b.value) || null });
+      if (k > 1) { x.nome += ' of the Everlasting Northern Frost'; x.vendas = +(b.vendas / 2).toFixed(1); }
+      C[x.id] = [x.nome, x.sigla, x.rap, x.value || -1, x.demanda, x.tendencia, (x.inflado ? 1 : 0) + (x.moda ? 2 : 0), x.rap24, x.value24];
     });
   }
   const val = id => X[id].value != null ? X[id].value : X[id].rap;
+  const bom = x => !x.inflado && x.value != null && x.demanda >= 1 && x.value24 >= 0;
+  /* o item de value mais perto do alvo: mesma escolha em toda abertura */
+  const perto = (alvo, ok) => Object.keys(X).filter(i => ok(X[i])).sort((a, z) => Math.abs(val(a) - alvo) - Math.abs(val(z) - alvo) || a - z)[0];
+  /* guarda os dados de todo item que a conta usa (menos os dos anúncios dos outros), em todas as situações */
+  function guardaItens() {
+    if (!REAIS) return;
+    const r = {}, poe = l => l.forEach(i => { const b = MAPA[i.id || i]; if (b) r[b.id] = b; });
+    Object.keys(GUARDA.g.sits).filter(k => k.endsWith('+')).forEach(k => { const s = GUARDA.g.sits[k]; poe(s.inv); poe(s.metas); poe(s.trade.dou); poe(s.trade.recebo); s.auto.fila.forEach(a => { poe(a.dou); poe(a.quero); }); [s.diario, s.perguntas, s.salvas].forEach(l => l.forEach(t => { poe(t.dou); poe(t.recebo); })); });
+    GUARDA.g.itens = r;
+  }
+  /* anúncio dos outros com item que não veio mais sai; o resto só sairia se faltasse o dado guardado */
+  function confere() {
+    const ha = l => l.every(i => X[i.id || i]);
+    B.inv = B.inv.filter(x => X[x.id]); B.metas = B.metas.filter(i => X[i]);
+    B.ads = B.ads.filter(a => ha(a.of) && ha(a.pede)); B.novas = B.novas.filter(n => ha(n.ad.of) && ha(n.ad.pede));
+    ['diario', 'perguntas', 'salvas'].forEach(k => { B[k] = B[k].filter(t => ha(t.dou) && ha(t.recebo)); });
+    B.auto.fila = B.auto.fila.filter(x => ha(x.dou) && ha(x.quero));
+    if (!ha(B.trade.dou) || !ha(B.trade.recebo)) B.trade = { dou: [], recebo: [], robuxDou: 0, robuxRecebo: 0 };
+  }
   function regra() {
     AN = R.criarAnalisador({ catalogo: C }, P, Object.assign({}, R.PA));
     AN.montarMeus(B.inv.map(x => [x.u, x.id, null, x.hold ? 1 : 0, null, 0]), B.ocultos);
@@ -716,34 +749,41 @@ Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|g
     B = { v: agora, seq: 100, robux: 1250, inv: [], ocultos: {}, metas: [], trade: { dou: [], recebo: [], robuxDou: 0, robuxRecebo: 0 }, salvas: [], diario: [], perguntas: [], ads: [], novas: [], abertas: {}, avisos: { overpay: true, item: true, limite: true }, feitas: {}, sumidas: {},
       auto: { ligado: false, acesso: true, prox: 0, usados: [], ultimo: null, ultimaHora: 0, fila: [], avisou: false } };
     if (sit === 'vazia') { B.robux = 0; return regra(); }
-    const inv = sit === 'dois' ? [[3], [6]] : INV;
-    B.inv = inv.map((x, n) => ({ u: 'u' + n, id: String(1000 + x[0]), hold: x[1] || null }));
+    const k1 = FAT[sit], tem = {}, poe = (id, n, hold) => { if (id) { tem[id] = 1; for (let c = 0; c < (n || 1); c++) B.inv.push({ u: 'u' + B.inv.length, id, hold: hold || null }); } };
+    (sit === 'dois' ? [[5200], [2400]] : INV).forEach(x => poe(perto(x[0] * k1, i => !tem[i.id] && bom(i)), x[1], x[2]));
+    /* três com história: um inflado, um que caiu e um sem value */
+    if (sit !== 'dois') [i => i.inflado, i => i.value24 < 0 && !i.inflado, i => i.value == null && !i.inflado].forEach(ok => poe(perto(2200 * k1, i => !tem[i.id] && ok(i) && val(i.id) < 7000 * k1)));
     if (sit === 'longos') { B.robux = 1250000; }
-    B.metas = sit === 'dois' ? ['1033'] : ['1022', '1024', '1027'];
+    const novo = i => !tem[i.id] && bom(i) && i.demanda >= 2;
+    (sit === 'dois' ? [8700] : [185000, 98000, 40000]).forEach(a => { const id = perto(a * k1, i => novo(i) && !B.metas.includes(i.id)); if (id) B.metas.push(id); });
     regra();
-    const ids = Object.keys(X), bons = ids.filter(i => !X[i].inflado && X[i].demanda !== 0);
+    const meus = AN.meusOrdenados, topo = val(meus[0].id), ids = Object.keys(X).filter(i => val(i) < topo * 4), bons = ids.filter(i => bom(X[i]) && val(i) < topo * 1.1);
     /* anúncios de outras pessoas: alguns pedem item dele e valem a pena, o resto é sorteado */
-    const downs = PL.down.concat(AN.contasDowngrade(AN.candidatos()).filter((x, n) => n % 97 === 5).map(x => ({ dou: [x.dar], rec: x.rec }))), adds = ['1064', '1063'];
+    const downs = PL.down.concat(AN.contasDowngrade(AN.candidatos()).filter((x, n) => n % 97 === 5).map(x => ({ dou: [x.dar], rec: x.rec }))), adds = [perto(400 * k1, bom)];
     const cria = (of, pede, tags, robux) => ({ id: 'o' + (B.seq++), quem: sit === 'longos' ? 'xX_' + um(GENTE) + '_Colecionador_2009Xx' : GENTE[B.ads.length % GENTE.length], min: 2 + Math.round(B.ads.length * 1.4), of, robux: robux || 0, pede, tags: tags || [] });
     downs.slice(0, 5).forEach((d, n) => B.ads.push(cria(d.rec.map(i => i.id).concat(n % 2 ? [] : adds.slice(0, 1)), [d.dou[0].id], n % 2 ? ['upgrade'] : [])));
     PL.up.slice(0, 3).forEach(d => { if (!d.robuxDou) B.ads.push(cria([d.rec[0].id], d.dou.map(i => i.id), ['downgrade'])); });
-    if (sit === 'longos') { const m = AN.meusOrdenados.slice(0, 4); B.ads.unshift(cria(['1028', '1029', '1033', '1040'], m.map(i => i.id))); }
-    while (B.ads.length < 40) { const n = 1 + Math.floor(rnd() * 4), of = []; while (of.length < n) { const i = um(ids); if (!of.includes(i)) of.push(i); } const so = of.reduce((s, i) => s + val(i), 0), pd = ids.filter(i => val(i) > so * .97 && val(i) < so * 1.3 && !of.includes(i)); B.ads.push(cria(of, rnd() < .5 && pd.length ? [um(pd)] : [], [um(TAGS)],rnd() < .15 ? Math.floor(rnd() * 20) * 100 * FAT[sit] : 0)); }
+    if (sit === 'longos') { const m = meus.slice(0, 4), of = []; m.forEach(i => of.push(perto(val(i.id) * 1.12, x => novo(x) && !of.includes(x.id)))); B.ads.unshift(cria(of.filter(Boolean), m.map(i => i.id))); }
+    /* os que pedem item dele e não valem: a maioria perto do justo, alguns ruins. O app esconde, como no de verdade */
+    [.98, .8, 1.01, 1, .86, .99, .9, 1.02].forEach((q, n) => { const m = meus[n * 2 % meus.length], v = val(m.id), a = perto(v * .6, x => novo(x)), b = a && perto(Math.max(0, v * q - val(a)), x => novo(x) && x.id !== a); if (b) B.ads.push(cria([a, b], [m.id], ['upgrade'])); });
+    while (B.ads.length < 40) { const n = 1 + Math.floor(rnd() * 4), of = []; while (of.length < n) { const i = um(ids); if (!of.includes(i)) of.push(i); } const so = of.reduce((s, i) => s + val(i), 0), pd = ids.filter(i => val(i) > so * .9 && val(i) < so * 1.15 && !of.includes(i)); B.ads.push(cria(of, rnd() < .5 && pd.length ? [um(pd)] : [], [um(TAGS)],rnd() < .15 ? Math.floor(rnd() * 20) * 100 * FAT[sit] : 0)); }
     /* o overpay que chega pouco depois de abrir */
     const alvo = AN.meusOrdenados[sit === 'dois' ? 0 : 1], par = AN.contasDowngrade(AN.candidatos()).filter(x => x.dar.id === alvo.id)[2];
-    if (par) B.novas.push({ em: 25000, ad: { id: 'oNova', quem: 'overpay_do_caio', min: 0, of: par.rec.map(i => i.id).concat('1063'), robux: 0, pede: [alvo.id], tags: [] } });
+    if (par) B.novas.push({ em: 25000, ad: { id: 'oNova', quem: 'overpay_do_caio', min: 0, of: par.rec.map(i => i.id).concat(adds), robux: 0, pede: [alvo.id], tags: [] } });
     /* 30 trades feitas */
     const quantas = sit === 'dois' ? 3 : 30;
     for (let k = 0; k < quantas; k++) {
       let dou, rec, p, n = 0;
       do { dou = Array.from({ length: 1 + Math.floor(rnd() * 2) }, () => um(bons)); rec = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => um(bons)); const a = dou.reduce((s, i) => s + val(i), 0); p = (rec.reduce((s, i) => s + val(i), 0) - a) / a * 100; } while ((p < -7 || p > 16 || dou.some(i => rec.includes(i))) && ++n < 4000);
+      if (n >= 4000) continue;
       B.diario.push({ id: 'd' + (B.seq++), data: agora - (1 + k * 2.9) * 86400000, dou, recebo: rec, robux: k % 9 === 4 ? 150 * FAT[sit] : 0 });
     }
-    if (sit !== 'dois') B.perguntas.push({ id: '0', quando: 'hoje', dou: ['1057'], recebo: ['1056'], robux: 0 });
+    const chegou = B.inv.find(x => x.hold), saiu = chegou && perto(val(chegou.id) * .96, novo);
+    if (saiu) B.perguntas.push({ id: '0', quando: 'hoje', dou: [saiu], recebo: [chegou.id], robux: 0 });
     /* fila de anúncios dele */
     const fila = PL.down.slice(0, 3).map(d => ({ dou: d.dou.map(i => i.id), quero: d.rec.map(i => i.id), tags: [] }));
     const upF = PL.up.find(d => !d.robuxDou); if (upF && sit !== 'dois') fila.push({ dou: upF.dou.map(i => i.id), quero: upF.rec.map(i => i.id), tags: ['downgrade'] });
-    if (sit !== 'dois') fila.push({ dou: ['1009'], quero: [], tags: ['any', 'demand'] });
+    const preso = B.inv.filter(x => x.hold)[1]; if (preso) fila.push({ dou: [preso.id], quero: [], tags: ['any', 'demand'] });
     B.auto.fila = fila.map((x, n) => Object.assign({ id: 'f' + n, ligado: true }, x));
     B.auto.ligado = sit !== 'dois';
     B.auto.acesso = sit !== 'parada';
@@ -795,7 +835,7 @@ Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|g
   }
   function monta() {
     const rap = B.inv.reduce((s, x) => s + X[x.id].rap, 0), antes = B.inv.reduce((s, x) => s + X[x.id].rap / (1 + X[x.id].rap24 / 100), 0), D = APP.dados;
-    D.conta = { robux: B.robux };
+    D.conta = { nome: EU, robux: B.robux };
     D.itens = X; D.inventario = B.inv.map(x => ({ u: x.u, id: x.id, hold: x.hold, usar: !B.ocultos[x.id] }));
     D.resumo = { rap, value: B.inv.reduce((s, x) => s + val(x.id), 0), rap24: antes ? (rap / antes - 1) * 100 : 0 };
     D.metas = B.metas.map(id => { const i = R.itemDoCatalogo(C, id), tem = B.inv.some(x => x.id === id), c = !tem && AN.contaAlvo(i), alvo = val(id) * (1 + R.PA.rec.upMin / 100), rob = c ? c.robux : 0, falta = c ? c.falta + Math.max(0, rob - B.robux) : Math.ceil(alvo); return { id, tem, falta: tem ? 0 : falta, pct: tem ? 100 : Math.max(0, Math.min(100, (1 - falta / alvo) * 100)), dou: c ? c.dou.map(d => ({ id: d.id, u: d.uaid })) : [], robuxDou: rob }; });
@@ -809,7 +849,9 @@ Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|g
     D.mudancas = [...new Set(B.inv.map(x => x.id))].map(id => { const x = X[id], h = B.inv.find(y => y.id === id && y.hold); return { id, value24: x.value24, rap24: x.rap24, inflado: x.inflado, hold: h ? h.hold : null }; }).filter(m => m.inflado || m.hold || m.value24 || Math.abs(m.rap24) >= 1).sort((a, z) => (z.inflado - a.inflado) || Math.abs(z.value24) - Math.abs(a.value24) || Math.abs(z.rap24) - Math.abs(a.rap24));
     D.auto = auto(); D.avisos = B.avisos; D.feitas = B.feitas; D.sumidas = B.sumidas;
   }
-  function mudou(refaz) { if (refaz) regra(); monta(); GUARDA.g.sits[sit] = B; GUARDA.salva(); }
+  /* com e sem catálogo são contas separadas: abrir uma vez sem ele não apaga a outra */
+  const chave = () => sit + (REAIS ? '+' : '');
+  function mudou(refaz) { if (refaz) regra(); monta(); GUARDA.g.sits[chave()] = B; guardaItens(); GUARDA.salva(); }
 
   /* ---------- relógio: 15 min em 15 s, só com a tela aberta ---------- */
   let ult = Date.now(), aberto = 0;
@@ -818,7 +860,7 @@ Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|g
     const t = Date.now(), d = Math.min(t - ult, 1000); ult = t; if (document.hidden) return;
     B.v += d * 60; aberto += d;
     const a = B.auto, p = a.ligado && a.acesso && proximo();
-    if (p && B.v >= a.prox && dentro() < LIMITE) { solta(p); GUARDA.g.sits[sit] = B; GUARDA.salva(); }
+    if (p && B.v >= a.prox && dentro() < LIMITE) { solta(p); GUARDA.g.sits[chave()] = B; GUARDA.salva(); }
     APP.dados.auto = auto(); avisa({ tipo: 'tempo' });
     if (B.novas.length && aberto >= B.novas[0].em) { const n = B.novas.shift(); B.ads.unshift(n.ad); mudou(); if (B.avisos.overpay) { const o = APP.dados.ofertas.find(x => x.id === n.ad.id); if (o) avisa({ tipo: 'aviso', texto: 'Overpay: ' + o.pessoa + ' quer seu ' + X[o.dou[0].id].nome + '.', oferta: o.id }); } }
   }, 250);
@@ -829,7 +871,7 @@ Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|g
     avaliar, ofertas,
     faixas(id) { const x = X[id], dem = x.demanda >= 0 ? x.demanda : R.nivelVendas(x.vendas), f = R.opFaixas(val(id), dem, P.opRegua); return { dar: f.dar.robux, pedir: f.pedir.robux, demanda: P.demandaCurta[dem], estimada: x.demanda < 0, giro: R.giroCor(x.vendas, val(id), P.giro), podeCair: x.value != null && x.value >= (1 + P.giro.riscoPct / 100) * x.rap, pedem: B.ads.filter(a => a.pede.includes(id)).length }; },
     historicoRap(id) { const r = X[id].rap, s = +id, l = []; for (let k = 0; k < 46; k++) l.push(r * (1 - (45 - k) * .0022 + .035 * Math.sin((k + s) / 4.3) + .015 * Math.sin((k * (s % 13 + 3)) / 7))); const d = r - l[45]; return l.map((v, k) => Math.round(v + d * k / 45)); },
-    buscar(txt, meus) { const s = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = s(txt || '').trim().split(/\s+/), tem = {}; B.inv.forEach(x => { tem[x.id] = 1; }); return Object.keys(X).filter(id => (!meus || tem[id]) && q.every(p => s(X[id].nome).includes(p))).sort((a, z) => val(z) - val(a)); },
+    buscar(txt, meus) { const s = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = s(txt || '').trim().split(/\s+/), tem = {}; B.inv.forEach(x => { tem[x.id] = 1; }); return Object.keys(X).filter(id => (!meus || tem[id]) && q.every(p => s(X[id].nome + ' ' + X[id].sigla).includes(p))).sort((a, z) => val(z) - val(a)); },
     donos(id) { return Array.from({ length: 8 }, (_, k) => ({ nome: GENTE[(+id * 3 + k * 5) % GENTE.length], online: ['agora', 'há 4 min', 'há 11 min', 'há 26 min', 'há 1 h', 'há 2 h', 'há 5 h', 'ontem'][k], aberta: !!B.abertas[id + '|' + k], chave: id + '|' + k })); },
     /* itens */
     mudarRobux(n) { B.robux = n; mudou(true); },
@@ -865,8 +907,8 @@ Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|g
   };
   const teste = {
     situacao: () => sit,
-    muda(s) { sit = GUARDA.g.sit = s; aberto = 0; catalogo(); B = GUARDA.g.sits[s] || null; if (B) regra(); else comeco(); Object.assign(B.sumidas, B.feitas); B.feitas = {}; B.perguntas = B.perguntas.filter(p => !B.sumidas['pg' + p.id]); mudou(); },
-    recomeca() { GUARDA.g.sits = {}; teste.muda(sit); }
+    muda(s) { sit = GUARDA.g.sit = s; aberto = 0; catalogo(); B = GUARDA.g.sits[chave()] || null; if (B) { confere(); regra(); } else comeco(); Object.assign(B.sumidas, B.feitas); B.feitas = {}; B.perguntas = B.perguntas.filter(p => !B.sumidas['pg' + p.id]); mudou(); },
+    recomeca() { GUARDA.g.sits = {}; GUARDA.g.itens = {}; teste.muda(sit); }
   };
   return { dados: {}, acoes, teste, deIds, ouvir: f => ouvem.push(f) };
 })();
@@ -894,7 +936,7 @@ var TELAS = (function () {
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const X = id => D.itens[id], nome = id => esc(X(id).nome), val = id => X(id).value != null ? X(id).value : X(id).rap;
   const forma = x => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[x.forma](...CORES[x.cor])}</svg>`;
-  const ph = id => { const x = X(id), u = (window.PREVIA_FOTOS || {})[x.base]; return `<span class="ph" data-ph="${id}">${u ? `<img src="${esc(u)}" alt="">` : forma(x)}</span>`; };
+  const ph = id => { const x = X(id), u = x.foto; return `<span class="ph" data-ph="${id}">${u ? `<img src="${esc(u)}" alt="">` : forma(x)}</span>`; };
   document.addEventListener('error', e => { const p = e.target.closest && e.target.closest('[data-ph]'); if (p) p.innerHTML = forma(X(p.dataset.ph)); }, true);
 
   /* ---------- números ---------- */
@@ -958,7 +1000,7 @@ var TELAS = (function () {
   }
   const V = {
     agora() {
-      const L = tarefas(), a = autoV(), aj = `<button type="button" class="L" data-a="ajustes"><b class="f1">Ajustes e ajuda</b></button>`;
+      const L = tarefas(), a = autoV(), aj = `<button type="button" class="L" data-a="ajustes"><svg class="eu" viewBox="0 0 48 48" aria-hidden="true"><g fill="#a8a8b0"><circle cx="24" cy="19" r="8"/><path d="M9 42a15 13 0 0 1 30 0z"/></g></svg><span class="f1"><b>Ajustes e ajuda</b><small>${esc(D.conta.nome)}</small></span></button>`;
       const au = D.auto.fila.length ? `<button type="button" class="L" data-a="ir:anuncios:Meus"><span class="f1"><b data-v="l0">${a.l[0]}</b><small data-v="l1">${a.l[1]}</small></span><span class="num v4" data-v="l2">${a.l[2]}</span></button>` : '';
       if (!L.length) return K('cr', 'Nada para fazer agora', leg('Trade boa ou anúncio parado aparece aqui.'), bs(b('Avaliar trade', 'ir:trades:Avaliar'), b('Ver anúncios', 'ir:anuncios:Dos outros', 't')), 'cheio r1') + au + aj;
       return L.map((t, k) => {
@@ -1158,7 +1200,7 @@ var TELAS = (function () {
   APP.ouvir(e => { if (e.tipo === 'tempo') vivo(); else if (e.tipo === 'aviso') { const x = [e.texto, e.oferta ? '<button type="button" data-a="verAviso:' + e.oferta + '">Ver</button>' : '']; if (folha.hidden) diz(...x); else espera = x; } });
   F.verAviso = id => { vai('anuncios', 'Dos outros'); if (acha(id)) fTrade(id); };
   GUARDA.falhou = () => diz('Não salvou. O que você mexer agora some ao fechar.');
-  return { pinta, vai, U, onde() { const t = NOMES.find(n => n[0] === U.tab); return (t ? t[1] : 'Widget') + (U.novo ? ', montar anúncio' : U.antiga ? ', trade antiga' : U.seg[U.tab] ? ', ' + U.seg[U.tab] : '') + (folha.hidden ? '' : ' (com detalhes abertos)'); }, limpa() { fecha(); cala(); Object.assign(U, { rol: {}, novo: null, antiga: null, q: '', filtro: '', forma: 'Todos', ab: false }); if (U.tab === 'widget') U.tab = 'agora'; pinta(0); }, widget() { fecha(); cala(); U.tab = 'widget'; pinta(0); } };
+  return { pinta, vai, diz, U, onde() { const t = NOMES.find(n => n[0] === U.tab); return (t ? t[1] : 'Widget') + (U.novo ? ', montar anúncio' : U.antiga ? ', trade antiga' : U.seg[U.tab] ? ', ' + U.seg[U.tab] : '') + (folha.hidden ? '' : ' (com detalhes abertos)'); }, limpa() { fecha(); cala(); Object.assign(U, { rol: {}, novo: null, antiga: null, q: '', filtro: '', forma: 'Todos', ab: false }); if (U.tab === 'widget') U.tab = 'agora'; pinta(0); }, widget() { fecha(); cala(); U.tab = 'widget'; pinta(0); } };
 })();
 </script>
 
@@ -1194,8 +1236,9 @@ var ESTILOS = [
 (function () {
   const G = GUARDA.g.op, $ = i => document.getElementById(i), opf = $('opf'), T = APP.teste, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const SITS = [['normal', 'Normal'], ['vazia', 'Conta vazia'], ['dois', 'Só 2 itens'], ['limite', 'Limite de 60'], ['parada', 'Fila parada'], ['longos', 'Nomes longos']];
+  const AVISOS = { overpay: ['Overpay', 'Exemplo: overpay em um item seu.'], item: ['Item mudou', 'Exemplo: o value de um item seu caiu.'], limite: ['Limite de 60', 'Exemplo: limite de 60 atingido. Continua sozinho.'] };
   $('estilos').textContent = ESTILOS.map(e => e.css).join('\n');
-  const aplica = () => { if (!ESTILOS.some(e => e.id === G.estilo)) G.estilo = ESTILOS[0].id; $('casca').className = window.abrirFilaDeVerdade ? 'tt' : ''; $('app').className = 'app e-' + G.estilo; };
+  const aplica = () => { if (!ESTILOS.some(e => e.id === G.estilo)) G.estilo = ESTILOS[0].id; $('app').className = 'app e-' + G.estilo; };
   const voto = id => G.votos[id] || (G.votos[id] = { voto: '', motivo: '', tela: '' });
   let ordem = [], certeza = false;
   const mini = e => `<span class="mini" aria-hidden="true"><span class="app e-${e.id}"><span class="S K cg" style="display:flex"><span class="ini big num"><b style="font-weight:inherit"></b><h1 class="big num">+980</h1></span><span class="leg">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span><span class="S T pt" style="display:block"><h2 class="num g">+640</h2><span class="leg" style="display:block">Vale muito a pena</span></span></span></span>`;
@@ -1204,7 +1247,8 @@ var ESTILOS = [
     opf.innerHTML = `<div class="cab">Opções do teste<button type="button" data-o="fecha">Fechar</button></div>${ordem.map(id => { const e = ESTILOS.find(x => x.id === id), v = voto(id); return `<div class="oe ${G.estilo === id ? 'on' : ''}"><button type="button" data-o="estilo:${id}" aria-label="Usar o estilo ${e.nome}">${mini(e)}</button><div style="flex:1"><button type="button" class="no" data-o="estilo:${id}" aria-pressed="${G.estilo === id}"><b>${e.nome}</b><small>${e.sobre}</small></button><div class="ov"><button type="button" data-o="voto:${id}:sim" aria-pressed="${v.voto === 'sim'}">Aprovo</button><button type="button" data-o="voto:${id}:nao" aria-pressed="${v.voto === 'nao'}">Não aprovo</button></div>${v.voto ? `<textarea data-mot="${id}" placeholder="Por quê? (opcional)" aria-label="Motivo">${esc(v.motivo)}</textarea>` : ''}</div></div>`; }).join('')}
     <button type="button" class="ol" data-o="copia">Copiar minhas escolhas</button>
     <h3>Situação</h3><div class="os">${SITS.map(s => `<button type="button" data-o="sit:${s[0]}" aria-pressed="${T.situacao() === s[0]}">${s[1]}</button>`).join('')}</div>
-    <button type="button" class="ol" data-o="widget">Ver o widget</button>${window.abrirFilaDeVerdade ? '<button type="button" class="ol" data-o="fila">Abrir a fila de verdade</button>' : ''}
+    <h3>Ver aviso de exemplo</h3><p style="margin:-4px 0 8px;font-size:14px;color:#55555c">Toque e bloqueie o iPhone para ver.</p><div class="os" style="grid-template-columns:repeat(3,1fr)">${Object.keys(AVISOS).map(k => `<button type="button" style="padding:0 4px" data-o="aviso:${k}">${AVISOS[k][0]}</button>`).join('')}</div>
+    <button type="button" class="ol" data-o="widget">Ver o widget</button>
     <button type="button" class="ol cl" data-o="zera">${certeza ? 'Toque de novo para apagar o que mexeu' : 'Recomeçar dados falsos'}</button>`;
     opf.scrollTop = y;
   }
@@ -1218,11 +1262,13 @@ var ESTILOS = [
     fecha() { opf.hidden = true; $('opb').focus({ preventScroll: true }); },
     estilo(id) { G.estilo = id; aplica(); GUARDA.salva(); desenha(); },
     voto(id, v) { const x = voto(id); x.voto = x.voto === v ? '' : v; x.tela = x.voto ? TELAS.onde() : ''; GUARDA.salva(); desenha(); },
-    sit(s) { T.muda(s); TELAS.limpa(); desenha(); }, widget() { TELAS.widget(); O.fecha(); }, fila() { window.abrirFilaDeVerdade(); },
+    sit(s) { T.muda(s); TELAS.limpa(); desenha(); }, widget() { TELAS.widget(); O.fecha(); },
+    /* no TT sai uma notificação do iPhone; fora dele, o texto aparece aqui */
+    aviso(k, bt) { if (!window.avisoExemplo) { O.fecha(); return TELAS.diz(AVISOS[k][1]); } bt.textContent = window.avisoExemplo(k) === false ? 'Não deu' : 'Em 5 s'; setTimeout(() => { if (bt.isConnected) bt.textContent = AVISOS[k][0]; }, 5000); },
     zera() { if (!certeza) { certeza = true; return desenha(); } certeza = false; T.recomeca(); TELAS.limpa(); O.fecha(); },
     async copia(_, bt) { const t = texto(), ok = await copia(t); if (ok) { bt.textContent = 'Copiado'; setTimeout(() => { if (bt.isConnected) bt.textContent = 'Copiar minhas escolhas'; }, 2000); } else { const a = document.createElement('textarea'); a.className = 'manual'; a.style.cssText = 'width:100%;height:120px;padding:10px;background:#fff;border-radius:10px;font-size:16px;margin-top:8px'; a.value = t; bt.after(a); a.focus(); a.select(); } }
   };
-  $('op').addEventListener('click', e => { const t = e.target.closest('[data-o]'); if (!t) return; const p = t.dataset.o.split(':'), fn = p.shift(); if (fn === 'copia') O.copia('', t); else O[fn](...p); });
+  $('op').addEventListener('click', e => { const t = e.target.closest('[data-o]'); if (!t) return; const p = t.dataset.o.split(':'), fn = p.shift(); if (fn === 'copia') O.copia('', t); else O[fn](...p, t); });
   $('op').addEventListener('input', e => { const id = e.target.dataset.mot; if (id) { voto(id).motivo = e.target.value; GUARDA.salva(); } });
   /* descendo a tela o botão sai da frente; subindo um pouco ele volta */
   let ant = 0; const te = $('tela');
