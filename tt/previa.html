@@ -3,29 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prévia do Trade Helper</title>
+<!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
+<meta name="tt-versao" content="9.0 teste 2">
+<title>Trade Helper teste</title>
 <!-- Provisório: só prova o caminho. O chat do redesign substitui este arquivo inteiro. -->
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#000;color:#f5f5f7}
-body{padding:max(72px,calc(24px + env(safe-area-inset-top))) 20px calc(32px + env(safe-area-inset-bottom));font:600 17px/1.4 -apple-system,system-ui,sans-serif}
+body{padding:max(72px,calc(24px + env(safe-area-inset-top))) 56px calc(32px + env(safe-area-inset-bottom)) 20px;font:600 17px/1.4 -apple-system,system-ui,sans-serif}
 h1{margin:0 0 8px;font-size:34px;line-height:1.1}
 p{margin:0 0 20px;color:#a0a0a8}
-#fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-right:64px}
+button{min-height:56px;margin:0 0 24px;padding:0 20px;border:0;border-radius:18px;background:#b8a6ff;color:#000;font:inherit;font-weight:800}
+#fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #fotos div{min-width:0;font-size:12px;overflow-wrap:anywhere}
 #fotos img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:14px;background:#1c1c20}
 </style>
 </head>
 <body>
-<h1>A prévia abriu</h1>
-<p id="texto">O visual novo vai aparecer aqui.</p>
+<h1>Trade Helper teste</h1>
+<p>O app novo vai aparecer aqui.</p>
+<button type="button" id="somar"></button>
+<p id="texto"></p>
 <div id="fotos"></div>
 <script>
 (function () {
+  // Estado falso: { toques }. Fechar e abrir de novo tem que manter o número.
+  var E = window.PREVIA_ESTADO || { toques: 0 };
+  var b = document.getElementById('somar');
+  function mostrar() { b.textContent = 'Toques guardados: ' + E.toques; }
+  b.addEventListener('click', function () {
+    E.toques++;
+    mostrar();
+    if (window.salvarPrevia && !window.salvarPrevia(E)) b.textContent = 'Não salvou';
+  });
+  mostrar();
+
   var F = window.PREVIA_FOTOS || {};
   var nomes = Object.keys(F);
-  document.getElementById('texto').textContent = 'O visual novo vai aparecer aqui. ' +
-    (nomes.length ? 'Fotos recebidas: ' + nomes.length + '.' : 'Nenhuma foto recebida.');
+  document.getElementById('texto').textContent = nomes.length ? 'Fotos recebidas: ' + nomes.length + '.' : 'Nenhuma foto recebida.';
   nomes.slice(0, 6).forEach(function (nome) {
     var d = document.createElement('div');
     var i = document.createElement('img');
