@@ -1,55 +1,1232 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
-<meta name="tt-versao" content="9.0 teste 2">
-<title>Trade Helper teste</title>
-<!-- Provisório: só prova o caminho. O chat do redesign substitui este arquivo inteiro. -->
+<meta name="tt-versao" content="9.0 teste 3">
+<title>Trade Helper novo, prévia com dados falsos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<!--
+Prévia do Trade Helper novo. Tudo aqui é falso e nada sai para a internet.
+Blocos: 1 estilo base, 2 regras (cópia do main), 3 camada falsa (APP.dados e APP.acoes),
+4 telas (só leem APP), 5 estilos e botão Opções (só no Trade Test, não vai para a v9.0).
+Formato dos dados: guia-trade/redesign-sistema.md
+
+O tt/app.js põe antes desta página, e sem ele a página abre sozinha:
+  PREVIA_FOTOS            { nome do item: endereço da foto }
+  PREVIA_ESTADO           o que foi salvo, ou null
+  salvarPrevia(obj)       devolve true ou false
+  abrirFilaDeVerdade()    sai daqui para a fila real
+-->
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;background:#000;color:#f5f5f7}
-body{padding:max(72px,calc(24px + env(safe-area-inset-top))) 56px calc(32px + env(safe-area-inset-bottom)) 20px;font:600 17px/1.4 -apple-system,system-ui,sans-serif}
-h1{margin:0 0 8px;font-size:34px;line-height:1.1}
-p{margin:0 0 20px;color:#a0a0a8}
-button{min-height:56px;margin:0 0 24px;padding:0 20px;border:0;border-radius:18px;background:#b8a6ff;color:#000;font:inherit;font-weight:800}
-#fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#fotos div{min-width:0;font-size:12px;overflow-wrap:anywhere}
-#fotos img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:14px;background:#1c1c20}
+/* ===== 1. estilo base ===== */
+:root{color-scheme:dark;--sa:env(safe-area-inset-top,0px);--sb0:env(safe-area-inset-bottom,0px);--topo:calc(max(12px,var(--sa)) + 44px)}
+.app{
+--g:#3ddc97;--n:#ff86a3;--w:#ff8f4a;--h:#bda7ff;--r:#7fa6ff;
+--s0:#000;--s1:#1c1c1c;--s2:#383838;--ln:#2b2b2b;--sub:#a8a8b0;
+--b1:104px;--b2:84px;--b3:68px;--b4:56px;--b5:46px;
+--t2:64px;--t2u:46px;--t3:40px;--t3u:34px;--t4:28px;--t5:22px;--t6:18px;--t7:15px;
+--m:16px;--bt:56px;--lin:72px;--foto:56px;--linG:98px;--fotoG:80px;--quadro:136px;--um:128px;--gr:66px;--tr:-.03em;
+--fd:"Avenir Next Condensed","HelveticaNeue-CondensedBold","Bahnschrift","Arial Narrow",sans-serif;--ft:var(--fd);--est:75%;--w9:900;--w8:800;
+color:#fff;background:#000;font:600 var(--t6)/1.2 var(--ft);font-stretch:var(--est)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#000}
+body{overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;font-stretch:inherit;color:inherit;border:0;background:none;padding:0;margin:0;border-radius:0}
+button{cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:-3px;box-shadow:inset 0 0 0 5px #000}
+h1,h2,h3,p,ul{margin:0;padding:0;font:inherit;font-stretch:inherit;list-style:none}
+svg,img{display:block}[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.g{color:var(--g)}.n{color:var(--n)}.w{color:var(--w)}.h{color:var(--h)}.r{color:var(--r)}.sub{color:var(--sub)}
+.fx{display:flex;align-items:center;gap:12px}.f1{flex:1}
+.c2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.c1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph{display:block;flex:none;width:var(--foto);height:var(--foto)}.ph svg,.ph img{width:100%;height:100%;object-fit:contain}
+#casca{height:100%;max-width:430px;margin:auto;position:relative;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#tela{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch}
+#tela::-webkit-scrollbar{width:0}
+#nav{flex:none;display:flex;border-top:2px solid #000;background:#000;padding-bottom:max(6px,calc(var(--sb0) - 8px))}
+#nav button{flex:1;height:56px;text-align:center;font-weight:700}
+#nav [aria-current]{background:#fff;color:#000}
+
+/* a cor diz o estado e define os botões em cima dela */
+.S{--pb:#fff;--pc:#000;--tb:var(--s2);--sb:var(--sub);background:var(--s0);color:#fff}
+.S.s1{background:var(--s1)}
+.S.cg,.S.cw,.S.ch,.S.cr,.S.cn,.S.cb{--pb:#000;--pc:#fff;--tb:rgba(0,0,0,.17);--sb:#000;color:#000}
+.S.cg{background:var(--g)}.S.cw{background:var(--w)}.S.ch{background:var(--h)}.S.cr{background:var(--r)}.S.cn{background:var(--n)}.S.cb{background:#fff;--tb:#dedede}
+
+.b{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:var(--bt);padding:0 8px;text-align:center;font:var(--w8) var(--t5)/1.05 var(--fd);font-stretch:var(--est);background:var(--pb);color:var(--pc);transition:transform .09s,filter .09s}
+.b.t{background:var(--tb);color:inherit}.b.xl{min-height:72px;font-size:var(--t4)}.b.pq{flex:none;width:84px;min-height:48px;background:var(--s2);color:#fff;font-size:var(--t6)}
+.b svg{width:24px;height:24px;flex:none}.b.xl svg{width:30px;height:30px}
+.b:active{transform:scale(.975);filter:brightness(.8)}
+.bs{display:flex;gap:2px}
+
+.K{min-height:calc(234px + var(--topo));padding:var(--topo) var(--m) var(--m);display:flex;flex-direction:column}
+.K>.ini{margin-top:auto}
+.big{font:var(--w9) var(--b1)/.86 var(--fd);font-stretch:var(--est);letter-spacing:var(--tr);text-wrap:balance}
+.big.m{font-size:var(--b2)}.big.p{font-size:var(--b3);line-height:.9}.big.q{font-size:var(--b4);line-height:.92}.big.u{font-size:var(--b5);line-height:.95}
+.leg{margin-top:8px;font-size:var(--t5);min-height:26px}
+.leg.par{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.leg.par>span{flex:none}.leg small{font-size:var(--t6);color:var(--sb)}
+.K>.bs{margin-top:16px}
+.K.cheio{min-height:100%}.K.cheio.r1{min-height:calc(100% - 74px)}
+.teste{align-self:flex-start;background:#fff;color:#000;padding:5px 10px 4px;font:var(--w9) var(--t6)/1.1 var(--fd);font-stretch:var(--est);margin-bottom:12px}
+.S.cg .teste,.S.cw .teste,.S.ch .teste{background:#000;color:#fff}
+.med{display:flex;align-items:center;gap:12px;margin-top:10px}
+.bar{display:block;flex:1;height:8px;background:rgba(127,127,140,.38)}
+.S.cg .bar,.S.ch .bar,.S.cw .bar{background:rgba(0,0,0,.22)}
+.bar i{display:block;height:100%;background:currentColor}
+
+.seg{display:flex;gap:2px;padding:2px 0;background:#000}
+.seg button{flex:1;height:52px;text-align:center;font:var(--w8) var(--t5)/1 var(--fd);font-stretch:var(--est);background:var(--s1);color:#d6d6d6}
+.seg button:active{background:var(--s2)}
+.seg [aria-pressed=true]{background:#fff;color:#000}
+
+.T{padding:24px var(--m) var(--m);border-bottom:2px solid #000}
+.T.pt{border-color:var(--ln)}
+.T.um{padding-top:var(--topo)}
+.T h2{font:var(--w9) var(--t3)/.95 var(--fd);font-stretch:var(--est);letter-spacing:-.02em;text-wrap:balance}
+.T h2.num{font-size:var(--t2);line-height:.86;letter-spacing:var(--tr)}.T h2.num.u{font-size:var(--t2u);line-height:.95}
+.T .bs,.T .tro{margin-top:16px}
+.T.feito.S{background:var(--s1);color:#b9b9bd;--pb:var(--s2);--pc:#fff;--tb:var(--s2);--sb:var(--sub)}.feito .ph{opacity:.35}
+.lado-ph .ph{width:80px;height:80px}
+
+.tro{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%}
+.tro i{font:var(--w9) var(--t4)/1 var(--fd);font-stretch:var(--est)}
+.tro .q{height:var(--quadro);display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:center;align-items:center;transition:transform .09s}
+.tro .q .ph{width:var(--gr);height:var(--gr)}.tro .q.um .ph{width:var(--um);height:var(--um)}
+.tro .q.mi{padding:0 calc((50% - var(--gr)) / 2)}.tro .q.mi .ph{width:calc(var(--gr) - 15px);height:calc(var(--gr) - 15px)}.tro .q b{width:100%;text-align:center;font-size:var(--t6)}
+button.tro:active .q{transform:scale(.96)}
+
+.L{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--lin);padding:8px var(--m);border-bottom:2px solid var(--ln)}
+button.L:active,.L button:active{background:var(--s1)}
+.L b{font-weight:var(--w8)}.L .v{font:var(--w8) var(--t5)/1.1 var(--fd);font-stretch:var(--est)}
+.L small{display:block;font-size:var(--t7);color:var(--sub);margin-top:2px}.L small.w{color:var(--w)}.L small.h{color:var(--h)}
+.L.bx{min-height:52px}
+.L.it{min-height:var(--linG)}.L.it .ph{width:var(--fotoG);height:var(--fotoG)}
+.L.it .v{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:var(--w9) var(--t3)/1 var(--fd);font-stretch:var(--est);letter-spacing:-.02em;margin-top:2px}
+.L.it .v span{font:700 var(--t6)/1 var(--ft);font-stretch:var(--est);letter-spacing:0;white-space:nowrap}
+.v4{display:block;font:var(--w9) var(--t4)/1.1 var(--fd)!important;font-stretch:var(--est)!important}
+.L .mais{width:56px;height:56px;flex:none;display:grid;place-items:center;background:var(--s1)}.L .mais svg{width:26px;height:26px}
+.L.dia{display:block}.L.dia .tr{display:flex;align-items:center;gap:2px;margin-top:4px}.L.dia .ph{width:36px;height:36px}.L.dia .tr em{font-style:normal;padding:0 5px;color:var(--sub)}
+.L.fi0{padding:0 12px 0 0}.L.fi0>.fx{min-height:var(--lin);padding:8px 0 8px var(--m)}
+.duo{display:flex;border-bottom:2px solid var(--ln)}.duo .L{border:0;flex:1}.duo .L+.L{flex:none;width:auto;padding-left:0}
+.tit{padding:24px var(--m) 8px;font:var(--w9) var(--t3)/.95 var(--fd);font-stretch:var(--est);letter-spacing:-.02em}
+.pe{padding:var(--m)}
+.sw{flex:none;width:56px;height:56px;display:grid;place-items:center}
+.sw i{width:50px;height:30px;background:var(--s2);position:relative;display:block}
+.sw i::after{content:"";position:absolute;width:24px;height:24px;background:#fff;top:3px;left:3px;transition:transform .15s}
+.sw[aria-checked=true] i{background:var(--g)}.sw[aria-checked=true] i::after{transform:translateX(20px);background:#000}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:8px var(--m) 0}
+.chips button{height:48px;text-align:center;font-weight:700;background:var(--s1)}.chips button:active{background:var(--s2)}
+.chips [aria-pressed=true]{background:#fff;color:#000}
+.in{display:block;width:100%;height:56px;padding:0 14px;background:var(--s2);color:#fff;font-size:max(16px,var(--t5));outline:0;-webkit-appearance:none;appearance:none}
+.in::placeholder{color:#c0c0c6;opacity:1}.in:focus{box-shadow:inset 0 0 0 3px #fff}
+.buscar{padding:12px var(--m)}
+
+.det{padding:var(--m)}
+.det .c{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--t5);font-weight:var(--w8)}
+.det .rp{display:flex;justify-content:space-between;color:var(--sub)}.det .rp+.c{margin-top:16px}
+.det .i{display:flex;align-items:center;gap:12px;min-height:52px}.det .i .ph{width:44px;height:44px}
+.det ul{margin-top:16px;padding-top:12px;border-top:2px solid var(--s2)}.det li{padding:5px 0;line-height:1.25}
+.seta{transition:transform .15s}[aria-expanded=true] .seta{transform:rotate(180deg)}
+
+#fundo{position:absolute;inset:0;background:rgba(0,0,0,.75);z-index:5}
+#folha{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - var(--topo) - 8px);display:flex;flex-direction:column;z-index:6;background:var(--s1);outline:0}
+#folha.alta{height:calc(100% - var(--topo) - 8px)}
+.fh{flex:none;padding:20px var(--m) var(--m);position:relative}
+.fh h2{font:var(--w9) var(--t2)/.86 var(--fd);font-stretch:var(--est);letter-spacing:var(--tr);padding-right:52px}
+.fh h2.a{font-size:var(--t3);line-height:.95;letter-spacing:-.02em}.fh h2.u{font-size:var(--t2u);line-height:.95}
+.fh p{margin-top:8px;font-size:var(--t5)}
+.x{position:absolute;top:8px;right:8px;width:48px;height:48px;display:grid;place-items:center}.x svg{width:28px;height:28px}
+.fb{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ff{flex:none;padding:12px var(--m) max(20px,var(--sb0));display:flex;gap:2px}
+.fz{flex:none;height:max(20px,var(--sb0))}
+#folha .L{border-color:var(--s2)}#folha .L:last-child{border:0}#folha button.L:active{background:var(--s2)}
+#folha .seg{background:var(--s1);padding:0 var(--m) 8px}#folha .seg button{background:var(--s2)}#folha .seg [aria-pressed=true]{background:#fff}
+.ih{display:flex;gap:16px;align-items:center;padding-right:44px}.ih .ph{width:104px;height:104px}
+.fh .ih h2{font-size:var(--t4);line-height:1.02;letter-spacing:-.01em;padding:0;overflow-wrap:anywhere}
+.ih p{font-size:var(--t6);margin-top:6px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px var(--m) 0}
+.dois small{display:block;font-size:var(--t6);color:var(--sub)}.dois b{font:var(--w9) var(--t3)/1 var(--fd);font-stretch:var(--est);letter-spacing:-.02em}.dois b.u{font-size:var(--t3u)}
+.gr{padding:20px var(--m) 8px}.gr svg{width:100%;height:88px;touch-action:pan-y;margin:8px 0 4px;overflow:visible}
+.gr .fx{justify-content:space-between}
+.fi{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;margin:0 var(--m);border-top:2px solid var(--s2)}.fi b{font-size:var(--t5);font-weight:var(--w8);text-align:right}
+.txt{padding:var(--m);line-height:1.35}.txt b{display:block;font-size:var(--t5);margin-top:14px}.txt b:first-child{margin-top:0}
+
+#toast{position:absolute;left:var(--m);right:var(--m);bottom:calc(74px + max(6px,calc(var(--sb0) - 8px)));z-index:7;background:#fff;color:#000;display:flex;align-items:center;min-height:52px;font-weight:700}
+#toast span{flex:1;padding:12px 14px}#toast button{flex:none;min-height:52px;padding:0 18px;background:#000;color:#fff;margin:2px;font-weight:800}
+
+.Wl{display:flex;gap:16px;align-items:center;padding:0 var(--m) 24px}
+.W{flex:none;width:158px;height:158px;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:#000;outline:1px solid #2b2b2b}
+.W>div{padding:14px 14px 10px}.W .a{flex:1;display:flex;flex-direction:column}
+.W strong{font:var(--w9) 52px/.88 var(--fd);font-stretch:var(--est);letter-spacing:-.03em;margin-top:auto}.W strong.fr{font-size:36px;line-height:.92}
+.W .z{padding:9px 14px 12px;font-size:16px;line-height:1.15}.W .z.cw{padding-top:2px}.W b{font-weight:900}
+.Wl h2{font:var(--w9) var(--t4)/1 var(--fd);font-stretch:var(--est)}.Wl p{margin-top:6px}
+
+/* Opções: visual neutro, para não se confundir com o app */
+#op{position:absolute;inset:0;z-index:9;pointer-events:none;font:500 16px/1.3 -apple-system,"Segoe UI",sans-serif;color:#111}
+#op>*{pointer-events:auto}
+#opb{position:absolute;top:max(6px,var(--sa));left:50%;transform:translateX(-50%);height:44px;padding:0 4px;display:flex;align-items:center;transition:opacity .15s}
+#opb.some:not(:focus-visible){opacity:0;pointer-events:none}
+#opb span{background:rgba(24,24,28,.86);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:6px 14px;font-size:14px;line-height:1;font-weight:600}
+#opf{position:absolute;left:0;right:0;bottom:0;max-height:62%;overflow-y:auto;overscroll-behavior:contain;background:#ececf1;border-radius:18px 18px 0 0;padding:0 16px max(20px,var(--sb0));outline:0}
+#opf .cab{position:sticky;top:0;background:#ececf1;display:flex;align-items:center;height:56px;z-index:1;font-size:18px;font-weight:700}
+#opf .cab button{margin-left:auto;margin-right:-8px;min-width:64px;height:44px;text-align:center;color:#0b57d0}
+#opf h3{font-weight:700;margin:20px 0 8px}
+.oe{display:flex;gap:14px;padding:12px;background:#fff;border-radius:14px;margin-bottom:10px;border:3px solid #fff}
+.oe.on{border-color:#0b57d0}
+.oe>button{flex:none}.mini{display:block;width:92px;height:132px;overflow:hidden;border-radius:8px;position:relative;background:#000}
+.mini>.app{position:absolute;inset:0 auto auto 0;width:368px;height:528px;transform:scale(.25);transform-origin:0 0;--topo:40px;text-align:left}
+.oe .no{display:block;width:100%;text-align:left}.oe .no b{font-size:17px}.oe .no small{display:block;color:#55555c;font-size:14px;margin-top:2px}
+.ov{display:flex;gap:8px;margin-top:10px}.ov button,.os button{min-height:44px;padding:0 12px;border-radius:10px;background:#e3e3e9;font-weight:600;font-size:15px;text-align:center;flex:1}
+.ov button{padding:0 4px;white-space:nowrap}.ov [aria-pressed=true]{background:#111;color:#fff}.os{display:grid;grid-template-columns:1fr 1fr;gap:8px}.os [aria-pressed=true]{background:#111;color:#fff}
+.oe textarea{display:block;width:100%;height:64px;margin-top:8px;padding:10px;border-radius:10px;background:#f1f1f5;font-size:16px;resize:none;-webkit-appearance:none}
+.ol{display:block;width:100%;min-height:50px;border-radius:12px;background:#111;color:#fff;text-align:center;font-weight:700;margin-top:10px}.ol.cl{background:#fff;color:#b3261e}
+/* no TT há uma aba fixa na borda direita, a 45% da altura: nada que se toca passa por baixo dela */
+.tt #app :is(.T,.L,.det,.buscar,.chips,.pe,.dois,.gr){padding-right:52px}
+.tt #app :is(.duo .L:first-child:not(:last-child),.L>.L){padding-right:0}
+.tt #app .T>.bs{margin-right:0}.tt #app .fi{margin-right:52px}
+.tt #app .fh{padding-right:52px}.tt #app .x{right:48px}.tt #opf{padding-right:52px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<style id="estilos"></style>
 </head>
 <body>
-<h1>Trade Helper teste</h1>
-<p>O app novo vai aparecer aqui.</p>
-<button type="button" id="somar"></button>
-<p id="texto"></p>
-<div id="fotos"></div>
-<script>
-(function () {
-  // Estado falso: { toques }. Fechar e abrir de novo tem que manter o número.
-  var E = window.PREVIA_ESTADO || { toques: 0 };
-  var b = document.getElementById('somar');
-  function mostrar() { b.textContent = 'Toques guardados: ' + E.toques; }
-  b.addEventListener('click', function () {
-    E.toques++;
-    mostrar();
-    if (window.salvarPrevia && !window.salvarPrevia(E)) b.textContent = 'Não salvou';
-  });
-  mostrar();
+<div id="casca">
+  <div id="app" class="app">
+    <main id="tela"></main>
+    <nav id="nav" aria-label="Telas"></nav>
+    <div id="fundo" data-a="fecha" hidden></div>
+    <section id="folha" role="dialog" aria-modal="true" aria-label="Detalhes" tabindex="-1" hidden></section>
+    <div id="toast" role="status" hidden></div>
+  </div>
+  <div id="op"><button type="button" id="opb" data-o="abre" aria-label="Opções do teste"><span>Opções</span></button><section id="opf" role="dialog" aria-label="Opções do teste" tabindex="-1" hidden></section></div>
+</div>
 
-  var F = window.PREVIA_FOTOS || {};
-  var nomes = Object.keys(F);
-  document.getElementById('texto').textContent = nomes.length ? 'Fotos recebidas: ' + nomes.length + '.' : 'Nenhuma foto recebida.';
-  nomes.slice(0, 6).forEach(function (nome) {
-    var d = document.createElement('div');
-    var i = document.createElement('img');
-    i.alt = '';
-    i.src = F[nome];
-    d.appendChild(i);
-    d.appendChild(document.createTextNode(nome));
-    document.getElementById('fotos').appendChild(d);
+<script>
+/* ===== 2. regras: cópia de src/ do main (v8.32.4). Não mudar números nem contas aqui. =====
+   avaliador.js (veredito), anuncios-regras.js (anúncios e combinações), plano.js (Down e Up),
+   cartao.js (overpay e giro). Na v9.0 este bloco sai e entram os módulos de verdade. */
+var REGRAS = (function () {
+  var P = { semDadosFracao: .5, faixa: 3, forte: 10, reguaUp: [-20, -9, -7, -5], reguaDown: [0, 5, 7, 12], demMotivo: .75, demRebaixa: 1.5, alertaRap24: 15, taxaRobux: .3, maxItens: 4, maxBusca: 30,
+    demandaCurta: { '-1': '?', 0: 'Terrível', 1: 'Baixa', 2: 'Normal', 3: 'Alta', 4: 'Incrível' }, demVendas: [.3, 1, 3, 10],
+    opRegua: { dar: [1, 5], pedir: [9.5, 12], mult: { 0: .6, 1: .8, 2: 1, 3: 1.2, 4: 1.4 } },
+    giro: { verdeAte: [5000, 15000], verdeVendas: [3, 2, 1], vermelhoValue: 20000, vermelhoVendas: [1, .3], demVermelha: 1, riscoPct: 15 } };
+  var PA = { upAbertura: 2, downAbertura: 12, degrauDist: 2, addMax: 500, addsMax: 2, minMedios: 2, pool: 25, giro: P.giro, rec: { upMin: 1, upMax: 5, downMin: 9.5, downMax: 12, planoDemMin: 2 } };
+  function fmtNum(n) { return (n < 0 ? '-' : '') + Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function fmtPct(p) { return p.toFixed(1).replace('.', ',') + '%'; }
+  function valorEfetivo(i) { return i.value != null ? i.value : i.rap; }
+  function itemDoCatalogo(C, id) {
+    var c = C[id]; if (!c) return null;
+    return { id: String(id), nome: c[0], sigla: c[1], rap: c[2] >= 0 ? c[2] : 0, value: c[3] > 0 ? c[3] : null, dem: c[4], tend: c[5], projected: !!(c[6] & 1), hyped: !!(c[6] & 2), rare: !!(c[6] & 4), rap24: c[7], val24: c[8], doInventario: false, hold: false, serial: null, foraRolimons: false };
+  }
+  function somarLado(itens, robuxBruto, recebe, P) {
+    var robux = recebe ? Math.floor(robuxBruto * (1 - P.taxaRobux)) : robuxBruto, t = { value: robux, rap: robux, robux: robux, qtd: itens.length };
+    itens.forEach(function (i) { t.value += valorEfetivo(i); t.rap += i.rap; });
+    return t;
+  }
+  function tipoTrocaLados(td, tr) {
+    if (!td.qtd || !tr.qtd) return null;
+    if (td.qtd === tr.qtd) return td.robux > 0 && tr.value - tr.robux > td.value - td.robux ? 'upgrade' : null;
+    return tr.qtd < td.qtd ? 'upgrade' : 'downgrade';
+  }
+  function demandaMediaLado(itens) {
+    var soma = 0, peso = 0;
+    itens.forEach(function (i) { if (i.dem >= 0) { var w = Math.max(valorEfetivo(i), 1); soma += i.dem * w; peso += w; } });
+    return peso ? soma / peso : null;
+  }
+  function calcularVeredito(dou, rec, td, tr, tipo, robuxRecebo, P) {
+    var NIVEIS = [{ titulo: 'Não vale de jeito nenhum', cor: 'neg' }, { titulo: 'Não vale a pena', cor: 'neg' }, { titulo: 'Troca justa', cor: 'warn' }, { titulo: 'Vale a pena', cor: 'pos' }, { titulo: 'Vale muito a pena', cor: 'pos' }];
+    function nomeDemanda(m) { return String(P.demandaCurta[Math.round(m)] || '?').toLowerCase(); }
+    var temDou = td.qtd || td.robux, temRec = tr.qtd || tr.robux;
+    if (!temDou && !temRec) return null;
+    if (!temDou || !temRec) return { titulo: 'Proposta incompleta', cor: 'sub', nivel: null, motivos: [] };
+    function pctRegua(x) { return String(Math.abs(x)).replace('.', ',') + '%'; }
+    var dif = tr.value - td.value, temBase = td.value > 0, pct = temBase ? (dif / td.value) * 100 : dif > 0 ? 100 : 0;
+    var regua = tipo === 'upgrade' ? P.reguaUp : tipo === 'downgrade' ? P.reguaDown : null, n;
+    if (regua) n = pct >= regua[3] ? 4 : pct >= regua[2] ? 3 : pct >= regua[1] ? 2 : pct >= regua[0] ? 1 : 0;
+    else n = pct >= P.forte ? 4 : pct >= P.faixa ? 3 : pct > -P.faixa ? 2 : pct > -P.forte ? 1 : 0;
+    var forma = tipo || (td.qtd && tr.qtd ? 'sidegrade' : null), motivoForma = null;
+    if (tipo === 'upgrade') motivoForma = { r: 'Upgrade', t: 'vale pagando até ' + pctRegua(regua[2]) + ' a mais', c: '' };
+    else if (tipo === 'downgrade') motivoForma = { r: 'Downgrade', t: 'vale a partir de +' + pctRegua(regua[2]), c: '' };
+    else if (forma === 'sidegrade') motivoForma = { r: 'Sidegrade', t: 'vale a partir de +' + pctRegua(P.faixa), c: '' };
+    var difRap = tr.rap - td.rap, temBaseRap = td.rap > 0, pctRap = temBaseRap ? (difRap / td.rap) * 100 : difRap > 0 ? 100 : 0, difRapTxt = (difRap > 0 ? '+' : '') + fmtNum(difRap), motivoRap;
+    if (pctRap >= P.faixa) motivoRap = { r: 'RAP', t: 'você ganha ' + (temBaseRap ? fmtPct(pctRap) + ' (' + difRapTxt + ')' : difRapTxt), c: 'pos' };
+    else if (pctRap <= -P.faixa) motivoRap = { r: 'RAP', t: 'você perde ' + (temBaseRap ? fmtPct(-pctRap) + ' (' + difRapTxt + ')' : difRapTxt), c: 'neg' };
+    else motivoRap = { r: 'RAP', t: 'quase igual (' + difRapTxt + ')', c: '' };
+    var mD = demandaMediaLado(dou), mR = demandaMediaLado(rec), motivoDem = null;
+    if (mD != null && mR != null) {
+      var dd = mR - mD, rebaixou = false;
+      if (dd <= -P.demRebaixa && n > 0) { n--; rebaixou = true; }
+      if (Math.abs(dd) >= P.demMotivo) {
+        var nR = nomeDemanda(mR), nD = nomeDemanda(mD), comp = nR !== nD ? nR + ' contra ' + nD : dd > 0 ? 'mais fácil revender' : 'mais difícil revender';
+        motivoDem = dd > 0 ? { r: 'Demanda maior', t: comp, c: 'pos' } : { r: 'Demanda menor', t: comp + (rebaixou ? ' (caiu um nível)' : ''), c: '' };
+      }
+    }
+    var motivoSemDem = null, valorItensRec = tr.value - tr.robux, valorSemDem = 0;
+    rec.forEach(function (i) { if (!(i.dem >= 0)) valorSemDem += valorEfetivo(i); });
+    if (mD != null && valorItensRec > 0 && valorSemDem / valorItensRec > P.semDadosFracao) {
+      var caiu = n > 0; if (caiu) n--;
+      motivoSemDem = { r: 'Sem dados de demanda', t: 'quase tudo o que você recebe' + (caiu ? ' (caiu um nível)' : ''), c: 'warn' };
+    }
+    var tiposFortes = [];
+    function addForte(t) { if (tiposFortes.indexOf(t) < 0) tiposFortes.push(t); }
+    rec.forEach(function (i) { if (i.projected) addForte('de projected'); if (i.dem === 0) addForte('de demanda'); if (i.rap24 != null && i.rap24 >= P.alertaRap24) addForte('do RAP'); });
+    dou.forEach(function (i) { if (i.hold) addForte('de hold'); });
+    var extras = [];
+    if (robuxRecebo) extras.push({ r: 'Robux', t: 'conta o que chega (como o Roblox mostra, já sem a taxa)', c: '' });
+    if (dou.some(function (i) { return !i.doInventario; })) extras.push({ r: 'Simulação', t: 'item do Dou fora do seu inventário', c: '' });
+    var motivos = [];
+    function add(m) { if (m) motivos.push(m); }
+    if (tiposFortes.length) {
+      add({ r: tiposFortes.length > 1 ? 'Sem os alertas' : 'Sem o alerta ' + tiposFortes[0], t: NIVEIS[n].titulo, c: n >= 3 ? 'pos' : n <= 1 ? 'neg' : '' });
+      add(motivoForma); add(motivoRap); add(motivoSemDem || motivoDem);
+      return { titulo: 'Cuidado', cor: 'neg', nivel: -1, motivos: motivos.slice(0, 4), semDemanda: !!motivoSemDem, forma: forma };
+    }
+    add(motivoForma); add(motivoRap); add(motivoSemDem); add(motivoDem);
+    for (var k = 0; k < extras.length && motivos.length < 4; k++) motivos.push(extras[k]);
+    return { titulo: NIVEIS[n].titulo, cor: NIVEIS[n].cor, nivel: n, motivos: motivos.slice(0, 4), semDemanda: !!motivoSemDem, forma: forma };
+  }
+  function opFaixas(base, demanda, R) {
+    var mult = R.mult && typeof R.mult[demanda] === 'number' ? R.mult[demanda] : 1;
+    var dar = [R.dar[0], Math.max(R.dar[0], R.dar[1] * mult)], pedir = [R.pedir[0] * mult, R.pedir[1] * mult];
+    function robux(l) { return l.map(function (p) { var r = (base * p) / 100; return base >= 1000 ? Math.round(r / 10) * 10 : Math.round(r); }); }
+    return { base: base, mult: mult, dar: { pct: dar, robux: robux(dar) }, pedir: { pct: pedir, robux: robux(pedir) } };
+  }
+  function giroCor(v, base, G) {
+    if (v == null || !G || !G.verdeAte) return null;
+    base = base > 0 ? base : 0;
+    var verde = base <= G.verdeAte[0] ? G.verdeVendas[0] : base <= G.verdeAte[1] ? G.verdeVendas[1] : G.verdeVendas[2];
+    if (v >= verde) return 'pos';
+    if (v < (base < G.vermelhoValue ? G.vermelhoVendas[0] : G.vermelhoVendas[1])) return 'neg';
+    return 'cin';
+  }
+  function nivelVendas(v) { var n = 0; P.demVendas.forEach(function (l) { if (v >= l) n++; }); return n; }
+
+  function criarAnalisador(D, P, PA) {
+    var C = D.catalogo, A = { meus: [], porAsset: {}, emHold: {}, meusOrdenados: [], ocultos: {}, donos: {}, meuId: PA.meuId }, memo = {};
+    A.montarMeus = function (inv, ocultos) {
+      ocultos = ocultos || {}; var meus = [], porAsset = {}, emHold = {}, donos = {};
+      inv.forEach(function (x) {
+        donos[x[1]] = 1;
+        if (x[3]) { emHold[x[1]] = (emHold[x[1]] || 0) + 1; return; }
+        var i = itemDoCatalogo(C, x[1]); if (!i) return;
+        i.uaid = x[0]; i.serial = x[2]; i.doInventario = true; i.vb = valorEfetivo(i);
+        if (ocultos[i.id]) return;
+        meus.push(i); (porAsset[i.id] = porAsset[i.id] || []).push(i);
+      });
+      A.meus = meus; A.porAsset = porAsset; A.emHold = emHold; A.donos = donos; A.ocultos = ocultos;
+      A.meusOrdenados = meus.slice().sort(function (x, y) { return y.vb - x.vb; }); memo = {};
+    };
+    function ganho(td, tr) { return td.value > 0 ? ((tr.value - td.value) / td.value) * 100 : null; }
+    function repetidos(dou, rec) {
+      var no = {}, vistos = {}, r = []; rec.forEach(function (i) { no[i.id] = true; });
+      dou.forEach(function (i) { if (no[i.id] && !vistos[i.id]) { vistos[i.id] = true; r.push(i.nome); } }); return r;
+    }
+    function melhorCombinacao(T, minQ, maxQ, lo, hi, alvo, proibidos, fixo) {
+      var chave = [Math.round(T), minQ, maxQ, lo, hi, alvo, Object.keys(proibidos).sort().join(','), fixo || ''].join('|');
+      if (!(chave in memo)) memo[chave] = calcularCombinacao(T, minQ, maxQ, lo, hi, alvo, proibidos, fixo);
+      return memo[chave];
+    }
+    function calcularCombinacao(T, minQ, maxQ, lo, hi, alvo, proibidos, fixo) {
+      minQ = Math.max(minQ, 1); maxQ = Math.min(maxQ, P.maxItens);
+      if (!(T > 0) || maxQ < minQ) return null;
+      var sMin = T / (1 + hi / 100), sMax = T / (1 + lo / 100), escolha = [], soma0 = 0, f = null;
+      if (fixo) { f = (A.porAsset[fixo] || [])[0]; if (!f || !(f.vb > 0) || f.vb > sMax || proibidos[f.id]) return null; escolha.push(f); soma0 = f.vb; }
+      var pool = [], ord = A.meusOrdenados;
+      for (var k = 0; k < ord.length && pool.length < PA.pool; k++) { var x = ord[k]; if (x === f || proibidos[x.id]) continue; if (x.vb > 0 && soma0 + x.vb <= sMax) pool.push(x); }
+      var melhor = null;
+      function testar(soma) {
+        if (escolha.length < minQ || soma < sMin) return;
+        var p = ((T - soma) / soma) * 100, nota = Math.abs(p - alvo), n = escolha.length;
+        if (!melhor || nota < melhor.nota - 1e-9 || (Math.abs(nota - melhor.nota) < 1e-9 && n < melhor.itens.length)) melhor = { nota: nota, pct: p, itens: escolha.slice() };
+      }
+      function descer(inicio, soma) {
+        testar(soma); if (escolha.length >= maxQ) return;
+        for (var k = inicio; k < pool.length; k++) { var s = soma + pool[k].vb; if (s > sMax) continue; escolha.push(pool[k]); descer(k + 1, s); escolha.pop(); }
+      }
+      descer(0, soma0); return melhor;
+    }
+    function melhorDowngrade(rec, fixo) {
+      var ofertas = [], n = Math.min(rec.length, 8), m, j;
+      for (m = 1; m < (1 << n); m++) {
+        var itens = [], ids = {}, soma = 0, nucleo = 0, medios = 0, adds = 0, ok = true;
+        for (j = 0; j < n; j++) {
+          if (!(m & (1 << j))) continue;
+          var vb = valorEfetivo(rec[j]); if (!(vb > 0)) { ok = false; break; }
+          itens.push(rec[j]); ids[rec[j].id] = true; soma += vb;
+          if (vb > PA.addMax) { medios++; nucleo += vb; } else adds++;
+        }
+        if (!ok || medios < PA.minMedios || adds > PA.addsMax || itens.length > P.maxItens) continue;
+        ofertas.push({ itens: itens, ids: ids, soma: soma, nucleo: nucleo });
+      }
+      if (!ofertas.length) return null;
+      function escolher(x, alvo, hi) {
+        var m = null;
+        for (var j2 = 0; j2 < ofertas.length; j2++) {
+          var o = ofertas[j2], pN = ((o.nucleo - x.vb) / x.vb) * 100, p = ((o.soma - x.vb) / x.vb) * 100;
+          if (pN < PA.rec.downMin || p > hi + 1e-9 || o.ids[x.id]) continue;
+          var nota = Math.abs(p - alvo), qtd = o.itens.length + 1;
+          if (!m || nota < m.nota - 1e-9 || (Math.abs(nota - m.nota) < 1e-9 && qtd < m.qtd)) m = { nota: nota, qtd: qtd, x: x, rec: o.itens, p: p };
+        }
+        return m;
+      }
+      var dar = fixo ? (A.porAsset[fixo] || []).slice(0, 1) : A.meusOrdenados, melhor = null;
+      for (var k = 0; k < dar.length; k++) {
+        var x = dar[k]; if (!(x.vb > 0)) continue;
+        var a = escolher(x, PA.downAbertura, PA.rec.downMax);
+        if (a && (!melhor || a.nota < melhor.nota - 1e-9 || (Math.abs(a.nota - melhor.nota) < 1e-9 && a.qtd < melhor.qtd))) melhor = a;
+      }
+      if (!melhor) return null;
+      var t = escolher(melhor.x, PA.rec.downMin, melhor.p - PA.degrauDist);
+      return { dou: [melhor.x], rec: melhor.rec, segundo: t ? { dou: [melhor.x], rec: t.rec } : null };
+    }
+    function melhorUpgrade(rec, fixo) {
+      var melhor = null;
+      for (var k = 0; k < rec.length; k++) {
+        var r = rec[k], vb = valorEfetivo(r); if (!(vb > 0) || r.hyped || r.tend === 0) continue;
+        var proibidos = {}; proibidos[r.id] = true;
+        var c = melhorCombinacao(vb, 2, P.maxItens, -PA.rec.upMax, -PA.rec.upMin, -PA.upAbertura, proibidos, fixo); if (!c) continue;
+        var qtd = c.itens.length + 1;
+        if (!melhor || c.nota < melhor.nota - 1e-9 || (Math.abs(c.nota - melhor.nota) < 1e-9 && qtd < melhor.qtd)) melhor = { nota: c.nota, qtd: qtd, dou: c.itens, rec: [r], vb: vb, proibidos: proibidos, pct: c.pct };
+      }
+      if (!melhor) return null;
+      var t = melhorCombinacao(melhor.vb, 2, P.maxItens, -PA.rec.upMax, melhor.pct - PA.degrauDist, -PA.rec.upMax, melhor.proibidos, fixo);
+      return { dou: melhor.dou, rec: melhor.rec, segundo: t ? { dou: t.itens, rec: melhor.rec } : null };
+    }
+    A.somaTopo = function () { return A.meusOrdenados.slice(0, P.maxItens).reduce(function (s, x) { return s + (x.vb > 0 ? x.vb : 0); }, 0); };
+    A.candidatos = function (teto) {
+      var lista = []; if (!teto) teto = A.somaTopo() / (1 - PA.rec.upMax / 100);
+      for (var id in C) {
+        if (A.donos[id]) continue;
+        var i = itemDoCatalogo(C, id); if (!i || i.projected || i.hyped || !(i.rap > 0)) continue;
+        var semDem = i.dem == null || i.dem < 0;
+        if (!semDem && !(i.dem >= PA.rec.planoDemMin)) continue;
+        if (i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * i.rap) continue;
+        if (i.rap24 != null && i.rap24 >= P.alertaRap24) continue;
+        i.vb = valorEfetivo(i); i.semDem = semDem; i.demOrd = semDem ? PA.rec.planoDemMin : i.dem;
+        if (i.vb > PA.addMax && i.vb <= teto) lista.push(i);
+      }
+      return lista.sort(function (a, b) { return b.demOrd - a.demOrd || (a.tend === 0 ? 1 : 0) - (b.tend === 0 ? 1 : 0) || b.vb - a.vb; });
+    };
+    A.contaUpgrade = function (alvo) {
+      var proibidos = {}; proibidos[alvo.id] = true;
+      var c = melhorCombinacao(alvo.vb, 2, P.maxItens, -PA.rec.upMax, -PA.rec.upMin, -PA.upAbertura, proibidos, '');
+      return c ? { dou: c.itens, pct: c.pct } : null;
+    };
+    A.contaRobux = function (alvo, saldo, opPct) {
+      var fica = 1 - P.taxaRobux, meta = alvo.vb * (1 + opPct / 100), sMin = Math.max(meta - fica * saldo, meta / (1 + fica * .5)), sMax = Math.min(meta, alvo.vb) - fica * 10;
+      if (!(saldo >= 10) || !(sMin > 0) || sMax < sMin) return null;
+      var proibidos = {}; proibidos[alvo.id] = true;
+      var lo = (meta / sMax - 1) * 100, c = melhorCombinacao(meta, A.meus.length > 1 ? 2 : 1, P.maxItens, lo, (meta / sMin - 1) * 100, lo, proibidos, '');
+      if (!c) return null;
+      var soma = c.itens.reduce(function (s, x) { return s + x.vb; }, 0), robux = Math.ceil((meta - soma) / fica / 10 - 1e-9) * 10;
+      if (robux < 10 || robux > saldo || robux > soma * .5) return null;
+      var gasto = soma + robux; return { dou: c.itens, robux: robux, chega: soma + fica * robux, pct: ((alvo.vb - gasto) / gasto) * 100 };
+    };
+    A.contaAlvo = function (alvo) {
+      var V = valorEfetivo(alvo); if (!(V > 0)) return null;
+      var chave = 'alvo|' + alvo.id + '|' + V; if (chave in memo) return memo[chave];
+      var fica = 1 - P.taxaRobux, meta = V * (1 + PA.rec.upMin / 100), teto = V * (1 + PA.rec.upMax / 100);
+      var pool = A.meusOrdenados.filter(function (x) { return x.id !== alvo.id && x.vb > 0; }).slice(0, PA.pool), melhor = null, escolha = [];
+      function testar(soma) {
+        if (!escolha.length) return;
+        var robux = 0; if (soma < meta) robux = Math.min(Math.ceil((meta - soma) / fica / 10 - 1e-9) * 10, Math.floor(soma * .5 / 10) * 10);
+        var chega = soma + fica * robux, dif = soma > teto ? soma - meta : Math.max(0, meta - chega); if (dif < .5) dif = 0;
+        var gasto = soma + robux;
+        if (!(!melhor || dif < melhor.dif - .5 || (dif <= melhor.dif + .5 && (gasto < melhor.gasto - 1e-9 || (gasto <= melhor.gasto + 1e-9 && escolha.length < melhor.dou.length))))) return;
+        melhor = { dif: dif, gasto: gasto, dou: escolha.slice(), robux: robux, chega: chega, falta: meta - chega > .5 ? Math.ceil(meta - chega) : 0, pct: ((V - gasto) / gasto) * 100 };
+      }
+      function descer(inicio, soma) { testar(soma); if (escolha.length >= P.maxItens) return; for (var k = inicio; k < pool.length; k++) { escolha.push(pool[k]); descer(k + 1, soma + pool[k].vb); escolha.pop(); } }
+      descer(0, 0); memo[chave] = melhor; return melhor;
+    };
+    function espalhar(l, n) {
+      if (l.length <= n) return l;
+      function saltear(g, m) { if (g.length <= m) return g; var r = []; for (var k = 0; k < m; k++) r.push(g[Math.floor(k * g.length / m)]); return r; }
+      var com = saltear(l.filter(function (i) { return !i.semDem; }), n), sem = saltear(l.filter(function (i) { return i.semDem; }), n - com.length);
+      return com.concat(sem).sort(function (p, q) { return p.vb - q.vb; });
+    }
+    A.contasDowngrade = function (cands) {
+      var saida = [], meio = (PA.rec.downMin + PA.rec.downMax) / 2, vistos = {}, crescente = cands.slice().sort(function (p, q) { return p.vb - q.vb; });
+      function ordem(p, q) { return p.rec.length - q.rec.length || q.dem - p.dem || Math.abs(p.pct - meio) - Math.abs(q.pct - meio); }
+      var dar = A.meusOrdenados.filter(function (x) { if (!(x.vb > 0) || vistos[x.id] || x.vb * (1 + PA.rec.downMax / 100) <= 2 * PA.addMax) return false; vistos[x.id] = 1; return true; }).slice(0, 30);
+      var cota = Math.max(400, Math.floor(6000 / Math.max(1, dar.length)));
+      dar.forEach(function (x) {
+        var min = x.vb * (1 + PA.rec.downMin / 100) - 1e-6, max = x.vb * (1 + PA.rec.downMax / 100) + 1e-6, menores = crescente.filter(function (i) { return i.vb < x.vb && i.id !== x.id; }), pares = [], trios = [], a, b, c, s;
+        function conta(rec, soma) { return { dar: x, rec: rec, soma: soma, pct: ((soma - x.vb) / x.vb) * 100, dem: Math.min.apply(null, rec.map(function (i) { return i.demOrd != null ? i.demOrd : i.dem; })) }; }
+        var l = espalhar(menores, 500);
+        for (a = 0; a < l.length; a++) for (b = a + 1; b < l.length; b++) { s = l[a].vb + l[b].vb; if (s > max) break; if (s >= min) pares.push(conta([l[a], l[b]], s)); }
+        l = espalhar(menores, 60);
+        for (a = 0; a < l.length; a++) for (b = a + 1; b < l.length; b++) for (c = b + 1; c < l.length; c++) { s = l[a].vb + l[b].vb + l[c].vb; if (s > max) break; if (s >= min) trios.push(conta([l[a], l[b], l[c]], s)); }
+        var t = trios.sort(ordem).slice(0, Math.max(Math.floor(cota / 4), cota - pares.length));
+        saida = saida.concat(pares.sort(ordem).slice(0, cota - t.length), t);
+      });
+      return saida.sort(ordem);
+    };
+    A.analisar = function (ad, fixo, forma) {
+      if (A.meuId && ad[2] === A.meuId) return { descarte: 'anúncio seu' };
+      var rec = [], k;
+      for (k = 0; k < ad[4].length; k++) { var i = itemDoCatalogo(C, ad[4][k]); if (!i) return { descarte: 'oferece item fora do catálogo' }; rec.push(i); }
+      if (!rec.length && !ad[5]) return { descarte: 'oferta vazia' };
+      for (k = 0; k < rec.length; k++) {
+        if (rec[k].projected) return { descarte: 'oferece item projected' };
+        if (rec[k].dem === 0) return { descarte: 'oferece item com demanda terrível' };
+        if (rec[k].rap24 != null && rec[k].rap24 >= P.alertaRap24) return { descarte: 'oferece item com RAP subindo demais em 24h' };
+      }
+      var tr = somarLado(rec, ad[5], true, P), tags = ad[7] || [];
+      function tentarPedido() {
+        if (fixo && ad[6].indexOf(fixo) < 0) return { descarte: 'não pede o item do filtro' };
+        var usados = {}, dou = [], j;
+        for (j = 0; j < ad[6].length; j++) {
+          var id = ad[6][j], livres = A.porAsset[id] || [], n = usados[id] || 0;
+          if (n >= livres.length) return { descarte: 'pede itens que você não tem livres' };
+          dou.push(livres[n]); usados[id] = n + 1;
+        }
+        var tdx = somarLado(dou, 0, false, P), px = ganho(tdx, tr), mesmo = repetidos(dou, rec);
+        if (mesmo.length && px != null && px < 0) return { descarte: 'mesmo item dos dois lados com ganho negativo' };
+        var tipox = tipoTrocaLados(tdx, tr), vx = calcularVeredito(dou, rec, tdx, tr, tipox, ad[5], P);
+        if (!vx || vx.nivel == null || vx.nivel < 3) return { descarte: 'pede seus itens, mas não vale a pena' };
+        if (forma && tipox !== forma) return { descarte: 'fora da forma do filtro' };
+        return { pedeMeu: true, ad: ad, dou: dou, rec: rec, robux: ad[5], tipo: tipox, v: vx, pct: px, degraus: [{ dou: dou, rec: rec }] };
+      }
+      if (ad[6].length) { var exato = tentarPedido(); if (!exato.descarte) return exato; }
+      var querUp = forma !== 'upgrade', querDown = forma !== 'downgrade';
+      if (!rec.length) return { descarte: 'oferta só de Robux' };
+      var opcoes = [];
+      if (querUp) opcoes.push({ tag: 'upgrade', s: melhorDowngrade(rec, fixo) });
+      if (querDown) opcoes.push({ tag: 'downgrade', s: melhorUpgrade(rec, fixo) });
+      function degrau(dou, rec) { var g = { dou: dou, rec: rec }; g.tr = somarLado(rec, 0, true, P); g.td = somarLado(dou, 0, false, P); g.tipo = tipoTrocaLados(g.td, g.tr); g.v = calcularVeredito(dou, rec, g.td, g.tr, g.tipo, 0, P); g.pct = ganho(g.td, g.tr); return g; }
+      function desempate(o, m) { var oB = tags.indexOf(o.tag) >= 0, mB = tags.indexOf(m.tag) >= 0; if (oB !== mB) return oB; var po = o.degraus[0].pct, pm = m.degraus[0].pct; return (po == null ? -1e9 : po) > (pm == null ? -1e9 : pm); }
+      var melhor = null;
+      opcoes.forEach(function (o) {
+        if (!o.s) return;
+        o.degraus = [degrau(o.s.dou, o.s.rec)]; if (o.s.segundo) o.degraus.push(degrau(o.s.segundo.dou, o.s.segundo.rec));
+        var ab = o.degraus[0]; if (!ab.v || ab.v.nivel == null || ab.v.nivel < 3) return;
+        o.nivel = ab.v.nivel; if (!melhor || o.nivel > melhor.nivel || (o.nivel === melhor.nivel && desempate(o, melhor))) melhor = o;
+      });
+      if (!melhor) return { descarte: 'nenhuma combinação sua na faixa' };
+      var u = melhor.degraus[melhor.degraus.length - 1];
+      return { pedeMeu: false, ad: ad, dou: u.dou, rec: u.rec, robux: 0, tipo: u.tipo, v: u.v, pct: u.pct, degraus: melhor.degraus };
+    };
+    return A;
+  }
+
+  /* plano.js: o que o Down e Up mostra. Aqui as vendas por dia já são conhecidas. */
+  function criarPlano(AN, saldo, vendas) {
+    var MAX = 5, fica = 1 - P.taxaRobux;
+    function caindo(i) { return i.tend === 0; }
+    function nivelDe(dou, robux, rec) { var td = somarLado(dou, robux, false, P), tr = somarLado(rec, 0, false, P), v = calcularVeredito(dou, rec, td, tr, tipoTrocaLados(td, tr), 0, P); return v ? v.nivel : null; }
+    function aprovada(dou, robux, rec) { return nivelDe(dou, robux, rec) >= 2; }
+    function demDe(i) { return i.semDem ? nivelVendas(vendas(i)) : i.dem; }
+    function fraco(i) { return !!i.semDem && demDe(i) < PA.rec.planoDemMin; }
+    function verde(i) { return !fraco(i) && giroCor(vendas(i), valorEfetivo(i), PA.giro) === 'pos'; }
+    function visto(i) { return !(fraco(i) || giroCor(vendas(i), valorEfetivo(i), PA.giro) === 'neg'); }
+    function porAlvo(l, alvo) { function nota(i) { return Math.abs(i.vb - alvo) / alvo - .05 * (demDe(i) || 0); } return l.slice().sort(function (a, b) { return nota(a) - nota(b); }); }
+    function umPorUm(x, s) {
+      var r = []; if (!(x.vb > 0)) return r;
+      var maxR = s >= 10 ? Math.floor(Math.min(s, x.vb * .5) / 10) * 10 : 0, lo = 1 - PA.rec.upMin / 100, hi = 1 - PA.rec.upMax / 100, justo = maxR ? 0 : x.vb * (1 + P.faixa / 100);
+      var cs = porAlvo(AN.candidatos(Math.max((x.vb + fica * maxR) * lo, justo)).filter(function (i) { return i.id !== x.id && i.vb >= x.vb * hi && !caindo(i); }), x.vb + fica * maxR / 2);
+      for (var k = 0; k < cs.length && r.length < 30; k++) {
+        var i = cs[k], gMin = i.vb / lo, robux = gMin > x.vb && i.vb > justo ? Math.ceil((gMin - x.vb) / fica / 10 - 1e-9) * 10 : 0, chega = x.vb + fica * robux;
+        if (robux > maxR || chega > i.vb / hi + 1e-6 || !aprovada([x], robux, [i])) continue;
+        var gasto = x.vb + robux; r.push({ item: i, dou: [x], robux: robux, pct: ((i.vb - gasto) / gasto) * 100 });
+      }
+      return r;
+    }
+    function emOrdem(l, rec) { return l.map(function (x, k) { var r = rec(x); return { x: x, k: k, v: r.every(verde) ? 0 : 1, dem: Math.min.apply(null, r.map(function (i) { return demDe(i) || 0; })) }; }).sort(function (a, b) { return a.v - b.v || b.dem - a.dem || a.k - b.k; }).map(function (o) { return o.x; }); }
+    var topo = AN.somaTopo(), cands = topo > 0 ? AN.candidatos() : [], up = [], robA = [], k;
+    for (k = 0; k < cands.length && up.length < 30; k++) { if (caindo(cands[k])) continue; var u = AN.contaUpgrade(cands[k]); if (u && aprovada(u.dou, 0, [cands[k]])) up.push({ item: cands[k], dou: u.dou, pct: u.pct }); }
+    var vs = AN.meus.map(function (x) { return x.vb; }).sort(function (x, y) { return x - y; }), piso = vs.length > 1 ? vs[0] + vs[1] : vs[0] || 0;
+    if (saldo >= 10 && topo > 0) {
+      var maxR0 = Math.min(saldo, topo * .5), teto = (topo + fica * maxR0) / (1 + PA.rec.upMin / 100), comR = porAlvo(AN.candidatos(teto).filter(function (x) { return x.vb > piso && !caindo(x); }), topo + fica * maxR0 / 2);
+      for (k = 0; k < comR.length && k < 80 && robA.length < 20; k++) { var a = AN.contaRobux(comR[k], saldo, PA.rec.upMin); if (a && aprovada(a.dou, a.robux, [comR[k]])) robA.push({ item: comR[k], dou: a.dou, robux: a.robux, pct: a.pct }); }
+    }
+    var listasUm = [], vistos = {}, um = [];
+    AN.meusOrdenados.forEach(function (x) { if (vistos[x.id] || listasUm.length >= 3) return; vistos[x.id] = 1; listasUm.push(umPorUm(x, saldo)); });
+    for (k = 0; k < 30; k++) listasUm.forEach(function (l) { if (l[k]) um.push(l[k]); });
+    function pares(lista, vales, n) {
+      var usados = {}, meus = {}, saida = [], cap = Math.max(2, Math.ceil(n / Math.max(1, AN.meus.length)));
+      vales.forEach(function (vale) {
+        for (var k = 0; k < lista.length && saida.length < n; k++) {
+          var c = lista[k]; if ((meus[c.dar.id] || 0) >= cap || saida.indexOf(c) >= 0) continue;
+          if (c.ok === false || !c.rec.every(function (i) { return !usados[i.id] && vale(i); })) continue;
+          if (c.ok == null) c.ok = aprovada([c.dar], 0, c.rec); if (!c.ok) continue;
+          c.rec.forEach(function (i) { usados[i.id] = 1; }); meus[c.dar.id] = (meus[c.dar.id] || 0) + 1; saida.push(c);
+        }
+      });
+      return saida;
+    }
+    var down = emOrdem(pares(topo > 0 ? AN.contasDowngrade(cands) : [], [verde, visto], MAX).map(function (x) { return { dou: [x.dar], robuxDou: 0, rec: x.rec }; }), function (t) { return t.rec; });
+    function tipo(l) { return emOrdem(l.filter(function (x) { return visto(x.item); }), function (x) { return [x.item]; }).map(function (x) { return { dou: x.dou, robuxDou: x.robux || 0, rec: [x.item] }; }); }
+    var tipos = [tipo(up), tipo(robA), tipo(um)], pos = [0, 0, 0], usados = {}, saida = [], mexeu = true;
+    while (saida.length < MAX && mexeu) {
+      mexeu = false;
+      for (k = 0; k < 3 && saida.length < MAX; k++) while (pos[k] < tipos[k].length) { var t = tipos[k][pos[k]++]; if (usados[t.rec[0].id]) continue; usados[t.rec[0].id] = 1; saida.push(t); mexeu = true; break; }
+    }
+    return { down: down, up: emOrdem(saida, function (t) { return t.rec; }) };
+  }
+  return { P: P, PA: PA, valorEfetivo: valorEfetivo, itemDoCatalogo: itemDoCatalogo, somarLado: somarLado, tipoTrocaLados: tipoTrocaLados, calcularVeredito: calcularVeredito, opFaixas: opFaixas, giroCor: giroCor, nivelVendas: nivelVendas, criarAnalisador: criarAnalisador, criarPlano: criarPlano };
+})();
+</script>
+
+<script>
+/* ===== 3. camada falsa: enche APP.dados e responde APP.acoes. Na v9.0 entra a real com o mesmo formato. ===== */
+var GUARDA = (function () {
+  let g = null;
+  try { g = window.salvarPrevia ? window.PREVIA_ESTADO : JSON.parse(localStorage.getItem('th-previa')); } catch (e) { g = null; }
+  /* mudou o formato dos dados falsos? some 1 aqui: eles recomeçam sozinhos e os votos ficam */
+  const VER = 2, op = g && g.op && g.op.votos ? g.op : { estilo: 'cartaz', votos: {} };
+  if (!g || g.ver !== VER) g = { ver: VER, sit: 'normal', sits: {}, tela: null, op };
+  let t, avisou = false;
+  const LIM = 190000; /* o TT recusa acima de 200 mil caracteres */
+  function enxuga() {
+    let s = JSON.stringify(g);
+    while (s.length > LIM) {
+      const maior = Object.values(g.sits).sort((a, z) => z.diario.length - a.diario.length)[0];
+      if (!maior || !maior.diario.length) break;
+      maior.diario.sort((a, z) => a.data - z.data).splice(0, 20); s = JSON.stringify(g);
+    }
+    return s;
+  }
+  function ja() {
+    let ok = false;
+    try { const s = enxuga(); if (window.salvarPrevia) ok = window.salvarPrevia(g); else { localStorage.setItem('th-previa', s); ok = true; } } catch (e) { ok = false; }
+    if (!ok && !avisou) GUARDA.falhou();
+    avisou = !ok;
+  }
+  return { g, falhou() {}, salva() { clearTimeout(t); t = setTimeout(ja, 150); } };
+})();
+
+var APP = (function () {
+  const R = REGRAS, P = R.P;
+  /* nome|value|rap|demanda|tendência|sinal (1 inflado, 2 moda)|RAP 24 h|value 24 h|vendas por dia|forma|cor */
+  const LISTA = `Crimson Catseye|13700|13920|3|2|0|2.2|0|2.2|olho|0
+Silverthorn Antlers|9000|7977|3|3|0|1.8|0|2.4|galho|1
+Radioactive Beast Mode|5800|6010|3|2|0|1.1|0|2.8|bicho|2
+Blizzard Beast Mode|5200|5480|3|3|0|6.2|8.3|3.1|bicho|3
+Sapphire Gaze|4100|3890|2|2|0|-0.7|0|3.2|olho|3
+Shaggy 2.0|3300|3150|2|2|0|-0.4|0|3.1|cabelo|4
+Supa Dupa Fly Cap|2600|2745|2|2|0|0.4|0|3.4|bone|0
+Supa Dupa Fly Cap 2|2450|2380|2|1|0|-5.4|-7.5|3.1|bone|5
+Red Tango|2350|2290|3|2|0|0.8|0|3.9|bicho|0
+Bluesteel Swordpack|0|1320|1|1|0|0|0|0.3|espada|3
+Business Cat Hat|1500|1610|2|2|0|-3.1|0|3.2|chapeu|4
+Chill Cap|1000|1080|2|2|0|0|0|3.3|bone|6
+Neon Bunny Ears|900|1690|1|4|1|38.5|0|0.8|galho|7
+Copper Goggles|850|870|2|2|0|1.9|0|4.1|olho|5
+Frosty Winter Scarf|760|790|3|3|0|3.3|0|5.2|cabelo|3
+Poisoned Horns of the Toxic Wasteland|7400|7150|3|2|0|0.9|0|2.1|galho|2
+Playful Vampire|6400|6620|3|3|0|2.6|0|2.5|bicho|8
+Golden Bandana|540|560|1|0|0|-2.2|-10|1.2|cabelo|5
+Pixel Party Shades|480|505|2|2|0|0.6|0|6.0|olho|7
+Rusty Knight Helm|0|2140|-1|-1|0|1.2|0|1.4|coroa|4
+Violet Sparkle Fedora|11200|10880|3|2|0|0.5|0|2.0|chapeu|8
+Lucky Clover Pin|320|330|2|2|0|0|0|7.5|olho|2
+Amethyst Crown|24500|23870|3|3|0|1.4|0|1.4|coroa|8
+Icebreaker Crown|31200|30400|3|2|0|0.8|0|1.1|coroa|3
+Ember Dominion Crown|38900|37650|4|3|0|2.9|4|1.2|coroa|5
+Emerald Sparkle Fedora|19800|19260|3|2|0|0.7|0|1.3|chapeu|2
+Ruby Sparkle Fedora|17600|17940|3|2|0|-0.6|0|1.5|chapeu|0
+Midnight Valk Helm|15300|14900|4|3|0|1.9|0|1.9|coroa|1
+Teal Storm Headphones|14300|13880|3|2|0|0.3|0|2.0|bone|6
+Fiery Horns of the Netherworld|12600|12310|4|3|0|2.1|0|2.6|galho|0
+Frozen Horns of the Frigid Planes|12100|11950|3|2|0|1.0|0|2.3|galho|3
+Rainbow Shaggy|10400|10120|3|2|0|0.4|0|2.4|cabelo|7
+Sunset Gaze|9600|9340|2|2|0|0.2|0|2.2|olho|5
+Obsidian Beast Mode|8700|8520|3|3|0|2.7|0|2.6|bicho|1
+Arctic Fox Hood|8200|8060|3|2|0|0.6|0|2.3|bicho|3
+Venom Eyes|7900|7720|2|2|0|-0.8|0|2.0|olho|2
+Prankster Grin|7100|6980|3|2|0|1.5|0|2.7|bicho|5
+Galaxy Beanie|6800|6590|2|2|0|0.1|0|2.1|bone|8
+Royal Ringmaster Hat|6200|6050|3|2|0|0.9|0|2.4|chapeu|0
+Cobalt Overseer|5600|5490|3|2|0|0.7|0|2.9|olho|3
+Molten Antlers|5100|5020|3|3|0|1.8|0|2.6|galho|5
+Lunar Tiara|4800|4690|2|2|0|-0.2|0|3.0|coroa|1
+Coral Wave Hair|4500|4420|3|2|0|0.6|0|3.5|cabelo|7
+Mint Beast Mode|4300|4210|3|2|0|0.9|0|3.4|bicho|6
+Plasma Swordpack|3900|3830|2|2|0|0.3|0|3.1|espada|7
+Sky Captain Cap|3700|3640|3|2|0|1.1|0|3.8|bone|3
+Honey Badger Hood|3500|3440|2|2|0|0.2|0|3.0|bicho|5
+Blue Wistful Wink|3100|3030|3|2|0|0.3|0|3.3|olho|3
+Jade Emperor Crown|2900|2860|2|2|0|0.4|0|3.2|coroa|2
+Velvet Top Hat|2750|2700|3|2|0|0.8|0|3.6|chapeu|8
+Scarlet Mohawk|2550|2510|2|2|0|0.1|0|3.4|cabelo|0
+Turbo Visor|2200|2160|3|3|0|2.4|0|4.2|bone|5
+Shadow Ninja Wrap|2050|2010|2|2|0|0.2|0|3.7|cabelo|1
+Candy Beanie|1900|1870|3|2|0|0.9|0|4.4|bone|7
+Star Headphones|1750|1720|2|2|0|0.5|0|3.5|bone|8
+Moss Antlers|1650|1610|2|2|0|0.3|0|3.3|galho|2
+Prism Glasses|1400|1380|3|2|0|1.2|0|4.8|olho|6
+Dusty Cowboy Hat|1250|1230|2|2|0|0.1|0|3.6|chapeu|4
+Koi Hood|1150|1120|2|2|0|0.6|0|3.4|bicho|0
+Lava Horns|950|930|3|3|0|3.8|0|5.5|galho|0
+Cloud Hoodie Cap|820|805|2|2|0|0.4|0|4.0|bone|1
+Tiny Jester|700|690|2|2|0|0.2|0|4.6|chapeu|7
+Pocket Dragon|620|610|3|2|0|1.0|0|6.1|bicho|2
+Egg of Fortune|410|400|2|2|0|0.3|0|8.0|olho|5
+Paper Crown|260|255|2|2|0|0|0|9.0|coroa|7
+Phantom Mask|6900|4300|2|4|1|41.0|0|0.7|bicho|1
+Hype Goggles|5400|5200|4|4|2|9.0|0|6.0|olho|7
+Broken Halo|3000|2950|0|0|0|-1.0|-6|0.2|coroa|1
+Sinking Cap|4700|4600|2|0|0|-4.0|-9|1.6|bone|4
+Forgotten Relic|0|2650|-1|-1|0|0.8|0|1.1|espada|5
+Chrome Circuit Hair|0|5850|-1|-1|0|1.4|0|3.2|cabelo|1
+Interstellar Wings of the Forgotten Astral Voyager|21900|21400|3|2|0|0.6|0|1.2|galho|7`.split('\n');
+  /* cópias no inventário: índice e, se houver, o hold */
+  const INV = [[0], [1], [2], [3], [3], [4], [5], [6], [6], [7], [8], [9, 'Libera em 2 dias'], [10], [11], [11], [12], [13], [14], [15], [16, 'Libera amanhã'], [17], [18], [19], [20], [21]];
+  const GENTE = 'luke_rbx nanda07 tradezin kaio_fps mel_doce77 zeca.trader blockstar_br duda_limiteds pedrin_op VortexCollector mari_rbx01 ghostly_noah theo_swaps bia_upgrades juninho_v2 NeonKitsune rafa_nao_sou_eu cometa_azul lipe_downs iris_trade toca_do_drago KingOfAdds vivi_plays samu_caps lua_nova22 dino_rico tatu_trader sol_limiteds bento_bx alice_w0nder guto_valk maré_alta kiwi_pro nina_rbx oliver_offers pixel_puma quique_br rubi_red skye_sales tomzinho'.split(' ');
+  const FAT = { normal: 1, vazia: 1, dois: 1, limite: 1, parada: 1, longos: 140 };
+  const TAGS = ['any', 'demand', 'rap', 'upgrade', 'downgrade', 'robux', 'rares', 'wishlist', 'adds'];
+  const MINV = 60000, HV = 60 * MINV, ESPERA = 15 * MINV, LIMITE = 60;
+  let sorte = 7; const rnd = () => { sorte |= 0; sorte = sorte + 0x6D2B79F5 | 0; let t = Math.imul(sorte ^ sorte >>> 15, 1 | sorte); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const um = l => l[Math.floor(rnd() * l.length)];
+
+  let sit, B, C, X, AN, PL, meusBrutos;
+  const ouvem = [], avisa = e => ouvem.forEach(f => f(e));
+
+  function catalogo() {
+    C = {}; X = {}; const k = FAT[sit];
+    /* com fotos do TT, cada item falso ganha um nome e uma foto que combinam; a escolha fica salva para não trocar entre aberturas */
+    const F = window.PREVIA_FOTOS || {}, NM = GUARDA.g.nomes = LISTA.map((l, n) => { const p = l.split('|')[0], a = (GUARDA.g.nomes || [])[n]; return F[p] ? p : F[a] ? a : ''; }), livres = Object.keys(F).filter(x => !NM.includes(x));
+    NM.forEach((x, n) => { if (!x) NM[n] = livres.shift() || LISTA[n].split('|')[0]; });
+    LISTA.forEach((l, n) => {
+      const p = l.split('|'), id = String(1000 + n), x = p.slice(1, 9).map(Number), arr = v => k > 1 ? Math.round(v * k / 50) * 50 : v;
+      const nome = k > 1 ? NM[n] + ' of the Everlasting Northern Frost' : NM[n];
+      C[id] = [nome, '', arr(x[1]), arr(x[0]) || -1, x[2], x[3], x[4], x[5], x[6]];
+      X[id] = { id, nome, base: NM[n], rap: arr(x[1]), value: arr(x[0]) || null, demanda: x[2], tendencia: x[3], inflado: !!(x[4] & 1), moda: !!(x[4] & 2), rap24: x[5], value24: x[6], vendas: x[7], forma: p[9], cor: +p[10] };
+      if (k > 1) X[id].vendas = +(x[7] / 2).toFixed(1);
+    });
+  }
+  const val = id => X[id].value != null ? X[id].value : X[id].rap;
+  function regra() {
+    AN = R.criarAnalisador({ catalogo: C }, P, Object.assign({}, R.PA));
+    AN.montarMeus(B.inv.map(x => [x.u, x.id, null, x.hold ? 1 : 0, null, 0]), B.ocultos);
+    PL = B.inv.length ? R.criarPlano(AN, B.robux, i => X[i.id].vendas) : { down: [], up: [] };
+  }
+
+  /* ---------- começo de cada situação ---------- */
+  function comeco() {
+    sorte = 7;
+    const agora = Date.now();
+    B = { v: agora, seq: 100, robux: 1250, inv: [], ocultos: {}, metas: [], trade: { dou: [], recebo: [], robuxDou: 0, robuxRecebo: 0 }, salvas: [], diario: [], perguntas: [], ads: [], novas: [], abertas: {}, avisos: { overpay: true, item: true, limite: true }, feitas: {}, sumidas: {},
+      auto: { ligado: false, acesso: true, prox: 0, usados: [], ultimo: null, ultimaHora: 0, fila: [], avisou: false } };
+    if (sit === 'vazia') { B.robux = 0; return regra(); }
+    const inv = sit === 'dois' ? [[3], [6]] : INV;
+    B.inv = inv.map((x, n) => ({ u: 'u' + n, id: String(1000 + x[0]), hold: x[1] || null }));
+    if (sit === 'longos') { B.robux = 1250000; }
+    B.metas = sit === 'dois' ? ['1033'] : ['1022', '1024', '1027'];
+    regra();
+    const ids = Object.keys(X), bons = ids.filter(i => !X[i].inflado && X[i].demanda !== 0);
+    /* anúncios de outras pessoas: alguns pedem item dele e valem a pena, o resto é sorteado */
+    const downs = PL.down.concat(AN.contasDowngrade(AN.candidatos()).filter((x, n) => n % 97 === 5).map(x => ({ dou: [x.dar], rec: x.rec }))), adds = ['1064', '1063'];
+    const cria = (of, pede, tags, robux) => ({ id: 'o' + (B.seq++), quem: sit === 'longos' ? 'xX_' + um(GENTE) + '_Colecionador_2009Xx' : GENTE[B.ads.length % GENTE.length], min: 2 + Math.round(B.ads.length * 1.4), of, robux: robux || 0, pede, tags: tags || [] });
+    downs.slice(0, 5).forEach((d, n) => B.ads.push(cria(d.rec.map(i => i.id).concat(n % 2 ? [] : adds.slice(0, 1)), [d.dou[0].id], n % 2 ? ['upgrade'] : [])));
+    PL.up.slice(0, 3).forEach(d => { if (!d.robuxDou) B.ads.push(cria([d.rec[0].id], d.dou.map(i => i.id), ['downgrade'])); });
+    if (sit === 'longos') { const m = AN.meusOrdenados.slice(0, 4); B.ads.unshift(cria(['1028', '1029', '1033', '1040'], m.map(i => i.id))); }
+    while (B.ads.length < 40) { const n = 1 + Math.floor(rnd() * 4), of = []; while (of.length < n) { const i = um(ids); if (!of.includes(i)) of.push(i); } const so = of.reduce((s, i) => s + val(i), 0), pd = ids.filter(i => val(i) > so * .97 && val(i) < so * 1.3 && !of.includes(i)); B.ads.push(cria(of, rnd() < .5 && pd.length ? [um(pd)] : [], [um(TAGS)],rnd() < .15 ? Math.floor(rnd() * 20) * 100 * FAT[sit] : 0)); }
+    /* o overpay que chega pouco depois de abrir */
+    const alvo = AN.meusOrdenados[sit === 'dois' ? 0 : 1], par = AN.contasDowngrade(AN.candidatos()).filter(x => x.dar.id === alvo.id)[2];
+    if (par) B.novas.push({ em: 25000, ad: { id: 'oNova', quem: 'overpay_do_caio', min: 0, of: par.rec.map(i => i.id).concat('1063'), robux: 0, pede: [alvo.id], tags: [] } });
+    /* 30 trades feitas */
+    const quantas = sit === 'dois' ? 3 : 30;
+    for (let k = 0; k < quantas; k++) {
+      let dou, rec, p, n = 0;
+      do { dou = Array.from({ length: 1 + Math.floor(rnd() * 2) }, () => um(bons)); rec = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => um(bons)); const a = dou.reduce((s, i) => s + val(i), 0); p = (rec.reduce((s, i) => s + val(i), 0) - a) / a * 100; } while ((p < -7 || p > 16 || dou.some(i => rec.includes(i))) && ++n < 4000);
+      B.diario.push({ id: 'd' + (B.seq++), data: agora - (1 + k * 2.9) * 86400000, dou, recebo: rec, robux: k % 9 === 4 ? 150 * FAT[sit] : 0 });
+    }
+    if (sit !== 'dois') B.perguntas.push({ id: '0', quando: 'hoje', dou: ['1057'], recebo: ['1056'], robux: 0 });
+    /* fila de anúncios dele */
+    const fila = PL.down.slice(0, 3).map(d => ({ dou: d.dou.map(i => i.id), quero: d.rec.map(i => i.id), tags: [] }));
+    const upF = PL.up.find(d => !d.robuxDou); if (upF && sit !== 'dois') fila.push({ dou: upF.dou.map(i => i.id), quero: upF.rec.map(i => i.id), tags: ['downgrade'] });
+    if (sit !== 'dois') fila.push({ dou: ['1009'], quero: [], tags: ['any', 'demand'] });
+    B.auto.fila = fila.map((x, n) => Object.assign({ id: 'f' + n, ligado: true }, x));
+    B.auto.ligado = sit !== 'dois';
+    B.auto.acesso = sit !== 'parada';
+    const nU = sit === 'limite' ? 60 : sit === 'dois' ? 0 : 14;
+    for (let k = 0; k < nU; k++) B.auto.usados.push(sit === 'limite' ? agora - 24 * HV + 25 * MINV + k * 24 * MINV : agora - 8 * MINV - (nU - 1 - k) * 40 * MINV);
+    B.auto.prox = agora + (nU && sit !== 'limite' ? 7 : 1) * MINV; B.auto.ultimo = nU ? 'f0' : null; B.auto.ultimaHora = nU ? agora - 8 * MINV : 0;
+  }
+
+  /* ---------- avaliar ---------- */
+  const item = r => { const i = R.itemDoCatalogo(C, r.id), m = r.u && B.inv.find(x => x.u === r.u); if (i && m) { i.doInventario = true; i.uaid = m.u; i.hold = !!m.hold; } return i; };
+  function avaliar(t) {
+    const dou = t.dou.map(item), rec = t.recebo.map(item), td = R.somarLado(dou, t.robuxDou || 0, false, P), tr = R.somarLado(rec, t.robuxRecebo || 0, false, P);
+    const tipo = R.tipoTrocaLados(td, tr), v = R.calcularVeredito(dou, rec, td, tr, tipo, t.robuxRecebo || 0, P);
+    if (!v) return null;
+    const dif = tr.value - td.value, pede = tipo === 'upgrade' ? P.reguaUp[2] : tipo === 'downgrade' ? P.reguaDown[2] : P.faixa, alertas = [];
+    rec.forEach(i => { if (i.projected) alertas.push(i.nome + ' está inflado.'); if (i.dem === 0) alertas.push(i.nome + ' tem demanda terrível.'); if (i.rap24 >= P.alertaRap24) alertas.push('O RAP de ' + i.nome + ' subiu ' + String(i.rap24).replace('.', ',') + '% em 24 h.'); });
+    dou.forEach(i => { if (i.hold) alertas.push(i.nome + ' está em hold.'); });
+    return { nivel: v.nivel, titulo: v.titulo, forma: v.forma, dif, pct: td.value ? dif / td.value * 100 : 0, dou: { value: td.value, rap: td.rap }, recebo: { value: tr.value, rap: tr.rap }, motivos: v.motivos, alertas, falta: v.nivel != null && v.nivel < 3 ? Math.max(0, Math.ceil(td.value * (1 + pede / 100) - tr.value)) : 0 };
+  }
+  const T = (dou, rec, rd, rr) => { const t = { dou: dou.map(i => ({ id: i.id, u: i.uaid })), recebo: rec.map(i => ({ id: i.id })), robuxDou: rd || 0, robuxRecebo: rr || 0 }; t.v = avaliar(t); return t; };
+  const deIds = (dou, rec, robux) => { const us = []; const t = { dou: dou.map(id => { const m = B.inv.find(x => x.id === id && !x.hold && !us.includes(x.u)); if (m) us.push(m.u); return { id, u: m && m.u }; }), recebo: rec.map(id => ({ id })), robuxDou: robux < 0 ? -robux : 0, robuxRecebo: robux > 0 ? robux : 0 }; t.v = avaliar(t); return t; };
+
+  /* ---------- montar APP.dados ---------- */
+  function ofertas(fil) {
+    fil = fil || {}; const r = [];
+    B.ads.forEach(a => {
+      const x = AN.analisar([a.id, 0, a.quem, a.quem, a.of, a.robux, a.pede, a.tags], fil.item || '', fil.forma || '');
+      if (x.descarte) return;
+      const deg = x.degraus.map(g => T(g.dou, g.rec, 0, x.pedeMeu ? Math.floor(a.robux * (1 - P.taxaRobux)) : 0)), fim = deg[deg.length - 1];
+      r.push(Object.assign({ id: a.id, pessoa: a.quem, min: a.min, pedeMeu: x.pedeMeu, aberta: !!B.abertas[a.id], degraus: deg }, fim));
+    });
+    return r.sort((a, z) => (z.pedeMeu - a.pedeMeu) || z.v.nivel - a.v.nivel || z.v.pct - a.v.pct);
+  }
+  const livres = id => B.inv.filter(x => x.id === id && !x.hold).length;
+  function filaDe() {
+    const a = B.auto, prox = proximo();
+    return a.fila.map(x => {
+      const falta = x.dou.find((id, n) => livres(id) < x.dou.slice(0, n + 1).filter(y => y === id).length);
+      const motivo = falta ? (B.inv.some(y => y.id === falta) ? 'item em hold' : 'você não tem mais o item') : '';
+      return Object.assign({}, x, { parado: motivo, estado: motivo ? 'parado' : !x.ligado ? 'fora' : x === prox ? 'proximo' : x.id === a.ultimo ? 'saiu' : 'fila' });
+    });
+  }
+  const serve = x => x.ligado && !x.dou.some((id, n) => livres(id) < x.dou.slice(0, n + 1).filter(y => y === id).length);
+  function proximo() { const l = B.auto.fila, k = l.findIndex(x => x.id === B.auto.ultimo); for (let n = 1; n <= l.length; n++) { const x = l[(k + n + l.length) % l.length]; if (serve(x)) return x; } return null; }
+  const dentro = () => { B.auto.usados = B.auto.usados.filter(t => t > B.v - 24 * HV); return B.auto.usados.length; };
+  function auto() {
+    const a = B.auto, n = dentro(), p = proximo(), est = !a.ligado ? 'off' : !a.acesso ? 'acc' : !p ? 'nada' : n >= LIMITE ? 'lim' : 'on', quando = est === 'lim' ? a.usados[0] + 24 * HV : Math.max(a.prox, B.v);
+    return { estado: est, usados: n, limite: LIMITE, proximoEm: Math.max(0, Math.round((quando - B.v) / 1000)), proximoHora: quando, ultimaHora: a.ultimaHora, fila: filaDe() };
+  }
+  function monta() {
+    const rap = B.inv.reduce((s, x) => s + X[x.id].rap, 0), antes = B.inv.reduce((s, x) => s + X[x.id].rap / (1 + X[x.id].rap24 / 100), 0), D = APP.dados;
+    D.conta = { robux: B.robux };
+    D.itens = X; D.inventario = B.inv.map(x => ({ u: x.u, id: x.id, hold: x.hold, usar: !B.ocultos[x.id] }));
+    D.resumo = { rap, value: B.inv.reduce((s, x) => s + val(x.id), 0), rap24: antes ? (rap / antes - 1) * 100 : 0 };
+    D.metas = B.metas.map(id => { const i = R.itemDoCatalogo(C, id), tem = B.inv.some(x => x.id === id), c = !tem && AN.contaAlvo(i), alvo = val(id) * (1 + R.PA.rec.upMin / 100), rob = c ? c.robux : 0, falta = c ? c.falta + Math.max(0, rob - B.robux) : Math.ceil(alvo); return { id, tem, falta: tem ? 0 : falta, pct: tem ? 100 : Math.max(0, Math.min(100, (1 - falta / alvo) * 100)), dou: c ? c.dou.map(d => ({ id: d.id, u: d.uaid })) : [], robuxDou: rob }; });
+    const maior = AN.meusOrdenados[0]; D.faixa = maior ? AN.candidatos(maior.vb * 1.25).filter(i => i.vb >= maior.vb * .8).sort((a, z) => Math.abs(a.vb - maior.vb) - Math.abs(z.vb - maior.vb)).slice(0, 12).map(i => i.id) : [];
+    D.trade = B.trade; D.trade.v = avaliar(B.trade);
+    D.ofertas = ofertas();
+    D.ideias = B.salvas.map(s => Object.assign({}, s, { v: avaliar(s), salva: true }));
+    const dn = PL.down.map(d => T(d.dou, d.rec)), up = PL.up.map(d => T(d.dou, d.rec, d.robuxDou));
+    for (let k = 0; k < 5; k++) [up[k], dn[k]].forEach((t, j) => { if (t) D.ideias.push(Object.assign(t, { id: 'i' + 'ud'[j] + t.dou.map(x => x.id).join('') + t.recebo.map(x => x.id).join(''), donos: 40 + X[t.recebo[0].id].nome.length * 7 })); });
+    D.diario = { trades: B.diario.map(t => Object.assign({}, t, { lucro: t.recebo.reduce((s, i) => s + val(i), 0) - t.dou.reduce((s, i) => s + val(i), 0) + (t.robux || 0) })).sort((a, z) => z.data - a.data), perguntas: B.perguntas };
+    D.mudancas = [...new Set(B.inv.map(x => x.id))].map(id => { const x = X[id], h = B.inv.find(y => y.id === id && y.hold); return { id, value24: x.value24, rap24: x.rap24, inflado: x.inflado, hold: h ? h.hold : null }; }).filter(m => m.inflado || m.hold || m.value24 || Math.abs(m.rap24) >= 1).sort((a, z) => (z.inflado - a.inflado) || Math.abs(z.value24) - Math.abs(a.value24) || Math.abs(z.rap24) - Math.abs(a.rap24));
+    D.auto = auto(); D.avisos = B.avisos; D.feitas = B.feitas; D.sumidas = B.sumidas;
+  }
+  function mudou(refaz) { if (refaz) regra(); monta(); GUARDA.g.sits[sit] = B; GUARDA.salva(); }
+
+  /* ---------- relógio: 15 min em 15 s, só com a tela aberta ---------- */
+  let ult = Date.now(), aberto = 0;
+  function solta(x) { const a = B.auto; a.usados.push(B.v); a.ultimo = x.id; a.ultimaHora = B.v; a.prox = B.v + ESPERA; if (dentro() >= LIMITE && !a.avisou) { a.avisou = true; if (B.avisos.limite) avisa({ tipo: 'aviso', texto: 'Limite de 60 atingido. Continua sozinho quando liberar.' }); } if (a.usados.length < 55) a.avisou = false; }
+  setInterval(() => {
+    const t = Date.now(), d = Math.min(t - ult, 1000); ult = t; if (document.hidden) return;
+    B.v += d * 60; aberto += d;
+    const a = B.auto, p = a.ligado && a.acesso && proximo();
+    if (p && B.v >= a.prox && dentro() < LIMITE) { solta(p); GUARDA.g.sits[sit] = B; GUARDA.salva(); }
+    APP.dados.auto = auto(); avisa({ tipo: 'tempo' });
+    if (B.novas.length && aberto >= B.novas[0].em) { const n = B.novas.shift(); B.ads.unshift(n.ad); mudou(); if (B.avisos.overpay) { const o = APP.dados.ofertas.find(x => x.id === n.ad.id); if (o) avisa({ tipo: 'aviso', texto: 'Overpay: ' + o.pessoa + ' quer seu ' + X[o.dou[0].id].nome + '.', oferta: o.id }); } }
+  }, 250);
+
+  const novoId = p => p + (B.seq++);
+  const acoes = {
+    /* contas, sem mudar nada */
+    avaliar, ofertas,
+    faixas(id) { const x = X[id], dem = x.demanda >= 0 ? x.demanda : R.nivelVendas(x.vendas), f = R.opFaixas(val(id), dem, P.opRegua); return { dar: f.dar.robux, pedir: f.pedir.robux, demanda: P.demandaCurta[dem], estimada: x.demanda < 0, giro: R.giroCor(x.vendas, val(id), P.giro), podeCair: x.value != null && x.value >= (1 + P.giro.riscoPct / 100) * x.rap, pedem: B.ads.filter(a => a.pede.includes(id)).length }; },
+    historicoRap(id) { const r = X[id].rap, s = +id, l = []; for (let k = 0; k < 46; k++) l.push(r * (1 - (45 - k) * .0022 + .035 * Math.sin((k + s) / 4.3) + .015 * Math.sin((k * (s % 13 + 3)) / 7))); const d = r - l[45]; return l.map((v, k) => Math.round(v + d * k / 45)); },
+    buscar(txt, meus) { const s = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = s(txt || '').trim().split(/\s+/), tem = {}; B.inv.forEach(x => { tem[x.id] = 1; }); return Object.keys(X).filter(id => (!meus || tem[id]) && q.every(p => s(X[id].nome).includes(p))).sort((a, z) => val(z) - val(a)); },
+    donos(id) { return Array.from({ length: 8 }, (_, k) => ({ nome: GENTE[(+id * 3 + k * 5) % GENTE.length], online: ['agora', 'há 4 min', 'há 11 min', 'há 26 min', 'há 1 h', 'há 2 h', 'há 5 h', 'ontem'][k], aberta: !!B.abertas[id + '|' + k], chave: id + '|' + k })); },
+    /* itens */
+    mudarRobux(n) { B.robux = n; mudou(true); },
+    marcarMeta(id) { B.metas = B.metas.includes(id) ? B.metas.filter(x => x !== id) : [...B.metas, id]; mudou(); },
+    usarItem(id, sim) { if (sim) delete B.ocultos[id]; else B.ocultos[id] = 1; mudou(true); },
+    /* trades */
+    mudarTrade(t) { B.trade = { dou: t.dou, recebo: t.recebo, robuxDou: t.robuxDou || 0, robuxRecebo: t.robuxRecebo || 0 }; mudou(); },
+    salvarIdeia(t) { B.salvas.unshift({ id: novoId('s'), dou: t.dou, recebo: t.recebo, robuxDou: t.robuxDou, robuxRecebo: t.robuxRecebo }); B.salvas = B.salvas.slice(0, 20); mudou(); },
+    apagarIdeia(id) { B.salvas = B.salvas.filter(x => x.id !== id); mudou(); },
+    marcarAberta(chave) { B.abertas[chave] = 1; mudou(); },
+    /* só na prévia: finge que a outra pessoa aceitou. No app de verdade o inventário muda sozinho. */
+    simularAceita(t) {
+      t.dou.forEach(r => { const k = B.inv.findIndex(x => x.u === r.u); if (k >= 0) B.inv.splice(k, 1); });
+      t.recebo.forEach(r => B.inv.push({ u: novoId('u'), id: r.id, hold: 'Libera em 2 dias' })); B.robux = Math.max(0, B.robux - (t.robuxDou || 0) + (t.robuxRecebo || 0));
+      B.perguntas.unshift({ id: novoId(''), quando: 'agora', dou: t.dou.map(x => x.id), recebo: t.recebo.map(x => x.id), robux: (t.robuxRecebo || 0) - (t.robuxDou || 0) }); mudou(true);
+    },
+    /* diário */
+    responderPergunta(id, sim) { const p = B.perguntas.find(x => x.id === id); if (sim) B.diario.push({ id: 'd' + id, data: Date.now(), dou: p.dou, recebo: p.recebo, robux: p.robux || 0 }); B.feitas['pg' + id] = sim ? 'Guardada no Diário' : 'Não foi trade'; mudou(); },
+    desfazerResposta(id) { B.diario = B.diario.filter(t => t.id !== 'd' + id); delete B.feitas['pg' + id]; mudou(); },
+    registrarTrade(t) { B.diario.push({ id: novoId('d'), data: t.data, dou: t.dou.map(x => x.id), recebo: t.recebo.map(x => x.id), robux: t.robux || 0, manual: true }); mudou(); },
+    apagarTrade(id) { B.diario = B.diario.filter(t => t.id !== id); mudou(); },
+    /* anúncios automáticos */
+    ligarFila(sim) { B.auto.ligado = sim; if (sim && B.auto.prox < B.v) B.auto.prox = B.v + MINV; mudou(); },
+    conectar() { B.auto.acesso = true; B.auto.prox = Math.max(B.auto.prox, B.v + MINV); mudou(); },
+    salvarAnuncio(a) { const x = B.auto.fila.find(y => y.id === a.id), d = { dou: a.dou, quero: a.quero, tags: a.tags }; if (x) Object.assign(x, d); else B.auto.fila.push(Object.assign({ id: novoId('f'), ligado: true }, d)); mudou(); },
+    apagarAnuncio(id) { B.auto.fila = B.auto.fila.filter(x => x.id !== id); mudou(); },
+    ligarAnuncio(id, sim) { B.auto.fila.find(x => x.id === id).ligado = sim; mudou(); },
+    publicar(a) { if (!B.auto.acesso) return { ok: false, motivo: 'Conecte o Rolimon\'s primeiro.' }; if (dentro() >= LIMITE) return { ok: false, motivo: 'Limite de 60 atingido.' }; if (B.v < B.auto.prox && B.auto.usados.length) return { ok: false, espera: B.auto.prox }; solta({ id: a.id || B.auto.ultimo }); mudou(); return { ok: true }; },
+    sugerirAnuncio(ja) { const usado = {}; B.auto.fila.concat(ja || []).forEach(x => { usado[x.dou.join() + '|' + x.quero.join()] = 1; }); const l = PL.down.concat(PL.up.filter(d => !d.robuxDou)).map(d => ({ dou: d.dou.map(i => i.id), quero: d.rec.map(i => i.id), tags: [] })); return l.find(x => !usado[x.dou.join() + '|' + x.quero.join()]) || null; },
+    /* geral */
+    mudarAviso(k, sim) { B.avisos[k] = sim; mudou(); },
+    marcarFeita(id, texto) { if (texto) B.feitas[id] = texto; else delete B.feitas[id]; mudou(); }
+  };
+  const teste = {
+    situacao: () => sit,
+    muda(s) { sit = GUARDA.g.sit = s; aberto = 0; catalogo(); B = GUARDA.g.sits[s] || null; if (B) regra(); else comeco(); Object.assign(B.sumidas, B.feitas); B.feitas = {}; B.perguntas = B.perguntas.filter(p => !B.sumidas['pg' + p.id]); mudou(); },
+    recomeca() { GUARDA.g.sits = {}; teste.muda(sit); }
+  };
+  return { dados: {}, acoes, teste, deIds, ouvir: f => ouvem.push(f) };
+})();
+try { APP.teste.muda(GUARDA.g.sit); } catch (e) { GUARDA.g.sits = {}; GUARDA.g.tela = null; APP.teste.muda('normal'); }
+</script>
+
+<script>
+/* ===== 4. telas: só leem APP.dados e chamam APP.acoes ===== */
+var TELAS = (function () {
+  const D = APP.dados, A = APP.acoes;
+  /* ---------- fotos, ou formas no lugar ---------- */
+  const CORES = [['#ff6a78', '#c23548'], ['#dfe6ee', '#8f9fb3'], ['#8fdc5a', '#4c9f33'], ['#79b8f2', '#3f86cf'], ['#b57f5a', '#74492f'], ['#ffa24d', '#c4632a'], ['#54cfd0', '#24898f'], ['#ffb3dc', '#d56ba6'], ['#b98cff', '#7a4bc4']];
+  const ART = {
+    olho: (c, d) => `<path d="M6 34C16 18 48 18 58 34C48 48 16 48 6 34Z" fill="${c}"/><ellipse cx="32" cy="33" rx="7" ry="13" fill="#20050f"/><path d="M6 34C16 48 48 48 58 34C48 41 16 41 6 34Z" fill="${d}"/><circle cx="35" cy="28" r="2.6" fill="#fff"/>`,
+    bicho: (c, d) => `<path d="M10 12L22 20Q32 15 42 20L54 12L52 40Q46 56 32 56Q18 56 12 40Z" fill="${c}"/><path d="M32 17V56Q46 56 52 40L54 12L42 20Q37 17 32 17Z" fill="${d}"/><path d="M18 31l10 4-9 4zM46 31l-10 4 9 4z" fill="#fff"/><path d="M24 47l4-3 4 3 4-3 4 3-8 5z" fill="#fff"/>`,
+    bone: (c, d) => `<path d="M10 38Q10 16 32 16Q52 16 52 36L52 40H10Z" fill="${c}"/><path d="M32 16Q52 16 52 36V40H34Z" fill="${d}"/><path d="M8 38H50Q62 40 61 46Q36 41 8 46Z" fill="${d}"/><circle cx="32" cy="16" r="2.6" fill="${c}"/>`,
+    coroa: (c, d) => `<path d="M8 20L20 32L32 12L44 32L56 20L51 50H13Z" fill="${c}"/><path d="M32 12L44 32L56 20L51 50H32Z" fill="${d}"/><path d="M13 50H51V56H13Z" fill="${d}"/><circle cx="32" cy="41" r="4" fill="#fff"/>`,
+    galho: (c, d) => `<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><path stroke="${c}" d="M28 54C26 42 16 40 13 28C11 20 14 14 12 7M13 28L4 21M16 36L6 35M13 19L21 11"/><path stroke="${d}" d="M36 54C38 42 48 40 51 28C53 20 50 14 52 7M51 28L60 21M48 36L58 35M51 19L43 11"/></g><path d="M22 53H42L39 60H25Z" fill="${d}"/>`,
+    espada: (c, d) => `<path d="M10 8L18 10L44 42L39 47L10 16Z" fill="${c}"/><path d="M54 8L46 10L20 42L25 47L54 16Z" fill="${d}"/><path d="M34 50L48 38M30 50L16 38" stroke="${d}" stroke-width="5" stroke-linecap="round"/><path d="M44 46L52 56M20 46L12 56" stroke="#8b5a44" stroke-width="6" stroke-linecap="round"/>`,
+    chapeu: (c, d) => `<ellipse cx="32" cy="44" rx="28" ry="8" fill="${d}"/><path d="M16 42L19 18Q32 24 45 18L48 42Q32 49 16 42Z" fill="${c}"/><path d="M16.6 36L16 42Q32 49 48 42L47.4 36Q32 43 16.6 36Z" fill="#241a1a"/>`,
+    cabelo: (c, d) => `<path d="M32 8Q10 8 9 32Q8 48 14 57L20 46L22 57L26 40Q22 32 27 26Q38 30 44 26L42 57L47 46L51 57Q57 46 55 32Q54 8 32 8Z" fill="${c}"/><path d="M32 8Q54 8 55 32Q57 46 51 57L47 46L42 57L44 26Q46 15 32 8Z" fill="${d}"/>`
+  };
+  const I = { liga: 'M12 3v9M6.5 6.8a8 8 0 1 0 11 0', chave: 'M14 10a5 5 0 1 0-3 3l2 2h2v2h2v2h3v-3z', mais: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', seta: 'M6 9l6 6 6-6' };
+  const ic = (n, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const X = id => D.itens[id], nome = id => esc(X(id).nome), val = id => X(id).value != null ? X(id).value : X(id).rap;
+  const forma = x => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[x.forma](...CORES[x.cor])}</svg>`;
+  const ph = id => { const x = X(id), u = (window.PREVIA_FOTOS || {})[x.base]; return `<span class="ph" data-ph="${id}">${u ? `<img src="${esc(u)}" alt="">` : forma(x)}</span>`; };
+  document.addEventListener('error', e => { const p = e.target.closest && e.target.closest('[data-ph]'); if (p) p.innerHTML = forma(X(p.dataset.ph)); }, true);
+
+  /* ---------- números ---------- */
+  const f = n => Math.round(n).toLocaleString('pt-BR'), d1 = n => Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const sinal = n => n > 0 ? '+' : n < 0 ? '−' : '', pc = n => (Math.abs(n) < .05 ? '' : sinal(n)) + d1(n) + '%', df = n => sinal(Math.round(n)) + f(Math.abs(n));
+  const hora = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), dia = ms => { const d = new Date(ms); return d.getDate() + ' ' + ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getMonth()]; };
+  const relog = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), abrev = n => n >= 999950 ? (n / 1e6).toFixed(2).replace('.', ',') + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1).replace('.', ',') + 'K' : f(n);
+  const plural = (n, a, z) => n + ' ' + (n === 1 ? a : z), tam = t => t.length <= 6 ? '' : t.length <= 8 ? 'm' : t.length <= 10 ? 'p' : t.length <= 12 ? 'q' : 'u', N2 = t => t.length > 10 ? 'u' : '';
+  const gan = v => v.dif < 0 && v.nivel > 2 ? 'Paga ' + f(-v.dif) : df(v.dif) || '0', campo = v => v.nivel === -1 ? 'cw' : v.nivel < 2 ? 'cn' : v.nivel === 2 ? 's1' : 'cg', tinta = v => v.nivel === -1 ? 'w' : v.nivel < 2 ? 'n' : v.nivel === 2 ? '' : 'g';
+  const TEND = ['Caindo', 'Instável', 'Estável', 'Subindo', 'Oscilando'], ROT = { any: 'Any', demand: 'Demand', rap: 'RAP', upgrade: 'Upgrade', downgrade: 'Downgrade', robux: 'Robux', rares: 'Rares', wishlist: 'Wishlist', adds: 'Adds' };
+
+  /* ---------- estado só da tela ---------- */
+  const U = Object.assign({ tab: 'agora', seg: { itens: 'Tenho', trades: 'Avaliar', anuncios: 'Dos outros' }, ord: 'RAP', forma: 'Todos', filtro: '', per: '30 dias', ab: false }, GUARDA.g.tela || {}, { rol: {}, novo: null, antiga: null, q: '' });
+
+  /* ---------- peças ---------- */
+  const b = (t, a, c = '', x = '') => `<button type="button" class="b ${c}" data-a="${a}" ${x}>${t}</button>`, bs = (...l) => `<div class="bs">${l.filter(Boolean).join('')}</div>`;
+  const K = (cor, t, leg, slot, c = '') => `<section class="S K ${cor} ${c}"><h1 class="ini big ${/\d/.test(t) ? 'num' : ''} ${tam(t)}">${t}</h1>${leg}${slot}</section>`;
+  const leg = (a, d) => d === undefined ? `<p class="leg">${a}</p>` : `<p class="leg par"><span>${a}</span><small class="c1 num">${d}</small></p>`;
+  const seg = (k, l, v = U.seg[k]) => `<div class="seg" role="group">${l.map(x => `<button type="button" data-a="seg:${k}:${x}" aria-pressed="${v === x}">${x}</button>`).join('')}</div>`;
+  const filtro = () => bs(...['Todos', 'Upgrade', 'Downgrade'].map(x => b(x, 'forma:' + x, U.forma === x ? '' : 't', `aria-pressed="${U.forma === x}"`)));
+  const quadro = (l, robux) => `<span class="q ${l.length === 1 && !robux ? 'um' : ''} ${l.length > 2 && robux ? 'mi' : ''}">${l.map(x => ph(x.id || x)).join('')}${robux ? `<b class="num">+ ${f(robux)} Robux</b>` : ''}</span>`;
+  const tro = (t, id) => `<button type="button" class="tro" data-a="trade:${id}" aria-label="Abrir detalhes da trade">${quadro(t.dou, t.robuxDou)}<i>por</i>${quadro(t.recebo, t.robuxRecebo)}</button>`;
+  const quem = a => `<span class="fx" style="gap:0"><span class="c1">${esc(a.pessoa)}</span><span class="num" style="flex:none">, ${a.min ? a.min + ' min' : 'agora'}</span></span>`;
+  const corpo = h => `<div class="corpo">${h}</div>`, nada = t => `<p class="pe sub">${t}</p>`;
+  const linha = (id, a, dir = '', sub = '') => `<button type="button" class="L" data-a="${a}">${ph(id)}<span class="f1"><span class="c2">${nome(id)}</span>${sub ? `<small class="${sub[1] || ''}">${sub[0]}</small>` : ''}</span>${dir}</button>`;
+  const num = (t, c = '') => `<span class="num v ${c}">${t}</span>`;
+  const sw = (a, on, r) => `<button type="button" class="sw" role="switch" aria-checked="${!!on}" aria-label="${r}" data-a="${a}"><i></i></button>`;
+  const cartao = (t, id, dir, acao) => `<article class="S T pt"><h2 class="num ${tinta(t.v)} ${N2(gan(t.v))}">${gan(t.v)}</h2>${leg(t.v.titulo, dir)}${tro(t, id)}${bs(b('Detalhes', 'trade:' + id, 't'), acao)}</article>`;
+  function det(t, v, so) {
+    const lado = (n, l, robux, s) => `<p class="c"><span>${n}</span><span class="num">${f(s.value)}</span></p>${so ? '' : l.map(x => `<div class="i">${ph(x.id)}<span class="f1">${nome(x.id)}</span><span class="num">${f(val(x.id))}</span></div>`).join('') + (robux ? `<div class="i"><span class="f1">Robux</span><span class="num">${f(robux)}</span></div>` : '')}<p class="rp"><span>RAP</span><span class="num">${f(s.rap)}</span></p>`;
+    const cor = { pos: 'g', neg: 'n', warn: 'w' };
+    return `<div class="det">${lado(t.feita ? 'Dei' : 'Dou', t.dou, t.robuxDou, v.dou)}${lado(t.feita ? 'Recebi' : 'Recebo',t.recebo, t.robuxRecebo, v.recebo)}<ul>${v.alertas.map(x => `<li class="w">${esc(x)}</li>`).join('')}${v.falta ? `<li>Para valer a pena, peça mais <b class="num">${f(v.falta)}</b>.</li>` : ''}<li>Diferença de ${pc(v.pct)} em value.</li>${v.motivos.map(m => `<li><b>${m.r}:</b> <span class="${cor[m.c] || ''}">${m.t}</span></li>`).join('')}</ul></div>`;
+  }
+
+  /* ---------- anúncios automáticos ---------- */
+  function autoV() {
+    const a = D.auto, h = hora(a.proximoHora);
+    return { off: { cor: 's1', t: 'Desligado', s: 'Nenhum anúncio sai sozinho', l: ['Anúncios automáticos', 'Nenhum sai sozinho', 'Desligado'] },
+      on: { cor: 'cg', t: 'Ligado', s: `Próximo em ${relog(a.proximoEm)}, às ${h}`, l: ['Próximo anúncio', `O último saiu às ${hora(a.ultimaHora)}`, relog(a.proximoEm)] },
+      nada: { cor: 'cw', t: 'Fila vazia', s: 'Ligue ou crie um anúncio abaixo', l: ['Anúncios parados', 'Nenhum pronto na fila', 'Parado'] },
+      lim: { cor: 'ch', t: 'Limite de 60', s: `Continua sozinho em ${relog(a.proximoEm)}`, l: ['Limite de 60 atingido', 'Continua sozinho quando liberar', relog(a.proximoEm)] },
+      acc: { cor: 'cw', t: 'Sem acesso', s: 'Parou. Conecte o Rolimon\'s de novo', l: ['Anúncios parados', 'Sem acesso ao Rolimon\'s', 'Parado'] } }[a.estado];
+  }
+  const estAd = x => x.estado === 'parado' ? 'Parou: ' + x.parado : x.estado === 'fora' ? 'Fora da fila' : D.auto.estado === 'off' ? 'Pronto para sair' : D.auto.estado === 'acc' ? 'Espera o acesso' : D.auto.estado === 'lim' && x.estado === 'proximo' ? 'Espera a vaga' : x.estado === 'proximo' ? 'É o próximo' : x.estado === 'saiu' ? `Saiu às ${hora(D.auto.ultimaHora)}` : 'Na fila';
+  /* muda só os textos vivos: nada pula, nada rola */
+  function vivo() {
+    const a = autoV(), n = D.auto.usados, T = { t: a.t, s: a.s, n: `${n} de ${D.auto.limite} em 24 h`, l0: a.l[0], l1: a.l[1], l2: a.l[2] };
+    tela.querySelectorAll('[data-v]').forEach(e => { const k = e.dataset.v; if (k === 'cor') { const c = 'S K ' + a.cor; if (e.className !== c) e.className = c; return; } if (k === 'bar') { e.style.width = n / D.auto.limite * 100 + '%'; return; } const t = k[0] === '#' ? (x => x ? estAd(x) : '')(D.auto.fila.find(x => x.id === k.slice(1))) : T[k]; if (e.textContent !== t) e.textContent = t; });
+  }
+
+  /* ---------- telas ---------- */
+  function tarefas() {
+    const L = [], o = D.ofertas.filter(x => x.pedeMeu && x.v.nivel >= 3 && !D.sumidas['of' + x.id]).sort((a, z) => z.v.dif - a.v.dif)[0], hold = D.auto.fila.find(x => x.estado === 'parado'), i = D.ideias.find(x => !x.salva && !D.sumidas['id' + x.id]), mu = D.mudancas.find(m => (m.inflado || m.value24 < 0) && !D.sumidas['mu' + m.id]);
+    D.diario.perguntas.forEach(pg => { L.push({ id: 'pg' + pg.id, k: 's1', h: 'Você fez esta trade?', s: 'Seus itens mudaram', d: pg.quando, x: acha('pg' + pg.id), tid: 'pg' + pg.id, b: [b('Sim, fiz', 'resp:' + pg.id + ':1'), b('Não', 'resp:' + pg.id + ':0', 't')], desf: 'desresp:' + pg.id }); });
+    if (D.auto.estado === 'acc') L.unshift({ id: 'acc', k: 'cw', h: 'Anúncios pararam', s: 'O acesso ao Rolimon\'s venceu', b: [b(ic('chave') + 'Conectar', 'conecta')] });
+    if (o) L.push({ id: 'of' + o.id, k: 'cg', g: gan(o.v), s: o.v.titulo, d: quem(o), x: o, tid: o.id, b: [b('Abrir trade', 'roblox:' + o.id)] });
+    if (hold && D.auto.estado !== 'off') L.push({ id: 'ho' + hold.id, k: 'cw', h: 'Anúncio parou', s: hold.parado[0].toUpperCase() + hold.parado.slice(1), i: hold.dou[0], b: [b('Trocar item', 'edita:' + hold.id)] });
+    if (mu) L.push({ id: 'mu' + mu.id, k: 'cn', h: mu.inflado ? 'Item inflado' : 'Value caiu', s: nome(mu.id), i: mu.id, b: [b('Ver item', 'item:' + mu.id), b('Ok', 'feita:mu' + mu.id + ':Visto', 't')] });
+    if (i) L.push({ id: 'id' + i.id, k: 'cb', h: 'Mande esta trade', s: i.v.titulo, d: gan(i.v).replace('Paga', 'paga'), x: i, tid: i.id, b: [b('Ver donos', 'donos:' + i.id)] });
+    return L.filter(t => !D.sumidas[t.id]);
+  }
+  const V = {
+    agora() {
+      const L = tarefas(), a = autoV(), aj = `<button type="button" class="L" data-a="ajustes"><b class="f1">Ajustes e ajuda</b></button>`;
+      const au = D.auto.fila.length ? `<button type="button" class="L" data-a="ir:anuncios:Meus"><span class="f1"><b data-v="l0">${a.l[0]}</b><small data-v="l1">${a.l[1]}</small></span><span class="num v4" data-v="l2">${a.l[2]}</span></button>` : '';
+      if (!L.length) return K('cr', 'Nada para fazer agora', leg('Trade boa ou anúncio parado aparece aqui.'), bs(b('Avaliar trade', 'ir:trades:Avaliar'), b('Ver anúncios', 'ir:anuncios:Dos outros', 't')), 'cheio r1') + au + aj;
+      return L.map((t, k) => {
+        const F = D.feitas[t.id], tit = t.g ? (k ? `<h2 class="num ${N2(t.g)}">${t.g}</h2>` : `<h1 class="big num ${tam(t.g)}">${t.g}</h1>`) : `<h2>${t.h}</h2>`, txt = tit + leg(t.i ? `<span class="c2">${t.s}</span>` : t.s, t.d);
+        return `<section class="S T ${t.k} ${k ? '' : 'um'} ${F ? 'feito' : ''}">${t.i ? `<div class="fx lado-ph"><div class="f1">${txt}</div>${ph(t.i)}</div>` : txt}${t.x ? tro(t.x, t.tid) : ''}${bs(...(F ? [b(F + '. Desfazer', t.desf || 'feita:' + t.id)] : t.b))}</section>`;
+      }).join('') + au + aj;
+    },
+    itens() {
+      if (!D.inventario.length && !D.metas.length && U.seg.itens === 'Tenho') return K('cr', 'Nenhum limited ainda', leg('Seus itens aparecem aqui assim que entrarem na conta.'), bs(b('Adicionar meta', 'pega:meta')), 'cheio');
+      const sg = seg('itens', ['Tenho', 'Metas']);
+      if (U.seg.itens === 'Metas') {
+        const M = D.metas, da = M.filter(m => !m.falta).length, fx = D.faixa.filter(id => !M.some(m => m.id === id));
+        return K('s1', M.length ? `${da} de ${M.length}` : 'Nenhuma meta', leg(M.length ? (da ? 'já dá para trocar' : 'Nenhuma dá para trocar ainda') : 'Escolha um item que você quer'), bs(b('Adicionar meta', 'pega:meta'))) + sg + corpo(M.map(m => `<button type="button" class="L it" data-a="item:${m.id}">${ph(m.id)}<span class="f1"><span class="c2">${nome(m.id)}</span><b class="v4 ${m.falta ? '' : 'g'}">${m.tem ? 'Você já tem' : m.falta ? 'Faltam ' + f(m.falta) : 'Já dá para trocar'}</b><span class="bar ${m.falta ? '' : 'g'}" style="margin-top:6px"><i style="width:${m.pct}%"></i></span></span></button>`).join('') +
+          (fx.length ? `<h2 class="tit">Na sua faixa</h2>` + fx.map(id => linha(id, 'item:' + id, num(f(val(id))))).join('') : ''));
+      }
+      const r = D.resumo;
+      return K('cr', f(r.rap), leg(`RAP, ${pc(r.rap24)} em 24 h`, 'Value ' + f(r.value)), bs(b('O que mudou', 'mudou'))) + sg + corpo(`<button type="button" class="L bx" data-a="ord" aria-label="Trocar a ordem"><span class="f1 sub">${plural(D.inventario.length, 'item', 'itens')}, ${f(D.conta.robux)} Robux</span><b>Por ${U.ord}</b></button>${D.inventario.length > 8 ? `<div class="buscar"><input class="in" data-q="itens" type="search" enterkeyhint="search" placeholder="Buscar nos meus itens" aria-label="Buscar nos meus itens" value="${esc(U.q)}"></div>` : ''}<div id="lista">${this.lista()}</div>`);
+    },
+    lista() {
+      const cop = {}; D.inventario.forEach(x => { (cop[x.id] = cop[x.id] || []).push(x); });
+      const nota = { RAP: id => X(id).rap, value: val, 'subida': id => X(id).rap24 }[U.ord], L = A.buscar(U.q, true).filter(id => cop[id]).sort((a, z) => nota(z) - nota(a));
+      return L.map(id => { const x = X(id), n = cop[id].length, h = cop[id].find(y => y.hold), semV = U.ord === 'value' && x.value == null; return `<button type="button" class="L it" data-a="item:${id}">${ph(id)}<span class="f1"><span class="c2">${nome(id)}${n > 1 ? ` <span class="sub">(${n} cópias)</span>` : ''}</span><span class="v num">${f(U.ord === 'value' ? val(id) : x.rap)}${x.inflado ? '<span class="w">Inflado</span>' : h ? '<span class="h">Em hold</span>' : semV ? '<span class="sub">Sem value</span>' : Math.abs(x.rap24) >= .05 ? `<span class="${x.rap24 > 0 ? 'g' : 'n'}">${pc(x.rap24)}</span>` : ''}</span></span></button>`; }).join('') || nada('Nenhum item com esse nome.');
+    },
+    trades() {
+      if (U.antiga) return this.antiga();
+      const g = U.seg.trades, sg = seg('trades', ['Avaliar', 'Down e Up', 'Diário']);
+      if (g === 'Down e Up') {
+        const T = D.ideias, L = T.filter(x => U.forma === 'Todos' || x.v.forma === U.forma.toLowerCase());
+        return K('s1', T.length ? plural(T.length, 'trade', 'trades') : 'Nenhuma trade', leg(T.length ? 'com os seus itens' : 'Aparece quando uma troca valer a pena'), T.length ? filtro() : bs(b('Avaliar trade', 'seg:trades:Avaliar'))) + sg + corpo(L.map(x => cartao(x, x.id, x.salva ? 'salva por você' : plural(x.donos, 'dono', 'donos'), b('Ver donos', 'donos:' + x.id))).join('') || (T.length ? nada(`Nenhum ${U.forma.toLowerCase()} agora.`) : ''));
+      }
+      if (g === 'Diário') {
+        const d = { '7 dias': 7, '30 dias': 30, 'tudo': 1e5 }[U.per], TT = D.diario.trades, L = TT.filter(t => t.data > Date.now() - d * 86400000), s = L.reduce((x, t) => x + t.lucro, 0), bom = L.filter(t => t.lucro > 0).length, add = bs(b('Adicionar trade antiga', 'antiga'));
+        return (TT.length ? K(s < 0 ? 'cn' : s ? 'cg' : 's1', df(s) || '0', leg(`${bom} de ${L.length} com ganho`), add) : K('s1', 'Nenhuma trade', leg('As que você fizer ficam aqui'), add)) + sg + corpo((TT.length ? `<button type="button" class="L bx" data-a="per" aria-label="Trocar o período"><span class="f1 sub">Pelo value de hoje</span><b>${U.per === 'tudo' ? 'Desde o começo' : 'Últimos ' + U.per}</b></button>` : '') + L.map(t => `<button type="button" class="L dia" data-a="trade:${t.id}"><span class="fx" style="justify-content:space-between"><span class="sub">${dia(t.data)}${t.robux ? `, ${df(t.robux)} Robux` : ''}</span><b class="num v4 ${t.lucro > 0 ? 'g' : t.lucro < 0 ? 'n' : ''}">${df(t.lucro) || '0'}</b></span><span class="tr">${t.dou.map(ph).join('')}<em>por</em>${t.recebo.map(ph).join('')}</span></button>`).join(''));
+      }
+      const t = D.trade, v = t.v && t.v.nivel != null ? t.v : null, algo = t.dou.length || t.recebo.length || t.robuxDou || t.robuxRecebo;
+      return (v ? K(campo(v), gan(v), leg(v.titulo), bs(b((U.ab ? 'Fechar' : 'Por quê?') + ic('seta', 'seta'), 'abrev', '', `aria-expanded="${U.ab}"`))) : K('cr', 'Vale?', leg('Escolha o que dá e o que recebe'), bs(b('Escolher itens', t.dou.length ? 'pega:rec' : 'pega:dou')))) + (v && U.ab ? `<div class="S s1 porque">${det(t, v, 1)}</div>` : '') + sg + corpo(lado('dou', 'Dou', t.dou, t.robuxDou) + lado('rec', 'Recebo', t.recebo, t.robuxRecebo) + (algo ? `<div class="S pe">${bs(b('Limpar', 'limpa', 't'), b('Salvar', 'salva'))}</div>` : ''));
+    },
+    antiga() {
+      const a = U.antiga, s = l => l.reduce((x, i) => x + val(i.id), 0), l = s(a.recebo) - s(a.dou) + (a.robux || 0), ok = a.dou.length && a.recebo.length;
+      return K(ok ? (l < 0 ? 'cn' : 'cg') : 's1', ok ? df(l) || '0' : 'Trade antiga', leg(ok ? 'Pelo value de hoje' : 'Escolha o que deu e o que recebeu'), bs(b('Cancelar', 'cancela', 't'), b('Guardar', 'guardaAntiga'))) + corpo(`<div class="buscar"><input class="in" type="date" data-q="data" aria-label="Data da trade" value="${new Date(a.data).toISOString().slice(0, 10)}"></div>` + lado('adou', 'Dei', a.dou) + lado('arec', 'Recebi', a.recebo, a.robux));
+    },
+    anuncios() {
+      if (U.novo) return this.novo();
+      const sg = seg('anuncios', ['Dos outros', 'Meus']);
+      if (U.seg.anuncios === 'Meus') {
+        const a = autoV(), e = D.auto.estado;
+        const bt = e === 'acc' ? bs(b(ic('chave') + 'Conectar', 'conecta', 'xl', 'style="flex:2"'), b('Desligar', 'auto:0', 'xl t', 'style="font-size:var(--t5)"')) : bs(e === 'off' ? b(ic('liga') + 'Ligar', 'auto:1', 'xl') : b(ic('liga') + 'Desligar', 'auto:0', 'xl'));
+        return `<section class="S K ${a.cor}" data-v="cor"><p class="ini teste">Teste. Nada é publicado.</p><h1 class="big ${tam('x'.repeat(Math.max(9, a.t.length)))}" data-v="t">${a.t}</h1><p class="leg num" data-v="s">${a.s}</p><div class="med"><span class="bar"><i data-v="bar" style="width:${D.auto.usados / D.auto.limite * 100}%"></i></span><span class="num" data-v="n">${D.auto.usados} de ${D.auto.limite} em 24 h</span></div>${bt}</section>` + sg +
+          corpo(D.auto.fila.map(x => { const t = nome(x.dou[0]) + (x.dou.length > 1 ? ` e mais ${x.dou.length - 1}` : ''); return `<div class="L fi0"><button type="button" class="fx f1" data-a="edita:${x.id}">${ph(x.dou[0])}<span class="f1"><b class="c2">${t}</b>${x.quero.length && D.auto.fila.some(y => y !== x && y.dou.join() === x.dou.join()) ? `<small class="c1">Quer ${nome(x.quero[0])}${x.quero.length > 1 ? ` e mais ${x.quero.length - 1}` : ''}</small>` : ''}<small class="${x.parado ? 'w' : ''}" data-v="#${x.id}">${estAd(x)}</small></span></button>${x.parado ? b('Trocar', 'edita:' + x.id, 'pq') : sw('liga:' + x.id, x.ligado, 'Pôr na fila: ' + t)}</div>`; }).join('') + `<div class="S pe">${b('Novo anúncio', 'edita:', D.auto.fila.length ? 't' : '')}</div>`);
+      }
+      const tudo = D.ofertas, L = U.forma === 'Todos' && !U.filtro ? tudo : A.ofertas({ forma: U.forma === 'Todos' ? '' : U.forma.toLowerCase(), item: U.filtro });
+      return K('s1', tudo.length ? plural(tudo.length, 'oferta', 'ofertas') : 'Nenhuma oferta', leg(tudo.length ? `${tudo.filter(x => x.pedeMeu).length} pedem um item seu` : 'Quem pedir um item seu aparece aqui'), tudo.length ? filtro() : bs(b('Buscar de novo', 'msg:Nada novo por enquanto.'))) + sg +
+        corpo((tudo.length ? `<button type="button" class="L bx" data-a="${U.filtro ? 'filtra:' : 'pega:filtro'}"><span class="f1 sub c1">${U.filtro ? 'Com ' + nome(U.filtro) : 'Com qualquer item seu'}</span><b>${U.filtro ? 'Tirar filtro' : 'Escolher item'}</b></button>` : '') + (L.map(a => cartao(a, a.id, quem(a), b(a.aberta ? 'Abrir de novo' : 'Abrir trade', 'roblox:' + a.id))).join('') || (tudo.length ? nada('Nenhuma oferta com esse filtro.') : '')));
+    },
+    novo() {
+      const n = U.novo, v = n.dou.length && n.quero.length ? APP.deIds(n.dou.map(x => x.id), n.quero.map(x => x.id), 0).v : null, t = n.id ? 'Mudar anúncio' : 'Novo anúncio';
+      return `<section class="S K s1"><p class="ini teste">Teste. Nada é publicado.</p><h1 class="big q">${t}</h1>${leg(v ? `${v.titulo}, ${gan(v).replace('Paga', 'paga')}` : n.dou.length && n.tags.length ? 'Pronto para sair' : 'Escolha o que dá e o que quer')}${bs(b('Cancelar', 'cancela', 't'), b('Usar sugestão', 'sugere', n.dou.length ? 't' : ''))}</section>` +
+        corpo(lado('ndou', 'Dou', n.dou) + lado('nrec', 'Quero', n.quero) + `<h2 class="tit">Também aceito</h2><div class="chips" role="group" aria-label="Também aceito">${Object.keys(ROT).map(k => `<button type="button" data-a="tag:${k}" aria-pressed="${n.tags.includes(k)}">${ROT[k]}</button>`).join('')}</div><div class="S pe">${bs(b('Publicar agora', 'pub', 't'), b(n.id ? 'Salvar' : 'Pôr na fila', 'guarda'))}${n.id ? `<div style="height:2px"></div>${b('Apagar anúncio', 'apagaAd:' + n.id, 't')}` : ''}</div>`);
+    },
+    widget() {
+      const W = (c, h, p) => `<div class="Wl"><div class="W">${c}</div><div><h2>${h}</h2><p class="sub">${p}</p></div></div>`, r = `<div class="a S cr"><span>RAP, ${pc(D.resumo.rap24)}</span><strong class="num">${abrev(D.resumo.rap)}</strong></div>`;
+      return `<h1 class="tit" style="padding-top:var(--topo);padding-bottom:20px">Widget pequeno</h1>` + W(r + `<div class="z S s1">Próximo anúncio<br><b class="num">${hora(D.auto.proximoHora)}</b></div>`, 'Normal', 'RAP e o próximo anúncio.') + W(r + '<div class="z S ch">Limite de 60<br><b>Continua sozinho</b></div>', 'Limite de 60', 'Só a faixa de baixo muda.') + W('<div class="a S cw"><strong class="fr">Anúncios pararam</strong></div><div class="z S cw">Toque para<br><b>conectar</b></div>', 'Fila parada', 'O widget inteiro chama a atenção.');
+    }
+  };
+  function lado(k, n, l, robux) {
+    const comR = k !== 'ndou' && k !== 'nrec' && k !== 'adou';
+    return `<h2 class="tit">${n}</h2>${l.map((x, j) => linha(x.id, `item:${x.id}:${k}:${j}`)).join('')}${robux ? `<button type="button" class="L bx" data-a="robux:${k}"><b class="f1">Robux</b>${num(df(robux).replace(k === 'arec' ? '' : /[+−]/, ''))}</button>` : ''}<div class="duo">${l.length < 4 ? `<button type="button" class="L" data-a="pega:${k}"><span class="mais">${ic('mais')}</span><b>Adicionar item</b></button>` : ''}${comR && !robux ? `<button type="button" class="L" data-a="robux:${k}"><b class="sub">Pôr Robux</b></button>` : ''}</div>`;
+  }
+
+  /* ---------- folhas ---------- */
+  const $ = i => document.getElementById(i), tela = $('tela'), folha = $('folha'), fundo = $('fundo'), calmo = matchMedia('(prefers-reduced-motion:reduce)');
+  const move = (e, de, ms) => { if (e && !calmo.matches && e.animate) e.animate([de, { opacity: 1, transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+  let foco = null, tt, curva, falta = null;
+  function abre(cab, meio, pe = '', cor = 's1', alta) {
+    const nova = folha.hidden; $('toast').hidden = true; if (nova) foco = document.activeElement && document.activeElement.dataset.a;
+    folha.className = alta ? 'alta' : '';
+    folha.innerHTML = `<div class="fh S ${cor}">${cab}<button type="button" class="x" data-a="fecha" aria-label="Fechar">${ic('x')}</button></div><div class="fb">${meio}</div>${pe ? `<div class="ff S s1">${pe}</div>` : '<div class="fz"></div>'}`;
+    folha.hidden = fundo.hidden = false; tela.inert = $('nav').inert = true;
+    if (nova) { folha.focus({ preventScroll: true }); move(folha, { opacity: 1, transform: 'translateY(48px)' }, 180); }
+  }
+  function fecha() { if (folha.hidden) return; if (document.activeElement && folha.contains(document.activeElement)) document.activeElement.blur(); folha.hidden = fundo.hidden = true; tela.inert = $('nav').inert = false; const e = foco && document.querySelector(`#tela [data-a="${CSS.escape(foco)}"]`); if (e) e.focus({ preventScroll: true }); if (espera) { const x = espera; espera = null; setTimeout(() => { if (folha.hidden) diz(...x); else espera = x; }, 400); } }
+  function diz(t, bt = '') { const e = $('toast'); e.innerHTML = `<span>${esc(t)}</span>${bt}`; e.hidden = false; move(e, { opacity: 0, transform: 'translateY(8px)' }, 140); clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, bt ? 9000 : 3800); }
+  const cala = () => { $('toast').hidden = true; }; let espera = null;
+  function acha(id) {
+    const p = D.diario.perguntas.find(x => 'pg' + x.id === id); if (p) return APP.deIds(p.dou, p.recebo, p.robux);
+    const d = D.diario.trades.find(x => x.id === id); if (d) return Object.assign(APP.deIds(d.dou, d.recebo, d.robux || 0), { id, feita: d });
+    return D.ideias.find(x => x.id === id) || D.ofertas.find(x => x.id === id) || A.ofertas({ forma: U.forma === 'Todos' ? '' : U.forma.toLowerCase(), item: U.filtro }).find(x => x.id === id);
+  }
+  function fTrade(id, deg) {
+    const o = acha(id), n = o.degraus ? o.degraus.length : 0, k = deg === undefined ? n - 1 : +deg, t = n > 1 ? o.degraus[k] : o, v = t.v, g = o.feita ? df(o.feita.lucro) || '0' : gan(v);
+    const ab = n > 1 ? seg('deg', ['Primeira oferta', 'Seu limite'], k ? 'Seu limite' : 'Primeira oferta').replace(/seg:deg:Primeira oferta/, `trade:${id}:0`).replace(/seg:deg:Seu limite/, `trade:${id}:1`) : '';
+    abre(`<h2 class="num ${N2(g)}">${g}</h2><p>${o.feita ? dia(o.feita.data) + ', pelo value de hoje' : v.titulo}</p>`, ab + det(t, v), o.feita ? b('Apagar', 'apagaTrade:' + id, 't') : id.startsWith('pg') ? '' : b('Mudar itens', `carrega:${id}:${k}`, 't') + (o.pessoa ? b('Abrir trade', 'roblox:' + id) : o.salva ? b('Apagar', 'apagaIdeia:' + id, 't') + b('Ver donos', 'donos:' + id) : b('Ver donos', 'donos:' + id)), o.feita ? (o.feita.lucro < 0 ? 'cn' : 'cg') : campo(v));
+  }
+  function fRoblox(id, pessoa, chave) {
+    const o = acha(id), t = o.degraus ? o.degraus[0] : o, p = pessoa || o.pessoa; falta = { t, id, chave };
+    abre('<h2 class="a">Aqui abre o Roblox</h2>', `<p class="txt">No app, abre a página de trade com <b style="display:inline;margin:0">${esc(p)}</b>. Você marca os itens e envia: o último toque é sempre seu.</p><div style="padding:0 var(--m)">${tro(t, id)}</div><p class="txt sub">Como é teste, escolha o que acontece depois.</p>`, b('Sem resposta', 'fim:0', 't') + b('Aceitou', 'fim:1'));
+  }
+  function fDonos(id) { const o = acha(id), it = o.recebo[0].id; abre(`<div class="ih">${ph(it)}<div class="f1"><h2>Donos</h2><p>${nome(it)}</p></div></div>`, A.donos(it).map(d => `<button type="button" class="L" data-a="dono:${id}:${d.chave}:${d.nome}"><span class="f1"><b class="c1">${esc(d.nome)}</b><small>Online ${d.online}</small></span><b class="${d.aberta ? 'sub' : ''}">${d.aberta ? 'Já abri' : 'Abrir trade'}</b></button>`).join(''), '', 's1'); }
+  function fItem(id, onde = '', pos) {
+    const x = X(id), q = A.faixas(id), meus = D.inventario.filter(y => y.id === id), h = meus.find(y => y.hold), meta = D.metas.some(m => m.id === id), u = n => f(n).length > 8 ? 'u' : '';
+    const cs = x.inflado ? ['w', 'Inflado. Não pegue por este RAP'] : h ? ['h', 'Em hold. ' + h.hold] : q.podeCair ? ['w', 'Value acima do RAP, pode cair'] : x.tendencia === 0 ? ['n', 'O value está caindo'] : q.giro === 'neg' ? ['n', 'Vende pouco, pode travar'] : q.giro === 'pos' ? ['g', 'Gira bem'] : ['', 'Giro normal'];
+    curva = A.historicoRap(id); const mn = Math.min(...curva), mx = Math.max(...curva), px = k => k / 45 * 340, py = y => 84 - (y - mn) / (mx - mn || 1) * 76;
+    const l = (n, t, c = '') => `<p class="fi"><span>${n}</span><b class="num ${c}">${t}</b></p>`;
+    const pe = onde ? b(onde[0] === 'n' ? 'Tirar do anúncio' : 'Tirar da trade', `tira:${onde}:${pos}`) : meus.length ? b('Avaliar', 'poe:dou:' + id) : b(meta ? 'Tirar meta' : 'Virar meta', 'alvo:' + id, 't') + b('Avaliar', 'poe:rec:' + id);
+    abre(`<div class="ih">${ph(id)}<div class="f1"><h2>${nome(id)}</h2><p class="${cs[0]}">${cs[1]}</p></div></div>`,
+      `<div class="dois"><span><small>RAP</small><b class="num r ${u(x.rap)}">${f(x.rap)}</b></span><span><small>Value</small><b class="num ${u(x.value || 0)}">${x.value != null ? f(x.value) : 'Sem value'}</b></span></div>
+      <div class="gr"><div class="fx"><span>RAP em 90 dias</span><span class="num" id="ler">${pc((curva[45] / curva[0] - 1) * 100)}</span></div>
+      <svg viewBox="0 0 340 88" preserveAspectRatio="none" id="curva" role="img" aria-label="RAP em 90 dias: de ${f(curva[0])} para ${f(curva[45])}. Menor ${f(mn)}, maior ${f(mx)}."><path d="M0 87H340" stroke="var(--s2)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M${curva.map((y, k) => px(k).toFixed(1) + ' ' + py(y).toFixed(1)).join('L')}" fill="none" stroke="var(--r)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path id="fio" d="" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+      <div class="fx sub num"><span>Menor ${f(mn)}</span><span>Maior ${f(mx)}</span></div></div>
+      ${meus.length > 1 ? l('Você tem', meus.length + ' cópias') : ''}${l('Demanda', q.demanda + (q.estimada ? ', pelas vendas' : ''))}${l('Vendas por dia', d1(x.vendas), { pos: 'g', neg: 'n' }[q.giro])}${x.tendencia >= 0 ? l('Tendência', TEND[x.tendencia]) : ''}${l('Peça a mais', `${f(q.pedir[0])} a ${f(q.pedir[1])}`)}${l('Dê a mais', `${f(q.dar[0])} a ${f(q.dar[1])}`)}${q.pedem ? l('Pedem este item', plural(q.pedem, 'anúncio', 'anúncios')) : ''}${meus.length && !onde ? `<div class="fi" style="min-height:60px"><span>Usar nas sugestões</span>${sw('usa:' + id, meus[0].usar, 'Usar nas sugestões')}</div>` : ''}<div style="height:8px"></div>`, pe);
+  }
+  let pg = null;
+  const PEGA = { dou: 'O que você dá', rec: 'O que você recebe', ndou: 'O que você dá', nrec: 'O que você quer', adou: 'O que você deu', arec: 'O que você recebeu', meta: 'Nova meta', filtro: 'Com qual item seu?' };
+  function listaPega(q) {
+    const k = pg, meu = k === 'dou' || k === 'ndou' || k === 'filtro', usados = k === 'meta' ? D.metas.map(m => ({ id: m.id })) : k === 'filtro' ? [] : lista(k), conta = id => usados.filter(x => x.id === id).length;
+    const cop = id => D.inventario.filter(x => x.id === id && (k === 'dou' || !x.hold)).length;
+    let L = A.buscar(q, meu).filter(id => k === 'meta' ? !conta(id) && !D.inventario.some(x => x.id === id) : meu ? conta(id) < cop(id) : true), fora = [];
+    if (k === 'dou' && q) fora = A.buscar(q).filter(id => !D.inventario.some(x => x.id === id));
+    const li = id => { const h = meu && D.inventario.filter(x => x.id === id).every(x => x.hold), n = cop(id) - conta(id); return linha(id, `poe:${k}:${id}`, num(f(val(id))), h && !fora.includes(id) ? ['Em hold', 'h'] : meu && n > 1 ? [n + ' cópias'] : ''); };
+    return L.slice(0, 30).map(li).join('') + (fora.length ? `<p class="pe sub">Fora do seu inventário</p>` + fora.slice(0, 30).map(li).join('') : '') || nada(q ? 'Nenhum item com esse nome.' : 'Nenhum item livre para escolher.');
+  }
+  function fPega(k) { pg = k; abre(`<h2 class="a">${PEGA[k]}</h2><div style="height:14px"></div><input class="in" data-q="pega" type="search" enterkeyhint="search" placeholder="Buscar item" aria-label="Buscar item">`, `<div id="pega">${listaPega('')}</div>`, '', 's1', true); }
+  const lista = k => ({ dou: () => D.trade.dou, rec: () => D.trade.recebo, ndou: () => U.novo.dou, nrec: () => U.novo.quero, adou: () => U.antiga.dou, arec: () => U.antiga.recebo })[k]();
+  function fRobux(k) {
+    const at = { dou: D.trade.robuxDou, rec: D.trade.robuxRecebo, arec: U.antiga && U.antiga.robux, saldo: D.conta.robux }[k] || 0;
+    abre(`<h2 class="a">${{ dou: 'Robux que você dá', rec: 'Robux que chegam', arec: 'Robux da trade', saldo: 'Seus Robux' }[k]}</h2>${k === 'rec' ? '<p class="sub">O número que o Roblox mostra, já sem a taxa.</p>' : k === 'arec' ? '<p class="sub">Se saiu da conta, ponha o sinal de menos.</p>' : ''}`, `<div class="buscar"><input class="in" id="rbx" inputmode="${k === 'arec' ? 'text' : 'numeric'}" aria-label="Robux" placeholder="0" value="${at || ''}"></div>`, b('Tirar', `rbx:${k}:0`, 't') + b('Pronto', `rbx:${k}`)); $('rbx').focus();
+  }
+
+  /* ---------- desenho e toques ---------- */
+  const NOMES = [['agora', 'Agora'], ['itens', 'Itens'], ['trades', 'Trades'], ['anuncios', 'Anúncios']], ordem = t => NOMES.findIndex(n => n[0] === t);
+  function pinta(topo) {
+    const y = tela.scrollTop; tela.innerHTML = V[U.tab]();
+    $('nav').innerHTML = NOMES.map(n => `<button type="button" data-a="ir:${n[0]}" ${U.tab === n[0] ? 'aria-current="page"' : ''}>${n[1]}</button>`).join('');
+    tela.scrollTop = topo === undefined ? y : topo;
+    GUARDA.g.tela = { tab: U.tab === 'widget' ? 'agora' : U.tab, seg: U.seg, ord: U.ord, forma: U.forma, per: U.per, ab: U.ab }; GUARDA.salva();
+  }
+  function vai(t, sg) {
+    cala(); fecha(); const de = U.tab, l = ordem(t) - ordem(de); U.rol[de] = tela.scrollTop; if (sg) U.seg[t] = sg; U.novo = U.antiga = null; U.tab = t; pinta(sg || !l ? 0 : U.rol[t] || 0);
+    if (l) move(tela, { opacity: .4, transform: `translateX(${l > 0 ? 20 : -20}px)` }, 170);
+  }
+  const troca = () => move(tela.querySelector('.corpo'), { opacity: 0, transform: 'translateY(8px)' }, 150), sobe = () => { pinta(0); move(tela, { opacity: .4, transform: 'translateY(16px)' }, 170); };
+  const muda = (o, v) => Object.assign({ dou: D.trade.dou, recebo: D.trade.recebo, robuxDou: D.trade.robuxDou, robuxRecebo: D.trade.robuxRecebo }, { [o]: v });
+  const adDe = () => ({ id: U.novo.id, dou: U.novo.dou.map(x => x.id), quero: U.novo.quero.map(x => x.id), tags: U.novo.tags }), prontoAd = () => U.novo.dou.length && (U.novo.quero.length || U.novo.tags.length) || void diz('Falta escolher o que você dá e o que quer.');
+  const F = {
+    ir: vai, fecha, item: fItem, trade: fTrade, pega: fPega, robux: fRobux, donos: fDonos, roblox: id => fRoblox(id),
+    seg(k, v) { U.seg[k] = v; pinta(); troca(); }, forma(v) { U.forma = v; pinta(); troca(); }, filtra(id) { U.filtro = id; pinta(); },
+    ord() { const l = ['RAP', 'value', 'subida']; U.ord = l[(l.indexOf(U.ord) + 1) % 3]; pinta(); }, per() { const l = ['7 dias', '30 dias', 'tudo']; U.per = l[(l.indexOf(U.per) + 1) % 3]; pinta(); },
+    abrev() { U.ab = !U.ab; pinta(); move(tela.querySelector('.porque'), { opacity: 0, transform: 'translateY(-8px)' }, 150); },
+    dono(id, a, n) { fRoblox(id, n, a); },
+    fim(sim) { const x = falta; A.marcarAberta(x.chave || x.id); if (+sim) { const tem = x.t.dou.every(d => d.u && D.inventario.some(y => y.u === d.u && !y.hold)); fecha(); if (!tem) { pinta(); return diz('Você não tem mais esses itens livres.'); } A.simularAceita(x.t); vai('agora'); pinta(0); diz('Aceitou. Seus itens mudaram.'); } else { fecha(); pinta(); diz('Marcada como aberta.'); } },
+    resp(id, sim) { A.responderPergunta(id, !!+sim); pinta(); }, desresp(id) { A.desfazerResposta(id); pinta(); }, feita(id, t) { A.marcarFeita(id, t); pinta(); },
+    carrega(id, k) { const o = acha(id), t = o.degraus ? o.degraus[k] : o; A.mudarTrade(t); U.ab = false; vai('trades', 'Avaliar'); },
+    poe(k, id) {
+      fecha(); if (k === 'meta') { A.marcarMeta(id); return pinta(); } if (k === 'filtro') return F.filtra(id);
+      const L = lista(k); if (L.length >= 4) { diz('Cada lado leva até 4 itens.'); return; }
+      const m = (k === 'dou' || k === 'ndou') && D.inventario.filter(x => x.id === id && !L.some(y => y.u === x.u)).sort((a, z) => !!a.hold - !!z.hold)[0], r = m ? { id, u: m.u } : { id };
+      if (k === 'dou' || k === 'rec') { A.mudarTrade(muda(k === 'dou' ? 'dou' : 'recebo', [...L, r])); if (U.tab !== 'trades' || U.seg.trades !== 'Avaliar') return vai('trades', 'Avaliar'); } else L.push(r);
+      pinta();
+    },
+    tira(k, j) { const L = lista(k).filter((_, n) => n !== +j); if (k === 'dou' || k === 'rec') A.mudarTrade(muda(k === 'dou' ? 'dou' : 'recebo', L)); else if (k[0] === 'n') U.novo[k === 'ndou' ? 'dou' : 'quero'] = L; else U.antiga[k === 'adou' ? 'dou' : 'recebo'] = L; fecha(); pinta(); },
+    rbx(k, z) { const s = $('rbx').value, n = z === '0' ? 0 : Math.min(1e8, +s.replace(/\D/g, '') || 0) * (/^\s*[-−]/.test(s) ? -1 : 1); if (k === 'saldo') A.mudarRobux(Math.abs(n)); else if (k === 'arec') U.antiga.robux = n; else A.mudarTrade(muda(k === 'dou' ? 'robuxDou' : 'robuxRecebo', Math.abs(n))); fecha(); pinta(); },
+    limpa() { A.mudarTrade({ dou: [], recebo: [] }); U.ab = false; pinta(0); },
+    salva() { if (!D.trade.v || D.trade.v.nivel == null || !D.trade.dou.length || !D.trade.recebo.length) return diz('Escolha os dois lados antes de salvar.'); A.salvarIdeia(D.trade); diz('Salva. Ela fica em Down e Up.'); },
+    apagaIdeia(id) { A.apagarIdeia(id); fecha(); pinta(); }, apagaTrade(id) { A.apagarTrade(id); fecha(); pinta(); },
+    antiga() { U.antiga = { dou: [], recebo: [], robux: 0, data: Date.now() }; sobe(); },
+    guardaAntiga() { const a = U.antiga; if (!a.dou.length || !a.recebo.length) return diz('Falta escolher o que você deu e o que recebeu.'); A.registrarTrade(a); U.antiga = null; pinta(0); diz('Guardada no Diário.'); },
+    alvo(id) { A.marcarMeta(id); pinta(); fItem(id); }, usa(id) { A.usarItem(id, !D.inventario.find(x => x.id === id).usar); pinta(); const y = folha.querySelector('.fb').scrollTop; fItem(id); folha.querySelector('.fb').scrollTop = y; },
+    auto(n) { A.ligarFila(!!+n); pinta(); diz(+n ? 'Ligado. Roda dia e noite até você desligar.' : 'Desligado. Nada sai até você ligar de novo.'); },
+    conecta() { A.conectar(); pinta(); diz('Conectado. A fila volta sozinha.'); }, liga(id) { A.ligarAnuncio(id, !D.auto.fila.find(x => x.id === id).ligado); pinta(); },
+    edita(id) { const x = D.auto.fila.find(x => x.id === id); cala(); U.tab = 'anuncios'; U.seg.anuncios = 'Meus'; const us = []; U.novo = x ? { id, dou: x.dou.map(i => { const m = D.inventario.find(y => y.id === i && !y.hold && !us.includes(y.u)); if (m) us.push(m.u); return m && { id: i, u: m.u }; }).filter(Boolean), quero: x.quero.map(i => ({ id: i })), tags: [...x.tags] } : { dou: [], quero: [], tags: [] }; sobe(); },
+    cancela() { U.novo = U.antiga = null; pinta(0); }, tag(t) { const n = U.novo; n.tags = n.tags.includes(t) ? n.tags.filter(x => x !== t) : [...n.tags, t]; pinta(); },
+    sugere() { const s = A.sugerirAnuncio([adDe()]); if (!s) return diz('Sem sugestão nova agora.'); const t = APP.deIds(s.dou, s.quero, 0); U.novo.dou = t.dou; U.novo.quero = t.recebo; pinta(); },
+    guarda() { if (!prontoAd()) return; const n = U.novo.id; A.salvarAnuncio(adDe()); U.novo = null; pinta(0); diz(n ? 'Anúncio salvo.' : 'Anúncio na fila.'); },
+    apagaAd(id) { A.apagarAnuncio(id); U.novo = null; pinta(0); diz('Anúncio apagado.'); },
+    pub() { if (!prontoAd()) return; const r = A.publicar(adDe()); diz(r.ok ? `Teste: sairia agora. ${D.auto.usados} de 60.` : r.espera ? `Só libera às ${hora(r.espera)}: são 15 min entre anúncios.` : r.motivo); },
+    msg(...t) { fecha(); diz(t.join(':')); },
+    mudou() { abre('<h2 class="a">Desde ontem</h2>', D.mudancas.map(m => { const v = m.value24 || m.rap24; return linha(m.id, 'item:' + m.id, m.inflado || (m.hold && !m.value24) ? '' : num(pc(v), v > 0 ? 'g' : 'n'), m.inflado ? ['Ficou inflado', 'w'] : m.hold ? [m.hold, 'h'] : [m.value24 ? 'Value' : 'RAP']); }).join('') || nada('Nada mudou.')); },
+    ajustes() {
+      const on = Object.values(D.avisos).filter(Boolean).length, r = (a, t, s) => `<button type="button" class="L" data-a="${a}"><span class="f1"><b>${t}</b><small>${s}</small></span></button>`;
+      abre('<h2 class="a">Ajustes</h2>', r('avisos', 'Avisos', `${on} de 3 ligados`) + r('robux:saldo', 'Seus Robux', f(D.conta.robux)) + r('acesso', 'Acesso do Rolimon\'s', D.auto.estado === 'acc' ? 'Venceu, conecte de novo' : 'Só para os anúncios automáticos') + r('ajuda', 'Ajuda', 'Sinais, réguas e golpes comuns'));
+    },
+    avisos() { const r = (k, t, s) => `<div class="L"><span class="f1"><b>${t}</b><small>${s}</small></span>${sw('aviso:' + k, D.avisos[k], t)}</div>`; abre('<h2 class="a">Avisos</h2>', r('overpay', 'Overpay', 'Alguém paga a mais por um item seu') + r('item', 'Item seu que mudou', 'Value, demanda ou inflado') + r('limite', 'Limite de 60', 'A fila espera e continua sozinha')); },
+    aviso(k) { A.mudarAviso(k, !D.avisos[k]); F.avisos(); },
+    acesso() { const c = D.auto.estado === 'acc'; abre('<h2 class="a">Acesso do Rolimon\'s</h2>', `<p class="txt">${c ? 'O acesso venceu. Sem ele os anúncios automáticos não saem. O resto do app funciona igual.' : 'O app usa o acesso só para pôr os seus anúncios no ar. Sem ele, o resto funciona igual.'}</p>`, c ? b(ic('chave') + 'Conectar', 'conectaF') : ''); }, conectaF() { fecha(); F.conecta(); },
+    ajuda() { abre('<h2 class="a">Ajuda</h2>', `<div class="txt"><b>Upgrade</b>Você dá vários e recebe um maior. Vale pagando até 7% a mais.<b>Downgrade</b>Você dá um e recebe vários menores. Vale a partir de 7% de ganho.<b>Sidegrade</b>Mesmo número de itens. Vale a partir de 3% de ganho.<b>Inflado</b>O RAP subiu à força e costuma cair. O app marca como Cuidado.<b>Hold</b>Item que chegou há pouco e ainda não pode ser trocado.<b>Golpes comuns</b>Ninguém precisa da sua senha, de link de fora ou de item adiantado para fechar uma trade.</div>`); }
+  };
+  const toca = (t, extra) => { const p = t.dataset.a.split(':'), fn = p.shift(); F[fn](...p, ...(extra || [])); };
+  $('app').addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (t) toca(t); });
+  $('app').addEventListener('input', e => { const q = e.target.dataset.q; if (q === 'itens') { U.q = e.target.value; $('lista').innerHTML = V.lista(); } else if (q === 'pega') $('pega').innerHTML = listaPega(e.target.value); else if (q === 'data' && e.target.value) U.antiga.data = Math.min(Date.now(), new Date(e.target.value + 'T12:00').getTime()); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); if (e.key === 'Enter' && e.target.id === 'rbx') folha.querySelector('.ff .b:last-child').click(); });
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  document.addEventListener('pointermove', e => {
+    const s = e.target.closest && e.target.closest('#curva'); if (!s) return;
+    const r = s.getBoundingClientRect(), k = Math.max(0, Math.min(45, Math.round((e.clientX - r.left) / r.width * 45)));
+    $('fio').setAttribute('d', `M${k / 45 * 340} 0V87`); $('ler').textContent = (k === 45 ? 'hoje' : `há ${(45 - k) * 2} dias`) + ': ' + f(curva[k]);
   });
+  APP.ouvir(e => { if (e.tipo === 'tempo') vivo(); else if (e.tipo === 'aviso') { const x = [e.texto, e.oferta ? '<button type="button" data-a="verAviso:' + e.oferta + '">Ver</button>' : '']; if (folha.hidden) diz(...x); else espera = x; } });
+  F.verAviso = id => { vai('anuncios', 'Dos outros'); if (acha(id)) fTrade(id); };
+  GUARDA.falhou = () => diz('Não salvou. O que você mexer agora some ao fechar.');
+  return { pinta, vai, U, onde() { const t = NOMES.find(n => n[0] === U.tab); return (t ? t[1] : 'Widget') + (U.novo ? ', montar anúncio' : U.antiga ? ', trade antiga' : U.seg[U.tab] ? ', ' + U.seg[U.tab] : '') + (folha.hidden ? '' : ' (com detalhes abertos)'); }, limpa() { fecha(); cala(); Object.assign(U, { rol: {}, novo: null, antiga: null, q: '', filtro: '', forma: 'Todos', ab: false }); if (U.tab === 'widget') U.tab = 'agora'; pinta(0); }, widget() { fecha(); cala(); U.tab = 'widget'; pinta(0); } };
+})();
+</script>
+
+<script>
+/* ===== 5. estilos e botão Opções. Só no Trade Test: não vai para a v9.0. =====
+   Estilo novo = mais uma entrada aqui. As telas não mudam. */
+var ESTILOS = [
+  { id: 'cartaz', nome: 'Cartaz', sobre: 'O que você escolheu, refinado', css: '' },
+  { id: 'noite', nome: 'Noite', sobre: 'Fundo preto, cor só no número e no botão, mais itens por tela', css: `
+.e-noite{--fd:"HelveticaNeue-CondensedBlack","Arial Narrow",Impact,sans-serif;--ft:-apple-system,"Segoe UI",sans-serif;--est:normal;--w8:900;
+--b1:100px;--b2:82px;--b3:66px;--b4:54px;--b5:44px;--t2:52px;--t2u:42px;--t3:32px;--t3u:28px;--t4:25px;--t5:19px;--t6:16px;--lin:60px;--foto:44px;--linG:78px;--fotoG:60px;--quadro:112px;--um:104px;--gr:54px;--bt:54px;--s1:#141416;--tr:-.02em}
+.e-noite .S.cg,.e-noite .S.cw,.e-noite .S.ch,.e-noite .S.cr,.e-noite .S.cn,.e-noite .S.cb{background:#000;color:#fff;--pc:#000;--tb:var(--s2);--sb:var(--sub);--pb:#fff}
+.e-noite .S.cg{--pb:var(--g)}.e-noite .S.cw{--pb:var(--w)}.e-noite .S.ch{--pb:var(--h)}.e-noite .S.cr{--pb:var(--r)}.e-noite .S.cn{--pb:var(--n)}
+.e-noite .S:is(.cg,.cw,.ch,.cr,.cn):not(.feito) :is(h1,h2,strong){color:var(--pb)}
+.e-noite .K.s1{background:#000}.e-noite .fh.S{background:var(--s1)}.e-noite .fh{border-bottom:2px solid var(--s2)}
+.e-noite .K{padding-bottom:0}.e-noite .K>.bs{margin:16px calc(var(--m)*-1) 0}
+.e-noite .T{padding-top:20px;padding-bottom:0}.e-noite .T.um{padding-top:var(--topo)}.e-noite .T>.bs{margin:14px calc(var(--m)*-1) 0}
+.e-noite .S:is(.cg,.ch,.cw) .bar{background:var(--s2)}.e-noite .med .bar i{background:var(--pb)}
+.e-noite .S .teste{background:#fff;color:#000}
+.e-noite .seg button{background:#000;height:48px;color:var(--sub)}.e-noite .seg [aria-pressed=true],.e-noite #nav [aria-current]{background:#000;color:#fff;box-shadow:inset 0 -4px #fff}
+.e-noite #nav button{color:var(--sub)}.e-noite #nav [aria-current]{box-shadow:inset 0 4px #fff}
+#app.e-noite #nav button{color:var(--sub)}#app.e-noite #nav [aria-current]{background:#000;color:#fff;box-shadow:inset 0 4px #fff}
+.e-noite .W .z.S{background:var(--s1)}.e-noite .W .z.ch b{color:var(--h)}.e-noite .W .z.cw{padding-top:9px}.e-noite .W strong{font-size:40px}.e-noite .W strong.fr{font-size:25px;line-height:1}` },
+  { id: 'largo', nome: 'Largo', sobre: 'Letra larga, cores fortes, mais espaço', css: `
+.e-largo{--fd:"Futura-Bold",Futura,"Century Gothic","Trebuchet MS",sans-serif;--ft:"Avenir Next","Century Gothic","Segoe UI",sans-serif;--est:normal;--w9:700;--w8:700;
+--g:#12e07f;--n:#ff5c7a;--w:#ff7421;--h:#a78bff;--r:#4d94ff;
+--b1:78px;--b2:62px;--b3:50px;--b4:44px;--b5:35px;--t2:46px;--t2u:34px;--t3:29px;--t3u:22px;--t4:22px;--t5:17px;--t6:16px;--m:20px;--lin:84px;--foto:64px;--linG:112px;--fotoG:88px;--quadro:144px;--um:128px;--gr:62px;--bt:62px;--s1:#19191d;--tr:-.05em}
+.e-largo .big{line-height:.98}.e-largo .T h2.num,.e-largo .fh h2{line-height:1}
+.e-largo .T{padding-top:30px;padding-bottom:20px}.e-largo .T.um{padding-top:var(--topo)}.e-largo .seg button{height:58px;font-size:16px;letter-spacing:-.02em}.e-largo .b{letter-spacing:-.02em}.e-largo .chips button{letter-spacing:-.03em}
+.e-largo .leg{min-height:24px}.e-largo .leg small{font-size:15px}.e-largo #nav button{font-size:15px}
+.e-largo .W strong{font-size:38px}.e-largo .W strong.fr{font-size:24px;line-height:1.05}.e-largo .W .z{font-size:15px}` }
+];
+(function () {
+  const G = GUARDA.g.op, $ = i => document.getElementById(i), opf = $('opf'), T = APP.teste, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const SITS = [['normal', 'Normal'], ['vazia', 'Conta vazia'], ['dois', 'Só 2 itens'], ['limite', 'Limite de 60'], ['parada', 'Fila parada'], ['longos', 'Nomes longos']];
+  $('estilos').textContent = ESTILOS.map(e => e.css).join('\n');
+  const aplica = () => { if (!ESTILOS.some(e => e.id === G.estilo)) G.estilo = ESTILOS[0].id; $('casca').className = window.abrirFilaDeVerdade ? 'tt' : ''; $('app').className = 'app e-' + G.estilo; };
+  const voto = id => G.votos[id] || (G.votos[id] = { voto: '', motivo: '', tela: '' });
+  let ordem = [], certeza = false;
+  const mini = e => `<span class="mini" aria-hidden="true"><span class="app e-${e.id}"><span class="S K cg" style="display:flex"><span class="ini big num"><b style="font-weight:inherit"></b><h1 class="big num">+980</h1></span><span class="leg">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span><span class="S T pt" style="display:block"><h2 class="num g">+640</h2><span class="leg" style="display:block">Vale muito a pena</span></span></span></span>`;
+  function desenha() {
+    const y = opf.scrollTop;
+    opf.innerHTML = `<div class="cab">Opções do teste<button type="button" data-o="fecha">Fechar</button></div>${ordem.map(id => { const e = ESTILOS.find(x => x.id === id), v = voto(id); return `<div class="oe ${G.estilo === id ? 'on' : ''}"><button type="button" data-o="estilo:${id}" aria-label="Usar o estilo ${e.nome}">${mini(e)}</button><div style="flex:1"><button type="button" class="no" data-o="estilo:${id}" aria-pressed="${G.estilo === id}"><b>${e.nome}</b><small>${e.sobre}</small></button><div class="ov"><button type="button" data-o="voto:${id}:sim" aria-pressed="${v.voto === 'sim'}">Aprovo</button><button type="button" data-o="voto:${id}:nao" aria-pressed="${v.voto === 'nao'}">Não aprovo</button></div>${v.voto ? `<textarea data-mot="${id}" placeholder="Por quê? (opcional)" aria-label="Motivo">${esc(v.motivo)}</textarea>` : ''}</div></div>`; }).join('')}
+    <button type="button" class="ol" data-o="copia">Copiar minhas escolhas</button>
+    <h3>Situação</h3><div class="os">${SITS.map(s => `<button type="button" data-o="sit:${s[0]}" aria-pressed="${T.situacao() === s[0]}">${s[1]}</button>`).join('')}</div>
+    <button type="button" class="ol" data-o="widget">Ver o widget</button>${window.abrirFilaDeVerdade ? '<button type="button" class="ol" data-o="fila">Abrir a fila de verdade</button>' : ''}
+    <button type="button" class="ol cl" data-o="zera">${certeza ? 'Toque de novo para apagar o que mexeu' : 'Recomeçar dados falsos'}</button>`;
+    opf.scrollTop = y;
+  }
+  const texto = () => [`Trade Helper novo, ${document.querySelector('meta[name="tt-versao"]').content}`].concat(ESTILOS.map(e => { const v = voto(e.id); return `${e.nome}: ${v.voto === 'sim' ? 'aprovo' : v.voto === 'nao' ? 'não aprovo' : 'sem voto'}${v.motivo.trim() ? '. Motivo: ' + v.motivo.trim() : ''}${v.tela ? '. Tela: ' + v.tela : ''}`; })).join('\n');
+  async function copia(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* tenta do jeito antigo */ }
+    const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.focus(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } a.remove(); return ok;
+  }
+  const O = {
+    abre() { if (!opf.hidden) return O.fecha(); const pos = id => voto(id).voto === 'nao' ? 1 : 0; ordem = ESTILOS.map(e => e.id).sort((a, z) => pos(a) - pos(z)); certeza = false; opf.hidden = false; desenha(); opf.scrollTop = 0; opf.focus({ preventScroll: true }); },
+    fecha() { opf.hidden = true; $('opb').focus({ preventScroll: true }); },
+    estilo(id) { G.estilo = id; aplica(); GUARDA.salva(); desenha(); },
+    voto(id, v) { const x = voto(id); x.voto = x.voto === v ? '' : v; x.tela = x.voto ? TELAS.onde() : ''; GUARDA.salva(); desenha(); },
+    sit(s) { T.muda(s); TELAS.limpa(); desenha(); }, widget() { TELAS.widget(); O.fecha(); }, fila() { window.abrirFilaDeVerdade(); },
+    zera() { if (!certeza) { certeza = true; return desenha(); } certeza = false; T.recomeca(); TELAS.limpa(); O.fecha(); },
+    async copia(_, bt) { const t = texto(), ok = await copia(t); if (ok) { bt.textContent = 'Copiado'; setTimeout(() => { if (bt.isConnected) bt.textContent = 'Copiar minhas escolhas'; }, 2000); } else { const a = document.createElement('textarea'); a.className = 'manual'; a.style.cssText = 'width:100%;height:120px;padding:10px;background:#fff;border-radius:10px;font-size:16px;margin-top:8px'; a.value = t; bt.after(a); a.focus(); a.select(); } }
+  };
+  $('op').addEventListener('click', e => { const t = e.target.closest('[data-o]'); if (!t) return; const p = t.dataset.o.split(':'), fn = p.shift(); if (fn === 'copia') O.copia('', t); else O[fn](...p); });
+  $('op').addEventListener('input', e => { const id = e.target.dataset.mot; if (id) { voto(id).motivo = e.target.value; GUARDA.salva(); } });
+  /* descendo a tela o botão sai da frente; subindo um pouco ele volta */
+  let ant = 0; const te = $('tela');
+  te.addEventListener('scroll', () => { const y = te.scrollTop, d = y - ant; if (y < 40 || d < -6) $('opb').classList.remove('some'); else if (d > 6) $('opb').classList.add('some'); ant = y; }, { passive: true });
+  aplica(); TELAS.pinta(0);
 })();
 </script>
 </body>
