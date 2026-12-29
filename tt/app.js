@@ -1,7 +1,7 @@
 // Trade Test (TT): laboratório separado do Trade Helper. Carregado por tt/colar.js.
 // Só lê os arquivos do Trade Helper; tudo que grava fica em Library/trade-test/.
 // Não envia trade e não usa senha, cookie nem token do Roblox. Publica anúncio com o toque dele, ou sozinho
-// só o anúncio que ele viu na prévia e ligou;
+// só os da fila, que ele viu na prévia e ligou;
 // a verificação do Rolimon's fica no Keychain e só vai para api.rolimons.com.
 
 const PONTE = 'https://trade-test.invalid/';
@@ -32,9 +32,9 @@ const PAUSAS_MIN = [5, 15, 30]; // bloqueio do Rolimon's: cresce a cada um segui
 // Trava "Revisei": abaixo disto a régua do Rafael já diz "não vale" (no downgrade, qualquer perda).
 const PERDA_MAX = { upgrade: -9, sidegrade: -3, downgrade: 0 };
 // Só os testes desta rodada. O voto não tira nada da tela: isso só muda numa rodada nova.
-const RODADA = '6';
+const RODADA = '7';
 const TESTES = {
-  adSozinho: 'O anúncio saiu sozinho no site',
+  adFila: 'Os anúncios da fila saíram em ordem no site',
 };
 const CONFIRMADOS = 'avisos, lembrete, abrir a trade, último online, trade ad com toque, caçador com o iPhone bloqueado';
 const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou' };
@@ -155,8 +155,10 @@ function montarWidget() {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(agora + PULSO_MIN * MIN);
   w.url = enderecoTT();
+  const f = lerFila();
+  const prox = f.ligada ? escolherAd(f.itens).item : null;
   if (config.runsInAccessoryWidget) {
-    w.addText(!ligado ? 'TT desligado' : u ? 'TT ' + hora(u.t) + ', ' + u.ads : 'TT sem caçada');
+    w.addText(prox ? 'Anúncio ' + (adLivreEm() ? hora(adLivreEm()) : 'liberado') + ': ' + prox.nome : !ligado ? 'TT desligado' : u ? 'TT ' + hora(u.t) + ', ' + u.ads : 'TT sem caçada');
     return w;
   }
   w.backgroundColor = new Color('#000000');
@@ -168,6 +170,16 @@ function montarWidget() {
     t.lineLimit = 1;
     t.minimumScaleFactor = 0.6;
   };
+  if (prox) {
+    const livre = adLivreEm();
+    texto('Próximo anúncio', Font.semiboldRoundedSystemFont(13), '#9a9aa1');
+    texto(livre ? hora(livre) : 'Liberado', Font.blackRoundedSystemFont(36), '#7ee0ae');
+    texto(prox.nome, Font.semiboldRoundedSystemFont(13), '#f5f5f7');
+    w.addSpacer();
+    texto(!ligado ? 'Caçador desligado' : u ? 'Caçada ' + hora(u.t) + ', ' + u.ads : 'Nenhuma caçada', Font.semiboldRoundedSystemFont(12), '#9a9aa1');
+    texto(c.achado ? c.achado.ganho : 'Nenhum achado', Font.boldRoundedSystemFont(13), '#b8a6ff');
+    return w;
+  }
   texto(ligado ? 'Última caçada' : 'Caçador desligado', Font.semiboldRoundedSystemFont(13), '#9a9aa1');
   texto(u ? hora(u.t) : '--:--', Font.blackRoundedSystemFont(40), '#7ee0ae');
   texto(u ? u.ads + ' anúncios' : 'Nenhuma ainda', Font.semiboldRoundedSystemFont(13), '#f5f5f7');
@@ -205,6 +217,8 @@ function lerEstado() {
     adDou: lista(d.adDou).map(String).slice(0, LADO_MAX),
     adQuero: lista(d.adQuero).map(String).slice(0, LADO_MAX),
     adTags: lista(d.adTags).filter((t) => TAGS[t]).slice(0, LADO_MAX),
+    adEdit: d.adEdit ? String(d.adEdit) : null, // o anúncio da fila que está aberto para editar
+    adGuardado: d.adGuardado || null, // o que estava montado antes de editar: { dou, quero, tags }
     modo: d.modo === 'dentro' ? 'dentro' : 'safari',
     lembrete: d.lembrete && d.lembrete.ini > 0 ? d.lembrete : null, // { ini, n, url }
     dou: lista(d.dou).map(String).slice(0, LADO_MAX),
@@ -429,9 +443,9 @@ async function carregarDonos(id) {
 
 // Inventário público da pessoa da vez, só nesta abertura: { t, livres: { id: [uaid] }, presos: { id: n } } ou { t, erro }.
 const INV = {};
-async function conferirPessoa(u, aindaVale) {
+async function conferirPessoa(u, aindaVale, segundos) {
   try {
-    const texto = await pedirRede('https://api.rolimons.com/players/v1/playerassets/' + u, 15, aindaVale);
+    const texto = await pedirRede('https://api.rolimons.com/players/v1/playerassets/' + u, segundos || 15, aindaVale);
     if (texto === null) return;
     let j = null;
     try {
@@ -785,7 +799,8 @@ const CACA_HIST = 150;
 const CACA_ORIGENS = { w: 'Widget', a: 'Atalhos', b: 'Botão' };
 const REPETE_MS = 2 * MIN; // execução do Atalhos mais perto que isto da anterior sai na hora
 const WIDGET_MAX_MS = 10000;
-const TRAVA_WIDGET_MS = 15000;
+const TRAVA_WIDGET_MS = 20000;
+const WIDGET_PUBLICA = false; // só ligar depois de provado que o Keychain abre no widget
 const CACA_PASSO_MS = 2 * MIN; // entre uma leitura e outra
 const CACA_MAX_MS = 30 * MIN; // por execução do Atalhos
 const CACA_BATIDA_MS = 20000;
@@ -965,11 +980,16 @@ function linhaCaca(h) {
     (h.avisos ? ', avisou' : h.segura ? ', sem aviso: ' + h.segura : '');
 }
 
-// Lê, espera e lê de novo enquanto o iOS deixar. Relê o estado: ele pode desligar no meio.
+// Lê, espera e lê de novo enquanto o iOS deixar, e publica o próximo da fila quando os 15 min passam.
+// Relê os arquivos a cada batida: ele pode desligar no meio.
 async function cacarSeguido(trava) {
   const ini = Date.now();
   const estado = () => objeto(ler('estado'));
-  if (estado().cacar !== true || !trava.renovar()) return;
+  const ativo = () => {
+    const f = lerFila();
+    return estado().cacar === true || (f.ligada && !!escolherAd(f.itens).item);
+  };
+  if (!ativo() || !trava.renovar()) return;
   mudar('cacadas', (d) => { d.runs = lista(d.runs).concat([{ ini, ult: ini, n: 0, fim: '' }]).slice(-20); });
   const anotar = (x) => mudar('cacadas', (d) => { Object.assign(lista(d.runs).find((r) => r.ini === ini) || {}, x); });
   let ult = ini;
@@ -977,9 +997,10 @@ async function cacarSeguido(trava) {
   let n = 0;
   for (;;) {
     if (pausaAte()) return anotar({ fim: 'pausa' });
-    if (estado().cacar !== true) return anotar({ fim: 'desligado' });
+    if (!ativo()) return anotar({ fim: 'desligado' });
     const t = Date.now();
-    if (t >= prox) {
+    if (estado().cacar !== true) await esperar(CACA_BATIDA_MS);
+    else if (t >= prox) {
       prox = t + CACA_PASSO_MS;
       await cacar('a', objeto(estado().nunca), trava.minha);
       const h = lista(objeto(ler('cacador')).hist).slice(-1)[0];
@@ -990,6 +1011,11 @@ async function cacarSeguido(trava) {
     ult = agora;
     anotar({ ult, n });
     if (agora - ini >= CACA_MAX_MS) return anotar({ fim: 'completa' });
+    // Pode levar mais de 1 min: aqui quem diz se o iOS congelou é a trava.
+    await publicarFila(trava).catch((e) => anotarErro('fila de anúncios', e));
+    if (!trava.renovar()) return anotar({ fim: 'congelou', volta: Date.now() });
+    ult = Date.now();
+    anotar({ ult });
   }
 }
 
@@ -1003,11 +1029,14 @@ function linhaCacada(r) {
 async function cacarNoWidget() {
   mudar('cofrewidget', (d) => { d.l = lista(d.l).concat([{ t: Date.now(), r: cofreAbre() }]).slice(-20); });
   const est = objeto(ler('estado'));
-  if (est.cacar !== true || pausaAte()) return;
+  if ((est.cacar !== true && !WIDGET_PUBLICA) || pausaAte()) return;
   const trava = pegarTrava('w');
   if (!trava) return;
   let noTempo = true;
   try {
+    // Um anúncio por atualização; se tentou publicar, a caçada fica para a próxima.
+    if (WIDGET_PUBLICA && await publicarFila(trava, true).catch((e) => anotarErro('fila no widget', e))) return;
+    if (est.cacar !== true || !trava.renovar()) return;
     await Promise.race([cacar('w', objeto(est.nunca), () => noTempo && trava.minha()), esperar(WIDGET_MAX_MS)]);
   } finally {
     noTempo = false;
@@ -1021,7 +1050,7 @@ async function rodarNoAtalhos() {
   if (Math.abs(Date.now() - (Number(objeto(ler('cacadas')).ult) || 0)) < REPETE_MS) return pular();
   let trava = pegarTrava('a');
   // O widget segura a trava por poucos segundos: vale esperar por ele.
-  for (let k = 0; !trava && k < 16 && objeto(ler('trava')).o === 'w'; k++) {
+  for (let k = 0; !trava && k < 21 && objeto(ler('trava')).o === 'w'; k++) {
     await esperar(1000);
     trava = pegarTrava('a');
   }
@@ -1029,7 +1058,7 @@ async function rodarNoAtalhos() {
   const marcar = () => mudar('cacadas', (d) => { d.ult = Date.now(); });
   try {
     marcar();
-    await publicarSozinho(trava).catch((e) => anotarErro('anúncio sozinho', e));
+    await publicarFila(trava).catch((e) => anotarErro('fila de anúncios', e));
     await cacarSeguido(trava);
   } finally {
     marcar();
@@ -1386,8 +1415,11 @@ const URL_API = 'https://api.rolimons.com/';
 const COFRE = typeof Keychain === 'undefined' ? null : Keychain; // o loader não passa o Keychain explicitamente
 const COFRE_CHAVE = 'trade-test-rolimons';
 const AD_ENTRE_MS = 15 * MIN;
-const AD_SOZINHO_DIA = 10; // tentativas sem toque por dia
-const AD_FALHAS = 2; // recusas seguidas que desligam o anúncio sozinho
+const AD_FALHAS = 2; // recusas seguidas que param a fila
+const AD_FILA_MAX = 20;
+// Recusa só por tempo (houve anúncio há pouco): a fila espera. Limite e captcha param a fila.
+const AD_LIMITE = /\blimit\b|too many|captcha/i;
+const ehTempo = (msg) => /cooldown|too soon|wait|minute|recently/i.test(msg) && !AD_LIMITE.test(msg);
 const AD_RAZAO = 5; // o Rolimon's recusa pedido acima de 5x a oferta
 const TAGS = { any: 'Qualquer', demand: 'Demanda', rares: 'Raros', upgrade: 'Upgrade', downgrade: 'Downgrade', adds: 'Adds', robux: 'Robux', rap: 'RAP', wishlist: 'Wishlist' };
 
@@ -1429,7 +1461,7 @@ function lerAcesso() {
   return a && TH.eu && a.u === TH.eu ? a.v : null;
 }
 function apagarAcesso() {
-  desligarSozinho('o acesso foi apagado');
+  pararFila('o acesso foi apagado');
   if (COFRE && COFRE.contains(COFRE_CHAVE)) COFRE.remove(COFRE_CHAVE);
 }
 
@@ -1477,7 +1509,8 @@ function pedirRoli(caminho, o) {
     }
     if (!j || typeof j !== 'object') j = null;
     const desafio = !j && /just a moment|cloudflare|attention required|captcha/i.test(texto.slice(0, 8000));
-    const bloqueio = desafio ? 'o site pediu captcha' : status === 429 || status === 503 || (status === 403 && !j) ? 'bloqueio, HTTP ' + status : '';
+    const soTempo = status === 429 && !!j && ehTempo(String(j.error || j.message || ''));
+    const bloqueio = desafio ? 'o site pediu captcha' : (status === 429 && !soTempo) || status === 503 || (status === 403 && !j) ? 'bloqueio, HTTP ' + status : '';
     if (bloqueio) marcarPausa(bloqueio);
     else if (objeto(ler('bloqueio')).seguidos) gravar('bloqueio', {});
     return { status, j, msg: j ? limparTexto(j.error || j.message || '').slice(0, 160) : '', bloqueio, resposta: r.response };
@@ -1557,8 +1590,11 @@ function verAnuncio(est) {
   const falta = !est.adDou.length ? 'Escolha o que você dá.'
     : !est.adQuero.length && !est.adTags.length ? 'Escolha o que você quer, ou uma tag.'
       : c.quero.value > c.dou.value * AD_RAZAO ? "O Rolimon's só aceita pedir até " + AD_RAZAO + 'x o que você dá.' : '';
-  return { trade: c, falta, chave: [est.adDou, est.adQuero, est.adTags].map((l) => l.join()).join('|') };
+  return { trade: c, falta, chave: chaveAd(est.adDou, est.adQuero, est.adTags) };
 }
+const chaveAd = (dou, quero, tags) => [dou, quero, tags].map((l) => l.join()).join('|');
+const nomeAd = (dou, quero, tags) => dou.map((id) => descreverItem(id).nome).join(' + ') + ' por ' +
+  quero.map((id) => descreverItem(id).nome).concat(tags.map((t) => TAGS[t])).join(' + ');
 
 function adLivreEm() {
   const ate = Number(objeto(objeto(ler('tradead')).post).livre) || 0;
@@ -1575,12 +1611,22 @@ async function publicarAnuncio(est, chave) {
   if (adLivreEm()) return 'Próximo anúncio às ' + hora(adLivreEm());
   const acesso = lerAcesso();
   if (!acesso) return "Conecte o Rolimon's primeiro";
-  return (await enviarAnuncio(est, acesso)).texto;
+  // Se ele também está na fila, conta como feito nesta volta.
+  let antes = null;
+  const naFila = (d) => lista(d.itens).find((i) => chaveDe(i) === chave);
+  const x = await enviarAnuncio(est, acesso, () => mudar('fila', (d) => {
+    const i = naFila(d);
+    if (!i) return;
+    antes = !!i.feito;
+    i.feito = true;
+  }));
+  if (x.r === 'nao' && antes === false) mudar('fila', (d) => { if (naFila(d)) naFila(d).feito = false; });
+  return x.texto;
 }
 
 // Só daqui sai anúncio. A trava é gravada antes do envio: se o iOS matar no meio, os 15 min já valem.
-// conferir() roda colado ao envio e cancela com erro. Devolve { r: sim, nao ou talvez, status, msg, venceu, cedo, texto }.
-async function enviarAnuncio(est, acesso, conferir) {
+// conferir() roda colado ao envio e cancela com erro. Devolve { r: sim, nao ou talvez, status, msg, venceu, tempo, limite, texto }.
+async function enviarAnuncio(est, acesso, conferir, segundos) {
   const corpo = JSON.stringify({ player_id: TH.eu, offer_item_ids: est.adDou.map(Number), request_item_ids: est.adQuero.map(Number), request_tags: est.adTags });
   let saiu = false;
   const anotar = (x) => {
@@ -1590,13 +1636,13 @@ async function enviarAnuncio(est, acesso, conferir) {
   let r;
   try {
     r = await pedirRoli('tradeads/v1/createad', {
-      post: true, segundos: 45, acesso, corpo,
+      post: true, segundos: segundos || 45, acesso, corpo,
       antes: () => {
         // De novo aqui: a tela e o Atalhos podem querer publicar juntos.
         if (adLivreEm()) throw new Error('próximo anúncio às ' + hora(adLivreEm()));
         if (conferir) conferir();
         const t = Date.now();
-        anotar({ t, r: 'enviando', status: null, msg: '', livre: t + AD_ENTRE_MS, dou: est.adDou.length, quero: est.adQuero.length, tags: est.adTags.length });
+        anotar({ t, r: 'enviando', status: null, msg: '', tempo: false, nome: nomeAd(est.adDou, est.adQuero, est.adTags), livre: t + AD_ENTRE_MS, dou: est.adDou.length, quero: est.adQuero.length, tags: est.adTags.length });
         saiu = true;
       },
     });
@@ -1612,120 +1658,197 @@ async function enviarAnuncio(est, acesso, conferir) {
     return Object.assign({ texto: 'Resposta estranha. O anúncio pode ter saído: veja no site.' }, anotar({ r: 'talvez', status: r.status, msg: motivoRoli(r) }));
   }
   const venceu = r.status === 401 || /verif|unauthori|not logged|log ?in|session/i.test(r.msg);
-  const cedo = !!r.bloqueio || /cooldown|wait|too (soon|many|fast)|minute|\blimit\b|captcha/i.test(r.msg);
-  // Recusado de vez: não saiu, então 1 min basta.
-  const x = anotar(Object.assign({ r: 'nao', status: r.status, msg: motivoRoli(r) }, cedo ? {} : { livre: Date.now() + MIN }));
+  const limite = !!r.bloqueio || AD_LIMITE.test(r.msg);
+  const tempo = !limite && ehTempo(r.msg);
+  // Recusado de vez: não saiu, então 1 min basta. Por tempo ou limite, ficam os 15 min.
+  const x = anotar(Object.assign({ r: 'nao', status: r.status, msg: motivoRoli(r), tempo }, tempo || limite ? {} : { livre: Date.now() + MIN }));
   if (venceu) {
-    desligarSozinho('o acesso venceu'); // antes de apagar, para o motivo certo ficar
+    pararFila('o acesso venceu'); // antes de apagar, para o motivo certo ficar
     apagarAcesso();
   }
-  return Object.assign({ venceu, cedo, texto: venceu ? 'O acesso venceu. Pegue uma frase nova.' : 'Não publicou: ' + motivoRoli(r) }, x);
+  return Object.assign({
+    venceu, limite, texto: venceu ? 'O acesso venceu. Pegue uma frase nova.' : tempo ? "O Rolimon's mandou esperar: já houve um anúncio há pouco" : 'Não publicou: ' + motivoRoli(r),
+  }, x);
 }
 
-// ----- Anúncio sozinho -----
-// adsozinho.json: { ligado, chave, dia: { d, n }, seguidas, hist: [{ t, r, status, msg }], desligou: { t, m }, pulou: { t, m }, cofre: { t, m } }.
-const lerSozinho = () => objeto(ler('adsozinho'));
-const hojeSozinho = (s) => (objeto(s.dia).d === new Date().toDateString() ? Number(s.dia.n) || 0 : 0);
-// "Talvez publicado" conta como publicado; a que está saindo agora ainda não.
-const saiuSozinho = () => lista(lerSozinho().hist).some((h) => h.r === 'sim' || h.r === 'talvez' || (h.r === 'enviando' && Date.now() - h.t > MIN));
+// ----- Fila de anúncios -----
+// fila.json: { ligada, seq, itens: [{ id, nome, dou, quero, tags, ligado, feito, motivo }], seguidas,
+//   hist: [{ t, id, nome, r, status, msg }], desligou: { t, m }, pulou: { t, m }, cofre: { t, m } }.
+// A ordem dos itens é a do rodízio; "feito" é a posição na volta. Sempre por mudar(): a tela e o Atalhos mexem.
+function lerFila() {
+  const d = objeto(ler('fila'));
+  d.itens = lista(d.itens);
+  return d;
+}
+const chaveDe = (i) => chaveAd(i.dou, i.quero, i.tags);
+const comoEst = (i) => ({ adDou: i.dou, adQuero: i.quero, adTags: i.tags });
 
-function desligarSozinho(motivo) {
-  if (!lerSozinho().ligado) return false;
-  mudar('adsozinho', (d) => {
-    d.ligado = false;
+// O primeiro ligado que falta nesta volta; se não sobrou nenhum, o primeiro ligado da volta nova.
+function escolherAd(itens) {
+  const on = itens.filter((i) => i.ligado);
+  const falta = on.find((i) => !i.feito);
+  return { item: falta || on[0] || null, volta: !falta && on.length > 0 };
+}
+
+// Rodada 6: o anúncio único vira o primeiro da fila. O arquivo antigo fica, só marcado.
+function migrarFila() {
+  const velho = objeto(ler('adsozinho'));
+  if (ler('fila') || velho.migrou) return;
+  const e = objeto(ler('estado'));
+  // Ligado: vale o que ele viu na prévia. Senão, o que está montado.
+  const p = velho.ligado && velho.chave ? String(velho.chave).split('|').map((s) => s.split(',').filter(Boolean)) : [e.adDou, e.adQuero, e.adTags].map((l) => lista(l).map(String));
+  const [dou, quero, tags] = [p[0], p[1] || [], (p[2] || []).filter((t) => TAGS[t])];
+  if (TH.falta === 'tudo') TH = lerTradeHelper(true); // para o nome
+  const u = lista(velho.hist).slice(-1)[0];
+  const itens = dou.length && quero.length + tags.length
+    ? [{ id: '1', nome: nomeAd(dou, quero, tags), dou, quero, tags, ligado: velho.ligado === true, feito: !!u && u.r !== 'nao', motivo: '' }] : [];
+  gravar('fila', {
+    ligada: velho.ligado === true && itens.length > 0, seq: 1, itens, seguidas: Number(velho.seguidas) || 0,
+    hist: lista(velho.hist).map((h) => Object.assign({ id: '1' }, h)), desligou: velho.desligou || null, cofre: velho.cofre || null,
+  });
+  mudar('adsozinho', (d) => { d.migrou = true; });
+}
+
+// Volta ao que estava montado antes de editar.
+function fecharEdicao(est) {
+  const g = objeto(est.adGuardado);
+  est.adDou = lista(g.dou);
+  est.adQuero = lista(g.quero);
+  est.adTags = lista(g.tags);
+  est.adEdit = est.adGuardado = null;
+}
+
+// "Talvez publicado" conta como publicado; a que está saindo agora ainda não.
+const saiu = (h) => h.r === 'sim' || h.r === 'talvez' || (h.r === 'enviando' && Date.now() - h.t > MIN);
+// Dois diferentes já saíram sem toque?
+const filaTrocou = () => Object.keys(lista(lerFila().hist).filter(saiu).reduce((o, h) => Object.assign(o, { [h.id]: 1 }), {})).length > 1;
+
+function pararFila(motivo) {
+  if (!lerFila().ligada) return;
+  mudar('fila', (d) => {
+    d.ligada = false;
     d.desligou = { t: Date.now(), m: limparTexto(motivo).slice(0, 200) };
   });
-  return true;
 }
-// Sem tela: o aviso conta por que parou.
-async function desligarEAvisar(motivo) {
-  desligarSozinho(motivo);
-  const n = novoAviso('tt-adsozinho', 'Anúncio sozinho desligado', limparTexto(motivo).slice(0, 200));
+async function avisarFila(id, titulo, corpo) {
+  const n = novoAviso(id, titulo, limparTexto(corpo).slice(0, 200));
   n.openURL = enderecoTT();
   await n.schedule();
 }
-
-// Na tela: mexeu no anúncio ou um item saiu? Aquele que ele viu não existe mais.
-function conferirSozinho(est) {
-  const s = lerSozinho();
-  if (!s.ligado || verAnuncio(est).chave === s.chave) return null;
-  desligarSozinho('o anúncio mudou');
-  return 'O anúncio mudou: sozinho desligado';
+async function pararEAvisar(motivo) {
+  pararFila(motivo);
+  await avisarFila('tt-fila', 'Fila de anúncios parada', motivo);
 }
 
-// Na execução do Atalhos: no máximo 1, e só o anúncio que ele viu na prévia.
-async function publicarSozinho(trava) {
-  const s = lerSozinho();
-  if (!s.ligado) return;
-  const pular = (m) => mudar('adsozinho', (d) => { d.pulou = { t: Date.now(), m: limparTexto(m).slice(0, 160) }; });
-  if (adLivreEm()) return pular('ainda na trava, até ' + hora(adLivreEm()));
-  if (hojeSozinho(s) >= AD_SOZINHO_DIA) return pular('já foram ' + AD_SOZINHO_DIA + ' hoje');
-  if (pausaAte()) return pular("Rolimon's em pausa até " + hora(pausaAte()));
-  const est = lerEstado();
-  relerTradeHelper(est); // tira de adDou o que não está mais livre; não grava o estado
-  if (TH.falta === 'tudo') return pular('sem os dados do Trade Helper');
-  const a = verAnuncio(est);
-  if (a.chave !== s.chave) return desligarEAvisar('Um item do anúncio mudou ou não está mais livre.');
-  if (a.falta) return desligarEAvisar(a.falta);
+// livres: ids das cópias livres no inventário público, conferido agora.
+function porQueNao(i, livres) {
+  const meus = [];
+  for (const id of Object.keys(TH.meus)) for (let k = 0; k < TH.meus[id]; k++) meus.push(id);
+  if (quantosTem(livres, i.dou) < i.dou.length || quantosTem(meus, i.dou) < i.dou.length) return 'um item saiu do inventário, está em hold ou foi desmarcado';
+  return verAnuncio(comoEst(i)).falta;
+}
+
+let filaEspera = 0; // nesta execução: não insiste antes desta hora depois de uma falha
+// Sem toque: no máximo 1 por chamada, sempre com a trava. true = tentou enviar. rapido = widget, tempos curtos.
+async function publicarFila(trava, rapido) {
+  migrarFila();
+  const d0 = lerFila();
+  if (!d0.ligada || !escolherAd(d0.itens).item || adLivreEm() || pausaAte() || Date.now() < filaEspera) return false;
+  const pular = (m, ms) => {
+    filaEspera = Date.now() + ms;
+    mudar('fila', (d) => { d.pulou = { t: Date.now(), m: limparTexto(m).slice(0, 160) }; });
+    return false;
+  };
+  TH = lerTradeHelper(true);
+  // Inventário vazio pode ser dado quebrado: não desliga a fila inteira por isso.
+  if (TH.falta === 'tudo' || !Object.keys(TH.meus).length) return pular('sem os dados do Trade Helper', 10 * MIN);
   const acesso = lerAcesso();
-  mudar('adsozinho', (d) => { d.cofre = { t: Date.now(), m: comoEstaOCofre() }; });
-  if (!acesso) return pular('o Keychain não entregou o acesso');
+  mudar('fila', (d) => { d.cofre = { t: Date.now(), m: comoEstaOCofre() }; });
+  if (!acesso) return pular('o Keychain não entregou o acesso', 5 * MIN);
   // O Trade Helper pode estar fechado há dias: confere o inventário público agora.
   const eu = String(TH.eu);
-  await conferirPessoa(eu, trava.minha);
+  delete INV[eu];
+  await conferirPessoa(eu, trava.minha, rapido ? 4 : 15);
   const inv = INV[eu];
-  if (!inv || inv.erro) return pular('não deu para conferir o inventário: ' + (inv ? inv.erro : 'o iOS congelou'));
+  if (!inv || inv.erro) return pular('não deu para conferir o inventário: ' + (inv ? inv.erro : 'o iOS congelou'), 5 * MIN);
   const livres = [];
   for (const id of Object.keys(inv.livres)) for (let k = 0; k < inv.livres[id].length; k++) livres.push(id);
-  if (quantosTem(livres, est.adDou) < est.adDou.length) return desligarEAvisar('Um item do anúncio saiu do inventário ou está em hold.');
+
+  // Quem não pode sair é desligado e a fila segue para o próximo.
+  const fora = [];
+  let item = null;
+  for (;;) {
+    item = escolherAd(lerFila().itens).item;
+    const motivo = item ? porQueNao(item, livres) : '';
+    if (!motivo) break;
+    mudar('fila', (d) => { Object.assign(lista(d.itens).find((i) => i.id === item.id) || {}, { ligado: false, motivo }); });
+    fora.push(item.nome + ': ' + motivo);
+  }
+  if (fora.length) await avisarFila('tt-fila-item', fora.length > 1 ? fora.length + ' anúncios desligados' : 'Anúncio desligado', fora.join('. ')).catch((e) => anotarErro('aviso da fila', e));
+  if (!item) return pular('nenhum anúncio da fila pode sair', MIN);
 
   let t = 0;
   let x;
   try {
-    x = await enviarAnuncio(est, acesso, () => {
+    x = await enviarAnuncio(comoEst(item), acesso, () => {
       if (!trava.renovar()) throw new Error('o iOS congelou antes do envio');
-      // Conta antes de enviar: se morrer no meio, o teto do dia já sabe.
-      mudar('adsozinho', (d) => {
-        if (!d.ligado || d.chave !== s.chave) throw new Error('você desligou antes do envio');
+      // Marca antes de enviar: se morrer no meio, este já conta como feito.
+      mudar('fila', (d) => {
+        if (!d.ligada) throw new Error('você desligou antes do envio');
+        const e = escolherAd(lista(d.itens));
+        if (!e.item || e.item.id !== item.id || chaveDe(e.item) !== chaveDe(item)) throw new Error('a fila mudou antes do envio');
+        if (e.volta) for (const i of d.itens) i.feito = false;
+        e.item.feito = true;
         t = Date.now();
-        d.dia = { d: new Date(t).toDateString(), n: hojeSozinho(d) + 1 };
-        d.hist = lista(d.hist).concat([{ t, r: 'enviando' }]).slice(-30);
+        d.hist = lista(d.hist).concat([{ t, id: item.id, nome: item.nome, r: 'enviando' }]).slice(-40);
       });
-    });
+    }, rapido ? 10 : 45);
   } catch (e) {
-    return pular((e && e.message) || e);
+    return pular((e && e.message) || e, MIN);
   }
-  const seguidas = mudar('adsozinho', (d) => {
+  const seguidas = mudar('fila', (d) => {
     Object.assign(lista(d.hist).find((h) => h.t === t) || {}, { r: x.r, status: x.status || null, msg: x.msg });
-    d.seguidas = x.r === 'nao' ? (Number(d.seguidas) || 0) + 1 : 0;
+    // Mandou esperar não é falha: só tenta de novo mais tarde.
+    if (!x.tempo) d.seguidas = x.r === 'nao' ? (Number(d.seguidas) || 0) + 1 : 0;
+    const i = lista(d.itens).find((k) => k.id === item.id);
+    if (i && x.r === 'nao') i.feito = false; // não saiu: continua sendo a vez dele
     return d.seguidas;
   });
-  if (x.r !== 'nao') return;
-  if (x.venceu) await desligarEAvisar("O acesso do Rolimon's venceu. Pegue uma frase nova.");
-  else if (x.cedo) await desligarEAvisar("O Rolimon's segurou: " + x.msg);
-  else if (seguidas >= AD_FALHAS) await desligarEAvisar(AD_FALHAS + ' falhas seguidas: ' + x.msg);
+  if (x.r !== 'nao' || (x.tempo && !x.venceu)) return true;
+  if (x.venceu) await pararEAvisar("O acesso do Rolimon's venceu. Pegue uma frase nova.");
+  else if (x.limite) await pararEAvisar("O Rolimon's segurou: " + x.msg);
+  else if (seguidas >= AD_FALHAS) await pararEAvisar(AD_FALHAS + ' falhas seguidas: ' + x.msg);
+  return true;
 }
 
-function estadoSozinho(chave) {
-  const s = lerSozinho();
-  const u = lista(s.hist).slice(-1)[0];
-  const pulou = objeto(s.pulou);
+function estadoFila() {
+  const d = lerFila();
+  const prox = escolherAd(d.itens).item;
+  const p = objeto(objeto(ler('tradead')).post);
+  const pulou = objeto(d.pulou);
   return {
-    ligado: s.ligado === true && s.chave === chave, hoje: hojeSozinho(s), max: AD_SOZINHO_DIA, saiu: saiuSozinho(),
-    ultimo: u ? horaCurta(u.t) + ', ' + linhaPost(u) : null,
-    pulou: pulou.t && pulou.t > (u ? u.t : 0) ? horaCurta(pulou.t) + ', ' + pulou.m : null,
-    desligou: !s.ligado && s.desligou ? s.desligou.m : null,
+    ligada: d.ligada === true, trocou: filaTrocou(), max: AD_FILA_MAX,
+    itens: d.itens.map((i) => ({
+      id: i.id, nome: i.nome, ligado: !!i.ligado, feito: !!i.feito, prox: !!prox && prox.id === i.id, motivo: i.motivo || '',
+      semItem: TH.falta !== 'tudo' && i.dou.some((id) => i.dou.filter((k) => k === id).length > (TH.meus[id] || 0)),
+      trade: compararLados(i.dou, i.quero), tags: i.tags,
+    })),
+    proximo: prox ? prox.nome : null,
+    ultimo: p.t ? (p.nome ? p.nome + ', ' : '') + horaCurta(p.t) + ', ' + linhaPost(p) : null,
+    pulou: d.ligada && pulou.t > (p.t || 0) ? horaCurta(pulou.t) + ', ' + pulou.m : null,
+    desligou: !d.ligada && d.desligou ? d.desligou.m.replace(/\.$/, '') : null,
   };
 }
 
-function relatorioSozinho() {
-  const s = lerSozinho();
-  const L = ['', 'Anúncio sozinho: ' + (s.ligado ? 'ligado' : 'desligado') + ', ' + hojeSozinho(s) + ' de ' + AD_SOZINHO_DIA + ' hoje'];
+function relatorioFila() {
+  const d = lerFila();
+  const L = ['', 'Fila de anúncios: ' + (d.ligada ? 'ligada' : 'desligada') + ', ' + d.itens.length + ' anúncios'];
+  d.itens.forEach((i, k) => L.push('- ' + (k + 1) + '. ' + i.nome + ': ' + (i.ligado ? 'ligado' : 'desligado' + (i.motivo ? ' (' + i.motivo + ')' : '')) + (i.feito ? ', feito nesta volta' : '')));
   const linha = (nome, x) => { if (x && x.t) L.push('- ' + nome + ': ' + diaHora(x.t) + ', ' + limparTexto(x.m)); };
-  linha('Keychain na execução do Atalhos', s.cofre);
-  linha('Última vez em que não tentou', s.pulou);
-  linha('Último desligamento', s.desligou);
-  for (const h of lista(s.hist)) L.push('- ' + diaHora(h.t) + ': ' + limparTexto(linhaPost(h)));
+  linha('Keychain na última tentativa', d.cofre);
+  linha('Última vez em que não tentou', d.pulou);
+  linha('Última parada', d.desligou);
+  for (const h of lista(d.hist)) L.push('- ' + diaHora(h.t) + ' ' + (h.nome || 'anúncio da rodada 6') + ': ' + limparTexto(linhaPost(h)));
   return L;
 }
 
@@ -1747,7 +1870,7 @@ function estadoAd(est) {
     frase: !conectado && d.fraseU === TH.eu ? d.frase || null : null,
     falha: falha ? falha.msg : null,
     andando: ANDANDO.pegarFrase ? 'frase' : ANDANDO.verificar ? 'verificar' : ANDANDO.publicar ? 'publicar' : null,
-    sozinho: estadoSozinho(a.chave),
+    edita: est.adEdit, livreMs: adLivreEm(), tempo: !!objeto(d.post).tempo,
     trade: a.trade, tags: est.adTags, todasTags: TAGS, falta: a.falta, chave: a.chave,
     livre: adLivreEm() ? hora(adLivreEm()) : null,
     ultimo: d.post ? { hora: horaCurta(d.post.t), texto: linhaPost(d.post), bom: d.post.r === 'sim' } : null,
@@ -1813,6 +1936,7 @@ async function montarEstado(est, aviso, ir) {
     lab: estadoLab(est),
     testes: estadoTestes(),
     ad: estadoAd(est),
+    fila: estadoFila(),
     aviso: aviso || null,
     ir: ir || null,
     lembrete: await verLembretes(est),
@@ -1854,7 +1978,7 @@ async function textoRelatorio(est, ctx) {
   }
   L.push('Já confirmados: ' + CONFIRMADOS);
   L.push(...relatorioAd());
-  L.push(...relatorioSozinho());
+  L.push(...relatorioFila());
   L.push(...relatorioLab(est));
   L.push(...relatorioTestes());
   L.push('', "Rolimon's: " + (pausaAte() ? 'em pausa até ' + hora(pausaAte()) + ' (' + limparTexto(objeto(ler('bloqueio')).motivo || 'pausa do Trade Helper') + ')' : 'livre'));
@@ -1916,7 +2040,7 @@ async function atender(p, est, ctx) {
   };
   switch (p.acao) {
     case 'voto':
-      if (!TESTES[p.id] || !VOTOS[p.r] || (p.id === 'adSozinho' && !saiuSozinho())) return {};
+      if (!TESTES[p.id] || !VOTOS[p.r] || (p.id === 'adFila' && !filaTrocou())) return {};
       if (est.votos[p.id] && est.votos[p.id].r === p.r) delete est.votos[p.id];
       else est.votos[p.id] = { r: p.r, t: agora };
       salvar(est);
@@ -1942,18 +2066,83 @@ async function atender(p, est, ctx) {
       return {};
     }
 
-    // Só liga o que está na prévia; a chave prova que é o mesmo.
-    case 'ligarSozinho': {
+    // Fila: só entra o que está na prévia; a chave prova que é o mesmo.
+    case 'salvarAd': {
       const a = verAnuncio(est);
       if (a.falta || a.chave !== p.k) return { aviso: 'O anúncio mudou. Veja a prévia de novo.' };
-      if (!lerAcesso()) return { aviso: "Conecte o Rolimon's primeiro" };
-      salvar(est); // o Atalhos lê o anúncio deste arquivo
-      mudar('adsozinho', (d) => { Object.assign(d, { ligado: true, chave: a.chave, seguidas: 0, desligou: null, pulou: null }); });
-      return { aviso: 'Ligado. Sai no próximo despertador.' };
+      const novo = { nome: nomeAd(est.adDou, est.adQuero, est.adTags), dou: est.adDou, quero: est.adQuero, tags: est.adTags, ligado: true, motivo: '' };
+      const erro = mudar('fila', (d) => {
+        d.itens = lista(d.itens);
+        if (d.itens.some((i) => i.id !== est.adEdit && chaveDe(i) === a.chave)) return 'Este anúncio já está na fila';
+        const i = d.itens.find((k) => k.id === est.adEdit);
+        if (i) Object.assign(i, novo);
+        else if (d.itens.length >= AD_FILA_MAX) return 'A fila já tem ' + AD_FILA_MAX;
+        else {
+          d.seq = (Number(d.seq) || 0) + 1;
+          d.itens.push(Object.assign({ id: String(d.seq), feito: false }, novo));
+        }
+        return '';
+      });
+      if (erro) return { aviso: erro };
+      const editou = !!est.adEdit;
+      fecharEdicao(est);
+      relerTradeHelper(est);
+      salvar(est);
+      return { aviso: editou ? 'Mudança salva' : 'Está na fila', ir: 'fila' };
     }
-    case 'pararSozinho':
-      desligarSozinho('você desligou');
-      return { aviso: 'Anúncio sozinho desligado' };
+    case 'editarAd': {
+      const i = lerFila().itens.find((k) => k.id === p.id);
+      if (!i) return {};
+      if (!est.adEdit) est.adGuardado = { dou: est.adDou, quero: est.adQuero, tags: est.adTags };
+      est.adEdit = i.id;
+      est.adDou = i.dou;
+      est.adQuero = i.quero;
+      est.adTags = i.tags;
+      relerTradeHelper(est);
+      salvar(est);
+      return { ir: 'anunciar' };
+    }
+    case 'novoAd':
+    case 'cancelarAd':
+      if (est.adEdit) {
+        fecharEdicao(est);
+        relerTradeHelper(est);
+        salvar(est);
+      }
+      return { ir: p.acao === 'novoAd' ? 'anunciar' : 'fila' };
+    case 'ligarAd': {
+      const i = lerFila().itens.find((k) => k.id === p.id);
+      if (!i) return {};
+      const meus = [];
+      for (const id of Object.keys(TH.meus)) for (let k = 0; k < TH.meus[id]; k++) meus.push(id);
+      const falta = i.ligado ? '' : quantosTem(meus, i.dou) < i.dou.length ? 'Tem item que não está livre' : verAnuncio(comoEst(i)).falta;
+      if (falta) return { aviso: falta };
+      mudar('fila', (d) => { Object.assign(lista(d.itens).find((k) => k.id === i.id) || {}, { ligado: !i.ligado, motivo: '' }); });
+      return {};
+    }
+    case 'moverAd':
+      mudar('fila', (d) => {
+        const k = lista(d.itens).findIndex((i) => i.id === p.id);
+        const para = k + (p.r === 'sobe' ? -1 : 1);
+        if (k < 0 || para < 0 || para >= d.itens.length) return;
+        d.itens.splice(para, 0, d.itens.splice(k, 1)[0]);
+      });
+      return {};
+    case 'apagarAd':
+      mudar('fila', (d) => { d.itens = lista(d.itens).filter((i) => i.id !== p.id); });
+      if (est.adEdit === p.id) {
+        fecharEdicao(est);
+        salvar(est);
+      }
+      return { aviso: 'Anúncio apagado' };
+    case 'ligarFila':
+      if (!escolherAd(lerFila().itens).item) return { aviso: 'Ligue um anúncio primeiro' };
+      if (!lerAcesso()) return { aviso: "Conecte o Rolimon's primeiro" };
+      mudar('fila', (d) => { Object.assign(d, { ligada: true, seguidas: 0, desligou: null, pulou: null }); });
+      return { aviso: 'Fila ligada. Sai no próximo despertador.' };
+    case 'pararFila':
+      pararFila('você desligou');
+      return { aviso: 'Tudo desligado' };
 
     case 'ligar':
       est.cacar = !est.cacar;
@@ -2097,8 +2286,15 @@ function abrirTrade(url, modo) {
 
 async function abrirTela(ctx) {
   const est = lerEstado();
+  migrarFila();
+  // O que está montado já entrou na fila (veio da rodada 6): começa um novo.
+  const montado = chaveAd(est.adDou, est.adQuero, est.adTags);
+  if (!est.adEdit && lerFila().itens.some((i) => chaveDe(i) === montado)) {
+    fecharEdicao(est);
+    salvar(est);
+  }
   relerTradeHelper(est);
-  const inicial = await montarEstado(est, conferirSozinho(est) || ctx.aviso);
+  const inicial = await montarEstado(est, ctx.aviso);
   const wv = new WebView();
   let fechada = false;
   let mostrada = false;
@@ -2130,7 +2326,7 @@ async function abrirTela(ctx) {
       anotarErro(p.acao, e);
       r = { aviso: 'Não deu: ' + ((e && e.message) || e) };
     }
-    await rodarNaPagina('receber', await montarEstado(est, conferirSozinho(est) || r.aviso, r.ir));
+    await rodarNaPagina('receber', await montarEstado(est, r.aviso, r.ir));
     if (r.abrir) abrirTrade(r.abrir, est.modo);
   }
 
@@ -2266,6 +2462,16 @@ button:disabled{opacity:.45}
 .ad h2{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em}
 .ad>button{min-height:56px;border-radius:18px;font-size:18px}
 .ad .solto{min-height:44px;background:transparent;border:2px solid rgba(0,0,0,.45);color:#000;font-size:15px}
+.conta{display:flex;flex-direction:column}
+.conta b{font-size:52px;font-weight:900;line-height:1;letter-spacing:-.03em}
+.conta.frase2 b{font-size:28px;line-height:1.1}
+.adf{display:flex;flex-direction:column;gap:10px}
+.adf.off .troca{opacity:.45}
+.adf .linha>span{min-width:0}
+.adf .chip{flex:none}
+.chip.on{background:var(--menta);color:#000}
+.troca{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;padding:6px;text-align:left}
+.parar{background:var(--laranja)}
 .frase{padding:14px;border-radius:16px;background:#000;color:var(--luz);font-size:17px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tags button.on{background:var(--luz);color:#000}
@@ -2355,6 +2561,7 @@ function pagina(PONTE, S) {
   var seq = 0;
   var tempoToast = null;
   var tempoBusca = null;
+  var zerou = 0; // a contagem que já chegou ao fim
   var $ = function (id) { return document.getElementById(id); };
   function e(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
@@ -2407,10 +2614,7 @@ function pagina(PONTE, S) {
 
   // ----- Início -----
   function tFaca() {
-    var a = S.ad;
-    var z = a.sozinho;
     var c = S.lab.caca;
-    var pronto = a.conectado && !a.falta;
     var rodou = !!c.seguida;
     var n = 0;
     // attrs vazio: linha sem botão.
@@ -2421,12 +2625,12 @@ function pagina(PONTE, S) {
     };
     var h = '<h2>Faça nesta ordem</h2>' +
       passo('Ligar o caçador', c.ligado, c.ligado ? '' : 'data-a="ligar"') +
-      passo('Montar e ligar o anúncio sozinho', z.ligado, 'data-ir="anunciar"' + (pronto ? ' data-previa="1"' : ''));
+      passo('Montar e ligar a fila de anúncios', S.fila.ligada && S.fila.itens.length > 1, 'data-ir="fila"');
     h += passo(S.testes.andando ? 'Testando ' + e(S.testes.andando) : 'Rodar todos os testes (uns 4 min, tela aberta)', S.testes.feito && !S.testes.andando, 'data-a="testes"' + (S.testes.andando ? ' disabled' : ''));
-    // A linha do despertador vira a pergunta quando um anúncio sai sem toque.
-    if (z.saiu) {
+    // A linha do despertador vira a pergunta quando dois anúncios diferentes saem sem toque.
+    if (S.fila.trocou) {
       n++;
-      h += '<div class="passo"><b>' + (S.votos.adSozinho ? '✓' : n) + '</b>' + voto('adSozinho', 'O anúncio saiu sozinho no site?') + '</div>';
+      h += '<div class="passo"><b>' + (S.votos.adFila ? '✓' : n) + '</b>' + voto('adFila', 'Os anúncios saíram em ordem no site?') + '</div>';
     } else h += passo('Mudar o despertador do Atalhos e bloquear o iPhone por 35 min', rodou && !c.seguida.viva, 'data-a="atalhos"');
     return h + passo('Copiar o relatório', false, 'data-a="copiar"');
   }
@@ -2450,25 +2654,72 @@ function pagina(PONTE, S) {
     return h + (a.falha ? '<p><b>Não deu:</b> ' + e(a.falha) + '</p>' : '');
   }
   function tTradeAd() {
-    var a = S.ad;
-    var z = a.sozinho;
-    var h = '<h2>Trade ad pelo TT</h2>';
-    var falta = conectar();
-    if (falta) return h + falta;
-    return h + (a.ultimo ? '<p class="mini">Último, ' + a.ultimo.hora + ': ' + e(a.ultimo.texto) + '.</p>' : '') +
-      '<button type="button"' + (z.ligado ? ' class="solto"' : '') + ' data-ir="anunciar">' + (z.ligado ? 'Ver o anúncio' : 'Montar anúncio') + '</button>' +
-      (abertos.apagar ? '<div class="dupla"><button type="button" data-a="apagarAcesso">Apagar mesmo</button><button type="button" data-abre="apagar">Manter</button></div>'
+    return "<h2>Acesso ao Rolimon's</h2>" +
+      (!S.ad.conectado ? '<p>Desconectado.</p>' : abertos.apagar ? '<div class="dupla"><button type="button" data-a="apagarAcesso">Apagar mesmo</button><button type="button" data-abre="apagar">Manter</button></div>'
         : '<button type="button" class="solto" data-abre="apagar">Apagar acesso</button>');
   }
-  // Em teste: aparece depois que ele liga pela primeira vez.
-  function tSozinho() {
-    var z = S.ad.sozinho;
-    if (!z.ligado && !z.desligou && !z.ultimo) return '';
-    return '<h2>Anúncio sozinho</h2>' +
-      (z.ligado ? '<p>Ligado. Hoje: ' + z.hoje + ' de ' + z.max + '.</p><button type="button" data-a="pararSozinho">Desligar</button>'
-        : '<p>Desligado' + (z.desligou ? ': ' + e(z.desligou) : '') + '.</p>') +
-      (z.ultimo ? '<p class="mini">Último, ' + e(z.ultimo) + '.</p>' : '') +
-      (z.ligado && z.pulou ? '<p class="mini">Não tentou: ' + e(z.pulou) + '.</p>' : '');
+  // ----- Fila de anúncios -----
+  // O relogio() preenche a .conta, de segundo em segundo.
+  function topoFila() {
+    var F = S.fila;
+    return '<div class="conta" role="timer"><span></span><b></b></div>' +
+      (S.ad.livreMs && S.ad.tempo ? "<p>Já houve um anúncio há pouco, talvez feito fora do TT. O Rolimon's não disse quanto falta. O TT só tenta de novo depois das " + S.ad.livre + '.</p>' : '') +
+      (!F.ligada && F.desligou ? '<p><b>Fila parada:</b> ' + e(F.desligou) + '.</p>' : '') +
+      '<div class="mini">' + (F.proximo ? '<p>Próximo: ' + e(F.proximo) + '</p>' : '') + (F.ultimo ? '<p>Último: ' + e(F.ultimo) + '</p>' : '') +
+      (F.pulou ? '<p>Não tentou: ' + e(F.pulou) + '</p>' : '') + '</div>';
+  }
+  function chaveFila(classe) {
+    return S.fila.ligada ? '<button type="button" class="grande ' + classe + '" data-a="pararFila">Desligar tudo</button>'
+      : '<button type="button" class="grande" data-a="ligarFila"' + (S.fila.proximo ? '' : ' disabled') + '>Ligar a fila</button>';
+  }
+  function tResumoFila() {
+    var h = '<h2>Fila de anúncios</h2>';
+    var falta = conectar();
+    if (falta) return h + falta;
+    var n = S.fila.itens.length;
+    if (!n) return h + '<p>Monte vários anúncios e o TT publica um de cada vez.</p><button type="button" data-ir="fila">Montar a fila</button>';
+    return h + topoFila() + chaveFila('') + '<button type="button" class="solto" data-ir="fila">Ver a fila (' + n + ')</button>';
+  }
+  function cartaoAd(x, k, n) {
+    var ab = !!abertos['ad' + x.id];
+    var id = ' data-id="' + e(x.id) + '"';
+    var estado = !x.ligado ? 'Desligado' + (x.motivo ? ': ' + e(x.motivo) : '') : x.semItem ? 'Tem item que não está livre' : x.prox ? 'Próximo' : x.feito ? '✓ Feito nesta volta' : 'Esperando a vez';
+    return '<div class="lado adf' + (x.ligado ? '' : ' off') + '"><div class="linha"><span class="mini ' + (!x.ligado || x.semItem ? 'risco' : x.prox ? 'verde' : 'cinza') + '"><b>' + (k + 1) + '.</b> ' + estado + '</span>' +
+      '<button type="button" class="chip' + (x.ligado ? ' on' : '') + '" data-a="ligarAd"' + id + ' aria-pressed="' + x.ligado + '">' + (x.ligado ? 'Ligado' : 'Desligado') + '</button></div>' +
+      '<button type="button" class="troca" data-abre="ad' + e(x.id) + '" aria-expanded="' + ab + '" aria-label="' + (ab ? 'Fechar ' : 'Abrir ') + e(x.nome) + '">' + x.trade.dou.itens.map(foto).join('') +
+      '<span class="mini cinza">por</span>' + x.trade.quero.itens.map(foto).join('') + x.tags.map(function (t) { return '<span class="mini">' + S.ad.todasTags[t] + '</span>'; }).join('') + '</button>' +
+      (ab ? '<div><span class="mini cinza">Você dá</span>' + linhasAd(x.trade.dou.itens) + (x.trade.quero.itens.length ? '<span class="mini cinza">Você quer</span>' + linhasAd(x.trade.quero.itens) : '') +
+        (x.trade.pct !== null ? '<div class="linha">' + dif(x.trade.pct) + '</div>' : '') + '</div>' +
+        '<div class="dupla"><button type="button" data-a="moverAd" data-r="sobe"' + id + (k ? '' : ' disabled') + '>Subir</button><button type="button" data-a="moverAd" data-r="desce"' + id + (k < n - 1 ? '' : ' disabled') + '>Descer</button></div>' +
+        (abertos['apagar' + x.id] ? '<div class="dupla"><button type="button" data-a="apagarAd"' + id + '>Apagar mesmo</button><button type="button" data-abre="apagar' + e(x.id) + '">Manter</button></div>'
+          : '<div class="dupla"><button type="button" data-a="editarAd"' + id + '>Editar</button><button type="button" data-abre="apagar' + e(x.id) + '">Apagar</button></div>') : '') + '</div>';
+  }
+  function tFila() {
+    var F = S.fila;
+    var h = cab('Fila de anúncios', 'inicio');
+    if (S.falta === 'tudo') return h + vazio('Abra o Trade Helper primeiro', 'O TT usa os itens que ele guarda. Depois volte e releia.') + RELER;
+    if (!S.ad.conectado) return h + conectar();
+    var novo = F.itens.length < F.max ? '<button type="button" data-a="novoAd">Montar outro anúncio</button>' : '<p class="cinza">A fila está cheia.</p>';
+    if (!F.itens.length) return h + vazio('A fila está vazia', 'Monte o primeiro anúncio.') + '<button type="button" class="grande" data-a="novoAd">Montar anúncio</button>';
+    return h + '<div class="resumo">' + topoFila() + '</div>' + chaveFila('parar') +
+      F.itens.map(function (x, k) { return cartaoAd(x, k, F.itens.length); }).join('') + novo +
+      '<p class="mini cinza">Sai 1 a cada 15 min enquanto o Atalhos estiver rodando.</p>';
+  }
+  function relogio() {
+    var ms = S.ad.livreMs - Date.now();
+    var s = Math.ceil(ms / 1000);
+    var t = S.pausa ? ["Rolimon's em pausa até", S.pausa] : ms > 0 && S.ad.tempo ? ['', "O Rolimon's mandou esperar"]
+      : ms > 0 ? ['Próximo anúncio em', Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2)] : ['', 'Pode anunciar agora'];
+    [].forEach.call(document.querySelectorAll('.conta'), function (c) {
+      if (c.firstChild.textContent !== t[0]) c.firstChild.textContent = t[0];
+      if (c.lastChild.textContent !== t[1]) c.lastChild.textContent = t[1];
+      c.classList.toggle('frase2', !/^\d/.test(t[1]));
+    });
+    // Zerou: pede o estado novo uma vez, para soltar os botões.
+    if (S.ad.livreMs && ms <= 0 && zerou !== S.ad.livreMs && document.visibilityState === 'visible') {
+      zerou = S.ad.livreMs;
+      pedir('atualizar');
+    }
   }
   function linhasAd(itens) {
     return itens.map(function (i) { return '<div class="it">' + foto(i) + '<div><span class="nm">' + e(i.nome) + '</span><small>' + preco(i) + '</small></div></div>'; }).join('');
@@ -2476,7 +2727,7 @@ function pagina(PONTE, S) {
   function tAnunciar() {
     var a = S.ad;
     var T = a.trade;
-    var h = cab('Montar anúncio', 'inicio');
+    var h = cab(a.edita ? 'Editar anúncio' : 'Montar anúncio', 'fila');
     if (S.falta === 'tudo') return h + vazio('Abra o Trade Helper primeiro', 'O TT usa os itens que ele guarda. Depois volte e releia.') + RELER;
     if (!a.conectado) return h + conectar();
     h += '<div class="lados">' + ladoMontar('adDou', 'Você dá', T.dou) + ladoMontar('adQuero', 'Você quer', T.quero) + '</div>' +
@@ -2484,15 +2735,14 @@ function pagina(PONTE, S) {
         var on = a.tags.indexOf(t) >= 0;
         return '<button type="button" data-a="tag" data-k="' + t + '" aria-pressed="' + on + '"' + (on ? ' class="on"' : '') + '>' + a.todasTags[t] + '</button>';
       }).join('') + '</div><p class="mini cinza" style="margin-top:6px">Itens que você quer e tags dividem 4 vagas.</p></div>';
-    if (a.falta) return h + '<p class="cinza">' + e(a.falta) + '</p>';
-    if (!abertos.previa) return h + '<button type="button" class="grande" data-abre="previa">Ver a prévia</button>';
+    var cancelar = a.edita ? '<button type="button" data-a="cancelarAd">Cancelar a edição</button>' : '';
+    if (a.falta) return h + '<p class="cinza">' + e(a.falta) + '</p>' + cancelar;
+    if (!abertos.previa) return h + '<button type="button" class="grande" data-abre="previa">Ver a prévia</button>' + cancelar;
     return h + '<div class="resumo"><h2>Assim vai para o Rolimon\'s</h2><span class="mini cinza">Você dá</span>' + linhasAd(T.dou.itens) +
       '<span class="mini cinza">Você quer</span>' + linhasAd(T.quero.itens) +
       (a.tags.length ? '<p>Tags: ' + a.tags.map(function (t) { return a.todasTags[t]; }).join(', ') + '</p>' : '') +
       (T.pct !== null ? '<div class="linha">' + dif(T.pct) + '</div>' : '') + '</div>' +
-      (a.sozinho.ligado ? '<button type="button" class="grande" style="background:var(--laranja)" data-a="pararSozinho">Desligar o sozinho</button>'
-        : '<button type="button" class="grande" data-a="ligarSozinho" data-k="' + e(a.chave) + '">Publicar este anúncio sozinho</button>') +
-      '<p class="mini cinza">Sozinho: 1 por despertador do Atalhos, até ' + a.sozinho.max + ' por dia. Mudou um item, desliga.</p>' +
+      '<button type="button" class="grande" data-a="salvarAd" data-k="' + e(a.chave) + '">' + (a.edita ? 'Salvar a mudança' : 'Pôr na fila') + '</button>' + cancelar +
       '<button type="button" data-a="publicar" data-k="' + e(a.chave) + '"' + (!a.livre && !a.andando ? '' : ' disabled') + '>' +
       (a.andando === 'publicar' ? 'Publicando…' : a.livre ? 'Próximo às ' + a.livre : 'Publicar agora') + '</button>' +
       (a.ultimo ? '<p class="mini ' + (a.ultimo.bom ? 'verde' : 'risco') + '">Último, ' + a.ultimo.hora + ': ' + e(a.ultimo.texto) + '.</p>' : '<p class="mini cinza">Todo mundo no Rolimon\'s vai ver este anúncio.</p>');
@@ -2727,7 +2977,8 @@ function pagina(PONTE, S) {
     $(id).innerHTML = h;
   }
   function desenhar() {
-    por('sozinho', tSozinho());
+    por('resumo-fila', tResumoFila());
+    por('fila', tFila());
     por('anunciar', tAnunciar());
     por('ferramentas', tFerramentas());
     por('cacador', tCacador());
@@ -2739,6 +2990,7 @@ function pagina(PONTE, S) {
       por('esc-topo', tEscolherTopo());
       por('lista', tLista());
     }
+    relogio();
     // Chegou a vez de alguém: 1 pedido para ver se ainda tem o item (sem repetir após erro).
     var p = tela === 'rodar' && S.rodada && S.rodada.pessoa;
     if (p && !p.conf && !S.rodada.espera && pedida !== p.u) {
@@ -2805,10 +3057,6 @@ function pagina(PONTE, S) {
     if (destino) {
       if (destino === 'escolher') lado = b.getAttribute('data-lado');
       ir(destino);
-      if (b.getAttribute('data-previa')) {
-        abertos.previa = true;
-        desenhar();
-      }
       return;
     }
     var acao = b.getAttribute('data-a');
@@ -2833,9 +3081,10 @@ function pagina(PONTE, S) {
     if (document.visibilityState === 'visible') pedir('atualizar');
   });
 
-  // Solta o Publicar quando os 15 min passam.
+  setInterval(relogio, 1000);
+  // O Atalhos pode publicar com a tela aberta.
   setInterval(function () {
-    if (S.ad.livre && document.visibilityState === 'visible' && Date.now() > ocupado) pedir('atualizar');
+    if ((S.ad.livre || S.fila.ligada) && document.visibilityState === 'visible' && Date.now() > ocupado) pedir('atualizar');
   }, 30000);
 
   desenhar();
@@ -2848,7 +3097,8 @@ function html(estado) {
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Trade Test</title><style>' + CSS + '</style></head><body>' +
     camada('inicio', '<div class="dentro"><h1>Trade Test</h1><main class="mosaico">' +
-      bloco('faca', 'larga cor faz') + bloco('sozinho', 'larga cor ad') + bloco('cacador', 'larga escura caca') + bloco('ferramentas', 'larga escura') + '</main></div>', true) +
+      bloco('faca', 'larga cor faz') + bloco('resumo-fila', 'larga cor ad') + bloco('cacador', 'larga escura caca') + bloco('ferramentas', 'larga escura') + '</main></div>', true) +
+    camada('fila', '<div class="dentro coluna" id="fila"></div>') +
     camada('anunciar', '<div class="dentro coluna" id="anunciar"></div>') +
     camada('montar', '<div class="dentro coluna" id="montar"></div>') +
     camada('escolher', '<div class="dentro coluna"><div class="coluna" id="esc-topo"></div>' +
