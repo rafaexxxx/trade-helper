@@ -36,8 +36,7 @@ const RODADA = '6';
 const TESTES = {
   adSozinho: 'O anúncio saiu sozinho no site',
 };
-const CONFIRMADOS = 'segundo plano, lembrete de 15 em 15 min, aviso com botões, aviso com o iPhone bloqueado, toque no aviso abre o TT, toque no aviso abre o Safari, ' +
-  'Safari abre a página de trade, Dentro do TT abre a página de trade, automação com o iPhone bloqueado, último online dos donos, link montado: não com o número do Rolimon\'s, frase aceita pelo Rolimon\'s, anúncio publicado pelo TT, caçador com o iPhone bloqueado';
+const CONFIRMADOS = 'avisos, lembrete, abrir a trade, último online, trade ad com toque, caçador com o iPhone bloqueado';
 const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou' };
 // Por que a pessoa não repete (est.vistos[u].m) e por que ela nunca mais entra (est.nunca[u].m).
 const VISTO = { abri: 'você abriu', mandei: 'você mandou', semitem: 'não tinha mais o item', naoaceita: 'não aceitava trade', desisti: 'você desistiu' };
@@ -1549,15 +1548,11 @@ async function textoRelatorio(est, ctx) {
     const v = est.votos[id];
     L.push('- ' + TESTES[id] + ': ' + (v ? VOTOS[v.r] + ' (' + diaHora(v.t) + ')' : 'sem resposta'));
   }
-  const t = est.tempo;
-  L.push('Já confirmados: ' + CONFIRMADOS + (t ? ', tempo de tela (leve ' + t.leve + ' ms, pesada ' + t.pesada + ' ms)' : ''));
+  L.push('Já confirmados: ' + CONFIRMADOS);
   L.push(...relatorioAd());
   L.push(...relatorioSozinho());
   L.push(...relatorioLab(est));
-  L.push('', 'Medido pelo TT:');
-  const o = est.online;
-  L.push('Último online: ' + (o ? o.com + ' de ' + o.total + ' donos de ' + o.item + ' vieram com bc_last_online; ' + o.d1 + ' nas últimas 24 h, ' + o.d7 + ' em 7 dias (' + diaHora(o.t) + ')' : 'não testado'));
-  L.push("Rolimon's: " + (pausaAte() ? 'em pausa até ' + hora(pausaAte()) + ' (' + limparTexto(objeto(ler('bloqueio')).motivo || 'pausa do Trade Helper') + ')' : 'livre'));
+  L.push('', "Rolimon's: " + (pausaAte() ? 'em pausa até ' + hora(pausaAte()) + ' (' + limparTexto(objeto(ler('bloqueio')).motivo || 'pausa do Trade Helper') + ')' : 'livre'));
   L.push('', 'Pulsos:');
   for (const [o, nome] of [['w', 'Widget'], ['a', 'Atalhos']]) {
     const r = resumoPulsos(pulsos, o);
@@ -1959,8 +1954,7 @@ button:disabled{opacity:.45}
 .mass h2{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em}
 .mass button{min-height:56px;border-radius:18px;font-size:18px}
 .lemb{background:var(--anil)}
-.cont{padding:12px 16px;gap:2px;background:var(--rosa)}
-.cont b{font-size:24px;font-weight:900;line-height:1}
+.t:empty{display:none}
 .ad{background:var(--rosa)}
 .ad h2{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em}
 .ad>button{min-height:56px;border-radius:18px;font-size:18px}
@@ -2120,13 +2114,12 @@ function pagina(PONTE, S) {
     };
     var h = '<h2>Faça nesta ordem</h2>' +
       passo('Ligar o caçador', c.ligado, c.ligado ? '' : 'data-a="ligar"') +
-      passo('Montar o anúncio', pronto, 'data-ir="anunciar"') +
-      passo('Ver a prévia e ligar o anúncio sozinho', z.ligado, 'data-ir="anunciar" data-previa="1"' + (pronto ? '' : ' disabled')) +
-      passo('Mudar o horário do despertador do Atalhos', rodou, 'data-a="atalhos"') +
-      passo('Bloquear o iPhone e voltar em 35 min', rodou && !c.seguida.viva, '');
-    var pergunta = 'O anúncio saiu sozinho no site?';
-    h += z.saiu ? '<div class="passo"><b>' + (S.votos.adSozinho ? '✓' : ++n) + '</b>' + voto('adSozinho', pergunta) + '</div>' : passo(pergunta, false, '');
-    n = 6;
+      passo('Montar e ligar o anúncio sozinho', z.ligado, 'data-ir="anunciar"' + (pronto ? ' data-previa="1"' : ''));
+    // A linha do despertador vira a pergunta quando um anúncio sai sem toque.
+    if (z.saiu) {
+      n++;
+      h += '<div class="passo"><b>' + (S.votos.adSozinho ? '✓' : n) + '</b>' + voto('adSozinho', 'O anúncio saiu sozinho no site?') + '</div>';
+    } else h += passo('Mudar o despertador do Atalhos e bloquear o iPhone por 35 min', rodou && !c.seguida.viva, 'data-a="atalhos"');
     return h + passo('Copiar o relatório', false, 'data-a="copiar"');
   }
   // Um passo por vez: pegar a frase, pôr na bio, conferir. Vazio quando já está conectado.
@@ -2154,14 +2147,20 @@ function pagina(PONTE, S) {
     var h = '<h2>Trade ad pelo TT</h2>';
     var falta = conectar();
     if (falta) return h + falta;
-    return h + (z.ligado ? '<p><b>Publicando sozinho.</b> Hoje: ' + z.hoje + ' de ' + z.max + '.</p><button type="button" data-a="pararSozinho">Desligar</button>'
-      : z.desligou ? '<p><b>Sozinho desligado:</b> ' + e(z.desligou) + '</p>' : '') +
-      (z.ultimo ? '<p class="mini">Sozinho, ' + e(z.ultimo) + '.</p>' : '') +
-      (z.ligado && z.pulou ? '<p class="mini">Não tentou: ' + e(z.pulou) + '.</p>' : '') +
-      (a.ultimo ? '<p class="mini">Último, ' + a.ultimo.hora + ': ' + e(a.ultimo.texto) + '.</p>' : '') +
+    return h + (a.ultimo ? '<p class="mini">Último, ' + a.ultimo.hora + ': ' + e(a.ultimo.texto) + '.</p>' : '') +
       '<button type="button"' + (z.ligado ? ' class="solto"' : '') + ' data-ir="anunciar">' + (z.ligado ? 'Ver o anúncio' : 'Montar anúncio') + '</button>' +
       (abertos.apagar ? '<div class="dupla"><button type="button" data-a="apagarAcesso">Apagar mesmo</button><button type="button" data-abre="apagar">Manter</button></div>'
         : '<button type="button" class="solto" data-abre="apagar">Apagar acesso</button>');
+  }
+  // Em teste: aparece depois que ele liga pela primeira vez.
+  function tSozinho() {
+    var z = S.ad.sozinho;
+    if (!z.ligado && !z.desligou && !z.ultimo) return '';
+    return '<h2>Anúncio sozinho</h2>' +
+      (z.ligado ? '<p>Ligado. Hoje: ' + z.hoje + ' de ' + z.max + '.</p><button type="button" data-a="pararSozinho">Desligar</button>'
+        : '<p>Desligado' + (z.desligou ? ': ' + e(z.desligou) : '') + '.</p>') +
+      (z.ultimo ? '<p class="mini">Último, ' + e(z.ultimo) + '.</p>' : '') +
+      (z.ligado && z.pulou ? '<p class="mini">Não tentou: ' + e(z.pulou) + '.</p>' : '');
   }
   function linhasAd(itens) {
     return itens.map(function (i) { return '<div class="it">' + foto(i) + '<div><span class="nm">' + e(i.nome) + '</span><small>' + preco(i) + '</small></div></div>'; }).join('');
@@ -2206,21 +2205,20 @@ function pagina(PONTE, S) {
           return '<li><span>' + h.hora + ', ' + h.o + ': ' + e(h.texto) + '</span></li>';
         }).join('') + '</ul>' : '') : '');
   }
-  // Só instruções: o TT não pede, não lê e não guarda chave nem código.
-  function tCodigo() {
-    var ab = !!abertos.codigo;
-    return '<button type="button" class="chave" data-abre="codigo" aria-expanded="' + ab + '">Código do Google sem se perder</button>' +
-      (ab ? '<div class="passos"><h2>No app Atalhos</h2><ol><li>Crie "Abrir código": ação Abrir App, Google Authenticator.</li>' +
-        '<li>Crie "Voltar à trade": ação Abrir App, Scriptable. Se você abre a trade no Safari, escolha Safari.</li></ol>' +
-        '<h2>Em Ajustes</h2><ol><li>Acessibilidade, Toque, Tocar Atrás.</li><li>Toque Duplo: Abrir código.</li><li>Toque Triplo: Voltar à trade.</li></ol>' +
-        '<h2>Na trade</h2><ol><li>2 toques nas costas do iPhone.</li><li>Toque no código para copiar.</li><li>3 toques nas costas.</li><li>Cole o código.</li></ol></div>' : '');
+  // O que já foi provado e ele ainda usa: recolhido, no fim.
+  function tFerramentas() {
+    var ab = !!abertos.ferramentas;
+    var bloco = function (classe, dentro) { return '<div class="t cor ' + classe + '">' + dentro + '</div>'; };
+    return '<button type="button" class="chave" data-abre="ferramentas" aria-expanded="' + ab + '">' + (ab ? 'Fechar ferramentas' : 'Ferramentas') + '</button>' +
+      (ab ? bloco('ad', tTradeAd()) + bloco('mass', tMass()) + bloco('lemb', tLembrete()) : '');
   }
   function tMass() {
     var r = S.rodada;
     var meio = r && r.pos < r.total;
     return '<div><h2>Mass Send</h2><p style="margin-top:6px">' + (meio ? 'Você parou em ' + (r.pos + 1) + ' de ' + r.total + '.' : 'Uma trade, várias pessoas. O último toque é seu.') + '</p></div>' +
       (r ? '<div class="dupla"><button type="button" data-ir="rodar">' + (meio ? 'Continuar' : 'Ver resultado') + '</button><button type="button" data-ir="montar">Montar outra</button></div>'
-        : '<button type="button" data-ir="montar">Montar trade</button>');
+        : '<button type="button" data-ir="montar">Montar trade</button>') +
+      '<p class="mini">Enviadas em 24 h: ' + S.enviadas + ' de ' + S.maximo + (S.vaga ? '. Próxima vaga às ' + S.vaga : '') + '.</p>';
   }
   function tLembrete() {
     var l = S.lembrete;
@@ -2230,10 +2228,6 @@ function pagina(PONTE, S) {
       '<div class="dupla"><button type="button" data-a="lembrar" data-h="2" aria-label="Lembrar por 2 horas">2 h</button>' +
       '<button type="button" data-a="lembrar" data-h="4" aria-label="Lembrar por 4 horas">4 h</button>' +
       (l ? '<button type="button" data-a="cancelar">Cancelar</button>' : '') + '</div>';
-  }
-  function tContador() {
-    return '<div class="linha"><h2>Enviadas em 24&nbsp;h</h2><b>' + S.enviadas + ' de ' + S.maximo + '</b></div>' +
-      (S.vaga ? '<p class="mini">Próxima vaga volta às ' + S.vaga + '.</p>' : '');
   }
 
   // ----- Mass Send -----
@@ -2425,12 +2419,9 @@ function pagina(PONTE, S) {
     $(id).innerHTML = h;
   }
   function desenhar() {
-    por('tradead', tTradeAd());
+    por('sozinho', tSozinho());
     por('anunciar', tAnunciar());
-    por('codigo', tCodigo());
-    por('mass', tMass());
-    por('lembrete', tLembrete());
-    por('contador', tContador());
+    por('ferramentas', tFerramentas());
     por('cacador', tCacador());
     por('faca', tFaca());
     por('montar', tMontar());
@@ -2549,8 +2540,7 @@ function html(estado) {
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Trade Test</title><style>' + CSS + '</style></head><body>' +
     camada('inicio', '<div class="dentro"><h1>Trade Test</h1><main class="mosaico">' +
-      bloco('faca', 'larga cor faz') + bloco('cacador', 'larga escura caca') + bloco('tradead', 'larga cor ad') +
-      bloco('mass', 'larga cor mass') + bloco('contador', 'larga cor cont') + bloco('lembrete', 'larga cor lemb') + bloco('codigo', 'larga escura') + '</main></div>', true) +
+      bloco('faca', 'larga cor faz') + bloco('sozinho', 'larga cor ad') + bloco('cacador', 'larga escura caca') + bloco('ferramentas', 'larga escura') + '</main></div>', true) +
     camada('anunciar', '<div class="dentro coluna" id="anunciar"></div>') +
     camada('montar', '<div class="dentro coluna" id="montar"></div>') +
     camada('escolher', '<div class="dentro coluna"><div class="coluna" id="esc-topo"></div>' +
