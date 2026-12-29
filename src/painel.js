@@ -276,7 +276,8 @@ function comecarWidget(store) {
     etapa: 'dados',
     quedas,
     leveAte,
-    leve: morreu === 'dados',
+    // Fica anotado até uma rodada completa terminar (a seguinte à queda é a do modo leve).
+    leve: morreu && morreu !== 'leve' ? morreu === 'dados' : !!p.leve,
     semAvisosAte: morreu === 'avisos' ? agora + 6 * 3600000 : Number(p.semAvisosAte) || 0,
     corte: morreu ? { em: p.ini, etapa: morreu } : p.corte || null,
     desenhouEm: p.desenhouEm || 0,
@@ -340,7 +341,8 @@ async function desenharLeve(store, dirDados) {
     totais: g.totais,
     riscos: g.riscos || [],
     comparacoes: { dia: g.dia },
-    imagens: await imagensParaWidget(dirDados, g.itens, g.miniaturas || {}, cfg.WIDGET_MAX_ITENS_GRANDE),
+    // Só as fotos já salvas: baixar aqui (8 s cada) podia fazer o iOS cortar o modo leve.
+    imagens: await imagensParaWidget(dirDados, g.itens, {}, cfg.WIDGET_MAX_ITENS_GRANDE),
     agora,
     diag: { origem: { dadosEm: g.dadosEm, dadosVelhos: agora - g.dadosEm > 30 * 60000 } },
   }, cfg));
@@ -563,7 +565,7 @@ async function executar(ctx) {
       }
       // v8.10: o widget também reagenda o aviso "saiu do hold" (só o guardado).
       try {
-        await chegada.agendarHold(cfg, itens, chegada.ler(store, itens));
+        await chegada.agendarHold(cfg, itens, chegada.ler(store, itens), true);
       } catch (e3) {
         // sem agendar: tenta na próxima vez
       }
@@ -576,6 +578,7 @@ async function executar(ctx) {
       }
     }
     passos.quedas = 0; // a rodada completa chegou ao fim
+    passos.leve = false;
     etapaWidget(store, passos, 'fim');
     return;
   }

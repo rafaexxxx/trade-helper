@@ -196,18 +196,24 @@ function depoisDoSilencio(ms, cfg) {
   return r.getTime();
 }
 
-async function agendarHold(cfg, itens, mapa, prefixo) {
-  const PREFIXO = prefixo || 'hold-';
+// noWidget = true: a lista do widget pode estar sem um item recém-chegado (o inventário do
+// Roblox salvo vale 6 h), então o aviso de item que não está na lista fica agendado.
+async function agendarHold(cfg, itens, mapa, noWidget) {
+  const PREFIXO = 'hold-';
   if (typeof Notification === 'undefined') return 'Notification indisponível';
   const ligadas = !!(cfg && cfg.NOTIFICACOES_LIGADAS);
   const agora = Date.now();
   const quer = {};
+  const ficam = {}; // já liberou, mas o aviso espera o silêncio acabar: não tirar
+  const naLista = {};
   if (ligadas) {
     for (const i of itens || []) {
+      naLista[PREFIXO + i.uaid] = 1;
       const t = Number((mapa || {})[String(i.uaid)]);
-      if (!i.hold || !(t > 0)) continue;
+      if (!(t > 0)) continue;
       const libera = t + 2 * DIA_MS;
-      if (libera > agora + 60000) quer[PREFIXO + i.uaid] = { i, libera };
+      if (i.hold && libera > agora + 60000) quer[PREFIXO + i.uaid] = { i, libera };
+      else if (libera <= agora + 60000 && depoisDoSilencio(libera, cfg) > agora) ficam[PREFIXO + i.uaid] = 1;
     }
   }
   let pend = [];
@@ -219,7 +225,9 @@ async function agendarHold(cfg, itens, mapa, prefixo) {
   const tirar = [];
   for (const n of pend || []) {
     const id = n && n.identifier ? String(n.identifier) : '';
-    if (id.indexOf(PREFIXO) === 0 && !quer[id]) tirar.push(id);
+    if (id.indexOf(PREFIXO) !== 0 || quer[id] || ficam[id]) continue;
+    if (noWidget && ligadas && !naLista[id]) continue;
+    tirar.push(id);
   }
   if (tirar.length) {
     try {

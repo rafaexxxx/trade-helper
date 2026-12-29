@@ -433,20 +433,6 @@ async function verificar(o) {
     }
   }
 
-  // 1b. v8.7.0: itens disparando ainda não avisados (esperam o silêncio acabar,
-  // como os riscos). Item que virou projected: só a linha do disparo, sem o "⚠️".
-  let disp = [];
-  if (!silencio) {
-    try {
-      disp = disparos.separarParaAviso(store, ativosDisparo);
-    } catch (e) {
-      erroDisparo = e.message || String(e);
-    }
-  }
-  const idsProjected = {};
-  disp.forEach((x) => { if (x.motivo === 'projected') idsProjected[x.id] = 1; });
-  const riscosTexto = riscos.filter((x) => !(x.motivo === 'projected' && idsProjected[x.id]));
-
   // 2. Anúncios novos (mesmo arquivo e cache da aba Anúncios).
   let bons = [];
   let comAlvo = [];
@@ -484,6 +470,22 @@ async function verificar(o) {
   }
   const limite = o.agora - (cfg.ANUNCIOS_GUARDAR_HORAS + 1) * 3600000;
   for (const id of Object.keys(est.anuncios)) if (!(est.anuncios[id] >= limite)) delete est.anuncios[id];
+
+  // 3. v8.7.0: itens disparando ainda não avisados (esperam o silêncio acabar,
+  // como os riscos). Item que virou projected: só a linha do disparo, sem o "⚠️".
+  // Marca como avisado, então vem DEPOIS da busca e da análise dos anúncios: se o iOS
+  // cortar o widget nelas, o aviso não se perde.
+  let disp = [];
+  if (!silencio) {
+    try {
+      disp = disparos.separarParaAviso(store, ativosDisparo);
+    } catch (e) {
+      erroDisparo = e.message || String(e);
+    }
+  }
+  const idsProjected = {};
+  disp.forEach((x) => { if (x.motivo === 'projected') idsProjected[x.id] = 1; });
+  const riscosTexto = riscos.filter((x) => !(x.motivo === 'projected' && idsProjected[x.id]));
 
   L.push('anúncios: ' + res.lista.length + ' guardados (' + res.origem + (res.erro ? ', erro: ' + res.erro : '') + '), ' +
     (pendentes.length - faltaram) + ' analisados agora, ' + bons.length + ' bons que giram' +
