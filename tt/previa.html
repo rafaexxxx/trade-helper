@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
-<meta name="tt-versao" content="9.0 teste 8">
+<meta name="tt-versao" content="9.0 teste 9">
 <title>Trade Helper novo, prévia com dados falsos</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -1103,8 +1103,8 @@ var TELAS = (function () {
   const FILA_W = { on: ['cg', 'Próximo anúncio'], lim: ['ch', 'Limite de 60, volta em'], acc: ['cw', 'Anúncios pararam', 'Conectar'], nada: ['cw', 'Anúncios parados', 'Fila vazia'], off: ['s1', 'Anúncios', 'Desligados'] };
   const falta1 = s => s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : relog(s), filaW = k => { const x = FILA_W[k || D.auto.estado]; return `<span>${x[1]}</span><b class="num">${x[2] || falta1(k ? 754 : D.auto.proximoEm)}</b>`; };
   /* no Cartaz (o novo e o original), o widget é o campo de cor inteiro, como no teste 3 */
-  const wCz = () => /^cartaz/.test(GUARDA.g.op.estilo), wCor = e => e === 'on' || e === 'off' ? 's1' : FILA_W[e][0];
-  const wRap = () => `<div class="wa S cr"><span class="wt"><span>RAP</span><span>Teste</span></span><strong class="num">${abrev(D.resumo.rap)}</strong><span class="num">${pc(D.resumo.rap24)} em 24 h</span></div>`;
+  const wCz = () => M3 || GUARDA.g.op.estilo === 'cartaz', wCor = e => e === 'on' || e === 'off' ? 's1' : FILA_W[e][0];
+  const wRap = () => `<div class="wa S cr"><span class="wt"><span>RAP</span><span>Teste</span></span><strong class="num${abrev(D.resumo.rap).length > 5 ? ' cp' : ''}">${P.num(abrev(D.resumo.rap))}</strong><span class="num">${pc(D.resumo.rap24)} em 24 h</span></div>`;
   const wPeq = k => wCz() ? ((k || D.auto.estado) === 'acc' ? `<div class="wa S cw"><span class="wt"><span></span><span>Teste</span></span><strong class="fr">Anúncios pararam</strong></div><div class="wb S cw"><span>Toque para</span><b>Conectar</b></div>` : wRap() + `<div class="wb S ${wCor(k || D.auto.estado)}">${filaW(k)}</div>`) : `<div class="wc"><b>RAP</b><small>Teste</small></div><div class="wr S cr"><strong class="num">${abrev(D.resumo.rap)}</strong><span>Em 24 h ${pc(D.resumo.rap24)}</span></div><div class="wf S ${FILA_W[k || D.auto.estado][0]}">${filaW(k)}</div>`;
   const wMed = () => { const e = D.auto.estado; if (wCz()) return `<div class="wd">${wRap()}<div class="wa S ${wCor(e)}"><span>${FILA_W[e][1]}</span><strong class="num ${FILA_W[e][2] ? 'fr' : ''}">${FILA_W[e][2] || falta1(D.auto.proximoEm)}</strong><span class="num">${e === 'on' || e === 'lim' ? 'às ' + hora(Date.now() + D.auto.proximoEm * 1000) : e === 'off' ? 'Toque para ligar' : 'Toque para ver'}</span></div></div>`; return `<div class="wc"><b>${esc(D.conta.nome)}</b><small>Teste</small></div><div class="wm"><div class="S cr"><span>RAP</span><strong class="num">${abrev(D.resumo.rap)}</strong><em>Em 24 h ${pc(D.resumo.rap24)}</em></div><div class="S ${FILA_W[e][0]}">${filaW()}<em>${e === 'on' || e === 'lim' ? 'Às ' + hora(Date.now() + D.auto.proximoEm * 1000) : e === 'off' ? 'Toque para ligar' : 'Toque para ver'}</em></div></div>`; };
   /* ---------- estrutura 2 (Largo 2): mesmos dados e ações. Cabeçalho fixo; todo bloco tem título; todo número tem rótulo.
@@ -1215,13 +1215,58 @@ var TELAS = (function () {
   const quem3 = a => `<span class="zqm"><span class="c1">${esc(a.pessoa)}</span><span>, ${a.min ? `há ${a.min} min` : 'agora'}</span></span>`;
   const Zt = (t, d = '') => `<header class="ztit"><h2>${t}</h2>${d ? `<span class="zdi num">${d}</span>` : ''}</header>`;
   /* o grande: k vazio é a manchete do cartaz; md, cartão e folha; li, lista; fr, frase */
-  const Zg = (n, r = '', k = '', c = '') => `<span class="zgr ${/\d/.test(n) ? 'num' : ''} ${k} ${k === 'md' ? N2(n) : k === 'li' ? (n.length > 8 ? 'u' : '') : k === 'fr' ? '' : tam(n.length > 7 && r.length > 5 ? n + 'x' : n)} ${c}">${n}${r ? `<small>${r}</small>` : ''}</span>`;
+  const Zg = (n, r = '', k = '', c = '') => `<span class="zgr ${/\d/.test(n) ? 'num' : ''} ${k} ${k === 'md' ? N2(n) : k === 'li' ? (n.length > 8 ? 'u' : '') : k === 'fr' ? '' : tam(n.length > 7 && r.length > 5 ? n + 'x' : n)} ${c}">${P.num(n)}${r ? `<small>${r}</small>` : ''}</span>`;
   const Za = (a, d = '') => `<p class="zap"><span>${a}</span>${d ? `<small class="num">${d}</small>` : ''}</p>`;
-  const Zc = (cor, o, x = '') => `<section class="S zcz ${cor} ${x}">${Zt(o.t, o.d)}<div class="zpe">${o.e || ''}${o.g}${o.a || ''}${o.s || ''}</div></section>`;
+  const Zc = (cor, o, x = '') => `<section class="S zcz ${cor} ${x}">${P.cartaz(o)}</section>`;
   const Zb = (t, h, d) => `<section class="zbl">${Zt(t, d)}${h}</section>`;
   const Zn = (n, r, c = '') => `<span class="znr"><b class="num ${c}">${n}</b><small>${r}</small></span>`, Zv = id => Zn(f(val(id)), X(id).value != null ? 'Value' : 'RAP');
-  const Zr = (t, id, a = 'Você dá', z = 'Você recebe') => `<button type="button" class="ztr" data-a="trade:${id}" aria-label="Abrir detalhes da trade"><span><small>${a}</small>${quadro(t.dou, t.robuxDou)}</span><i>por</i><span><small>${z}</small>${quadro(t.recebo, t.robuxRecebo)}</span></button>`;
-  const Zcd = (t, id, tit, d, acao) => `<article class="S zcd">${Zt(tit, d)}${Zg(gan(t.v), rl(t.v), 'md', tinta(t.v))}${Za(t.v.titulo)}${Zr(t, id)}${bs(b('Detalhes', 'trade:' + id, 't'), acao)}</article>`;
+  const Zr = (t, id, a = 'Você dá', z = 'Você recebe') => { const j = P.troca(t, a, z); return `<button type="button" class="ztr" data-a="trade:${id}" aria-label="Abrir detalhes da trade" ${j[1] || ''}>${j[0]}</button>`; };
+  const Zcd = (t, id, tit, d, acao) => `<article class="S zcd ${P === P0 ? '' : campo(t.v)}">${P.cartao({ t: tit, d, g: Zg(gan(t.v), rl(t.v), 'md', tinta(t.v)), a: P.ver(t.v), r: Zr(t, id), s: bs(b('Detalhes', 'trade:' + id, 't'), acao) })}</article>`;
+  /* o jeito de cada estilo. Mesmos dados, mesma ordem das telas; muda só como a peça se monta.
+     num: o número grande; ver: o veredito; troca: os dois lados; cartaz e cartao: a ordem dentro do bloco.
+     o = { t título, d detalhe, e etiqueta, f foto, tr trade, g grande, a apoio, r troca, s botões } */
+  const P0 = {
+    num: n => n, ver: v => Za(v.titulo),
+    troca: (t, a, z) => [`<span><small>${a}</small>${quadro(t.dou, t.robuxDou)}</span><i>por</i><span><small>${z}</small>${quadro(t.recebo, t.robuxRecebo)}</span>`],
+    cartaz: o => `${Zt(o.t, o.d)}<div class="zpe">${o.e || ''}${o.g}${o.a || ''}${o.s || ''}</div>`,
+    cartao: o => `${Zt(o.t, o.d)}${o.f ? `<div class="zfo"><div class="f1">${o.g}${o.a}</div>${ph(o.f)}</div>` : o.g + o.a}${o.r || ''}${o.s}`
+  };
+  /* número de placar: sete traços por algarismo, os apagados aparecem de leve */
+  const TR7 = { a: 'M3.2 1H16.8L13.6 4.6H6.4Z', b: 'M18 2.2L14.6 5.8V14.8L18 17Z', c: 'M18 19L14.6 21.2V30.2L18 33.8Z', d: 'M6.4 31.4H13.6L16.8 35H3.2Z', e: 'M2 19L5.4 21.2V30.2L2 33.8Z', f: 'M2 2.2L5.4 5.8V14.8L2 17Z', g: 'M5 16.2H15L17 18L15 19.8H5L3 18Z' }, AL7 = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+  const led = n => n.replace(/[+−]?\d[\d.,]*/g, s => {
+    let x = 0, h = '', ap = '';
+    for (const c of s) {
+      if (/\d/.test(c)) { for (const k in TR7) { const p = `<path transform="translate(${x})" d="${TR7[k]}"/>`; if (AL7[c].includes(k)) h += p; else ap += p; } x += 23; }
+      else if (c === '.' || c === ',') { h += `<path d="M${x} 31h4v4${c === ',' ? 'l-2 4h-2l1-4' : 'h-4'}z"/>`; x += 6; }
+      else { h += `<path d="M${x + 1} 16.2h14v3.6h-14z${c === '+' ? `M${x + 6.2} 11h3.6v14h-3.6z` : ''}"/>`; x += 19; }
+    }
+    return `<svg class="led" viewBox="0 0 ${x} 40" style="width:${(x / 40).toFixed(3)}em" role="img" aria-label="${s}"><g opacity=".13">${ap}</g>${h}</svg>`;
+  });
+  const nivel = v => v.nivel < 0 ? 0 : v.nivel + 1, palco = o => (o.f ? `<div class="palco um">${ph(o.f)}</div>` : '');
+  const pts = (q, r) => { const n = f(soma(q, r)); return `<b class="pts num${n.length > 7 ? ' lg' : ''}">${led(n)}</b>`; };
+  const JEITOS = {
+    vitrine: Object.assign({}, P0, {
+      cartaz: o => `${Zt(o.t, o.d)}${palco(o)}<div class="zpe">${o.e || ''}${o.g}${o.a || ''}${o.s || ''}</div>`,
+      cartao: o => `${Zt(o.t, o.d)}${o.r || palco(o)}<div class="placa">${o.g}${o.a}</div>${o.s}`
+    }),
+    placar: Object.assign({}, P0, {
+      num: led,
+      ver: v => `<p class="zap"><span>${v.titulo}</span><span class="luz" role="img" aria-label="${nivel(v)} de 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= nivel(v) ? 'on' : ''}"></i>`).join('')}</span></p>`,
+      troca: (t, a, z) => { const l = (n, q, r) => `<span><small>${n}</small>${quadro(q, r)}${pts(q, r)}<small>Value</small></span>`; return [l(a, t.dou, t.robuxDou) + '<i>×</i>' + l(z, t.recebo, t.robuxRecebo)]; },
+      cartaz: o => { const l = (n, q, r) => `<span><small>${n}</small>${pts(q, r)}<small>Value</small></span>`; return `${Zt(o.t, o.d)}${o.tr ? `<div class="jogo">${l('Você dá', o.tr.dou, o.tr.robuxDou)}<i>×</i>${l('Você recebe', o.tr.recebo, o.tr.robuxRecebo)}</div>` : ''}<div class="zpe">${o.e || ''}${o.g}${o.a || ''}${o.s || ''}</div>`; }
+    }),
+    bilhete: Object.assign({}, P0, {
+      ver: v => `<p class="zap"><span class="car">${v.titulo}</span></p>`,
+      troca: (t, a, z) => { const l = (n, q, r) => `<span class="rb"><small><b>${n}</b><span>Value</span></small>${q.map(x => { const id = x.id || x; return `<span>${ph(id)}<span class="c1">${nome(id)}</span><i></i><b class="num">${f(val(id))}</b></span>`; }).join('')}${r ? `<span><span class="ph"></span><span class="c1">Robux</span><i></i><b class="num">${f(r)}</b></span>` : ''}</span>`; return [l(a, t.dou, t.robuxDou) + l(z, t.recebo, t.robuxRecebo)]; }
+    }),
+    balanca: Object.assign({}, P0, {
+      /* pende para o lado que vale mais, até 13 graus */
+      troca: (t, a, z) => { const x = soma(t.dou, t.robuxDou), y = soma(t.recebo, t.robuxRecebo), p = x + y ? (y - x) / Math.max(x, y) * 100 : 0, g = !p ? 0 : Math.sign(p) * Math.min(13, 3 + Math.abs(p) * .5), d = Math.round(Math.tan(g * Math.PI / 180) * 88), l = (n, q, r, s) => `<span class="prato ${s > 0 ? 'pesa' : ''}" style="transform:translateY(${s}px)"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0L2 100M50 0L98 100" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${quadro(q, r)}<em></em><small>${n}</small></span>`; return [`<span class="viga" style="transform:rotate(${g.toFixed(1)}deg)"></span><span class="poste"></span>${l(a, t.dou, t.robuxDou, -d)}${l(z, t.recebo, t.robuxRecebo, d)}`]; },
+      cartaz: o => `${Zt(o.t, o.d)}${o.tr ? `<div class="ztr">${JEITOS.balanca.troca(o.tr, 'Você dá', 'Você recebe')[0]}</div>` : ''}<div class="base">${o.e || ''}${o.g}${o.a || ''}${o.s || ''}</div>`,
+      cartao: o => `${Zt(o.t, o.d)}${o.r || ''}<div class="base ${o.f ? 'cf' : ''}">${o.f ? ph(o.f) : ''}${o.g}${o.a}${o.s}</div>`
+    })
+  };
+  let P = P0;
   const Zaj = (a, e, d, r = '') => `<button type="button" class="L bx" data-a="${a}" ${r ? `aria-label="${r}"` : ''}><span class="f1 sub c1">${e}</span><b>${d}</b></button>`, Zfi = (n, t, c = '') => `<p class="fi"><span>${n}</span><b class="num ${c}">${t}</b></p>`, Zz = t => `<p class="zvz">${t}</p>`;
   const Zet = '<span class="zet">Teste. Nada é publicado.</span>';
   const Zpq = v => { const cor = { pos: 'g', neg: 'n', warn: 'w' }; return `<ul class="zul">${v.alertas.map(x => `<li class="w">${esc(x)}</li>`).join('')}${v.falta ? `<li><b>Para valer a pena:</b> peça mais ${f(v.falta)}</li>` : ''}<li><b>Diferença em value:</b> ${pc(v.pct)}</li>${v.motivos.map(m => `<li><b>${m.r}:</b> <span class="${cor[m.c] || ''}">${m.t}</span></li>`).join('')}</ul>`; };
@@ -1243,8 +1288,8 @@ var TELAS = (function () {
       return (L.length ? '' : Zc('cr', { t: 'Para fazer', g: Zg('Nada para fazer agora'), a: Za('Trade boa ou anúncio parado aparece aqui.'), s: bs(b('Avaliar trade', 'ir:trades:Avaliar'), b('Ver anúncios', 'ir:anuncios:Dos outros', 't')) }, 'cheio')) + L.map((t, k) => {
         const F = D.feitas[t.id], p = t.id.slice(0, 2), m = p === 'mu' && D.mudancas.find(x => 'mu' + x.id === t.id), tr = t.x && p !== 'pg';
         const g = tr ? Zg(gan(t.x.v), rl(t.x.v), k ? 'md' : '') : m ? Zg(pc(m.inflado ? m.rap24 : m.value24), m.inflado ? 'de RAP' : 'de value', 'md') : p === 'pg' ? '' : Zg(p === 'ac' ? 'Pararam de sair' : t.s, '', 'fr');
-        const ap = Za(tr ? t.x.v.titulo : m ? `${nome(t.i)}${m.inflado ? ', inflado' : ''}` : p === 'pg' ? 'Seus itens mudaram' : p === 'ac' ? t.s : nome(t.i));
-        return `<section class="S zcd ${t.k} ${F ? 'feito' : ''}">${Zt(TIT3[p], p === 'of' ? quem3(t.x) : p === 'id' ? plural(t.x.donos, 'dono', 'donos') : p === 'pg' ? t.d : m ? 'Em 24 h' : '')}${t.i ? `<div class="zfo"><div class="f1">${g}${ap}</div>${ph(t.i)}</div>` : g + ap}${t.x ? Zr(t.x, t.tid, p === 'pg' ? 'Você deu' : 'Você dá', p === 'pg' ? 'Você recebeu' : 'Você recebe') : ''}${bs(...(F ? [b(F + '. Desfazer', t.desf || 'feita:' + t.id)] : t.b))}</section>`;
+        const ap = tr ? P.ver(t.x.v) : Za(m ? `${nome(t.i)}${m.inflado ? ', inflado' : ''}` : p === 'pg' ? 'Seus itens mudaram' : p === 'ac' ? t.s : nome(t.i));
+        return `<section class="S zcd ${t.k} ${F ? 'feito' : ''}">${P.cartao({ t: TIT3[p], d: p === 'of' ? quem3(t.x) : p === 'id' ? plural(t.x.donos, 'dono', 'donos') : p === 'pg' ? t.d : m ? 'Em 24 h' : '', f: t.i, g, a: ap, r: t.x ? Zr(t.x, t.tid, p === 'pg' ? 'Você deu' : 'Você dá', p === 'pg' ? 'Você recebeu' : 'Você recebe') : '', s: bs(...(F ? [b(F + '. Desfazer', t.desf || 'feita:' + t.id)] : t.b)) })}</section>`;
       }).join('') + (D.auto.fila.length ? Zb('Anúncios automáticos', `<button type="button" class="L" data-a="ir:anuncios:Meus"><span class="f1"><b data-v="l0">${a.l[0]}</b><small data-v="l1">${a.l[1]}</small></span><b class="num zme" data-v="l2">${a.l[2]}</b></button>`) : '') +
         Zb('Sua conta', `<button type="button" class="L" data-a="ajustes"><svg class="eu" viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><circle cx="24" cy="19" r="8"/><path d="M9 42a15 13 0 0 1 30 0z"/></g></svg><span class="f1"><b>${esc(D.conta.nome)}</b><small>Ajustes, avisos e ajuda</small></span></button>`);
     },
@@ -1256,7 +1301,7 @@ var TELAS = (function () {
       }
       if (!D.inventario.length) return Zc('cr', { t: 'Seus itens', g: Zg('Nenhum limited ainda'), a: Za('Seus itens aparecem aqui assim que entrarem na conta.'), s: bs(b('Adicionar meta', 'pega:meta')) }, 'cheio todo');
       const r = D.resumo;
-      return Zc('cr', { t: 'Total dos seus itens', g: Zg(f(r.rap), 'RAP'), a: Za(`${pc(r.rap24)} em 24 h`, 'Value ' + f(r.value)), s: bs(b('O que mudou', 'mudou')) }) + corpo(Zb('Seus itens', (D.inventario.length > 8 ? `<div class="buscar zbo"><input class="in" data-q="itens" type="search" enterkeyhint="search" placeholder="Buscar" aria-label="Buscar nos meus itens" value="${esc(U.q)}">${b('Por ' + U.ord, 'ord', 't', 'aria-label="Trocar a ordem"')}</div>` : Zaj('ord', 'Ordem', 'Por ' + U.ord, 'Trocar a ordem')) + `<div id="lista">${this.lista()}</div>`, `${plural(D.inventario.length, 'item', 'itens')}, ${f(D.conta.robux)} Robux`));
+      return Zc('cr', { t: 'Total dos seus itens', f: D.inventario.reduce((m, x) => X(x.id).rap > X(m).rap ? x.id : m, D.inventario[0].id), g: Zg(f(r.rap), 'RAP'), a: Za(`${pc(r.rap24)} em 24 h`, 'Value ' + f(r.value)), s: bs(b('O que mudou', 'mudou')) }) + corpo(Zb('Seus itens', (D.inventario.length > 8 ? `<div class="buscar zbo"><input class="in" data-q="itens" type="search" enterkeyhint="search" placeholder="Buscar" aria-label="Buscar nos meus itens" value="${esc(U.q)}">${b('Por ' + U.ord, 'ord', 't', 'aria-label="Trocar a ordem"')}</div>` : Zaj('ord', 'Ordem', 'Por ' + U.ord, 'Trocar a ordem')) + `<div id="lista">${this.lista()}</div>`, `${plural(D.inventario.length, 'item', 'itens')}, ${f(D.conta.robux)} Robux`));
     },
     lista() {
       const cop = {}; D.inventario.forEach(x => { (cop[x.id] = cop[x.id] || []).push(x); });
@@ -1275,7 +1320,7 @@ var TELAS = (function () {
         return Zc(!TT.length || !s ? 's1' : s < 0 ? 'cn' : 'cg', { t: 'Seu resultado', g: TT.length ? Zg(df(s) || '0', gp(s)) : Zg('Nenhuma trade'), a: Za(TT.length ? `${bom} de ${L.length} com ganho` : 'As que você fizer ficam aqui'), s: add }) + corpo(TT.length ? Zb('Trades feitas', Zaj('per', 'Pelo value de hoje', pr, 'Trocar o período') + (L.map(t => `<button type="button" class="L dia" data-a="trade:${t.id}"><span class="zln"><span>${dia(t.data)}${t.robux ? `, ${df(t.robux)} Robux` : ''}</span><span class="zst num ${t.lucro > 0 ? 'g' : t.lucro < 0 ? 'n' : ''}"><b class="zme">${df(t.lucro) || '0'}</b><small>${gp(t.lucro)}</small></span></span><span class="tr"><em>Dei</em>${t.dou.map(ph).join('')}<em>por</em>${t.recebo.map(ph).join('')}</span></button>`).join('') || Zz('Nenhuma trade neste período.')), plural(L.length, 'trade', 'trades')) : '');
       }
       const t = D.trade, v = t.v && t.v.nivel != null ? t.v : null, algo = t.dou.length || t.recebo.length || t.robuxDou || t.robuxRecebo;
-      return Zc(v ? campo(v) : 'cr', v ? { t: 'Resultado', g: Zg(gan(v), rl(v)), a: Za(v.titulo), s: bs(b((U.ab ? 'Fechar' : 'Por quê?') + ic('seta', 'seta'), 'abrev', '', `aria-expanded="${U.ab}"`)) } : { t: 'Avaliar uma trade', g: Zg('Vale?'), a: Za('Escolha o que dá e o que recebe'), s: bs(b('Escolher itens', t.dou.length ? 'pega:rec' : 'pega:dou')) }) +
+      return Zc(v ? campo(v) : 'cr', v ? { t: 'Resultado', tr: t, g: Zg(gan(v), rl(v)), a: P.ver(v), s: bs(b((U.ab ? 'Fechar' : 'Por quê?') + ic('seta', 'seta'), 'abrev', '', `aria-expanded="${U.ab}"`)) } : { t: 'Avaliar uma trade', g: Zg('Vale?'), a: Za('Escolha o que dá e o que recebe'), s: bs(b('Escolher itens', t.dou.length ? 'pega:rec' : 'pega:dou')) }) +
         (v && U.ab ? `<div class="porque">${Zb('Por que este resultado', Zfi('Value', `${f(v.dou.value)} por ${f(v.recebo.value)}`) + Zfi('RAP', `${f(v.dou.rap)} por ${f(v.recebo.rap)}`, 'r') + Zpq(v))}</div>` : '') +
         corpo(Zl('dou', 'Você dá', t.dou, t.robuxDou) + Zl('rec', 'Você recebe', t.recebo, t.robuxRecebo) + (algo ? `<div class="S zfm">${bs(b('Limpar', 'limpa', 't'), b('Salvar', 'salva'))}</div>` : ''));
     },
@@ -1288,7 +1333,7 @@ var TELAS = (function () {
       if (U.seg.anuncios === 'Meus') {
         const a = autoV(), e = D.auto.estado, nm = l => nome(l[0]) + (l.length > 1 ? ` e mais ${l.length - 1}` : '');
         const bt = e === 'acc' ? bs(b(ic('chave') + 'Conectar', 'conecta', 'xl'), b('Desligar', 'auto:0', 't xl mn')) : bs(e === 'off' ? b(ic('liga') + 'Ligar', 'auto:1', 'xl') : b(ic('liga') + 'Desligar', 'auto:0', 'xl'));
-        return `<section class="S zcz ${a.cor}" data-v="cor3">${Zt('Anúncios automáticos')}<div class="zpe">${Zet}<span class="zgr p" data-v="t">${a.t}</span><p class="zap num" data-v="s">${a.s}</p><div class="med"><span class="bar"><i data-v="bar" style="width:${D.auto.usados / D.auto.limite * 100}%"></i></span><span class="num" data-v="n3">${D.auto.usados} de ${D.auto.limite} usados em 24 h</span></div>${bt}</div></section>` +
+        return `<section class="S zcz ${a.cor}" data-v="cor3">${P.cartaz({ t: 'Anúncios automáticos', e: Zet, g: `<span class="zgr p" data-v="t">${a.t}</span>`, a: `<p class="zap num" data-v="s">${a.s}</p><div class="med"><span class="bar"><i data-v="bar" style="width:${D.auto.usados / D.auto.limite * 100}%"></i></span><span class="num" data-v="n3">${D.auto.usados} de ${D.auto.limite} usados em 24 h</span></div>`, s: bt })}</section>` +
           corpo(Zb('Sua fila', D.auto.fila.map(x => `<div class="L fi0"><button type="button" class="fx f1" data-a="edita:${x.id}">${ph(x.dou[0])}<span class="f1"><b class="c2">${nm(x.dou)}</b><small class="c1">Quer ${x.quero.length ? nm(x.quero) : x.tags.map(k => ROT[k]).join(', ')}</small><small class="${x.parado ? 'w' : ''}" data-v="#${x.id}">${estAd(x)}</small></span></button>${x.parado ? b('Trocar', 'edita:' + x.id, 'pq') : sw('liga:' + x.id, x.ligado, 'Pôr na fila: ' + nm(x.dou))}</div>`).join('') + `<div class="S zfm">${b('Novo anúncio', 'edita:', D.auto.fila.length ? 't' : '')}</div>`, plural(D.auto.fila.length, 'anúncio', 'anúncios')));
       }
       const tudo = D.ofertas, L = U.forma === 'Todos' && !U.filtro ? tudo : A.ofertas({ forma: U.forma === 'Todos' ? '' : U.forma.toLowerCase(), item: U.filtro });
@@ -1297,7 +1342,7 @@ var TELAS = (function () {
     },
     novo() {
       const n = U.novo, v = n.dou.length && n.quero.length ? APP.deIds(n.dou.map(x => x.id), n.quero.map(x => x.id), 0).v : null, ok = n.dou.length && n.tags.length;
-      return Zc('s1', { t: 'Este anúncio', e: Zet, g: v ? Zg(gan(v), rl(v), '', tinta(v)) : Zg(ok ? 'Pronto para sair' : 'Escolha os itens'), a: Za(v ? v.titulo : ok ? 'Quem se interessar manda a trade' : 'O que você dá e o que você quer'), s: bs(b('Cancelar', 'cancela', 't'), b('Usar sugestão', 'sugere', n.dou.length ? 't' : '')) }) +
+      return Zc(v && P !== P0 ? campo(v) : 's1', { t: 'Este anúncio', e: Zet, g: v ? Zg(gan(v), rl(v), '', tinta(v)) : Zg(ok ? 'Pronto para sair' : 'Escolha os itens'), a: v ? P.ver(v) : Za(ok ? 'Quem se interessar manda a trade' : 'O que você dá e o que você quer'), s: bs(b('Cancelar', 'cancela', 't'), b('Usar sugestão', 'sugere', n.dou.length ? 't' : '')) }) +
         corpo(Zl('ndou', 'Você dá', n.dou) + Zl('nrec', 'Você quer', n.quero) + Zb('Também aceito', `<div class="chips" role="group" aria-label="Também aceito">${Object.keys(ROT).map(k => `<button type="button" data-a="tag:${k}" aria-pressed="${n.tags.includes(k)}">${ROT[k]}</button>`).join('')}</div>`, 'Opcional') + `<div class="S zfm">${bs(b('Publicar agora', 'pub', 't'), b(n.id ? 'Salvar' : 'Pôr na fila', 'guarda'))}${n.id ? bs(b('Apagar anúncio', 'apagaAd:' + n.id, 't')) : ''}</div>`);
     },
     widget() {
@@ -1354,7 +1399,7 @@ var TELAS = (function () {
     const o = acha(id), n = o.degraus ? o.degraus.length : 0, k = deg === undefined ? n - 1 : +deg, t = n > 1 ? o.degraus[k] : o, v = t.v, g = o.feita ? df(o.feita.lucro) || '0' : gan(v);
     const ab = n > 1 ? seg('deg', ['Primeira oferta', 'Seu limite'], k ? 'Seu limite' : 'Primeira oferta').replace(/seg:deg:Primeira oferta/, `trade:${id}:0`).replace(/seg:deg:Seu limite/, `trade:${id}:1`) : '';
     const r = M2 && (o.feita ? [o.feita.lucro < 0 ? 'Você perdeu' : 'Você ganhou', g] : rg(v));
-    abre(o.feita ? 'Trade do Diário aberta' : 'Trade aberta', M3 ? Zt(o.feita ? 'Trade do Diário' : 'Detalhes da trade') + Zg(g, o.feita ? (o.feita.lucro < 0 ? 'de perda' : 'de ganho') : rl(v), 'md') + Za(o.feita ? dia(o.feita.data) + ', pelo value de hoje' : v.titulo) : `${r ? `<small class="rt">${r[0]}</small>` : ''}<h2 class="num ${N2(g)}">${r ? r[1] : g}</h2><p>${o.feita ? dia(o.feita.data) + ', pelo value de hoje' : v.titulo}</p>`, ab + (M3 ? det3 : M2 ? det2 : det)(t, v), o.feita ? b('Apagar', 'apagaTrade:' + id, 't') : id.startsWith('pg') ? '' : b('Mudar itens', `carrega:${id}:${k}`, 't') + (o.pessoa ? b('Abrir trade', 'roblox:' + id) : o.salva ? b('Apagar', 'apagaIdeia:' + id, 't') + b('Ver donos', 'donos:' + id) : b('Ver donos', 'donos:' + id)), o.feita ? (o.feita.lucro < 0 ? 'cn' : 'cg') : campo(v));
+    abre(o.feita ? 'Trade do Diário aberta' : 'Trade aberta', M3 ? Zt(o.feita ? 'Trade do Diário' : 'Detalhes da trade') + Zg(g, o.feita ? (o.feita.lucro < 0 ? 'de perda' : 'de ganho') : rl(v), 'md') + (o.feita ? Za(dia(o.feita.data) + ', pelo value de hoje') : P.ver(v)) : `${r ? `<small class="rt">${r[0]}</small>` : ''}<h2 class="num ${N2(g)}">${r ? r[1] : g}</h2><p>${o.feita ? dia(o.feita.data) + ', pelo value de hoje' : v.titulo}</p>`, ab + (M3 ? det3 : M2 ? det2 : det)(t, v), o.feita ? b('Apagar', 'apagaTrade:' + id, 't') : id.startsWith('pg') ? '' : b('Mudar itens', `carrega:${id}:${k}`, 't') + (o.pessoa ? b('Abrir trade', 'roblox:' + id) : o.salva ? b('Apagar', 'apagaIdeia:' + id, 't') + b('Ver donos', 'donos:' + id) : b('Ver donos', 'donos:' + id)), o.feita ? (o.feita.lucro < 0 ? 'cn' : 'cg') : campo(v));
   }
   function fRoblox(id, pessoa, chave) {
     const o = acha(id), t = o.degraus ? o.degraus[0] : o, p = pessoa || o.pessoa; falta = { t, id, chave };
@@ -1472,7 +1517,14 @@ var TELAS = (function () {
   F.verAviso = id => { vai('anuncios', 'Dos outros'); if (acha(id)) fTrade(id); };
   GUARDA.falhou = () => diz('Não salvou. O que você mexer agora some ao fechar.');
   return { pinta, vai, diz, U, onde() { if (!folha.hidden) return nomeF; const t = NOMES.find(n => n[0] === U.tab); return (t ? t[1] : U.tab === 'pecas' ? 'Peças' : 'Widget') + (U.novo ? ', montar anúncio' : U.antiga ? ', trade antiga' : U.seg[U.tab] ? ', ' + U.seg[U.tab] : ''); },
-    quando(f) { aoMudar = f; }, modo(n) { if (M2 === (n === 2) && M3 === (n === 3)) return; M2 = n === 2; M3 = n === 3; if (U.tab === 'pecas' && !M3) U.tab = 'agora'; fecha(); pinta(0); }, pecas() { fecha(); cala(); U.novo = U.antiga = null; U.tab = 'pecas'; pinta(0); }, limpa() { fecha(); cala(); Object.assign(U, { rol: {}, novo: null, antiga: null, q: '', filtro: '', forma: 'Todos', ab: false }); if (ordem(U.tab) < 0) U.tab = 'agora'; pinta(0); }, widget() { fecha(); cala(); U.tab = 'widget'; pinta(0); } };
+    quando(f) { aoMudar = f; }, /* miniatura de Opções: as peças de verdade, com nomes de mentira de botão */
+    mini(id) {
+      const antes = P, l = Object.keys(D.itens).sort((a, z) => X(z).rap - X(a).rap); P = JEITOS[id] || P0;
+      const t = D.ideias.find(x => x.v.nivel > 2 && x.v.dif > 0) || D.ofertas.find(x => x.v.nivel > 2 && x.v.dif > 0) || APP.deIds([l[3]], [l[2]], 0);
+      const h = `<span id="topo" style="display:block;--topo:16px"><h1>Trades</h1></span><div class="fb"><article class="S zcd ${campo(t.v)}">${P.cartao({ t: t.v.forma === 'upgrade' ? 'Upgrade' : 'Downgrade', g: Zg(gan(t.v), rl(t.v), 'md', tinta(t.v)), a: P.ver(t.v), r: Zr(t, 'x'), s: bs(b('Ver donos', 'x')) })}</article></div>`;
+      P = antes; return h.replace(/<button type="button"/g, '<span').replace(/<\/button>/g, '</span>').replace(/data-(a|ph)="[^"]*"/g, '');
+    },
+    modo(n, id) { const p = n === 3 && JEITOS[id] || P0; if (M2 === (n === 2) && M3 === (n === 3) && P === p) return; P = p; M2 = n === 2; M3 = n === 3; if (U.tab === 'pecas' && !M3) U.tab = 'agora'; fecha(); pinta(0); }, pecas() { fecha(); cala(); U.novo = U.antiga = null; U.tab = 'pecas'; pinta(0); }, limpa() { fecha(); cala(); Object.assign(U, { rol: {}, novo: null, antiga: null, q: '', filtro: '', forma: 'Todos', ab: false }); if (ordem(U.tab) < 0) U.tab = 'agora'; pinta(0); }, widget() { fecha(); cala(); U.tab = 'widget'; pinta(0); } };
 })();
 </script>
 
@@ -1618,12 +1670,126 @@ font-size:var(--corpo)}
 .cz .zfs{display:flex;align-items:center;justify-content:space-around}.cz .zfs>.ph{width:var(--foto1);height:var(--foto1)}.cz .zbl>.zcd{border-bottom:var(--costura) solid var(--fundo)}
 .cz .Wl{gap:var(--e5);padding:0 var(--margem) var(--e5)}.cz .Wl b{font-weight:var(--forte)}
 @media(max-width:380px){.cz{--listaN:38px;--listaU:32px;--manchete8:80px;--manchete10:64px}}`;
-/* na ordem: o novo, o original e os antigos */
+/* os outros jeitos: o design system do Cartaz com outro desenho por cima. O que muda na montagem está em JEITOS.
+   --c é a cor do estado do bloco */
+var CSS_JT = `
+.jt .S{--c:var(--texto)}.jt .S.cg{--c:var(--ganho)}.jt .S.cn{--c:var(--perda)}.jt .S.cw{--c:var(--precisa)}.jt .S.ch{--c:var(--espera)}.jt .S.cr{--c:var(--rap)}.jt .S.cb{--c:var(--sugestao)}.jt .S.feito{--c:var(--apoio)}
+.jt :is(h1,h2,.zgr,.zme,.zdo b,.b,.ztr i,.jogo i,.car,.W strong){font-family:var(--fd)}.jt .zgr small{font-family:var(--ft)}
+.jt .zco .S.S.S{background:var(--c);color:var(--preto)}.jt .zco .S.S.c0{background:var(--fundo);color:var(--texto)}.jt .zco .S.S.s1{background:var(--bloco);color:var(--texto)}.jt .zco .S.S.fx0{background:var(--fixo);color:var(--branco)}
+.jt .W .wb>span{white-space:nowrap;letter-spacing:-.03em}.jt .W strong.cp{font-size:calc(var(--wn)*.78)}
+.jt .led{height:1em;flex:none;fill:currentColor;overflow:visible}`;
+var CSS_VITRINE = `
+.e-vitrine{--fd:"Didot-Bold",Didot,"Bodoni 72","Bodoni MT","Times New Roman",serif;--ft:"Avenir Next","Segoe UI",sans-serif;--est:normal;--forte:700;--firme:600;--comum:500;--junto:-.015em;
+--manchete:88px;--manchete8:72px;--manchete10:58px;--manchete12:46px;--mancheteU:37px;--cartao:60px;--cartaoU:42px;--listaN:32px;--listaU:27px;--titulo:25px;--ajuda:18px;--corpo:16px;--detalhe:14px;
+--fixo:#28282d;--bloco:#1a1a1d;--foto1:150px;--foto4:74px;--aQuadro:158px;--fotoM:72px;--fotoL:104px;--aLinhaG:128px;--aLinha:92px;--aBotao:52px;font-weight:500}
+.e-vitrine #topo h1{font-size:36px;padding-bottom:14px}
+.e-vitrine .seg{background:var(--fixo);gap:0;padding:0}.e-vitrine .seg button,.e-vitrine #folha .seg button{font-family:var(--ft);font-size:17px;color:#c9c9cf;background:var(--fixo)}.e-vitrine .seg [aria-pressed=true],.e-vitrine #folha .seg [aria-pressed=true]{background:linear-gradient(#fff,#fff) bottom/100% 3px no-repeat;color:#fff}
+.e-vitrine #nav button{font-weight:600;color:#c9c9cf}.e-vitrine #nav [aria-current]{background:linear-gradient(#fff,#fff) top/100% 3px no-repeat;color:#fff}
+.e-vitrine .S:is(.cg,.cw,.ch,.cr,.cn,.cb){background:var(--fundo);color:var(--texto);--pb:var(--branco);--pc:var(--preto);--sb:var(--apoio);--bb:var(--cinzaBarra)}.e-vitrine .S.s1:is(.zcz,.zcd){background:var(--fundo)}
+.e-vitrine .S{--tb:transparent}.e-vitrine .zgr{color:var(--c)}.e-vitrine .zgr small{color:var(--texto)}.e-vitrine .zgr.li,.e-vitrine .corpo>.zbl .zgr{color:var(--texto)}.e-vitrine .zgr.li small{color:var(--apoio)}
+.e-vitrine :is(.zcz,.zcd,.corpo .zcd){position:relative;padding-top:20px;border-bottom:var(--divisa) solid var(--bloco)}
+.e-vitrine .zcz::before{content:"";position:absolute;inset:0 0 25%;background:linear-gradient(var(--c),transparent);opacity:.32;clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);pointer-events:none}.e-vitrine .zcz>*{position:relative}
+.e-vitrine .zcz .zpe{text-align:center}.e-vitrine .zcz .zgr,.e-vitrine .placa .zgr{justify-content:center}.e-vitrine .zcz .zap,.e-vitrine .placa .zap{justify-content:center;gap:20px;text-align:center}.e-vitrine .zet{margin-inline:auto}
+.e-vitrine .placa{margin-top:18px}.e-vitrine .placa .zgr.fr{margin-top:0}
+.e-vitrine .palco{height:210px;margin-top:4px;display:grid;place-items:end center;border-bottom:3px solid var(--c)}.e-vitrine .palco .ph{width:190px;height:190px}
+.e-vitrine .zcd .palco{height:150px;position:relative}.e-vitrine .zcd .palco .ph{width:130px;height:130px;position:relative}
+.e-vitrine .ztr{gap:14px;align-items:start;margin-top:10px}.e-vitrine .ztr>span,.e-vitrine .zcd .palco{position:relative}.e-vitrine .ztr>span{display:flex;flex-direction:column}
+.e-vitrine .ztr>span::before,.e-vitrine .zcd .palco::before{content:"";position:absolute;inset:-6px 0 auto;height:var(--aQuadro);background:linear-gradient(var(--c),transparent);opacity:.3;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}.e-vitrine .zcd .palco::before{inset:0 25%;height:auto}
+.e-vitrine .ztr .q{position:relative;border-bottom:3px solid var(--c);align-content:flex-end;align-items:flex-end;padding-bottom:2px}.e-vitrine .ztr small{order:2;margin-top:8px;font-size:15px}.e-vitrine .ztr i{font-size:20px;font-weight:700}
+.e-vitrine .bs,.e-vitrine .zbo{gap:10px}.e-vitrine .b{font-family:var(--ft);font-size:18px}.e-vitrine .b.t{box-shadow:inset 0 0 0 1.5px #77777f}.e-vitrine .b.xl{min-height:60px;font-size:20px}.e-vitrine .b.pq{background:none;color:var(--precisa);box-shadow:inset 0 0 0 1.5px var(--precisa)}
+.e-vitrine #lista{display:grid;grid-template-columns:1fr 1fr;padding:0 8px}.e-vitrine #lista .zvz{grid-column:1/-1}
+.e-vitrine #lista .L{flex-direction:column;align-items:stretch;gap:10px;padding:12px 8px 18px;border:0;justify-content:flex-start}.e-vitrine #lista .ph{width:100%;height:138px;padding:4px 0 2px;border-bottom:3px solid #55555c}
+.e-vitrine #lista .f1{flex:none;text-align:center}.e-vitrine #lista .zln{flex-direction:column;align-items:center;gap:4px}.e-vitrine #lista .c2{min-height:2.4em;line-height:1.2}
+.e-vitrine .ih .ph{width:130px;height:130px}.e-vitrine .fh.S{background:var(--fixo)}
+.e-vitrine .in{background:#28282d}.e-vitrine .chips{gap:8px}.e-vitrine .chips button{box-shadow:inset 0 0 0 1.5px #55555c;background:none}.e-vitrine .chips [aria-pressed=true]{background:#fff}
+.e-vitrine .W{--w9:700;font-family:var(--ft)}.e-vitrine .W .wa{text-align:center;font-size:13px;--wn:40px;--wf:25px;position:relative}.e-vitrine .W .wa.cr{border-bottom:3px solid var(--c)}.e-vitrine .W .wa.cr::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--c),transparent);opacity:.35;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}.e-vitrine .W .wa>*{position:relative}
+.e-vitrine .W strong,.e-vitrine .W .S>b{color:var(--c)}.e-vitrine .W .wb{text-align:center;font-size:13px}.e-vitrine .W .wb.S>b{font-family:var(--fd);font-size:22px}
+@media(max-width:380px){.e-vitrine{--listaN:29px;--listaU:24px;--manchete8:66px;--foto4:68px;--foto1:140px}}`;
+var CSS_PLACAR = `
+.e-placar{--fd:"DIN Alternate","Bahnschrift","Arial",sans-serif;--ft:var(--fd);--est:normal;--forte:700;--firme:700;--comum:500;--junto:-.01em;
+--manchete:92px;--manchete8:78px;--manchete10:60px;--manchete12:46px;--mancheteU:36px;--cartao:62px;--cartaoU:42px;--listaN:32px;--listaU:27px;--titulo:21px;--ajuda:18px;--corpo:16px;--detalhe:14px;
+--margem:14px;--raio:8px;--bloco:#0e1114;--fixo:#2a3037;--toque:#2c333b;--linha:#232930;--aLinhaG:100px;--fotoL:76px;--fotoM:60px;--foto1:92px;--foto4:50px;--aQuadro:104px;--aCartaz:200px;--aBotao:54px}
+.e-placar .S:is(.cg,.cw,.ch,.cr,.cn,.cb,.s1){background:var(--bloco);color:var(--texto);--pb:var(--c);--pc:var(--preto);--tb:var(--toque);--sb:var(--apoio);--bb:var(--toque)}.e-placar .S.feito{--pb:var(--toque);--pc:#fff}
+.e-placar .fh.S{background:var(--fixo)}.e-placar .ff.S{background:var(--fixo);--tb:#424b56}
+.e-placar .zgr{color:var(--c)}.e-placar .zgr small{color:var(--texto)}.e-placar .zgr.li{color:var(--texto)}.e-placar .zgr.li small{color:var(--apoio)}.e-placar .zgr.g{color:var(--ganho)}
+.e-placar .zgr{align-items:flex-end}.e-placar .zgr small{padding-bottom:.35em}.e-placar :is(.zcz,.zcd,.fh) .zgr>.led{filter:drop-shadow(0 0 7px var(--c))}
+.e-placar #tela{background:#000}.e-placar :is(.zcz,.zcd,.corpo .zcd,.zbl){margin:10px 10px 0;padding:0 var(--margem) var(--margem);border:2px solid #39424c;border-radius:12px;overflow:hidden}.e-placar .zbl.zbl.zbl{padding:0;background:var(--bloco)}.e-placar :is(.li,.pts) .led g{opacity:.07}.e-placar :is(.corpo,.porque):last-child,.e-placar #tela>:last-child{padding-bottom:10px}
+.e-placar :is(.zcz,.zcd)>.ztit{margin:0 calc(var(--margem)*-1)}.e-placar :is(.zcz,.zcd,.zbl)>.ztit{padding:11px var(--margem) 10px;background:#1d2329;border-bottom:2px solid #39424c}.e-placar .zbl>.ztit+.buscar{padding-top:12px}
+.e-placar .zbl .zcz,.e-placar .zbl .zcd{margin:0 10px 10px}
+.e-placar .luz{flex:none;display:flex;gap:6px}.e-placar .luz i{width:17px;height:17px;border-radius:50%;background:var(--toque)}.e-placar .luz .on{background:var(--c);box-shadow:0 0 8px var(--c)}
+.e-placar .ztr{align-items:end;padding-top:12px;border-top:2px solid var(--linha)}.e-placar .jogo{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:16px;text-align:center}
+.e-placar :is(.ztr,.jogo) small{display:block;text-align:center;font-size:15px;color:var(--apoio)}.e-placar .pts{display:flex;justify-content:center;font-size:35px;color:var(--texto);margin:4px 0 0}.e-placar :is(.ztr,.jogo) i{font-size:34px;font-weight:700;font-style:normal}.e-placar .ztr i{height:auto;align-self:center;padding-top:104px}
+.e-placar .bs,.e-placar .zbo{gap:8px}.e-placar .b.xl{min-height:64px;font-size:22px}
+.e-placar .seg,.e-placar #folha .seg{gap:6px;padding:0 10px 10px;background:var(--fixo)}.e-placar .seg button,.e-placar #folha .seg button{height:46px;border-radius:8px;background:#171b1f}.e-placar .seg [aria-pressed=true],.e-placar #folha .seg [aria-pressed=true]{background:#fff}.e-placar #folha .seg{padding-top:10px}
+.e-placar #nav{padding-inline:6px;gap:4px}.e-placar #nav button{height:48px;margin-top:6px;border-radius:8px}
+.e-placar .buscar{padding:12px var(--margem)}.e-placar .chips{gap:8px;padding-top:14px}.e-placar .chips button{border-radius:8px;background:var(--toque)}.e-placar .chips [aria-pressed=true]{background:#fff}
+.e-placar .zex{padding-top:12px}.e-placar .fi:first-of-type{margin-top:4px}.e-placar .zdo,.e-placar .gr{padding-top:12px}.e-placar .bar{height:12px;border-radius:3px;background-image:none}.e-placar .bar i{border-radius:3px;background:repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px)}.e-placar .med .bar{color:var(--c)}
+.e-placar .sw i,.e-placar .sw i::after{border-radius:6px}.e-placar #toast{border-radius:10px;overflow:hidden}
+.e-placar .W{background:#39424c}.e-placar .W .S{background:var(--bloco)}.e-placar .W strong,.e-placar .W .S>b{color:var(--c)}.e-placar .W .wa{font-size:14px;--wn:41px;--wf:27px}.e-placar .W strong{display:flex;align-items:flex-end;letter-spacing:0}
+@media(max-width:380px){.e-placar{--listaN:30px;--listaU:24px;--manchete8:70px;--manchete10:54px}.e-placar .pts{font-size:31px}}
+.e-placar .pts.lg{font-size:23px}`;
+var CSS_BILHETE = `
+.e-bilhete{--fd:"American Typewriter","Rockwell","Courier New",serif;--ft:var(--fd);--est:normal;--forte:700;--firme:700;--comum:400;--junto:-.05em;
+--manchete:74px;--manchete8:58px;--manchete10:47px;--manchete12:39px;--mancheteU:32px;--cartao:50px;--cartaoU:35px;--listaN:27px;--listaU:23px;--titulo:19px;--ajuda:17px;--corpo:15px;--detalhe:14px;
+--papel:#e9e9ed;--tinta:#111;--fixo:#303036;--fotoM:56px;--fotoL:72px;--aLinha:76px;--aLinhaG:96px;--aCartaz:210px;--aBotao:52px;font-weight:400}
+.e-bilhete :is(#tela,.fb){--texto:#111;--apoio:#55555d;--linha:#a9a9b2;--bloco:#d8d8df;--toque:#d3d3da;--cinzaBarra:rgba(0,0,0,.2);--ganho:#056b41;--perda:#b3123f;--precisa:#a63c00;--espera:#5b32c4;--rap:#1a4fc0;
+--g:var(--ganho);--n:var(--perda);--w:var(--precisa);--h:var(--espera);--r:var(--rap);--sub:var(--apoio);--s1:var(--bloco);--s2:var(--toque);--ln:var(--linha);--pb:#111;--pc:#fff;--tb:#cfcfd7;--sb:#33333a;color:#111}.e-bilhete :is(#tela,.fb) .S.cb{--c:#111}
+.e-bilhete .fb{background:#000}.e-bilhete :is(#tela,.fb) .S,.e-bilhete :is(#tela,.fb) .S:is(.cg,.cw,.ch,.cr,.cn,.cb,.s1){background:var(--papel);color:#111;--pb:#111;--pc:#fff;--tb:#cfcfd7;--sb:#33333a;--bb:rgba(0,0,0,.18)}
+.e-bilhete :is(.cg){--tira:var(--verde)}.e-bilhete .cn{--tira:var(--rosa)}.e-bilhete .cw{--tira:var(--laranja)}.e-bilhete .ch{--tira:var(--roxo)}.e-bilhete .cr{--tira:var(--azul)}.e-bilhete .cb{--tira:#fff}.e-bilhete .s1{--tira:#bdbdc6}.e-bilhete .S.feito{--tira:#bdbdc6}
+.e-bilhete :is(#tela,.fb) :is(.zcz,.zcd,.zbl){position:relative;margin:12px 12px 0;padding:0 16px 26px;border:0;background:var(--papel)}.e-bilhete :is(#tela,.fb) .zbl{padding:0 0 18px}.e-bilhete .corpo:last-child,.e-bilhete .fb{padding-bottom:14px}
+.e-bilhete :is(.zcz,.zcd)>.ztit{margin:0 -16px;padding:0 16px;background:var(--tira,#bdbdc6)}.e-bilhete :is(.zcz,.zcd,.zbl)>.ztit{min-height:50px;align-items:center;border-bottom:2px dashed #000}.e-bilhete .zbl>.ztit{padding:0 16px;background:#cdcdd5}
+.e-bilhete .ztit .zdi{color:#222;font-size:14px}.e-bilhete .ztit h2{letter-spacing:-.03em}
+.e-bilhete :is(.zcz,.zcd,.zbl)>.ztit::before,.e-bilhete :is(.zcz,.zcd,.zbl)>.ztit::after{content:"";position:absolute;top:40px;width:20px;height:20px;border-radius:50%;background:#000}.e-bilhete :is(.zcz,.zcd,.zbl)>.ztit::before{left:-10px}.e-bilhete :is(.zcz,.zcd,.zbl)>.ztit::after{right:-10px}
+.e-bilhete :is(#tela,.fb) :is(.zcz,.zcd,.zbl)::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:9px;background:conic-gradient(from -45deg at 50% 100%,transparent 0 0,transparent 90deg,#000 0) 0 0/14px 9px;transform:scaleY(1)}
+.e-bilhete .zcz .zpe{padding-top:14px}.e-bilhete .zgr small{letter-spacing:-.03em}.e-bilhete .zcd>.zgr{margin-top:18px}.e-bilhete .zgr.fr{letter-spacing:-.04em}
+.e-bilhete .car{display:inline-block;padding:5px 12px 4px;margin:6px 0 4px;border:3px solid var(--c);border-radius:6px;color:var(--c);font-weight:700;font-size:19px;transform:rotate(-4deg);outline:1.5px solid var(--c);outline-offset:2px}
+.e-bilhete .fh .car{color:#111;border-color:#111;outline-color:#111}
+.e-bilhete .ztr{display:block;margin-top:14px;border-top:2px dashed #8d8d97}.e-bilhete .rb{display:block;padding:10px 0 8px;border-bottom:2px dashed #8d8d97}.e-bilhete .ztr .rb>small{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px;color:#111}.e-bilhete .rb>small span{color:var(--apoio)}
+.e-bilhete .rb>span{display:flex;align-items:center;gap:6px;min-height:38px;font-size:15px;letter-spacing:-.03em}.e-bilhete .rb .ph{width:34px;height:34px}.e-bilhete .rb>span i{flex:1;min-width:10px;height:0;border-bottom:3px dotted #8d8d97;align-self:center;transform:translateY(5px)}.e-bilhete .rb .c1{flex:0 1 auto}.e-bilhete .rb b{flex:none}
+.e-bilhete .bs,.e-bilhete .zbo{gap:8px}.e-bilhete .b{letter-spacing:-.04em}.e-bilhete .b.xl{min-height:62px;font-size:21px}.e-bilhete .b.pq{background:#111;color:#fff;font-size:15px}
+.e-bilhete .L,.e-bilhete .fi,.e-bilhete .zul li{border-bottom:2px dashed var(--linha)!important}.e-bilhete .L:last-child,.e-bilhete .zul li:last-child,.e-bilhete .zdu .L{border-bottom:0!important}.e-bilhete .L.it .zgr{letter-spacing:-.05em}.e-bilhete .fb:not(:has(.zbl)){background:var(--papel)}.e-bilhete .fb>.L{background:var(--papel)}.e-bilhete .corpo>.L.bx{margin:12px 12px 0;width:calc(100% - 24px);padding:0 16px;background:var(--papel);border:0!important}
+.e-bilhete .seg button{font-size:16px;letter-spacing:-.04em}.e-bilhete #tela .seg [aria-pressed=false]{color:#fff}.e-bilhete #nav button{font-size:15px;letter-spacing:-.04em;font-weight:700}.e-bilhete #topo h1{font-size:34px}
+.e-bilhete :is(#tela,.fb) .in{background:#fff;box-shadow:inset 0 0 0 2px #77777f;color:#111}.e-bilhete :is(#tela,.fb) .in::placeholder{color:#55555d;opacity:1}.e-bilhete .buscar{padding-top:16px}.e-bilhete :is(#tela,.fb) .in:focus{box-shadow:inset 0 0 0 3px #111}
+.e-bilhete .chips{padding-top:14px}.e-bilhete .chips button{color:#111;background:#cfcfd7}.e-bilhete .chips [aria-pressed=true]{background:#111;color:#fff}.e-bilhete .chips{gap:6px}
+.e-bilhete .sw i{background:#9c9ca6}.e-bilhete .sw[aria-checked=true] i{background:#056b41}.e-bilhete .sw[aria-checked=true] i::after{background:#fff}.e-bilhete .zul{padding-top:6px}.e-bilhete .zdo,.e-bilhete .zex{padding-top:14px}.e-bilhete .gr{padding-top:12px}.e-bilhete .txt{background:var(--papel);margin:12px 12px 0}
+.e-bilhete .fh.S{color:#111;background:var(--tira)}.e-bilhete .fh.s1{background:var(--fixo);color:#fff}.e-bilhete .zvz{color:var(--apoio)}.e-bilhete #curva #fio{stroke:#111}.e-bilhete .L .mais{background:#cfcfd7}
+.e-bilhete #tela .zco .S.S{background:var(--tira)}.e-bilhete #tela .zco .S.c0{background:#000;color:#fff}.e-bilhete #tela .zco .S.fx0{background:var(--fixo);color:#fff}
+.e-bilhete .W{background:none;outline:2px solid #8d8d97;font-size:14px;color:#111;gap:0}.e-bilhete #tela .W .S{background:var(--papel)}.e-bilhete #tela .W .wa{font-size:13px;--wn:32px;--wf:23px;justify-content:flex-start}.e-bilhete #tela .W .wd .wa{--wn:36px;--wf:20px;min-width:0}.e-bilhete #tela .W .wb{background:var(--tira);border-top:2px dashed #000;font-size:12px}.e-bilhete #tela .W .wa .wt{margin:-10px -14px 4px;padding:9px 14px 5px;background:var(--tira);font-weight:700}.e-bilhete #tela .W .wd .wa+.wa{border-left:2px dashed #000;background:var(--tira)}.e-bilhete .W .wd{gap:0}.e-bilhete #tela .W .wb.S>b{font-size:21px}
+@media(max-width:380px){.e-bilhete{--manchete8:54px;--manchete10:43px;--cartao:46px;--listaN:25px;--listaU:21px}}`;
+var CSS_BALANCA = `
+.e-balanca{--fd:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Segoe UI",sans-serif;--ft:var(--fd);--est:normal;--forte:800;--firme:700;--comum:600;--junto:-.045em;
+--manchete:76px;--manchete8:66px;--manchete10:55px;--manchete12:44px;--mancheteU:36px;--cartao:56px;--cartaoU:40px;--listaN:30px;--listaU:25px;--titulo:22px;--ajuda:18px;--corpo:16px;--detalhe:14px;
+--raio:28px;--fixo:#2e2e33;--bloco:#1b1b1f;--linha:#26262b;--foto1:98px;--foto4:52px;--aQuadro:112px;--fotoM:60px;--fotoL:80px;--aLinhaG:108px;--aBotao:54px;--aCartaz:220px}
+.e-balanca .S:is(.cg,.cw,.ch,.cr,.cn,.cb):not(.zfm,.ff,.wa,.wb),.e-balanca .S.s1:is(.zcz,.zcd){background:var(--fundo);color:var(--texto);--sb:var(--apoio)}
+.e-balanca .fh.S:is(.cg,.cw,.ch,.cr,.cn){background:var(--c);color:#000;--sb:#000}
+.e-balanca .base{background:var(--c);color:#000;--pb:#000;--pc:#fff;--tb:var(--preto17);--sb:#000;--bb:var(--preto17);margin:0 -16px;padding:30px 26px 22px;border-radius:50% 50% 0 0/54px 54px 0 0;text-align:center;position:relative}
+.e-balanca .S.s1>.base,.e-balanca .S:not(.cg,.cw,.ch,.cr,.cn,.cb)>.base,.e-balanca .feito>.base.base{background:#2e2e33;color:#fff;--pb:#fff;--pc:#000;--tb:#4a4a52;--sb:#c9c9cf}.e-balanca .feito>.base.base{--pb:#4a4a52;--pc:#fff}
+.e-balanca .base .zgr{justify-content:center;color:inherit}.e-balanca .base .zap{justify-content:center;gap:16px}.e-balanca .base .zet{margin-inline:auto;border-radius:12px}
+.e-balanca :is(.zcz,.zcd,.corpo .zcd){padding:18px 16px 0;border-bottom:10px solid var(--fundo);overflow:hidden}.e-balanca .zcz>.zpe{display:contents}.e-balanca .zcz>.ztit,.e-balanca .zcd>.ztit{padding-bottom:12px}.e-balanca .zcz>.base{flex:1;display:flex;flex-direction:column;justify-content:flex-end}
+.e-balanca .cf{margin-top:74px}.e-balanca .cf>.ph{width:110px;height:110px;margin:-92px auto 14px}
+.e-balanca .ztr{position:relative;grid-template-columns:1fr 1fr;gap:0;align-items:start;margin:0;padding:20px 0 24px;color:#fff}
+.e-balanca .viga{position:absolute;left:25%;width:50%;top:18px;height:7px;border-radius:4px;background:#fff}.e-balanca .poste{position:absolute;left:50%;top:10px;bottom:-30px;width:7px;margin-left:-3.5px;background:#fff;border-radius:4px}.e-balanca .poste::before{content:"";position:absolute;left:-8px;top:0;width:23px;height:23px;border-radius:50%;background:var(--c);border:5px solid #fff}
+.e-balanca .prato{position:relative;display:flex;flex-direction:column;align-items:center}.e-balanca .prato>svg{position:absolute;top:0;width:80%;height:calc(var(--aQuadro) + 6px);opacity:.55}.e-balanca .prato .q{position:relative;width:78%;align-content:flex-end;padding-top:22px;gap:0 2px;height:calc(var(--aQuadro) + 6px)}.e-balanca .ztr .q.um .ph{width:86px;height:86px}.e-balanca .ztr .q:not(.um) .ph{width:44px;height:44px}
+.e-balanca .ztr .prato .q b{font-size:14px;letter-spacing:-.04em}.e-balanca .ztr .prato .q.mi b{flex:none;width:calc(100% + 32px);margin:0 -16px}
+.e-balanca .prato em{width:82%;height:18px;background:#7c7c86;border-radius:4px 4px 50% 50%/4px 4px 100% 100%}.e-balanca .prato.pesa em{background:var(--c)}.e-balanca .ztr small{margin-top:6px;font-size:15px;color:#d6d6dc}
+.e-balanca .bs{gap:8px}.e-balanca .zbo{gap:8px}.e-balanca .b.xl{min-height:64px;font-size:22px;border-radius:32px}.e-balanca .b.pq{border-radius:24px}.e-balanca .S.cb .base{--tb:#d5d5da}
+.e-balanca .seg,.e-balanca #folha .seg{gap:4px;padding:0 12px 12px;background:var(--fixo)}.e-balanca .seg button,.e-balanca #folha .seg button{height:46px;border-radius:23px;font-size:17px;letter-spacing:-.02em;background:none}.e-balanca .seg [aria-pressed=true],.e-balanca #folha .seg [aria-pressed=true]{background:#fff}.e-balanca #folha .seg{padding-top:12px}
+.e-balanca #nav{padding-inline:8px}.e-balanca #nav button{height:46px;margin-top:7px;border-radius:23px}
+.e-balanca .L .ph,.e-balanca .ih .ph{border-bottom:5px solid #5b5b65;border-radius:0 0 50% 50%/0 0 16px 16px;padding-bottom:3px}.e-balanca .L.dia .ph{border:0;padding:0}.e-balanca .L .mais,.e-balanca .eu{border-radius:50%}
+.e-balanca .in{padding:0 20px}.e-balanca .chips{gap:8px}.e-balanca .chips button{border-radius:24px}.e-balanca .bar,.e-balanca .bar i{border-radius:4px}.e-balanca .sw i{border-radius:15px}.e-balanca .sw i::after{border-radius:50%}
+.e-balanca #folha{border-radius:28px 28px 0 0;overflow:hidden}.e-balanca #toast{border-radius:26px;overflow:hidden}.e-balanca #toast button{border-radius:24px}
+.e-balanca .W .S.wa,.e-balanca .W .S.wb{color:#000;background:var(--c)}.e-balanca .W .S.s1{background:#2e2e33;color:#fff}.e-balanca .W{gap:0;background:#000;text-align:center}.e-balanca .W .wa{background:#000!important;color:#fff!important;font-size:14px;--wn:40px;--wf:26px}.e-balanca .W .wa.cr strong,.e-balanca .W .wa.cw strong{color:var(--c)}.e-balanca .W .wb{border-radius:50% 50% 0 0/20px 20px 0 0;padding:10px 8px 11px;font-size:13px}.e-balanca .W .wd .wa+.wa{background:var(--c)!important;color:#000!important;border-radius:50% 0 0 50%/50%}.e-balanca .W .wd .wa+.wa strong{color:inherit}.e-balanca .W .wd .wa+.wa.s1{background:#2e2e33!important;color:#fff!important}
+@media(max-width:380px){.e-balanca{--manchete8:63px;--manchete10:51px;--listaN:28px;--listaU:23px}.e-balanca .ztr .q:not(.um) .ph{width:41px;height:41px}}`;
+/* na ordem em que aparecem em Opções; os de velho ficam recolhidos em "Antigos" */
 var ESTILOS = [
-  { id: 'cartaz2', nome: 'Cartaz', m3: true, sobre: 'O Cartaz organizado: título em cada bloco, rótulo em cada número', css: CSS_CZ },
+  { id: 'cartaz2', nome: 'Cartaz', m3: true, sobre: 'O Cartaz organizado: título em cada bloco, rótulo em cada número', css: CSS_CZ + CSS_JT },
+  { id: 'vitrine', nome: 'Vitrine', m3: true, jeito: true, sobre: 'O item é a estrela: a foto fica na prateleira, com a luz na cor do resultado', css: CSS_VITRINE },
+  { id: 'placar', nome: 'Placar', m3: true, jeito: true, sobre: 'A trade é um jogo: números de painel e cinco lâmpadas dizem se vale', css: CSS_PLACAR },
+  { id: 'bilhete', nome: 'Bilhete', m3: true, jeito: true, sobre: 'Cada trade é um papel destacado: itens com preço em linha e o carimbo do resultado', css: CSS_BILHETE },
+  { id: 'balanca', nome: 'Balança', m3: true, jeito: true, sobre: 'Os dois lados ficam pendurados e a balança pende para o que vale mais', css: CSS_BALANCA },
   { id: 'cartaz', nome: 'Cartaz original', sobre: 'O do teste 3, para comparar', css: '' },
-  { id: 'largo2', nome: 'Largo 2', m2: true, sobre: 'O Largo com a separação do Cartaz: cabeçalho fixo, blocos com título, tudo com nome', css: CSS_M2 },
-  { id: 'largo2n', nome: 'Largo 2 Noite', m2: true, sobre: 'O mesmo Largo 2 com as cores do Noite', css: `
+  { id: 'largo2', nome: 'Largo 2', velho: true, m2: true, sobre: 'O Largo com a separação do Cartaz: cabeçalho fixo, blocos com título, tudo com nome', css: CSS_M2 },
+  { id: 'largo2n', nome: 'Largo 2 Noite', velho: true, m2: true, sobre: 'O mesmo Largo 2 com as cores do Noite', css: `
 .e-largo2n{--g:#3ddc97;--n:#ff86a3;--w:#ff8f4a;--h:#bda7ff;--r:#7fa6ff;--s1:#111113;--cab:#26262b;--toc:#1f1f23;--s2:#35353c}
 .e-largo2n .bl:is(.cg,.cw,.ch,.cr,.cn){background:var(--s1);color:#fff;--pc:#000;--tb:var(--s2);--sb:var(--sub)}
 .e-largo2n .S.cg{--pb:var(--g)}.e-largo2n .S.cw{--pb:var(--w)}.e-largo2n .S.ch{--pb:var(--h)}.e-largo2n .S.cr{--pb:var(--r)}.e-largo2n .S.cn{--pb:var(--n)}
@@ -1632,14 +1798,14 @@ var ESTILOS = [
 .e-largo2n .bt:is(.cg,.cw,.cr,.cn,.cb){background:none}.e-largo2n .bt:is(.cg,.cw,.cr,.cn,.cb) small{color:var(--sub)}
 .e-largo2n .bt.cg{color:var(--g)}.e-largo2n .bt.cw{color:var(--w)}.e-largo2n .bt.cr{color:var(--r)}.e-largo2n .bt.cn{color:var(--n)}.e-largo2n .bt.cb{color:#fff}
 .e-largo2n .fh:is(.cg,.cw,.ch,.cr,.cn).S{background:var(--cab);color:#fff}.e-largo2n .fh.S:is(.cg,.cw,.ch,.cr,.cn) h2{color:var(--pb)}` },
-  { id: 'largo', nome: 'Largo', sobre: 'O do teste 3, para comparar', css: `
+  { id: 'largo', nome: 'Largo', velho: true, sobre: 'O do teste 3, para comparar', css: `
 .e-largo{--fd:"Futura-Bold",Futura,"Century Gothic","Trebuchet MS",sans-serif;--ft:"Avenir Next","Century Gothic","Segoe UI",sans-serif;--est:normal;--w9:700;--w8:700;
 --g:#12e07f;--n:#ff5c7a;--w:#ff7421;--h:#a78bff;--r:#4d94ff;
 --b1:78px;--b2:62px;--b3:50px;--b4:44px;--b5:35px;--t2:46px;--t2u:34px;--t3:29px;--t3u:22px;--t4:22px;--t5:17px;--t6:16px;--m:20px;--lin:84px;--foto:64px;--linG:112px;--fotoG:88px;--quadro:144px;--um:128px;--gr:62px;--bt:62px;--s1:#19191d;--tr:-.05em}
 .e-largo .big{line-height:.98}.e-largo .T h2.num,.e-largo .fh h2{line-height:1}
 .e-largo .T{padding-top:30px;padding-bottom:20px}.e-largo .T.um{padding-top:var(--topo)}.e-largo .seg button{height:58px;font-size:16px;letter-spacing:-.02em}.e-largo .b{letter-spacing:-.02em}.e-largo .chips button{letter-spacing:-.03em}
 .e-largo .leg{min-height:24px}.e-largo .leg small{font-size:15px}.e-largo #nav button{font-size:15px}` },
-  { id: 'noite', nome: 'Noite', sobre: 'Reprovado no teste 3', css: `
+  { id: 'noite', nome: 'Noite', velho: true, sobre: 'Reprovado no teste 3', css: `
 .e-noite{--fd:"HelveticaNeue-CondensedBlack","Arial Narrow",Impact,sans-serif;--ft:-apple-system,"Segoe UI",sans-serif;--est:normal;--w8:900;
 --b1:100px;--b2:82px;--b3:66px;--b4:54px;--b5:44px;--t2:52px;--t2u:42px;--t3:32px;--t3u:28px;--t4:25px;--t5:19px;--t6:16px;--lin:60px;--foto:44px;--linG:78px;--fotoG:60px;--quadro:112px;--um:104px;--gr:54px;--bt:54px;--s1:#141416;--tr:-.02em}
 .e-noite .S.cg,.e-noite .S.cw,.e-noite .S.ch,.e-noite .S.cr,.e-noite .S.cn,.e-noite .S.cb{background:#000;color:#fff;--pc:#000;--tb:var(--s2);--sb:var(--sub);--pb:#fff}
@@ -1659,10 +1825,10 @@ var ESTILOS = [
   const SITS = [['normal', 'Normal'], ['vazia', 'Conta vazia'], ['dois', 'Só 2 itens'], ['limite', 'Limite de 60'], ['parada', 'Fila parada'], ['longos', 'Nomes longos']];
   const AVISOS = { overpay: ['Overpay', 'Exemplo: overpay em um item seu.'], item: ['Item mudou', 'Exemplo: o value de um item seu caiu.'], limite: ['Limite de 60', 'Exemplo: limite de 60 atingido. Continua sozinho.'] };
   $('estilos').textContent = ESTILOS.map(e => e.css).join('\n');
-  const fixo = e => e.m2 || e.m3, cls = e => 'app e-' + e.id + (e.m2 ? ' m2' : e.m3 ? ' cz' : ''), est = id => ESTILOS.find(e => e.id === id), nomeE = id => (est(id) || { nome: id }).nome;
+  const fixo = e => e.m2 || e.m3, cls = e => 'app e-' + e.id + (e.m2 ? ' m2' : e.m3 ? ' cz' : '') + (e.jeito ? ' jt' : ''), est = id => ESTILOS.find(e => e.id === id), nomeE = id => (est(id) || { nome: id }).nome;
   /* estilo novo do teste 8: abre nele uma vez, os votos e comentários continuam */
   if (G.novo !== 8) { G.novo = 8; G.estilo = 'cartaz2'; }
-  const aplica = () => { const e = est(G.estilo) || ESTILOS[0]; G.estilo = e.id; $('app').className = cls(e); if (fixo(e)) $('opb').classList.remove('some'); TELAS.modo(e.m3 ? 3 : e.m2 ? 2 : 1); };
+  const aplica = () => { const e = est(G.estilo) || ESTILOS[0]; G.estilo = e.id; $('app').className = cls(e); if (fixo(e)) $('opb').classList.remove('some'); TELAS.modo(e.m3 ? 3 : e.m2 ? 2 : 1, e.id); };
 
   /* comentários: { id, tela, estilo, teste, texto }. Ficam em op, então passam de uma versão para a outra */
   const TESTE = document.querySelector('meta[name="tt-versao"]').content.replace(/^.*(teste \d+).*$/, '$1'), OBS = G.obs || (G.obs = []), obf = $('obf');
@@ -1681,14 +1847,14 @@ var ESTILOS = [
   addEventListener('pagehide', () => GUARDA.ja()); document.addEventListener('visibilitychange', () => { if (document.hidden) GUARDA.ja(); });
   const voto = id => G.votos[id] || (G.votos[id] = { voto: '', motivo: '', tela: '' });
   let certeza = false, antigos = false;
-  const mini = e => e.m3 ? `<span class="mini" aria-hidden="true"><span class="${cls(e)}"><span id="topo" style="display:block;--topo:16px"><h1>Trades</h1></span><span class="S zcz cg"><span class="ztit"><h2>Resultado</h2></span><span class="zpe"><span class="zgr num">+980<small>de ganho</small></span><span class="zap">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span></span><span class="S zcd" style="display:block"><span class="ztit"><h2>Upgrade</h2></span><span class="zgr md num g">+640<small>de ganho</small></span></span></span></span>` : e.m2 ?`<span class="mini" aria-hidden="true"><span class="${cls(e)}"><span style="display:block;height:88px;background:var(--cab);margin-bottom:9px"></span><span class="bl S cg" style="display:block"><span class="bt"><b>Resultado</b></span><span class="cp" style="display:block"><span class="rn" style="display:block"><small>Você ganha</small><b class="num">+980</b></span><span class="bs"><span class="b">Abrir trade</span></span></span></span><span class="bl S s1" style="display:block"><span class="bt cr"><b>Pede um item seu</b></span><span class="tro" style="padding:12px 16px;margin:0"><span class="pn"><small>Você dá</small><br><br></span><span class="pn"><small>Você recebe</small><br><br></span></span></span></span></span>` : `<span class="mini" aria-hidden="true"><span class="app e-${e.id}"><span class="S K cg" style="display:flex"><span class="ini big num"><b style="font-weight:inherit"></b><h1 class="big num">+980</h1></span><span class="leg">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span><span class="S T pt" style="display:block"><h2 class="num g">+640</h2><span class="leg" style="display:block">Vale muito a pena</span></span></span></span>`;
+  const mini = e => e.jeito ? `<span class="mini" aria-hidden="true"><span class="${cls(e)}">${TELAS.mini(e.id)}</span></span>` : e.m3 ? `<span class="mini" aria-hidden="true"><span class="${cls(e)}"><span id="topo" style="display:block;--topo:16px"><h1>Trades</h1></span><span class="S zcz cg"><span class="ztit"><h2>Resultado</h2></span><span class="zpe"><span class="zgr num">+980<small>de ganho</small></span><span class="zap">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span></span><span class="S zcd" style="display:block"><span class="ztit"><h2>Upgrade</h2></span><span class="zgr md num g">+640<small>de ganho</small></span></span></span></span>` : e.m2 ?`<span class="mini" aria-hidden="true"><span class="${cls(e)}"><span style="display:block;height:88px;background:var(--cab);margin-bottom:9px"></span><span class="bl S cg" style="display:block"><span class="bt"><b>Resultado</b></span><span class="cp" style="display:block"><span class="rn" style="display:block"><small>Você ganha</small><b class="num">+980</b></span><span class="bs"><span class="b">Abrir trade</span></span></span></span><span class="bl S s1" style="display:block"><span class="bt cr"><b>Pede um item seu</b></span><span class="tro" style="padding:12px 16px;margin:0"><span class="pn"><small>Você dá</small><br><br></span><span class="pn"><small>Você recebe</small><br><br></span></span></span></span></span>` : `<span class="mini" aria-hidden="true"><span class="app e-${e.id}"><span class="S K cg" style="display:flex"><span class="ini big num"><b style="font-weight:inherit"></b><h1 class="big num">+980</h1></span><span class="leg">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span><span class="S T pt" style="display:block"><h2 class="num g">+640</h2><span class="leg" style="display:block">Vale muito a pena</span></span></span></span>`;
   const plural = n => n + (n === 1 ? ' comentário' : ' comentários'), porTela = l => [...new Set(l.map(o => o.tela))].map(t => [t, l.filter(o => o.tela === t)]);
   function desenha() {
     const y = opf.scrollTop, C = cheias(OBS), vs = C.filter(velha).length;
     const cart = e => { const id = e.id, v = voto(id); return `<div class="oe ${G.estilo === id ? 'on' : ''}"><button type="button" data-o="estilo:${id}" aria-label="Usar o estilo ${e.nome}">${mini(e)}</button><div style="flex:1"><button type="button" class="no" data-o="estilo:${id}" aria-pressed="${G.estilo === id}"><b>${e.nome}</b><small>${e.sobre}</small></button><div class="ov"><button type="button" data-o="voto:${id}:sim" aria-pressed="${v.voto === 'sim'}">Aprovo</button><button type="button" data-o="voto:${id}:nao" aria-pressed="${v.voto === 'nao'}">Não aprovo</button></div>${v.voto ? `<textarea data-mot="${id}" placeholder="Por quê? (opcional)" aria-label="Motivo">${esc(v.motivo)}</textarea>` : ''}</div></div>`; };
-    opf.innerHTML = `<div class="cab">Opções do teste<button type="button" data-o="fecha">Fechar</button></div>${ESTILOS.slice(0, 2).map(cart).join('')}
+    opf.innerHTML = `<div class="cab">Opções do teste<button type="button" data-o="fecha">Fechar</button></div>${ESTILOS.filter(e => !e.velho).map(cart).join('')}
     <button type="button" class="ol" data-o="pecas">Ver as peças</button>
-    <button type="button" class="ol cl nt" data-o="antigos" aria-expanded="${antigos}">${antigos ? 'Esconder antigos' : `Antigos (${ESTILOS.length - 2})`}</button>${antigos ? `<div style="margin-top:10px">${ESTILOS.slice(2).map(cart).join('')}</div>` : ''}
+    <button type="button" class="ol cl nt" data-o="antigos" aria-expanded="${antigos}">${antigos ? 'Esconder antigos' : `Antigos (${ESTILOS.filter(e => e.velho).length})`}</button>${antigos ? `<div style="margin-top:10px">${ESTILOS.filter(e => e.velho).map(cart).join('')}</div>` : ''}
     <h3>Observações gerais</h3><textarea class="tx geral" data-geral maxlength="6000" placeholder="Tudo o que você quer melhorar" aria-label="Observações gerais">${esc(G.geral || '')}</textarea><small data-st="geral" style="display:block;margin-top:4px;font-size:14px;color:#55555c">Salva sozinho</small>
     <h3>Comentários das telas <small>${C.length ? plural(C.length) : 'Toque em Comentar, no topo de qualquer tela'}</small></h3>
     ${C.length ? `<div class="os" style="${vs ? '' : 'grid-template-columns:1fr'}"><button type="button" data-o="lista" aria-expanded="${lista}">${lista ? 'Esconder' : 'Ver todos'}</button>${vs ? `<button type="button" data-o="velhas">${limpar ? 'Apagar mesmo?' : `Limpar antigos (${vs})`}</button>` : ''}</div>` : ''}${lista ? `<div style="margin-top:8px">${porTela(C).map(g => g[1].map(o => cartO(o, true)).join('')).join('')}</div>` : ''}
@@ -1718,9 +1884,9 @@ var ESTILOS = [
     },
     fechaObs() { obf.hidden = true; atual = null; tiraVazias(); $('obb').focus({ preventScroll: true }); },
     lista() { lista = !lista; desenha(); }, antigos() { antigos = !antigos; desenha(); },
-    pecas() { G.estilo = 'cartaz2'; aplica(); TELAS.pecas(); O.fecha(); },
+    pecas() { if (!est(G.estilo).m3) G.estilo = 'cartaz2'; aplica(); TELAS.pecas(); O.fecha(); },
     velhas() { if (!limpar) { limpar = true; return desenha(); } limpar = false; for (let i = OBS.length; i--;) if (velha(OBS[i])) OBS.splice(i, 1); GUARDA.ja(); ponto(); desenha(); },
-    abre() { if (!obf.hidden) O.obs(); if (!opf.hidden) return O.fecha(); limpar = lista = false; apagar = ''; antigos = ESTILOS.findIndex(e => e.id === G.estilo) > 1; certeza = false; opf.hidden = false; desenha(); opf.scrollTop = 0; opf.focus({ preventScroll: true }); },
+    abre() { if (!obf.hidden) O.obs(); if (!opf.hidden) return O.fecha(); limpar = lista = false; apagar = ''; antigos = !!est(G.estilo).velho; certeza = false; opf.hidden = false; desenha(); opf.scrollTop = 0; opf.focus({ preventScroll: true }); },
     fecha() { opf.hidden = true; tiraVazias(); GUARDA.ja(); ponto(); $('opb').firstChild.focus({ preventScroll: true }); },
     estilo(id) { G.estilo = id; aplica(); GUARDA.salva(); desenha(); },
     voto(id, v) { const x = voto(id); x.voto = x.voto === v ? '' : v; x.tela = x.voto ? TELAS.onde() : ''; GUARDA.salva(); desenha(); },

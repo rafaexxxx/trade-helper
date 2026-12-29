@@ -354,8 +354,54 @@ const ESTILOS_W = {
   largo: { cab: '#19191d', bloco: '#19191d', g: '#12e07f', w: '#ff7421', h: '#a78bff', r: '#4d94ff', letra: FUTURA },
   cartaz: { cheio: true, bloco: '#1c1c1c', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['AvenirNextCondensed-Heavy', 'AvenirNextCondensed-DemiBold'] },
   noite: { cab: '#141416', bloco: '#141416', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['HelveticaNeue-CondensedBlack', 'HelveticaNeue-Medium'], escuro: true },
+  // Os quatro abaixo usam a montagem do Cartaz. fundo e tinta: a parte do RAP. numCor: o número leva a cor do estado.
+  // filaCor: a parte da fila fica neutra e só o número leva a cor. meio: tudo no centro. risco: linha entre as partes.
+  vitrine: { cheio: true, fundo: '#000000', tinta: '#ffffff', numCor: true, filaCor: true, meio: true, luz: true, tam: 40, bloco: '#1a1a1d', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['Didot-Bold', 'AvenirNext-DemiBold'] },
+  placar: { cheio: true, fundo: '#0e1114', tinta: '#ffffff', numCor: true, filaCor: true, led: true, risco: '#39424c', tam: 38, bloco: '#0e1114', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['DINAlternate-Bold', 'DINAlternate-Bold'] },
+  bilhete: { cheio: true, fundo: '#e9e9ed', tinta: '#111111', tira: true, tintaFila: '#111111', risco: '#000000', tam: 36, bloco: '#bdbdc6', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['AmericanTypewriter-Bold', 'AmericanTypewriter-Bold'] },
+  balanca: { cheio: true, fundo: '#000000', tinta: '#ffffff', numCor: true, meio: true, base: true, redonda: true, tam: 40, bloco: '#2e2e33', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff' },
 };
 ESTILOS_W.cartaz2 = ESTILOS_W.cartaz; // o Cartaz novo e o original usam o mesmo widget
+
+// Número de painel do Placar: sete traços por algarismo, os mesmos pontos de TR7 em previa.html. Os apagados ficam de leve.
+const TRACOS = {
+  a: [3.2, 1, 16.8, 1, 13.6, 4.6, 6.4, 4.6],
+  b: [18, 2.2, 14.6, 5.8, 14.6, 14.8, 18, 17],
+  c: [18, 19, 14.6, 21.2, 14.6, 30.2, 18, 33.8],
+  d: [6.4, 31.4, 13.6, 31.4, 16.8, 35, 3.2, 35],
+  e: [2, 19, 5.4, 21.2, 5.4, 30.2, 2, 33.8],
+  f: [2, 2.2, 5.4, 5.8, 5.4, 14.8, 2, 17],
+  g: [5, 16.2, 15, 16.2, 17, 18, 15, 19.8, 5, 19.8, 3, 18],
+};
+const ACESOS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+function painel(s, altura, cor) {
+  const k = altura / 40;
+  const largura = s.split('').reduce((x, c) => x + (/\d/.test(c) ? 23 : 6), 0) * k;
+  const dc = new DrawContext();
+  dc.size = new Size(largura, altura);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const forma = (x, p, alfa) => {
+    const caminho = new Path();
+    caminho.move(new Point((x + p[0]) * k, p[1] * k));
+    for (let i = 2; i < p.length; i += 2) caminho.addLine(new Point((x + p[i]) * k, p[i + 1] * k));
+    caminho.closeSubpath();
+    dc.addPath(caminho);
+    dc.setFillColor(new Color(cor, alfa));
+    dc.fillPath();
+  };
+  let x = 0;
+  for (const c of s) {
+    if (/\d/.test(c)) {
+      for (const t in TRACOS) forma(x, TRACOS[t], ACESOS[c].indexOf(t) >= 0 ? 1 : 0.13);
+      x += 23;
+    } else {
+      forma(x, c === ',' ? [0, 31, 4, 31, 4, 35, 2, 39, 0, 39, 1, 35] : [0, 31, 4, 31, 4, 35, 0, 35], 1);
+      x += 6;
+    }
+  }
+  return { imagem: dc.getImage(), tamanho: new Size(largura, altura) };
+}
 // Os mesmos textos da prévia do widget na página. Sem o terceiro texto, entra o contador.
 const FILA_W = {
   on: ['g', 'Próximo anúncio'],
@@ -384,7 +430,7 @@ function montarWidget() {
   w.setPadding(0, 0, 0, 0);
 
   const vestir = (t, tamanho, cor, forte) => {
-    t.font = new Font(e.letra[forte ? 0 : 1], tamanho);
+    t.font = e.redonda ? (forte ? Font.heavyRoundedSystemFont(tamanho) : Font.semiboldRoundedSystemFont(tamanho)) : new Font(e.letra[forte ? 0 : 1], tamanho);
     t.textColor = new Color(cor);
     t.lineLimit = 1;
     t.minimumScaleFactor = 0.6;
@@ -397,6 +443,7 @@ function montarWidget() {
       t = pai.addDate(new Date(d.proximo));
       t.applyTimerStyle();
       vestir(t, tamanho, cor, true);
+      if (e.meio) t.centerAlignText();
     } catch (erro) {
       if (!t) texto(pai, hora(d.proximo), tamanho, cor, true);
     }
@@ -409,9 +456,9 @@ function montarWidget() {
     linha.centerAlignContent();
     return linha;
   };
-  const costura = () => {
+  const costura = (cor) => {
     const s = w.addStack();
-    s.backgroundColor = new Color('#000000');
+    s.backgroundColor = new Color(cor || '#000000');
     s.size = new Size(0, 2);
     s.addSpacer();
   };
@@ -430,38 +477,86 @@ function montarWidget() {
   if (e.cheio) {
     const preto = '#000000';
     const parou = d.estado === 'acc';
-    const corFila = parou || d.estado === 'nada' ? e.w : d.estado === 'lim' ? e.h : e.bloco;
-    const letraFila = corFila === e.bloco ? '#ffffff' : preto;
+    const corEstado = parou || d.estado === 'nada' ? e.w : d.estado === 'lim' ? e.h : '';
+    const corFila = (!e.filaCor && corEstado) || e.bloco;
+    const letraFila = corFila === e.bloco ? e.tintaFila || '#ffffff' : preto;
+    const numFila = (e.filaCor && corEstado) || letraFila;
+    const tinta = e.tinta || preto;
+    const corRap = parou ? e.w : e.r; // a cor do campo, da tira ou do número, conforme o estilo
+    const numRap = e.numCor ? corRap : tinta;
+    const lados = e.tira ? 14 : 0; // com a tira do Bilhete, a margem vai em cada linha e não no campo
     // O espaço no fim estica o campo até a borda.
-    const linha = (pai, s, tamanho, cor, forte) => {
+    const linha = (pai, s, tamanho, cor, forte, margem) => {
       const l = pai.addStack();
+      if (margem) l.setPadding(0, margem, 0, margem);
+      if (e.meio) l.addSpacer();
       texto(l, s, tamanho, cor, forte);
       l.addSpacer();
     };
     // O contador já ocupa a linha toda; com espaço ao lado, encolheria.
-    const grandeFila = (pai, tamanho, tamanhoTexto) => (fila[2] ? linha(pai, fila[2], tamanhoTexto, letraFila, true) : contador(pai, tamanho, letraFila));
-    const campoRap = (c) => {
+    const grandeFila = (pai, tamanho, tamanhoTexto) => (fila[2] ? linha(pai, fila[2], tamanhoTexto, numFila, true) : contador(pai, tamanho, numFila));
+    const topoRap = (c, titulo) => {
       const t = c.addStack();
-      texto(t, 'RAP', 15, preto);
+      if (e.tira) {
+        t.backgroundColor = new Color(corRap);
+        t.setPadding(9, 14, 5, 14);
+      }
+      if (titulo) texto(t, titulo, 15, tinta);
       t.addSpacer();
-      texto(t, 'Teste', 15, preto);
-      linha(c, abreviar(d.rap), 44, preto, true);
-      linha(c, variacao + ' em 24 h', 15, preto);
+      texto(t, 'Teste', 15, tinta);
+    };
+    const numeroRap = (c) => {
+      const s = abreviar(d.rap);
+      let p = null;
+      if (e.led) {
+        try {
+          p = painel(s.replace(/[KM]$/, ''), e.tam, numRap);
+        } catch (erro) {
+          anotarErro('painel do widget', erro);
+        }
+      }
+      if (!p) return linha(c, s, e.tam || 44, numRap, true, lados);
+      const l = c.addStack();
+      l.bottomAlignContent();
+      l.addImage(p.imagem).imageSize = p.tamanho;
+      if (/[KM]$/.test(s)) texto(l, s.slice(-1), 32, numRap, true);
+      l.addSpacer();
+    };
+    const campoRap = (c) => {
+      topoRap(c, 'RAP');
+      numeroRap(c);
+      linha(c, variacao + ' em 24 h', 15, tinta, false, lados);
+    };
+    // Vitrine: a luz desce do alto na cor do estado.
+    const acender = (c) => {
+      if (!e.luz) return;
+      const luz = new LinearGradient();
+      luz.colors = [new Color(corRap, 0.35), new Color(corRap, 0)];
+      luz.locations = [0, 1];
+      c.backgroundGradient = luz;
     };
     if (medio) {
       w.backgroundColor = new Color(corFila);
       const dois = w.addStack();
-      const lado = (cor, tela) => {
+      const lado = (cor, tela, tira) => {
         const c = coluna(dois);
         c.backgroundColor = new Color(cor);
-        c.setPadding(10, 14, 10, 14);
+        if (tira) c.setPadding(0, 0, 10, 0);
+        else c.setPadding(10, 14, 10, 14);
         c.url = enderecoTT() + '?tela=' + tela;
-        c.addSpacer();
+        if (!tira) c.addSpacer();
         return c;
       };
-      const a = lado(e.r, 'agora');
+      const a = lado(e.fundo || e.r, 'agora', e.tira);
+      acender(a);
       campoRap(a);
       a.addSpacer();
+      if (e.risco) {
+        const r = coluna(dois);
+        r.backgroundColor = new Color(e.risco);
+        r.size = new Size(2, 0);
+        r.addSpacer();
+      }
       const b = lado(corFila, 'anuncios');
       linha(b, fila[1], 15, letraFila);
       grandeFila(b, 44, 30);
@@ -469,20 +564,21 @@ function montarWidget() {
       b.addSpacer();
       return w;
     }
-    w.backgroundColor = new Color(parou ? e.w : e.r);
+    w.backgroundColor = new Color(e.fundo || corRap);
     const cima = coluna(w);
-    cima.setPadding(12, 14, 0, 14);
+    if (!e.tira) cima.setPadding(12, 14, 0, 14);
+    acender(cima);
     if (parou) {
-      const t = cima.addStack();
-      t.addSpacer();
-      texto(t, 'Teste', 15, preto);
-      linha(cima, 'Anúncios', 30, preto, true);
-      linha(cima, 'pararam', 30, preto, true);
+      const grande = e.tam ? 26 : 30;
+      topoRap(cima, '');
+      linha(cima, 'Anúncios', grande, numRap, true, lados);
+      linha(cima, 'pararam', grande, numRap, true, lados);
     } else campoRap(cima);
     w.addSpacer();
-    costura();
+    costura(e.luz ? corRap : e.risco);
     const pe = coluna(w);
     pe.backgroundColor = new Color(corFila);
+    if (e.base) pe.cornerRadius = 22; // a base arredondada da Balança
     pe.setPadding(7, 14, 11, 14);
     linha(pe, parou ? 'Toque para' : fila[1], 14, letraFila);
     grandeFila(pe, 24, 24);
