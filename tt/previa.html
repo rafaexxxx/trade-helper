@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
-<meta name="tt-versao" content="9.0 teste 6">
+<meta name="tt-versao" content="9.0 teste 7">
 <title>Trade Helper novo, prévia com dados falsos</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -17,7 +17,8 @@ O tt/app.js põe antes desta página, e sem ele a página abre sozinha:
   PREVIA_FOTOS            { nome do item: endereço da foto }
   PREVIA_ESTADO           o que foi salvo, ou null
   PREVIA_CATALOGO         itens de verdade: [{ id, nome, sigla, rap, value, demanda, tendencia, inflado, moda }], ou null
-  salvarPrevia(obj)       devolve true ou false; obj.widget = { rap, rap24, estado, proximo } vai para o widget
+  salvarPrevia(obj)       devolve true ou false; obj.widget = { rap, rap24, estado, proximo, usados } e obj.op.estilo vão para o widget
+  PREVIA_TELA             'agora' ou 'anuncios', se ele tocou no widget; ou null
   avisoExemplo(tipo)      'overpay', 'item' ou 'limite': aviso falso no iPhone em 5 s, só no toque; true ou false
 -->
 <style>
@@ -163,9 +164,14 @@ button.L:active,.L button:active{background:var(--s1)}
 
 .Wl{display:flex;gap:16px;align-items:center;padding:0 var(--m) 24px}
 .W{flex:none;width:158px;height:158px;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:#000;outline:1px solid #2b2b2b}
-.W>div{padding:14px 14px 10px}.W .a{flex:1;display:flex;flex-direction:column}
-.W strong{font:var(--w9) 52px/.88 var(--fd);font-stretch:var(--est);letter-spacing:-.03em;margin-top:auto}.W strong.fr{font-size:36px;line-height:.92}
-.W .z{padding:9px 14px 12px;font-size:16px;line-height:1.15}.W .z.cw{padding-top:2px}.W b{font-weight:900}
+.W{gap:2px;font:600 13px/1.25 var(--ft);font-stretch:var(--est)}.W.med2{width:100%;max-width:338px}
+.wc{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 6px;background:var(--cab,var(--s1));color:#fff}.wc b{font:var(--w9) 13px/1.2 var(--fd);font-stretch:var(--est)}.wc small{font-size:11px;color:#d6d6dd}
+.W strong,.W .S>b{display:block;font:var(--w9) 32px/1.15 var(--fd);font-stretch:var(--est);letter-spacing:-.03em}.W .S>b{font-size:19px;letter-spacing:0}.W .S>span{display:block}
+.wr{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 14px}.wf{padding:7px 14px 10px}.wf.S>span{font-size:12px}
+.wm{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--s1)}.wm .S.S{background:none;color:#fff}.wm .S>span{font-size:12px;color:var(--sub)}.wm em{font-style:normal}.wm .S>b{font-size:24px}
+.wm .cr strong{color:var(--r)}.wm .cg>b{color:var(--g)}.wm .cw>b{color:var(--w)}.wm .ch>b{color:var(--h)}
+/* estilos escuros: a cor fica no texto */
+:is(.e-largo2n,.e-noite) :is(.wr,.wf).S{background:var(--s1);color:#fff}:is(.e-largo2n,.e-noite) .wf>span{color:var(--sub)}:is(.e-largo2n,.e-noite) :is(.wr strong,.wf>b){color:var(--pb)}
 .Wl h2{font:var(--w9) var(--t4)/1 var(--fd);font-stretch:var(--est)}.Wl p{margin-top:6px}
 
 /* Opções: visual neutro, para não se confundir com o app */
@@ -602,7 +608,7 @@ var GUARDA = (function () {
   function ja() {
     let ok = false;
     /* o relógio daqui é acelerado: o widget recebe a hora de verdade */
-    const D = window.APP && APP.dados; if (D && D.auto) g.widget = { rap: D.resumo.rap, rap24: Math.round(D.resumo.rap24 * 10) / 10, estado: D.auto.estado, proximo: Date.now() + D.auto.proximoEm * 1000 };
+    const D = window.APP && APP.dados; if (D && D.auto) g.widget = { rap: D.resumo.rap, rap24: Math.round(D.resumo.rap24 * 10) / 10, estado: D.auto.estado, proximo: Date.now() + D.auto.proximoEm * 1000, usados: D.auto.horas.map(h => Date.now() - (D.auto.agora - h)) };
     try { const s = enxuga(); if (window.salvarPrevia) ok = window.salvarPrevia(g); else { localStorage.setItem('th-previa', s); ok = true; } } catch (e) { ok = false; }
     if (!ok && !avisou) GUARDA.falhou();
     avisou = !ok; return ok;
@@ -841,7 +847,18 @@ Celestial Emperor Crown|185000|181200|3|3|0|1.6|0|0.6|coroa|3`.split('\n');
   const dentro = () => { B.auto.usados = B.auto.usados.filter(t => t > B.v - 24 * HV); return B.auto.usados.length; };
   function auto() {
     const a = B.auto, n = dentro(), p = proximo(), est = !a.ligado ? 'off' : !a.acesso ? 'acc' : !p ? 'nada' : n >= LIMITE ? 'lim' : 'on', quando = est === 'lim' ? a.usados[0] + 24 * HV : Math.max(a.prox, B.v);
-    return { estado: est, usados: n, limite: LIMITE, proximoEm: Math.max(0, Math.round((quando - B.v) / 1000)), proximoHora: quando, ultimaHora: a.ultimaHora, fila: filaDe() };
+    return { estado: est, usados: n, limite: LIMITE, proximoEm: Math.max(0, Math.round((quando - B.v) / 1000)), proximoHora: quando, ultimaHora: a.ultimaHora, agora: B.v, horas: a.usados, fila: filaDe() };
+  }
+  /* fechado, a fila falsa anda no tempo de verdade: o app volta no mesmo ponto que o widget mostrou (mesma conta em tt/app.js) */
+  function volta() {
+    const a = B.auto, em = B.em || Date.now(), d = B.v - em, fim = Math.max(em, Date.now());
+    a.prox -= d; if (a.ultimaHora) a.ultimaHora -= d; a.usados = a.usados.map(t => t - d); B.v = em; B.em = fim;
+    for (let n = 0; n < 3000; n++) {
+      const p = a.ligado && a.acesso && proximo(); if (!p) break;
+      const t = Math.max(a.prox, B.v, dentro() >= LIMITE ? a.usados[0] + 24 * HV : 0); if (t > fim) break;
+      B.v = t; solta(p);
+    }
+    B.v = fim;
   }
   function monta() {
     const rap = B.inv.reduce((s, x) => s + X[x.id].rap, 0), antes = B.inv.reduce((s, x) => s + X[x.id].rap / (1 + X[x.id].rap24 / 100), 0), D = APP.dados;
@@ -868,7 +885,8 @@ Celestial Emperor Crown|185000|181200|3|3|0|1.6|0|0.6|coroa|3`.split('\n');
   function solta(x) { const a = B.auto; a.usados.push(B.v); a.ultimo = x.id; a.ultimaHora = B.v; a.prox = B.v + ESPERA; if (dentro() >= LIMITE && !a.avisou) { a.avisou = true; if (B.avisos.limite) avisa({ tipo: 'aviso', texto: 'Limite de 60 atingido. Continua sozinho quando liberar.' }); } if (a.usados.length < 55) a.avisou = false; }
   setInterval(() => {
     const t = Date.now(), d = Math.min(t - ult, 1000); ult = t; if (document.hidden) return;
-    B.v += d * 60; aberto += d;
+    if (t - B.em > 5000) volta();
+    B.v += d * 60; B.em = t; aberto += d;
     const a = B.auto, p = a.ligado && a.acesso && proximo();
     if (p && B.v >= a.prox && dentro() < LIMITE) { solta(p); GUARDA.g.sits[chave()] = B; GUARDA.salva(); }
     APP.dados.auto = auto(); avisa({ tipo: 'tempo' });
@@ -917,7 +935,7 @@ Celestial Emperor Crown|185000|181200|3|3|0|1.6|0|0.6|coroa|3`.split('\n');
   };
   const teste = {
     situacao: () => sit,
-    muda(s) { sit = GUARDA.g.sit = s; aberto = 0; catalogo(); B = GUARDA.g.sits[chave()] || null; if (B) { confere(); regra(); } else comeco(); Object.assign(B.sumidas, B.feitas); B.feitas = {}; B.perguntas = B.perguntas.filter(p => !B.sumidas['pg' + p.id]); mudou(); },
+    muda(s) { sit = GUARDA.g.sit = s; aberto = 0; catalogo(); B = GUARDA.g.sits[chave()] || null; if (B) { confere(); regra(); volta(); } else { comeco(); B.em = Date.now(); } Object.assign(B.sumidas, B.feitas); B.feitas = {}; B.perguntas = B.perguntas.filter(p => !B.sumidas['pg' + p.id]); mudou(); },
     recomeca() { GUARDA.g.sits = {}; GUARDA.g.itens = {}; teste.muda(sit); }
   };
   return { dados: {}, acoes, teste, deIds, ouvir: f => ouvem.push(f) };
@@ -993,6 +1011,7 @@ var TELAS = (function () {
   const estAd = x => x.estado === 'parado' ? 'Parou: ' + x.parado : x.estado === 'fora' ? 'Fora da fila' : D.auto.estado === 'off' ? 'Pronto para sair' : D.auto.estado === 'acc' ? 'Espera o acesso' : D.auto.estado === 'lim' && x.estado === 'proximo' ? 'Espera a vaga' : x.estado === 'proximo' ? 'É o próximo' : x.estado === 'saiu' ? `Saiu às ${hora(D.auto.ultimaHora)}` : 'Na fila';
   /* muda só os textos vivos: nada pula, nada rola */
   function vivo() {
+    if (U.tab === 'widget') tela.querySelectorAll('[data-w]').forEach(e => { const h = e.dataset.w === '1' ? wPeq('') : wMed(); if (e.ult !== h) { e.ult = h; e.innerHTML = h; } });
     const a = autoV(), n = D.auto.usados, T = { t: a.t, s: a.s, n: `${n} de ${D.auto.limite} em 24 h`, n2: `${n} de ${D.auto.limite}`, l0: a.l[0], l1: a.l[1], l2: a.l[2] };
     tela.querySelectorAll('[data-v]').forEach(e => { const k = e.dataset.v; if (k === 'cor' || k === 'cor2') { const c = (k === 'cor' ? 'S K ' : 'bl S ') + a.cor; if (e.className !== c) e.className = c; return; } if (k === 'bar') { e.style.width = n / D.auto.limite * 100 + '%'; return; } const t = k[0] === '#' ? (x => x ? estAd(x) : '')(D.auto.fila.find(x => x.id === k.slice(1))) : T[k]; if (e.textContent !== t) e.textContent = t; });
   }
@@ -1071,10 +1090,16 @@ var TELAS = (function () {
         corpo(lado('ndou', 'Dou', n.dou) + lado('nrec', 'Quero', n.quero) + `<h2 class="tit">Também aceito</h2><div class="chips" role="group" aria-label="Também aceito">${Object.keys(ROT).map(k => `<button type="button" data-a="tag:${k}" aria-pressed="${n.tags.includes(k)}">${ROT[k]}</button>`).join('')}</div><div class="S pe">${bs(b('Publicar agora', 'pub', 't'), b(n.id ? 'Salvar' : 'Pôr na fila', 'guarda'))}${n.id ? `<div style="height:2px"></div>${b('Apagar anúncio', 'apagaAd:' + n.id, 't')}` : ''}</div>`);
     },
     widget() {
-      const W = (c, h, p) => `<div class="Wl"><div class="W">${c}</div><div><h2>${h}</h2><p class="sub">${p}</p></div></div>`, r = `<div class="a S cr"><span>RAP, ${pc(D.resumo.rap24)}</span><strong class="num">${abrev(D.resumo.rap)}</strong></div>`;
-      return `<h1 class="tit" style="padding-top:var(--topo);padding-bottom:20px">Widget pequeno</h1>` + W(r + `<div class="z S s1">Próximo anúncio<br><b class="num">${hora(D.auto.proximoHora)}</b></div>`, 'Normal', 'RAP e o próximo anúncio.') + W(r + '<div class="z S ch">Limite de 60<br><b>Continua sozinho</b></div>', 'Limite de 60', 'Só a faixa de baixo muda.') + W('<div class="a S cw"><strong class="fr">Anúncios pararam</strong></div><div class="z S cw">Toque para<br><b>conectar</b></div>', 'Fila parada', 'O widget inteiro chama a atenção.');
+      const W = (k, h, p) => `<div class="Wl"><div class="W" ${k ? '' : 'data-w="1"'}>${wPeq(k)}</div><div><h2>${h}</h2><p class="sub">${p}</p></div></div>`;
+      return `<h1 class="tit" style="padding-top:var(--topo);padding-bottom:12px">Widget pequeno</h1><p class="sub" style="padding:0 var(--m) 20px">O iPhone pode levar alguns minutos para atualizar.</p>` + W('', 'Como está agora', 'Muda com o que você mexe aqui.') + W('lim', 'Limite de 60', 'Exemplo. A fila volta sozinha.') + W('acc', 'Fila parada', 'Exemplo. O toque abre Anúncios.') +
+        `<h2 class="tit" style="padding-bottom:20px">Widget médio</h2><div style="padding:0 var(--m) 24px"><div class="W med2" data-w="2">${wMed()}</div></div>`;
     }
   };
+  /* ---------- widget: o desenho e os textos são os mesmos de montarWidget, em tt/app.js ---------- */
+  const FILA_W = { on: ['cg', 'Próximo anúncio'], lim: ['ch', 'Limite de 60, volta em'], acc: ['cw', 'Anúncios pararam', 'Conectar'], nada: ['cw', 'Anúncios parados', 'Fila vazia'], off: ['s1', 'Anúncios', 'Desligados'] };
+  const falta1 = s => s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : relog(s), filaW = k => { const x = FILA_W[k || D.auto.estado]; return `<span>${x[1]}</span><b class="num">${x[2] || falta1(k ? 754 : D.auto.proximoEm)}</b>`; };
+  const wPeq = k => `<div class="wc"><b>RAP</b><small>Teste</small></div><div class="wr S cr"><strong class="num">${abrev(D.resumo.rap)}</strong><span>Em 24 h ${pc(D.resumo.rap24)}</span></div><div class="wf S ${FILA_W[k || D.auto.estado][0]}">${filaW(k)}</div>`;
+  const wMed = () => { const e = D.auto.estado; return `<div class="wc"><b>${esc(D.conta.nome)}</b><small>Teste</small></div><div class="wm"><div class="S cr"><span>RAP</span><strong class="num">${abrev(D.resumo.rap)}</strong><em>Em 24 h ${pc(D.resumo.rap24)}</em></div><div class="S ${FILA_W[e][0]}">${filaW()}<em>${e === 'on' || e === 'lim' ? 'Às ' + hora(Date.now() + D.auto.proximoEm * 1000) : e === 'off' ? 'Toque para ligar' : 'Toque para ver'}</em></div></div>`; };
   /* ---------- estrutura 2 (Largo 2): mesmos dados e ações. Cabeçalho fixo; todo bloco tem título; todo número tem rótulo.
      Ordem em toda tela: o que é, o principal, a ação, os detalhes. ---------- */
   let M2 = false, aoMudar = () => {};
@@ -1366,7 +1391,7 @@ var CSS_M2 = `
 .m2 .fh .in{background:#1c1c21}.m2 .det.d2{padding:0}.m2 .d2 .i{padding:0 var(--m);min-height:60px}.m2 .d2 .i .f1{font-size:15px;line-height:1.2}.m2 .vl{text-align:right}.m2 .vl b{font-weight:700}
 .m2 .fi{border-color:#000;min-height:50px}.m2 .fi span{font-size:15px}.m2 .fi b{flex:none}.m2 .bt+.fi{border-top:0}.m2 .gr{padding-top:10px}
 .m2 #folha .L{background:var(--toc);border:0;margin-bottom:3px}.m2 #folha .seg{background:#000;padding:0 var(--m) 10px;gap:4px}.m2 #folha .seg button{height:46px;font-size:15px;letter-spacing:-.02em;background:var(--toc)}.m2 #folha .seg [aria-pressed=true]{background:#fff}
-.m2 #tela>.tit{padding-top:16px!important}.m2 .W strong{font-size:38px}.m2 .W strong.fr{font-size:24px;line-height:1.05}.m2 .W .z{font-size:15px}
+.m2 #tela>.tit{padding-top:16px!important}
 @media(max-width:380px){.m2{--t2:38px;--t2u:29px}.m2 .rn b.u{font-size:26px}.m2 .r2{gap:10px;padding:10px}.m2 .cs{gap:5px}.m2 .cs b{font-size:14px}.m2 .dr .ph{width:34px;height:34px}.m2 #topo .seg button{font-size:14px}}`;
 var ESTILOS = [
   { id: 'largo2', nome: 'Largo 2', m2: true, sobre: 'O Largo com a separação do Cartaz: cabeçalho fixo, blocos com título, tudo com nome', css: CSS_M2 },
@@ -1378,16 +1403,14 @@ var ESTILOS = [
 .e-largo2n .bl:is(.cg,.ch,.cw) .bar{background:var(--s2)}.e-largo2n .bl:is(.cg,.ch,.cw) .us+.bar i{background:var(--pb)}.e-largo2n .pr.l3{border-color:#000}
 .e-largo2n .bt:is(.cg,.cw,.cr,.cn,.cb){background:none}.e-largo2n .bt:is(.cg,.cw,.cr,.cn,.cb) small{color:var(--sub)}
 .e-largo2n .bt.cg{color:var(--g)}.e-largo2n .bt.cw{color:var(--w)}.e-largo2n .bt.cr{color:var(--r)}.e-largo2n .bt.cn{color:var(--n)}.e-largo2n .bt.cb{color:#fff}
-.e-largo2n .fh:is(.cg,.cw,.ch,.cr,.cn).S{background:var(--cab);color:#fff}.e-largo2n .fh.S:is(.cg,.cw,.ch,.cr,.cn) h2{color:var(--pb)}
-.e-largo2n .W .z.S{background:var(--s1);color:#fff}.e-largo2n .W .a.S{background:#000;color:#fff}.e-largo2n .W strong{color:var(--pb)}` },
+.e-largo2n .fh:is(.cg,.cw,.ch,.cr,.cn).S{background:var(--cab);color:#fff}.e-largo2n .fh.S:is(.cg,.cw,.ch,.cr,.cn) h2{color:var(--pb)}` },
   { id: 'largo', nome: 'Largo', sobre: 'O do teste 3, para comparar', css: `
 .e-largo{--fd:"Futura-Bold",Futura,"Century Gothic","Trebuchet MS",sans-serif;--ft:"Avenir Next","Century Gothic","Segoe UI",sans-serif;--est:normal;--w9:700;--w8:700;
 --g:#12e07f;--n:#ff5c7a;--w:#ff7421;--h:#a78bff;--r:#4d94ff;
 --b1:78px;--b2:62px;--b3:50px;--b4:44px;--b5:35px;--t2:46px;--t2u:34px;--t3:29px;--t3u:22px;--t4:22px;--t5:17px;--t6:16px;--m:20px;--lin:84px;--foto:64px;--linG:112px;--fotoG:88px;--quadro:144px;--um:128px;--gr:62px;--bt:62px;--s1:#19191d;--tr:-.05em}
 .e-largo .big{line-height:.98}.e-largo .T h2.num,.e-largo .fh h2{line-height:1}
 .e-largo .T{padding-top:30px;padding-bottom:20px}.e-largo .T.um{padding-top:var(--topo)}.e-largo .seg button{height:58px;font-size:16px;letter-spacing:-.02em}.e-largo .b{letter-spacing:-.02em}.e-largo .chips button{letter-spacing:-.03em}
-.e-largo .leg{min-height:24px}.e-largo .leg small{font-size:15px}.e-largo #nav button{font-size:15px}
-.e-largo .W strong{font-size:38px}.e-largo .W strong.fr{font-size:24px;line-height:1.05}.e-largo .W .z{font-size:15px}` },
+.e-largo .leg{min-height:24px}.e-largo .leg small{font-size:15px}.e-largo #nav button{font-size:15px}` },
   { id: 'cartaz', nome: 'Cartaz', sobre: 'O do teste 3, para comparar', css: '' },
   { id: 'noite', nome: 'Noite', sobre: 'Reprovado no teste 3', css: `
 .e-noite{--fd:"HelveticaNeue-CondensedBlack","Arial Narrow",Impact,sans-serif;--ft:-apple-system,"Segoe UI",sans-serif;--est:normal;--w8:900;
@@ -1402,8 +1425,7 @@ var ESTILOS = [
 .e-noite .S .teste{background:#fff;color:#000}
 .e-noite .seg button{background:#000;height:48px;color:var(--sub)}.e-noite .seg [aria-pressed=true],.e-noite #nav [aria-current]{background:#000;color:#fff;box-shadow:inset 0 -4px #fff}
 .e-noite #nav button{color:var(--sub)}.e-noite #nav [aria-current]{box-shadow:inset 0 4px #fff}
-#app.e-noite #nav button{color:var(--sub)}#app.e-noite #nav [aria-current]{background:#000;color:#fff;box-shadow:inset 0 4px #fff}
-.e-noite .W .z.S{background:var(--s1)}.e-noite .W .z.ch b{color:var(--h)}.e-noite .W .z.cw{padding-top:9px}.e-noite .W strong{font-size:40px}.e-noite .W strong.fr{font-size:25px;line-height:1}` }
+#app.e-noite #nav button{color:var(--sub)}#app.e-noite #nav [aria-current]{background:#000;color:#fff;box-shadow:inset 0 4px #fff}` }
 ];
 (function () {
   const G = GUARDA.g.op, $ = i => document.getElementById(i), opf = $('opf'), T = APP.teste, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -1443,7 +1465,7 @@ var ESTILOS = [
     <button type="button" class="ol" data-o="copia">Copiar minhas escolhas</button>
     <h3>Situação</h3><div class="os">${SITS.map(s => `<button type="button" data-o="sit:${s[0]}" aria-pressed="${T.situacao() === s[0]}">${s[1]}</button>`).join('')}</div>
     <h3>Ver aviso de exemplo</h3><p style="margin:-4px 0 8px;font-size:14px;color:#55555c">Toque e bloqueie o iPhone para ver.</p><div class="os" style="grid-template-columns:repeat(3,1fr)">${Object.keys(AVISOS).map(k => `<button type="button" style="padding:0 4px" data-o="aviso:${k}">${AVISOS[k][0]}</button>`).join('')}</div>
-    <button type="button" class="ol" data-o="widget">Ver o widget</button>
+    <button type="button" class="ol" data-o="widget">Ver o widget</button><p style="margin-top:6px;font-size:14px;color:#55555c">O iPhone pode levar alguns minutos para atualizar.</p>
     <button type="button" class="ol cl" data-o="zera">${certeza ? 'Toque de novo para apagar o que mexeu' : 'Recomeçar dados falsos'}</button>`;
     opf.scrollTop = y;
   }
@@ -1490,6 +1512,8 @@ var ESTILOS = [
   te.addEventListener('scroll', () => { const y = te.scrollTop, d = y - ant; if (y < 40 || d < -6 || est(G.estilo).m2) $('opb').classList.remove('some'); else if (d > 6) $('opb').classList.add('some'); ant = y; }, { passive: true });
   TELAS.quando(() => { ponto(); if (!$('folha').hidden) $('opb').classList.remove('some'); });
   aplica(); TELAS.pinta(0);
+  /* veio do toque no widget */
+  if (window.PREVIA_TELA === 'anuncios') TELAS.vai('anuncios', 'Meus'); else if (window.PREVIA_TELA === 'agora') TELAS.vai('agora');
 })();
 </script>
 </body>

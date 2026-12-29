@@ -194,7 +194,7 @@ async function obterPrevia(ctx) {
 }
 
 // Roda DENTRO da página (injetada por toString), antes dos scripts dela.
-function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS) {
+function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS, TELA) {
   var seq = 0;
   var toque = 0;
   // Só dois pedidos existem: 'salvar' (o TT vem buscar o texto) e 'aviso' (o exemplo).
@@ -208,6 +208,7 @@ function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS) {
   window.PREVIA_FOTOS = FOTOS;
   window.PREVIA_CATALOGO = CATALOGO;
   window.PREVIA_ESTADO = ESTADO;
+  window.PREVIA_TELA = TELA; // 'agora', 'anuncios' ou null: de onde veio o toque no widget
   window.salvarPrevia = function (estado) {
     var s;
     try {
@@ -230,6 +231,11 @@ function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS) {
   };
 }
 
+function telaPedida() {
+  const t = objeto(args.queryParameters).tela;
+  return t === 'agora' || t === 'anuncios' ? t : null;
+}
+
 // A política fecha a rede da página, menos as fotos públicas.
 function montarPrevia(pagina) {
   const s = lerItens();
@@ -238,7 +244,7 @@ function montarPrevia(pagina) {
   for (const i of itens) if (FOTO_BOA.test(objeto(s.fotos)[i.id])) fotos[i.nome] = s.fotos[i.id];
   const politica = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; frame-src " + PONTE + '; img-src data: blob: https://*.rbxcdn.com';
   const topo = '<meta http-equiv="Content-Security-Policy" content="' + politica + '">' +
-    '<script>(' + moldura.toString() + ')(' + [PONTE, fotos, itens.length ? itens : null, ler('previa-estado'), PREVIA_ESTADO_MAX, Object.keys(EXEMPLOS)].map(serializar).join(',') + ');</script>';
+    '<script>(' + moldura.toString() + ')(' + [PONTE, fotos, itens.length ? itens : null, ler('previa-estado'), PREVIA_ESTADO_MAX, Object.keys(EXEMPLOS), telaPedida()].map(serializar).join(',') + ');</script>';
   return pagina.replace(/<head(\s[^>]*)?>/i, (m) => m + topo);
 }
 
@@ -261,15 +267,18 @@ async function abrirTela(ctx) {
   const wv = new WebView();
   let salvando = false;
   // O texto vem por aqui, e não pelo endereço do pedido, que tem limite de tamanho.
-  async function guardarEstado() {
+  async function guardarEstado(fim) {
     salvando = false;
-    const s = await noMaximo(Promise.resolve(wv.evaluateJavaScript('window.__estadoTT || ""', false)).catch(() => null), 2000);
-    if (typeof s === 'string' && s && s.length <= PREVIA_ESTADO_MAX) gravar('previa-estado', JSON.parse(s));
+    const s = await noMaximo(Promise.resolve(wv.evaluateJavaScript((fim ? 'window.GUARDA && GUARDA.ja(); ' : '') + 'window.__estadoTT || ""', false)).catch(() => null), 2000);
+    if (typeof s === 'string' && s && s.length <= PREVIA_ESTADO_MAX) {
+      gravar('previa-estado', JSON.parse(s));
+      pedirWidget();
+    }
   }
   const salvar = () => {
     if (salvando) return; // vários pedidos juntos viram uma gravação só, com o último texto
     salvando = true;
-    fila = fila.then(guardarEstado).catch((e) => anotarErro('salvar o estado', e));
+    fila = fila.then(() => guardarEstado()).catch((e) => anotarErro('salvar o estado', e));
   };
 
   let mostrada = false; // nada de evaluateJavaScript antes do present
@@ -289,89 +298,208 @@ async function abrirTela(ctx) {
   mostrada = true;
   salvar(); // o que a página salvou ao carregar
   await tela;
+  mostrada = false;
+  // Se a página ainda responder, guarda como ela estava ao fechar: é daí que o widget continua.
+  fila = fila.then(() => guardarEstado(true)).catch((e) => anotarErro('salvar ao fechar', e));
   await noMaximo(Promise.all([fila, itens]), 8000); // termina de gravar o que faltou
 }
 
 // ---------- Widget: o usuário inventado ----------
-// Sem rede. A página pode salvar, dentro do estado dela, widget: { rap, rap24, estado, proximo }. Sem isso, valem os números abaixo.
+// Sem rede. A página salva, dentro do estado dela, op.estilo e widget: { rap, rap24, estado, proximo, usados: [horas] }.
+// Sem isso, valem os números de exemplo abaixo.
 const ENTRE_ANUNCIOS = 15 * MIN;
+const LIMITE = 60;
+const numero = (x) => typeof x === 'number' && isFinite(x);
 function dadosWidget() {
-  const d = objeto(objeto(ler('previa-estado')).widget);
+  const salvo = objeto(ler('previa-estado'));
+  const d = objeto(salvo.widget);
   const agora = Date.now();
-  let proximo = Number(d.proximo);
-  if (!(proximo > 0) || proximo - agora > DIA) proximo = Math.ceil(agora / ENTRE_ANUNCIOS) * ENTRE_ANUNCIOS;
-  if (proximo <= agora) proximo += Math.ceil((agora - proximo + 1) / ENTRE_ANUNCIOS) * ENTRE_ANUNCIOS;
-  return {
-    rap: Number(d.rap) > 0 ? Number(d.rap) : 128400,
-    rap24: typeof d.rap24 === 'number' && isFinite(d.rap24) ? d.rap24 : 1.4,
+  const r = {
+    rap: numero(d.rap) && d.rap >= 0 ? d.rap : 128400,
+    rap24: numero(d.rap24) ? d.rap24 : 1.4,
     estado: ['on', 'off', 'lim', 'acc', 'nada'].indexOf(d.estado) >= 0 ? d.estado : 'on',
-    proximo,
+    proximo: numero(d.proximo) && Math.abs(d.proximo - agora) < 30 * DIA ? d.proximo : Math.ceil((agora + 1) / ENTRE_ANUNCIOS) * ENTRE_ANUNCIOS,
+    estilo: objeto(salvo.op).estilo,
   };
+  if (r.estado !== 'on' && r.estado !== 'lim') return r;
+  // A fila falsa andou enquanto o app estava fechado: mesma conta da página (volta, em previa.html).
+  const usados = lista(d.usados).filter((t) => numero(t) && Math.abs(t - agora) < 30 * DIA).slice(-LIMITE);
+  const vaga = () => (usados.length >= LIMITE ? usados[0] + DIA : 0);
+  let sai = r.estado === 'on' ? Math.max(r.proximo, vaga()) : vaga() || r.proximo;
+  while (sai <= agora) {
+    while (usados.length && usados[0] <= sai - DIA) usados.shift();
+    usados.push(sai);
+    sai = Math.max(sai + ENTRE_ANUNCIOS, vaga());
+  }
+  while (usados.length && usados[0] <= agora - DIA) usados.shift();
+  r.estado = usados.length >= LIMITE || (r.estado === 'lim' && !usados.length) ? 'lim' : 'on';
+  r.proximo = sai;
+  return r;
 }
 function abreviar(n) {
-  if (n < 1000) return String(Math.round(n));
+  if (n < 1e4) return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
   const m = n >= 999950;
-  const v = n / (m ? 1e6 : 1e3);
-  return v.toFixed(1).replace('.', ',') + (m ? 'M' : 'K');
+  return (n / (m ? 1e6 : 1e3)).toFixed(m ? 2 : 1).replace('.', ',') + (m ? 'M' : 'K');
 }
 function hora(ms) {
   const d = new Date(ms);
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-// Desenho: guia-trade/redesign-sistema.md, "Widget pequeno".
+// As cores e letras dos estilos de tt/previa.html (ESTILOS). escuro: a cor vai no texto, não no fundo.
+const FUTURA = ['Futura-Bold', 'AvenirNext-DemiBold'];
+const ESTILOS_W = {
+  largo2: { cab: '#34343d', bloco: '#17171b', g: '#12e07f', w: '#ff7f33', h: '#a78bff', r: '#5b9dff', letra: FUTURA },
+  largo2n: { cab: '#26262b', bloco: '#111113', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: FUTURA, escuro: true },
+  largo: { cab: '#19191d', bloco: '#19191d', g: '#12e07f', w: '#ff7421', h: '#a78bff', r: '#4d94ff', letra: FUTURA },
+  cartaz: { cab: '#1c1c1c', bloco: '#1c1c1c', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['AvenirNextCondensed-Heavy', 'AvenirNextCondensed-DemiBold'] },
+  noite: { cab: '#141416', bloco: '#141416', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['HelveticaNeue-CondensedBlack', 'HelveticaNeue-Medium'], escuro: true },
+};
+// Os mesmos textos da prévia do widget na página. Sem o terceiro texto, entra o contador.
+const FILA_W = {
+  on: ['g', 'Próximo anúncio'],
+  lim: ['h', 'Limite de 60, volta em'],
+  acc: ['w', 'Anúncios pararam', 'Conectar'],
+  nada: ['w', 'Anúncios parados', 'Fila vazia'],
+  off: ['', 'Anúncios', 'Desligados'],
+};
+
+// Desenho: guia-trade/redesign-sistema.md, "Widget".
 function montarWidget() {
   const d = dadosWidget();
-  const w = new ListWidget();
-  w.url = enderecoTT();
-  w.refreshAfterDate = new Date(d.estado === 'on' ? d.proximo + 5000 : Date.now() + 30 * MIN);
+  const e = Object.prototype.hasOwnProperty.call(ESTILOS_W, d.estilo) ? ESTILOS_W[d.estilo] : ESTILOS_W.largo2;
+  const fila = FILA_W[d.estado];
+  const conta = d.estado === 'on' || d.estado === 'lim';
   const variacao = (d.rap24 > 0 ? '+' : d.rap24 < 0 ? '−' : '') + Math.abs(d.rap24).toFixed(1).replace('.', ',') + '%';
-  const parou = d.estado === 'acc';
+  const w = new ListWidget();
+  // O pequeno só tem um toque: vai para Anúncios quando a fila pede atenção.
+  w.url = enderecoTT() + '?tela=' + (d.estado === 'on' ? 'agora' : 'anuncios');
+  w.refreshAfterDate = new Date(conta ? Math.min(d.proximo + 5000, Date.now() + 30 * MIN) : Date.now() + 30 * MIN);
   if (config.runsInAccessoryWidget) {
-    w.addText('Teste: ' + (parou ? 'anúncios pararam' : 'RAP ' + abreviar(d.rap)));
+    w.addText('Teste: ' + (d.estado === 'acc' ? 'anúncios pararam' : 'RAP ' + abreviar(d.rap)));
     return w;
   }
-  const faixa = parou ? ['#ff8f4a', '#000000', 'Teste. Toque para', 'conectar']
-    : d.estado === 'lim' ? ['#bda7ff', '#000000', 'Limite de 60', 'Continua sozinho']
-      : d.estado === 'on' ? ['#1c1c1c', '#ffffff', 'Próximo anúncio', hora(d.proximo)]
-        : ['#1c1c1c', '#ffffff', 'Anúncios', d.estado === 'nada' ? 'Nenhum pronto' : 'Desligados'];
-  w.backgroundColor = new Color(parou ? '#ff8f4a' : '#7fa6ff');
+  const medio = config.widgetFamily === 'medium';
   w.setPadding(0, 0, 0, 0);
-  const texto = (pai, s, tamanho, cor, linhas) => {
-    const t = pai.addText(s);
-    t.font = new Font(tamanho > 16 ? 'AvenirNextCondensed-Heavy' : 'AvenirNextCondensed-DemiBold', tamanho);
+
+  const vestir = (t, tamanho, cor, forte) => {
+    t.font = new Font(e.letra[forte ? 0 : 1], tamanho);
     t.textColor = new Color(cor);
-    t.lineLimit = linhas || 1;
+    t.lineLimit = 1;
     t.minimumScaleFactor = 0.6;
   };
-  // Um campo de cor de lado a lado: o espaço no fim da linha estica até a borda.
-  const campo = (topo, base) => {
-    const linha = w.addStack();
-    linha.setPadding(topo, 14, base, 14);
-    const c = linha.addStack();
-    c.layoutVertically();
-    linha.addSpacer();
-    return { linha, c };
+  const texto = (pai, s, tamanho, cor, forte) => vestir(pai.addText(s), tamanho, cor, forte);
+  // O contador corre sozinho; se faltar, fica a hora.
+  const contador = (pai, tamanho, cor) => {
+    let t = null;
+    try {
+      t = pai.addDate(new Date(d.proximo));
+      t.applyTimerStyle();
+      vestir(t, tamanho, cor, true);
+    } catch (erro) {
+      if (!t) texto(pai, hora(d.proximo), tamanho, cor, true);
+    }
   };
-  const cima = campo(14, 0).c;
-  if (parou) texto(cima, 'Anúncios pararam', 36, '#000000', 2);
-  else {
-    texto(cima, 'Teste. RAP, ' + variacao, 16, '#000000');
-    texto(cima, abreviar(d.rap), 52, '#000000');
+  // De lado a lado: o espaço no fim da linha estica até a borda.
+  const faixa = (cor, topo, base) => {
+    const linha = w.addStack();
+    linha.backgroundColor = new Color(cor);
+    linha.setPadding(topo, 12, base, 12);
+    linha.centerAlignContent();
+    return linha;
+  };
+  const costura = () => {
+    const s = w.addStack();
+    s.backgroundColor = new Color('#000000');
+    s.size = new Size(0, 2);
+    s.addSpacer();
+  };
+  const coluna = (pai) => {
+    const c = pai.addStack();
+    c.layoutVertically();
+    return c;
+  };
+  const mostrarFila = (c, titulo, forte) => {
+    texto(c, fila[1], 12, titulo);
+    if (fila[2]) texto(c, fila[2], medio ? 24 : 19, forte, true);
+    else contador(c, medio ? 24 : 19, forte);
+  };
+
+  const cab = faixa(e.cab, 8, 6);
+  texto(cab, medio ? 'nico_trades' : 'RAP', 13, '#ffffff', true);
+  cab.addSpacer();
+  texto(cab, 'Teste', 11, '#d6d6dd');
+  costura();
+
+  if (medio) {
+    w.backgroundColor = new Color(e.bloco);
+    w.addSpacer();
+    const meio = w.addStack();
+    meio.setPadding(0, 12, 0, 12);
+    const a = coluna(meio);
+    a.url = enderecoTT() + '?tela=agora';
+    texto(a, 'RAP', 12, '#b9b9c2');
+    texto(a, abreviar(d.rap), 32, e.r, true);
+    texto(a, 'Em 24 h ' + variacao, 13, '#ffffff');
+    meio.addSpacer();
+    const b = coluna(meio);
+    b.url = enderecoTT() + '?tela=anuncios';
+    if (conta) b.size = new Size(146, 0); // o contador ocupa todo o espaço que acha: sem isto, espremeria o RAP
+    mostrarFila(b, '#b9b9c2', e[fila[0]] || '#ffffff');
+    texto(b, conta ? 'Às ' + hora(d.proximo) : d.estado === 'off' ? 'Toque para ligar' : 'Toque para ver', 13, '#ffffff');
+    w.addSpacer();
+    return w;
   }
+
+  w.backgroundColor = new Color(e.escuro ? e.bloco : e.r);
   w.addSpacer();
-  const baixo = campo(8, 14);
-  baixo.linha.backgroundColor = new Color(faixa[0]);
-  texto(baixo.c, faixa[2], 16, faixa[1]);
-  texto(baixo.c, faixa[3], 16, faixa[1]);
+  const meio = w.addStack();
+  meio.setPadding(0, 12, 0, 12);
+  const a = coluna(meio);
+  texto(a, abreviar(d.rap), 32, e.escuro ? e.r : '#000000', true);
+  texto(a, 'Em 24 h ' + variacao, 13, e.escuro ? '#ffffff' : '#000000');
+  meio.addSpacer();
+  w.addSpacer();
+  costura();
+  const cor = e[fila[0]];
+  const cheia = cor && !e.escuro;
+  const baixo = faixa(cheia ? cor : e.bloco, 7, 10);
+  mostrarFila(coluna(baixo), cheia ? '#000000' : '#b9b9c2', cheia ? '#000000' : cor || '#ffffff');
+  baixo.addSpacer();
   return w;
+}
+
+// Nunca em branco: se o desenho falhar, sai um texto simples.
+function widgetSeguro() {
+  try {
+    return montarWidget();
+  } catch (e) {
+    anotarErro('widget', e);
+    const w = new ListWidget();
+    w.backgroundColor = new Color('#17171b');
+    w.url = enderecoTT();
+    const t = w.addText('Teste. RAP 128,4K');
+    t.textColor = new Color('#ffffff');
+    return w;
+  }
+}
+
+// O Scriptable não promete redesenhar com o app aberto: é só um pedido, e a página avisa que pode demorar.
+let widgetVisto = '';
+function pedirWidget() {
+  const s = objeto(ler('previa-estado'));
+  const x = objeto(s.widget);
+  const agora = JSON.stringify([objeto(s.op).estilo, x.rap, x.rap24, x.estado, lista(x.usados).length]);
+  if (agora === widgetVisto) return;
+  widgetVisto = agora;
+  Script.setWidget(widgetSeguro());
 }
 
 async function executar(ctx) {
   if (ctx.origem && ctx.origem !== 'widget') return; // automação antiga ainda ligada no iPhone: sai sem fazer nada
   DIR = ctx.dir;
   if (!ctx.origem) return abrirTela(ctx);
-  Script.setWidget(montarWidget());
+  Script.setWidget(widgetSeguro());
 }
 
 module.exports = { executar };
