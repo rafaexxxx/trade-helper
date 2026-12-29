@@ -1568,6 +1568,8 @@ function paginaAvaliador(D, P) {
       }
       return;
     }
+    // O item tirado agora há pouco voltou pela busca: o "Desfazer" o colocaria duas vezes.
+    if (r && r.e.u && desf.e && desf.e.u === r.e.u) fecharDesfazer();
     if (r && proposta[busca.lado].length < P.maxItens) proposta[busca.lado].push(r.e);
     fecharBusca();
     atualizar();
