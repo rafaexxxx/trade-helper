@@ -35,10 +35,14 @@ const TESTES = {
   bloqueado: 'Aviso com o iPhone bloqueado',
   abrett: 'Toque no aviso abre o TT',
   abresafari: 'Toque no aviso abre o Safari',
-  safari: 'Abrir trade pelo Safari',
-  dentro: 'Abrir trade dentro do TT',
-  link: 'Link que abre a trade montada',
+  safari: 'Safari abre a página de trade da pessoa',
+  dentro: 'Dentro do TT abre a página de trade da pessoa',
+  link: 'Trade abre com os itens já marcados',
 };
+const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou', lado: 'Só um lado' }; // 'lado' só no link
+const VOTOS_VERSAO = 3; // até a 2, safari, dentro e link foram respondidos por engano
+const TESTE_PESSOAS = 3; // inventários consultados por teste de trade montada
+const TESTE_VALE_MS = HORA; // depois disso as cópias podem ter mudado de dono
 // Por que a pessoa não repete (est.vistos[u].m) e por que ela nunca mais entra (est.nunca[u].m).
 const VISTO = { abri: 'você abriu', mandei: 'você mandou', semitem: 'não tinha mais o item', naoaceita: 'não aceitava trade', desisti: 'você desistiu' };
 const NUNCA = { naoaceita: 'não aceita trade', naoresponde: 'não responde', outro: 'sem motivo' };
@@ -198,15 +202,20 @@ function lerEstado() {
   const d = objeto(ler('estado'));
   const f = objeto(d.filtros);
   const r = objeto(d.rodada);
+  const votos = objeto(d.votos);
+  if (!(d.votosVersao >= VOTOS_VERSAO)) for (const k of ['safari', 'dentro', 'link']) delete votos[k];
+  const lt = objeto(d.linkTeste);
   return {
-    votos: objeto(d.votos), // teste -> { r: 'sim' | 'nao', t }
+    votos, // teste -> { r (VOTOS), t }
+    votosVersao: VOTOS_VERSAO,
     vistos: objeto(d.vistos), // userId -> { t, m (VISTO; sem m = abri) }
     nunca: objeto(d.nunca), // userId -> { n: nome, t, m (NUNCA) }
     enviadas: lista(d.enviadas).filter((t) => t > 0), // ms de cada "Sim" em "Mandou?"
     mandadas: lista(d.mandadas).filter((x) => x && Array.isArray(x.dou)), // { t, dou }: para o aviso de cópia repetida
     revisado: String(d.revisado || ''), // a trade ruim em que ele marcou "Revisei"
     online: d.online || null, // teste do último online: { t, item, total, com, d1, d7 }
-    linkTeste: d.linkTeste || null, // { t, tipo, dou, quero }
+    // Teste da trade já montada: { t, u, nome, meu: { id, uaid }, dela: { id, uaid }, aberto (ms ou 0), modo }.
+    linkTeste: lt.u && lt.meu && lt.dela ? lt : null,
     modo: d.modo === 'dentro' ? 'dentro' : 'safari',
     lembrete: d.lembrete && d.lembrete.ini > 0 ? d.lembrete : null, // { ini, n, url }
     dou: lista(d.dou).map(String).slice(0, LADO_MAX),
@@ -377,6 +386,7 @@ function marcarPausa(motivo) {
   gravar('bloqueio', { ate: Date.now() + PAUSAS_MIN[seguidos - 1] * MIN, seguidos, motivo });
 }
 
+const SEM_INTERNET = 'sem resposta da internet';
 let filaRede = Promise.resolve();
 let ultimoPedido = 0;
 // Uma tentativa só. aindaVale() = false depois da espera: não pede e devolve null.
@@ -394,9 +404,9 @@ function pedirRede(url, segundos, aindaVale) {
     try {
       texto = await Promise.race([r.loadString(), esperar((segundos + 5) * 1000)]);
     } catch (e) {
-      throw new Error('sem resposta da internet');
+      throw new Error(SEM_INTERNET);
     }
-    if (texto === null || texto === undefined) throw new Error('sem resposta da internet');
+    if (texto === null || texto === undefined) throw new Error(SEM_INTERNET);
     const status = r.response ? r.response.statusCode : 0;
     const titulo = /<title[^>]*>([^<]*)<\/title>/i.exec(texto.slice(0, 8000));
     const desafio = !!titulo && /just a moment|cloudflare|attention required/i.test(titulo[1]);
@@ -772,9 +782,65 @@ function montarLink(est) {
   const meus = copias(R.dou, TH.uaids, (id) => abertasCom(est, id));
   const dela = copias(R.quero, inv.livres, () => 0);
   if (!meus.concat(dela).every((x) => /^\d+$/.test(x))) return null;
-  return enderecoTrade(c.u) + '?oitems=' + meus.join(',') + '&ritems=' + dela.join(',');
+  return enderecoMontado(c.u, meus, dela);
 }
 const enderecoTrade = (u) => 'https://www.roblox.com/users/' + u + '/trade';
+const enderecoMontado = (u, meus, dela) => enderecoTrade(u) + '?oitems=' + meus.join(',') + '&ritems=' + dela.join(',');
+
+let FALHA_TESTE = null; // por que o último "Preparar teste" não achou ninguém
+// Escolhe um item meu e um de alguém com anúncio recente. Devolve o motivo se não der, ou null.
+async function prepararTeste(est) {
+  relerTradeHelper(est);
+  if (TH.falta === 'tudo') return 'Abra o Trade Helper primeiro: o TT ainda não vê os seus itens.';
+  const bom = (id, uaids) => {
+    const uaid = lista(uaids).find((x) => /^\d+$/.test(x));
+    return uaid && TH.catalogo[id] && valorDe(descreverItem(id)) > 0 ? { id: String(id), uaid, valor: valorDe(descreverItem(id)) } : null;
+  };
+  // O meu mais barato: é só um teste.
+  const meu = Object.keys(TH.meus).map((id) => bom(id, TH.uaids[id])).filter(Boolean).sort((a, b) => a.valor - b.valor)[0];
+  if (!meu) return 'Nenhum item seu está livre agora.';
+  if (!TH.anuncios.length) return 'Sem anúncios guardados. Abra a aba Anúncios no Trade Helper.';
+  const limite = Date.now() - IDADES[IDADES.length - 1] * MIN;
+  const vistos = {};
+  const pessoas = TH.anuncios
+    .filter((ad) => Array.isArray(ad) && Number(ad[1]) > limite && Number(ad[2]) > 0 && Number(ad[2]) !== TH.eu && lista(ad[4]).length && !est.nunca[ad[2]])
+    .sort((a, b) => b[1] - a[1])
+    .filter((ad) => !vistos[ad[2]] && (vistos[ad[2]] = true))
+    .slice(0, TESTE_PESSOAS);
+  if (!pessoas.length) return 'Os anúncios guardados são velhos. Atualize a aba Anúncios no Trade Helper.';
+  let motivo = '';
+  for (const ad of pessoas) {
+    const u = String(Number(ad[2]));
+    if (pausaAte()) return "Rolimon's em pausa até " + hora(pausaAte()) + '. Tente depois.';
+    await conferirPessoa(u);
+    const inv = INV[u];
+    if (inv.erro) {
+      motivo = inv.erro;
+      if (motivo === SEM_INTERNET) return 'Não deu para conferir ninguém: ' + motivo + '.';
+      continue;
+    }
+    // De preferência algo que a pessoa anunciou; do valor mais próximo do meu, sem ser menor.
+    const dela = (ids) => {
+      const l = ids.map((id) => bom(id, inv.livres[id])).filter(Boolean).sort((a, b) => a.valor - b.valor);
+      return l.find((x) => x.valor >= meu.valor) || l[l.length - 1];
+    };
+    const item = dela(ad[4]) || dela(Object.keys(inv.livres));
+    if (item) {
+      est.linkTeste = { t: Date.now(), u, nome: String(ad[3] || 'Usuário ' + u), meu: { id: meu.id, uaid: meu.uaid }, dela: { id: item.id, uaid: item.uaid }, aberto: 0, modo: '' };
+      salvar(est);
+      return null;
+    }
+    motivo = 'nenhum item fora do hold';
+  }
+  if (pausaAte()) return "Rolimon's em pausa até " + hora(pausaAte()) + '. Tente depois.';
+  return 'Olhei ' + pessoas.length + (pessoas.length === 1 ? ' pessoa' : ' pessoas') + ' e não deu. Último motivo: ' + motivo + '.';
+}
+
+function estadoTeste(est) {
+  const l = est.linkTeste;
+  if (!l) return null;
+  return { nome: l.nome, meu: descreverItem(l.meu.id), dela: descreverItem(l.dela.id), aberto: !!l.aberto, vale: Date.now() - l.t < TESTE_VALE_MS };
+}
 
 // O que o Rolimon's mostra da pessoa da vez. null = ainda não conferiu.
 function verConferencia(u, quero) {
@@ -855,8 +921,7 @@ function estadoRodada(est) {
   s.trade = compararLados(r.dou, r.quero);
   s.semItem = TH.falta !== 'tudo' && r.dou.some((id) => !TH.meus[id]);
   s.copias = avisosCopia(est, r.dou);
-  s.temLink = !!montarLink(est);
-  s.usaLink = s.temLink && objeto(est.votos.link).r === 'sim';
+  s.usaLink = objeto(est.votos.link).r === 'sim' && !!montarLink(est);
   s.pessoa = {
     u: c.u, nome: c.nome, quando: quandoDe(c), anuncio: !!c.ms, soDono: c.dono && !c.ms, of: c.of, pd: c.pd, robux: c.robux, tags: c.tags,
     conf: verConferencia(c.u, r.quero),
@@ -886,6 +951,8 @@ async function montarEstado(est, aviso, ir) {
     lembrete: await verLembretes(est),
     votos,
     testes: Object.keys(TESTES).length,
+    teste: estadoTeste(est),
+    testeFalha: FALHA_TESTE,
     modo: est.modo,
     enviadas: enviadas24h(est),
     maximo: ENVIADAS_MAX,
@@ -921,7 +988,7 @@ async function textoRelatorio(est, ctx) {
   L.push('', 'Testes:');
   for (const id of Object.keys(TESTES)) {
     const v = est.votos[id];
-    L.push('- ' + TESTES[id] + ': ' + (v ? (v.r === 'sim' ? 'Funcionou' : 'Não funcionou') + ' (' + diaHora(v.t) + ')' : 'sem resposta'));
+    L.push('- ' + TESTES[id] + ': ' + (v ? VOTOS[v.r] + ' (' + diaHora(v.t) + ')' : 'sem resposta'));
   }
   L.push('Última abertura do TT pelo toque no aviso: ' + (est.peloAviso ? diaHora(est.peloAviso) : 'nenhuma'));
   const t = est.tempo;
@@ -930,7 +997,11 @@ async function textoRelatorio(est, ctx) {
   const o = est.online;
   L.push('Último online: ' + (o ? o.com + ' de ' + o.total + ' donos de ' + o.item + ' vieram com bc_last_online; ' + o.d1 + ' nas últimas 24 h, ' + o.d7 + ' em 7 dias (' + diaHora(o.t) + ')' : 'não testado'));
   const k = est.linkTeste;
-  L.push('Link montado: ' + (k ? 'aberto em ' + diaHora(k.t) + ', ' + k.dou + ' x ' + k.quero + ' itens, número usado: ' + k.tipo : 'não testado'));
+  const kv = est.votos.link;
+  L.push('Trade já montada: ' + (k && k.aberto ? (kv ? { sim: 'os dois itens marcados', nao: 'nenhum item marcado', lado: 'só um lado marcado' }[kv.r] : 'aberta, sem resposta') +
+    ' (aberta em ' + diaHora(k.aberto) + (k.modo === 'dentro' ? ', dentro do TT' : ', no Safari') + ')' : k ? 'preparada, não aberta' : 'não testada'));
+  if (k) L.push('  1 item de cada lado, número usado: uaid, endereço: ' + enderecoMontado('ID', ['UAID_MEU'], ['UAID_DELA']));
+  if (FALHA_TESTE) L.push('  Último preparo falhou: ' + FALHA_TESTE);
   L.push("Rolimon's: " + (pausaAte() ? 'em pausa até ' + hora(pausaAte()) : 'livre'));
   L.push('', 'Pulsos:');
   for (const [o, nome] of [['w', 'Widget'], ['a', 'Atalhos']]) {
@@ -990,11 +1061,26 @@ async function atender(p, est, ctx) {
   };
   switch (p.acao) {
     case 'voto':
-      if (!TESTES[p.id]) return {};
+      if (!TESTES[p.id] || !VOTOS[p.r] || (p.r === 'lado' && p.id !== 'link')) return {};
       if (est.votos[p.id] && est.votos[p.id].r === p.r) delete est.votos[p.id];
-      else est.votos[p.id] = { r: p.r === 'sim' ? 'sim' : 'nao', t: agora };
+      else est.votos[p.id] = { r: p.r, t: agora };
       salvar(est);
       return {};
+
+    // Trade já montada: preparar e abrir
+    case 'preparar':
+      FALHA_TESTE = await prepararTeste(est);
+      return {};
+    case 'testar': {
+      const l = est.linkTeste;
+      if (!l) return {};
+      if (agora - l.t >= TESTE_VALE_MS) return { aviso: 'Esse teste ficou velho. Prepare outro.' };
+      if (!l.aberto) delete est.votos.link; // a resposta passa a ser sobre este teste
+      l.aberto = agora;
+      l.modo = est.modo;
+      salvar(est); // antes de abrir: a pergunta tem de estar lá na volta
+      return { abrir: enderecoMontado(l.u, [l.meu.uaid], [l.dela.uaid]) };
+    }
     case 'lembrar':
       return { aviso: await agendarLembretes(est, p.h === '4' ? 4 : 2) };
     case 'cancelar':
@@ -1084,13 +1170,6 @@ async function atender(p, est, ctx) {
       salvar(est); // antes de abrir: o iOS pode suspender o Scriptable depois
       // O link montado só é o padrão depois do "Sim" dele no teste.
       return { abrir: (objeto(est.votos.link).r === 'sim' && montarLink(est)) || enderecoTrade(c.u) };
-    case 'link': {
-      const url = daVez ? montarLink(est) : null;
-      if (!url) return { aviso: 'Faltou o número de alguma cópia' };
-      est.linkTeste = { t: agora, tipo: "uaid do Rolimon's", dou: R.dou.length, quero: R.quero.length };
-      salvar(est);
-      return { abrir: url }; // teste: não conta como aberta nem pergunta "Mandou?"
-    }
     case 'mandou':
       if (!daVez || !R.espera) return {};
       if (p.r !== 'sim') {
@@ -1155,6 +1234,7 @@ async function abrirTela(ctx) {
   const wv = new WebView();
   let fechada = false;
   let mostrada = false;
+  let preparando = false;
   // Na fila: não segura a abertura e termina antes de qualquer botão. Falhou, tenta na próxima.
   let fila = corrigirLembretes(est).catch((e) => anotarErro('corrigir lembretes', e));
   let ultimo = '';
@@ -1212,7 +1292,10 @@ async function abrirTela(ctx) {
       conferir(p.u);
       return false;
     }
-    fila = fila.then(() => responder(p)).catch((e) => anotarErro('tela', e));
+    const preparar = p.acao === 'preparar';
+    if (preparar && preparando) return false; // toque duplo não consulta mais pessoas
+    if (preparar) preparando = true;
+    fila = fila.then(() => responder(p)).catch((e) => anotarErro('tela', e)).then(() => { if (preparar) preparando = false; });
     return false;
   };
 
@@ -1272,6 +1355,14 @@ button:disabled{opacity:.45}
 .passos ol{padding-left:20px}
 .passos li{margin:4px 0}
 
+.mont{background:var(--laranja)}
+.mont>div>h2{font-size:28px;font-weight:900;line-height:1;letter-spacing:-.03em}
+.mont>button{min-height:56px;border-radius:18px;font-size:18px}
+.par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.par div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px;border-radius:16px;background:#000;color:var(--luz)}
+.par .ft{width:64px;height:64px}
+.par .nm{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.par .mini{overflow-wrap:anywhere}
 .mass{background:var(--menta)}
 .mass h2{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em}
 .mass button{min-height:56px;border-radius:18px;font-size:18px}
@@ -1396,7 +1487,8 @@ function pagina(PONTE, S) {
       return '<button type="button" data-a="voto" data-id="' + id + '" data-r="' + r + '" aria-label="' + rot + '" aria-pressed="' + (v === r) + '"' +
         (v === r ? ' class="on"' : '') + '>' + txt + '</button>';
     };
-    return '<div class="voto"><span class="mini">' + (sobre || 'Funcionou?') + '</span><div>' + b('sim', 'Sim', 'Funcionou') + b('nao', 'Não', 'Não funcionou') + '</div></div>';
+    return '<div class="voto"><span class="mini">' + (sobre || 'Funcionou?') + '</span><div>' + b('sim', 'Sim', 'Funcionou') + b('nao', 'Não', 'Não funcionou') +
+      (id === 'link' ? b('lado', 'Só um lado', 'Só um lado') : '') + '</div></div>';
   }
   function cab(titulo, volta) {
     return '<div class="cab"><button type="button" data-ir="' + volta + '">Voltar</button><h2>' + titulo + '</h2></div>';
@@ -1459,6 +1551,21 @@ function pagina(PONTE, S) {
         '<li>Para testar na hora, toque em ▶ e veja se Atalhos soma 1.</li></ol>' +
         '<p>Cada automação roda uma vez por dia, no horário dela. Se o horário de hoje já passou, só roda amanhã. Para testar de 15 em 15 min, crie uma para cada horário. Quatro seguidas já bastam.</p></div>' : '') +
       voto('pulso');
+  }
+  function tMontada() {
+    var t = S.teste;
+    var h = '<div><h2>Trade já montada</h2>';
+    var falha = S.testeFalha ? '<p>' + e(S.testeFalha) + '</p>' : '';
+    if (!t || (!t.vale && !t.aberto)) {
+      return h + '<p style="margin-top:6px">O Roblox abre com os itens já marcados? Teste em 2 toques.</p></div>' + falha +
+        '<button type="button" data-a="preparar">Preparar teste</button>';
+    }
+    return h + '</div><div class="par"><div>' + foto(t.meu) + '<span class="mini cinza">Seu item</span><span class="nm">' + e(t.meu.nome) + '</span></div>' +
+      '<div>' + foto(t.dela) + '<span class="mini cinza">Item de ' + e(t.nome) + '</span><span class="nm">' + e(t.dela.nome) + '</span></div></div>' +
+      (t.vale ? '<p>Veja se ' + e(t.meu.nome) + ' e ' + e(t.dela.nome) + ' já aparecem marcados. <b>Não envie.</b></p>' +
+        '<button type="button" data-a="testar">' + (t.aberto ? 'Abrir de novo' : 'Abrir no Roblox') + '</button>' : '') +
+      (t.aberto ? voto('link', 'Os dois itens já estavam marcados?') : '') + falha +
+      '<button type="button" data-a="preparar">Preparar outro</button>';
   }
   function tMass() {
     var r = S.rodada;
@@ -1527,7 +1634,10 @@ function pagina(PONTE, S) {
     return l.map(function (x) { return '<p class="mini risco">' + e(x) + '</p>'; }).join('');
   }
   function tMontar() {
-    var h = cab('Montar trade', 'inicio');
+    var h = cab('Montar trade', 'inicio') + '<div class="passos"><ol><li>Você escolhe os itens dos dois lados.</li>' +
+      '<li>O TT faz uma fila de quem pode querer.</li><li>' +
+      (S.votos.link === 'sim' ? 'Ele abre a trade de cada pessoa já montada. Você confere e envia.'
+        : 'Ele abre a trade vazia de cada pessoa. Você marca os itens e envia.') + '</li></ol></div>';
     if (S.falta === 'tudo') return h + vazio('Abra o Trade Helper primeiro', 'O TT usa os itens e anúncios que ele guarda. Depois volte e releia.') + RELER;
     var T = S.trade;
     var F = S.filtros;
@@ -1658,13 +1768,10 @@ function pagina(PONTE, S) {
       '<div class="lado"><h3>No anúncio, pede</h3>' + (p.pede.map(item).join('') || (p.tags.length ? '' : '<p class="mini cinza">nenhum item</p>')) +
       (p.tags.length ? '<p class="mini cinza">' + e(p.tags.join(', ')) + '</p>' : '') + '</div></div>' +
       '<p class="mini cinza">É a oferta do anúncio, não prova de que a pessoa ainda tem o item.</p>') +
-      '<div class="resumo"><h2>Teste do link montado</h2><p class="mini cinza">Abre a trade com os itens já marcados, se o Roblox aceitar. Só olhe se eles aparecem. Não envie.</p>' +
-      '<button type="button" data-a="link" style="background:var(--risco)"' + u + (r.temLink ? '' : ' disabled') + '>' + (r.temLink ? 'Abrir teste' : p.conf && p.conf.r !== 'erro' ? 'Falta uma cópia livre' : 'Falta conferir a pessoa') + '</button>' +
-      voto('link', 'Os itens apareceram marcados?') + (S.votos.link === 'sim' ? '<p class="mini verde">Abrir trade já usa esse link quando dá.</p>' : '') + '</div>' +
       '<div><h3>Abrir a trade</h3><div class="seg">' + [['safari', 'No Safari'], ['dentro', 'Dentro do TT']].map(function (m) {
         return '<button type="button" data-a="modo" data-m="' + m[0] + '" aria-pressed="' + (S.modo === m[0]) + '"' + (S.modo === m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>';
       }).join('') + '</div></div>' +
-      voto(S.modo, S.modo === 'dentro' ? 'Abrir dentro do TT funcionou?' : 'Abrir no Safari funcionou?') +
+      voto(S.modo, 'Abriu a página de trade da pessoa?') +
       (abertos.encerrar ? '<div class="dupla"><button type="button" data-a="encerrar">Encerrar e perder o lugar</button><button type="button" data-abre="encerrar">Manter</button></div>'
         : '<button type="button" data-abre="encerrar">Encerrar fila</button>');
     // Botões presos embaixo: não mudam de lugar entre uma pessoa e outra.
@@ -1692,6 +1799,7 @@ function pagina(PONTE, S) {
   }
   function desenhar() {
     por('pulso', tPulso());
+    por('montada', tMontada());
     por('mass', tMass());
     por('lembrete', tLembrete());
     por('contador', tContador());
@@ -1776,9 +1884,9 @@ function pagina(PONTE, S) {
     var acao = b.getAttribute('data-a');
     // Um pedido por vez; se a resposta não vier, libera (os que usam a rede ou medem demoram mais).
     if (!acao || Date.now() < ocupado) return;
-    ocupado = Date.now() + (acao === 'ensaiar' || acao === 'medir' ? 40000 : 5000);
+    ocupado = Date.now() + (acao === 'preparar' ? 75000 : acao === 'ensaiar' || acao === 'medir' ? 40000 : 5000);
     abertos.porque = false;
-    var espera = { medir: ['Medindo…', 'velocidade'], ensaiar: ['Buscando…', 'montar'], conferir: ['…', 'rodar'] }[acao];
+    var espera = { medir: ['Medindo…', 'velocidade'], ensaiar: ['Buscando…', 'montar'], preparar: ['Procurando alguém…', 'montada'], conferir: ['…', 'rodar'] }[acao];
     if (espera) {
       b.textContent = espera[0];
       feito[espera[1]] = null; // redesenha mesmo se o resultado for igual
@@ -1805,7 +1913,7 @@ function html(estado) {
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Trade Test</title><style>' + CSS + '</style></head><body>' +
     camada('inicio', '<div class="dentro"><h1>Trade Test</h1><main class="mosaico">' +
-      bloco('mass', 'larga cor mass') + bloco('pulso', 'larga escura') + bloco('lembrete', 'cor lemb') + bloco('contador', 'cor cont') +
+      bloco('montada', 'larga cor mont') + bloco('mass', 'larga cor mass') + bloco('pulso', 'larga escura') + bloco('lembrete', 'cor lemb') + bloco('contador', 'cor cont') +
       bloco('velocidade', 'cor vel') + bloco('avisos', 'larga escura') + bloco('relatorio', 'larga cor rel') + '</main></div>', true) +
     camada('montar', '<div class="dentro coluna" id="montar"></div>') +
     camada('escolher', '<div class="dentro coluna"><div class="coluna" id="esc-topo"></div>' +
