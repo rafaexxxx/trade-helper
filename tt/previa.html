@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
-<meta name="tt-versao" content="9.0 teste 3">
+<meta name="tt-versao" content="9.0 teste 4">
 <title>Trade Helper novo, prévia com dados falsos</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -16,8 +16,9 @@ Formato dos dados: guia-trade/redesign-sistema.md
 O tt/app.js põe antes desta página, e sem ele a página abre sozinha:
   PREVIA_FOTOS            { nome do item: endereço da foto }
   PREVIA_ESTADO           o que foi salvo, ou null
-  salvarPrevia(obj)       devolve true ou false
-  abrirFilaDeVerdade()    sai daqui para a fila real
+  PREVIA_CATALOGO         itens de verdade: [{ id, nome, sigla, rap, value, demanda, tendencia, inflado, moda }], ou null
+  salvarPrevia(obj)       devolve true ou false; obj.widget = { rap, rap24, estado, proximo } vai para o widget
+  avisoExemplo(tipo)      'overpay', 'item' ou 'limite': aviso falso no iPhone em 5 s, só no toque; true ou false
 -->
 <style>
 /* ===== 1. estilo base ===== */
