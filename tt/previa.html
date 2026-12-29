@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
-<meta name="tt-versao" content="9.0 teste 7">
+<meta name="tt-versao" content="9.0 teste 8">
 <title>Trade Helper novo, prévia com dados falsos</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -172,6 +172,10 @@ button.L:active,.L button:active{background:var(--s1)}
 .wm .cr strong{color:var(--r)}.wm .cg>b{color:var(--g)}.wm .cw>b{color:var(--w)}.wm .ch>b{color:var(--h)}
 /* estilos escuros: a cor fica no texto */
 :is(.e-largo2n,.e-noite) :is(.wr,.wf).S{background:var(--s1);color:#fff}:is(.e-largo2n,.e-noite) .wf>span{color:var(--sub)}:is(.e-largo2n,.e-noite) :is(.wr strong,.wf>b){color:var(--pb)}
+/* widget do Cartaz: medidas em pontos do iPhone, iguais às de tt/app.js */
+.wa{--wn:44px;--wf:30px;flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 14px 6px;font-size:15px;line-height:1.2}.W .S>.wt{display:flex;justify-content:space-between}
+.W .wa strong{font-size:var(--wn);line-height:1.05}.W .wa strong.fr{font-size:var(--wf);line-height:1}
+.wb{padding:7px 14px 11px;font-size:14px}.W .wb.S>b{font-size:24px;line-height:1.05}.wd{flex:1;display:flex;gap:2px}.wd .wa{padding-bottom:10px}
 .Wl h2{font:var(--w9) var(--t4)/1 var(--fd);font-stretch:var(--est)}.Wl p{margin-top:6px}
 
 /* Opções: visual neutro, para não se confundir com o app */
@@ -201,7 +205,7 @@ button.L:active,.L button:active{background:var(--s1)}
 .ov{display:flex;gap:8px;margin-top:10px}.ov button,.os button{min-height:44px;padding:0 12px;border-radius:10px;background:#e3e3e9;font-weight:600;font-size:15px;text-align:center;flex:1}
 .ov button{padding:0 4px;white-space:nowrap}.ov [aria-pressed=true]{background:#111;color:#fff}.os{display:grid;grid-template-columns:1fr 1fr;gap:8px}.os [aria-pressed=true]{background:#111;color:#fff}
 .oe textarea{display:block;width:100%;height:64px;margin-top:8px;padding:10px;border-radius:10px;background:#f1f1f5;font-size:16px;resize:none;-webkit-appearance:none}
-.ol{display:block;width:100%;min-height:50px;border-radius:12px;background:#111;color:#fff;text-align:center;font-weight:700;margin-top:10px}.ol.cl{background:#fff;color:#b3261e}
+.ol{display:block;width:100%;min-height:50px;border-radius:12px;background:#111;color:#fff;text-align:center;font-weight:700;margin-top:10px}.ol.cl{background:#fff;color:#b3261e}.ol.cl.nt{color:#111}
 .eu{flex:none;width:48px;height:48px;border-radius:50%;background:var(--s2)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -1012,8 +1016,8 @@ var TELAS = (function () {
   /* muda só os textos vivos: nada pula, nada rola */
   function vivo() {
     if (U.tab === 'widget') tela.querySelectorAll('[data-w]').forEach(e => { const h = e.dataset.w === '1' ? wPeq('') : wMed(); if (e.ult !== h) { e.ult = h; e.innerHTML = h; } });
-    const a = autoV(), n = D.auto.usados, T = { t: a.t, s: a.s, n: `${n} de ${D.auto.limite} em 24 h`, n2: `${n} de ${D.auto.limite}`, l0: a.l[0], l1: a.l[1], l2: a.l[2] };
-    tela.querySelectorAll('[data-v]').forEach(e => { const k = e.dataset.v; if (k === 'cor' || k === 'cor2') { const c = (k === 'cor' ? 'S K ' : 'bl S ') + a.cor; if (e.className !== c) e.className = c; return; } if (k === 'bar') { e.style.width = n / D.auto.limite * 100 + '%'; return; } const t = k[0] === '#' ? (x => x ? estAd(x) : '')(D.auto.fila.find(x => x.id === k.slice(1))) : T[k]; if (e.textContent !== t) e.textContent = t; });
+    const a = autoV(), n = D.auto.usados, T = { t: a.t, s: a.s, n: `${n} de ${D.auto.limite} em 24 h`, n2: `${n} de ${D.auto.limite}`, n3: `${n} de ${D.auto.limite} usados em 24 h`, l0: a.l[0], l1: a.l[1], l2: a.l[2] };
+    tela.querySelectorAll('[data-v]').forEach(e => { const k = e.dataset.v; if (k.startsWith('cor')) { const c = { cor: 'S K ', cor2: 'bl S ', cor3: 'S zcz ' }[k] + a.cor; if (e.className !== c) e.className = c; return; } if (k === 'bar') { e.style.width = n / D.auto.limite * 100 + '%'; return; } const t = k[0] === '#' ? (x => x ? estAd(x) : '')(D.auto.fila.find(x => x.id === k.slice(1))) : T[k]; if (e.textContent !== t) e.textContent = t; });
   }
 
   /* ---------- telas ---------- */
@@ -1098,8 +1102,11 @@ var TELAS = (function () {
   /* ---------- widget: o desenho e os textos são os mesmos de montarWidget, em tt/app.js ---------- */
   const FILA_W = { on: ['cg', 'Próximo anúncio'], lim: ['ch', 'Limite de 60, volta em'], acc: ['cw', 'Anúncios pararam', 'Conectar'], nada: ['cw', 'Anúncios parados', 'Fila vazia'], off: ['s1', 'Anúncios', 'Desligados'] };
   const falta1 = s => s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : relog(s), filaW = k => { const x = FILA_W[k || D.auto.estado]; return `<span>${x[1]}</span><b class="num">${x[2] || falta1(k ? 754 : D.auto.proximoEm)}</b>`; };
-  const wPeq = k => `<div class="wc"><b>RAP</b><small>Teste</small></div><div class="wr S cr"><strong class="num">${abrev(D.resumo.rap)}</strong><span>Em 24 h ${pc(D.resumo.rap24)}</span></div><div class="wf S ${FILA_W[k || D.auto.estado][0]}">${filaW(k)}</div>`;
-  const wMed = () => { const e = D.auto.estado; return `<div class="wc"><b>${esc(D.conta.nome)}</b><small>Teste</small></div><div class="wm"><div class="S cr"><span>RAP</span><strong class="num">${abrev(D.resumo.rap)}</strong><em>Em 24 h ${pc(D.resumo.rap24)}</em></div><div class="S ${FILA_W[e][0]}">${filaW()}<em>${e === 'on' || e === 'lim' ? 'Às ' + hora(Date.now() + D.auto.proximoEm * 1000) : e === 'off' ? 'Toque para ligar' : 'Toque para ver'}</em></div></div>`; };
+  /* no Cartaz (o novo e o original), o widget é o campo de cor inteiro, como no teste 3 */
+  const wCz = () => /^cartaz/.test(GUARDA.g.op.estilo), wCor = e => e === 'on' || e === 'off' ? 's1' : FILA_W[e][0];
+  const wRap = () => `<div class="wa S cr"><span class="wt"><span>RAP</span><span>Teste</span></span><strong class="num">${abrev(D.resumo.rap)}</strong><span class="num">${pc(D.resumo.rap24)} em 24 h</span></div>`;
+  const wPeq = k => wCz() ? ((k || D.auto.estado) === 'acc' ? `<div class="wa S cw"><span class="wt"><span></span><span>Teste</span></span><strong class="fr">Anúncios pararam</strong></div><div class="wb S cw"><span>Toque para</span><b>Conectar</b></div>` : wRap() + `<div class="wb S ${wCor(k || D.auto.estado)}">${filaW(k)}</div>`) : `<div class="wc"><b>RAP</b><small>Teste</small></div><div class="wr S cr"><strong class="num">${abrev(D.resumo.rap)}</strong><span>Em 24 h ${pc(D.resumo.rap24)}</span></div><div class="wf S ${FILA_W[k || D.auto.estado][0]}">${filaW(k)}</div>`;
+  const wMed = () => { const e = D.auto.estado; if (wCz()) return `<div class="wd">${wRap()}<div class="wa S ${wCor(e)}"><span>${FILA_W[e][1]}</span><strong class="num ${FILA_W[e][2] ? 'fr' : ''}">${FILA_W[e][2] || falta1(D.auto.proximoEm)}</strong><span class="num">${e === 'on' || e === 'lim' ? 'às ' + hora(Date.now() + D.auto.proximoEm * 1000) : e === 'off' ? 'Toque para ligar' : 'Toque para ver'}</span></div></div>`; return `<div class="wc"><b>${esc(D.conta.nome)}</b><small>Teste</small></div><div class="wm"><div class="S cr"><span>RAP</span><strong class="num">${abrev(D.resumo.rap)}</strong><em>Em 24 h ${pc(D.resumo.rap24)}</em></div><div class="S ${FILA_W[e][0]}">${filaW()}<em>${e === 'on' || e === 'lim' ? 'Às ' + hora(Date.now() + D.auto.proximoEm * 1000) : e === 'off' ? 'Toque para ligar' : 'Toque para ver'}</em></div></div>`; };
   /* ---------- estrutura 2 (Largo 2): mesmos dados e ações. Cabeçalho fixo; todo bloco tem título; todo número tem rótulo.
      Ordem em toda tela: o que é, o principal, a ação, os detalhes. ---------- */
   let M2 = false, aoMudar = () => {};
@@ -1201,6 +1208,123 @@ var TELAS = (function () {
     },
     widget: () => V.widget()
   };
+  /* ---------- estrutura 3 (Cartaz): o design system. As peças estão em redesign-sistema.md e na tela "Ver as peças".
+     Todo bloco, em toda tela: título, grande com rótulo, apoio, conteúdo, botões. ---------- */
+  let M3 = false;
+  const rl = v => v.dif > 0 ? 'de ganho' : v.dif < 0 ? (v.nivel > 2 ? 'a mais' : 'de perda') : 'de diferença';
+  const quem3 = a => `<span class="zqm"><span class="c1">${esc(a.pessoa)}</span><span>, ${a.min ? `há ${a.min} min` : 'agora'}</span></span>`;
+  const Zt = (t, d = '') => `<header class="ztit"><h2>${t}</h2>${d ? `<span class="zdi num">${d}</span>` : ''}</header>`;
+  /* o grande: k vazio é a manchete do cartaz; md, cartão e folha; li, lista; fr, frase */
+  const Zg = (n, r = '', k = '', c = '') => `<span class="zgr ${/\d/.test(n) ? 'num' : ''} ${k} ${k === 'md' ? N2(n) : k === 'li' ? (n.length > 8 ? 'u' : '') : k === 'fr' ? '' : tam(n.length > 7 && r.length > 5 ? n + 'x' : n)} ${c}">${n}${r ? `<small>${r}</small>` : ''}</span>`;
+  const Za = (a, d = '') => `<p class="zap"><span>${a}</span>${d ? `<small class="num">${d}</small>` : ''}</p>`;
+  const Zc = (cor, o, x = '') => `<section class="S zcz ${cor} ${x}">${Zt(o.t, o.d)}<div class="zpe">${o.e || ''}${o.g}${o.a || ''}${o.s || ''}</div></section>`;
+  const Zb = (t, h, d) => `<section class="zbl">${Zt(t, d)}${h}</section>`;
+  const Zn = (n, r, c = '') => `<span class="znr"><b class="num ${c}">${n}</b><small>${r}</small></span>`, Zv = id => Zn(f(val(id)), X(id).value != null ? 'Value' : 'RAP');
+  const Zr = (t, id, a = 'Você dá', z = 'Você recebe') => `<button type="button" class="ztr" data-a="trade:${id}" aria-label="Abrir detalhes da trade"><span><small>${a}</small>${quadro(t.dou, t.robuxDou)}</span><i>por</i><span><small>${z}</small>${quadro(t.recebo, t.robuxRecebo)}</span></button>`;
+  const Zcd = (t, id, tit, d, acao) => `<article class="S zcd">${Zt(tit, d)}${Zg(gan(t.v), rl(t.v), 'md', tinta(t.v))}${Za(t.v.titulo)}${Zr(t, id)}${bs(b('Detalhes', 'trade:' + id, 't'), acao)}</article>`;
+  const Zaj = (a, e, d, r = '') => `<button type="button" class="L bx" data-a="${a}" ${r ? `aria-label="${r}"` : ''}><span class="f1 sub c1">${e}</span><b>${d}</b></button>`, Zfi = (n, t, c = '') => `<p class="fi"><span>${n}</span><b class="num ${c}">${t}</b></p>`, Zz = t => `<p class="zvz">${t}</p>`;
+  const Zet = '<span class="zet">Teste. Nada é publicado.</span>';
+  const Zpq = v => { const cor = { pos: 'g', neg: 'n', warn: 'w' }; return `<ul class="zul">${v.alertas.map(x => `<li class="w">${esc(x)}</li>`).join('')}${v.falta ? `<li><b>Para valer a pena:</b> peça mais ${f(v.falta)}</li>` : ''}<li><b>Diferença em value:</b> ${pc(v.pct)}</li>${v.motivos.map(m => `<li><b>${m.r}:</b> <span class="${cor[m.c] || ''}">${m.t}</span></li>`).join('')}</ul>`; };
+  function Zl(k, n, l, robux) {
+    const comR = k !== 'ndou' && k !== 'nrec' && k !== 'adou';
+    return Zb(n, l.map((x, j) => linha(x.id, `item:${x.id}:${k}:${j}`, Zv(x.id))).join('') + (robux ? `<button type="button" class="L bx" data-a="robux:${k}"><span class="f1">Robux</span>${Zn(df(robux).replace(k === 'arec' ? '' : /[+−]/, ''), 'Robux')}</button>` : '') +
+      `<div class="zdu">${l.length < 4 ? `<button type="button" class="L" data-a="pega:${k}"><span class="mais">${ic('mais')}</span><b>Adicionar item</b></button>` : ''}${comR && !robux ? `<button type="button" class="L" data-a="robux:${k}"><b class="sub">Pôr Robux</b></button>` : ''}</div>`, l.length || robux ? 'Value ' + f(soma(l, robux)) : '');
+  }
+  function det3(t, v) {
+    const L = (n, l, r, s) => Zb(n, l.map(x => `<div class="L">${ph(x.id)}<span class="f1">${nome(x.id)}</span>${Zv(x.id)}</div>`).join('') + (r ? `<div class="L bx"><span class="f1">Robux</span>${Zn(f(r), 'Robux')}</div>` : '') + Zfi('Total em value', f(s.value)) + Zfi('Total em RAP', f(s.rap), 'r'));
+    return L(t.feita ? 'Você deu' : 'Você dá', t.dou, t.robuxDou, v.dou) + L(t.feita ? 'Você recebeu' : 'Você recebe', t.recebo, t.robuxRecebo, v.recebo) + Zb('Por que este resultado', Zpq(v));
+  }
+  const SEGS = { itens: ['Tenho', 'Metas'], trades: ['Avaliar', 'Down e Up', 'Diário'], anuncios: ['Dos outros', 'Meus'] };
+  const cabeca3 = () => `<h1>${U.novo ? (U.novo.id ? 'Mudar anúncio' : 'Novo anúncio') : U.antiga ? 'Trade antiga' : U.tab === 'widget' ? 'Widget' : U.tab === 'pecas' ? 'Peças' : NOMES.find(n => n[0] === U.tab)[1]}</h1>${SEGS[U.tab] && !U.novo && !U.antiga ? seg(U.tab, SEGS[U.tab]) : ''}`;
+  const TIT3 = { pg: 'Você fez esta trade?', ac: 'Anúncios automáticos', of: 'Melhor oferta', ho: 'Anúncio parado', mu: 'Seu item mudou', id: 'Trade para mandar' };
+  const V3 = {
+    agora() {
+      const L = tarefas(), a = autoV();
+      return (L.length ? '' : Zc('cr', { t: 'Para fazer', g: Zg('Nada para fazer agora'), a: Za('Trade boa ou anúncio parado aparece aqui.'), s: bs(b('Avaliar trade', 'ir:trades:Avaliar'), b('Ver anúncios', 'ir:anuncios:Dos outros', 't')) }, 'cheio')) + L.map((t, k) => {
+        const F = D.feitas[t.id], p = t.id.slice(0, 2), m = p === 'mu' && D.mudancas.find(x => 'mu' + x.id === t.id), tr = t.x && p !== 'pg';
+        const g = tr ? Zg(gan(t.x.v), rl(t.x.v), k ? 'md' : '') : m ? Zg(pc(m.inflado ? m.rap24 : m.value24), m.inflado ? 'de RAP' : 'de value', 'md') : p === 'pg' ? '' : Zg(p === 'ac' ? 'Pararam de sair' : t.s, '', 'fr');
+        const ap = Za(tr ? t.x.v.titulo : m ? `${nome(t.i)}${m.inflado ? ', inflado' : ''}` : p === 'pg' ? 'Seus itens mudaram' : p === 'ac' ? t.s : nome(t.i));
+        return `<section class="S zcd ${t.k} ${F ? 'feito' : ''}">${Zt(TIT3[p], p === 'of' ? quem3(t.x) : p === 'id' ? plural(t.x.donos, 'dono', 'donos') : p === 'pg' ? t.d : m ? 'Em 24 h' : '')}${t.i ? `<div class="zfo"><div class="f1">${g}${ap}</div>${ph(t.i)}</div>` : g + ap}${t.x ? Zr(t.x, t.tid, p === 'pg' ? 'Você deu' : 'Você dá', p === 'pg' ? 'Você recebeu' : 'Você recebe') : ''}${bs(...(F ? [b(F + '. Desfazer', t.desf || 'feita:' + t.id)] : t.b))}</section>`;
+      }).join('') + (D.auto.fila.length ? Zb('Anúncios automáticos', `<button type="button" class="L" data-a="ir:anuncios:Meus"><span class="f1"><b data-v="l0">${a.l[0]}</b><small data-v="l1">${a.l[1]}</small></span><b class="num zme" data-v="l2">${a.l[2]}</b></button>`) : '') +
+        Zb('Sua conta', `<button type="button" class="L" data-a="ajustes"><svg class="eu" viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><circle cx="24" cy="19" r="8"/><path d="M9 42a15 13 0 0 1 30 0z"/></g></svg><span class="f1"><b>${esc(D.conta.nome)}</b><small>Ajustes, avisos e ajuda</small></span></button>`);
+    },
+    itens() {
+      if (U.seg.itens === 'Metas') {
+        const M = D.metas, da = M.filter(m => !m.falta).length, fx = D.faixa.filter(id => !M.some(m => m.id === id));
+        return Zc('s1', { t: 'Itens que você quer', g: M.length ? Zg(`${da} de ${M.length}`) : Zg('Nenhuma meta'), a: Za(M.length ? 'já dá para trocar' : 'Escolha um item que você quer ter'), s: bs(b('Adicionar meta', 'pega:meta')) }) + corpo((M.length ? Zb('Suas metas', M.map(m => `<button type="button" class="L it" data-a="item:${m.id}">${ph(m.id)}<span class="f1"><span class="c2">${nome(m.id)}</span><span class="zln">${m.falta ? Zg(f(m.falta), 'faltam', 'li') : `<b class="zme g">${m.tem ? 'Você já tem' : 'Já dá para trocar'}</b>`}<span class="zst num ${m.falta ? '' : 'g'}">${Math.round(m.pct)}%</span></span><span class="bar ${m.falta ? '' : 'g'}"><i style="width:${m.pct}%"></i></span></span></button>`).join(''), plural(M.length, 'meta', 'metas')) : '') +
+          (fx.length ? Zb('Na sua faixa', fx.map(id => linha(id, 'item:' + id, Zv(id))).join(''), 'Perto do seu maior item') : ''));
+      }
+      if (!D.inventario.length) return Zc('cr', { t: 'Seus itens', g: Zg('Nenhum limited ainda'), a: Za('Seus itens aparecem aqui assim que entrarem na conta.'), s: bs(b('Adicionar meta', 'pega:meta')) }, 'cheio todo');
+      const r = D.resumo;
+      return Zc('cr', { t: 'Total dos seus itens', g: Zg(f(r.rap), 'RAP'), a: Za(`${pc(r.rap24)} em 24 h`, 'Value ' + f(r.value)), s: bs(b('O que mudou', 'mudou')) }) + corpo(Zb('Seus itens', (D.inventario.length > 8 ? `<div class="buscar zbo"><input class="in" data-q="itens" type="search" enterkeyhint="search" placeholder="Buscar" aria-label="Buscar nos meus itens" value="${esc(U.q)}">${b('Por ' + U.ord, 'ord', 't', 'aria-label="Trocar a ordem"')}</div>` : Zaj('ord', 'Ordem', 'Por ' + U.ord, 'Trocar a ordem')) + `<div id="lista">${this.lista()}</div>`, `${plural(D.inventario.length, 'item', 'itens')}, ${f(D.conta.robux)} Robux`));
+    },
+    lista() {
+      const cop = {}; D.inventario.forEach(x => { (cop[x.id] = cop[x.id] || []).push(x); });
+      const nota = { RAP: id => X(id).rap, value: val, 'subida': id => X(id).rap24 }[U.ord], L = A.buscar(U.q, true).filter(id => cop[id]).sort((a, z) => nota(z) - nota(a));
+      return L.map(id => { const x = X(id), n = cop[id].length, h = cop[id].find(y => y.hold), pv = U.ord === 'value', semV = pv && x.value == null; return `<button type="button" class="L it" data-a="item:${id}">${ph(id)}<span class="f1"><span class="c2">${nome(id)}${n > 1 ? ` <span class="sub">(${n} cópias)</span>` : ''}</span><span class="zln">${Zg(f(pv ? val(id) : x.rap), pv && !semV ? 'Value' : 'RAP', 'li')}${x.inflado ? '<span class="zst w">Inflado</span>' : h ? '<span class="zst h">Em hold</span>' : semV ? '<span class="zst sub">Sem value</span>' : Math.abs(x.rap24) >= .05 ? `<span class="zst num ${x.rap24 > 0 ? 'g' : 'n'}">${pc(x.rap24)}<small>24 h</small></span>` : ''}</span></span></button>`; }).join('') || Zz('Nenhum item com esse nome.');
+    },
+    trades() {
+      if (U.antiga) return this.antiga();
+      const g = U.seg.trades;
+      if (g === 'Down e Up') {
+        const T = D.ideias, L = T.filter(x => U.forma === 'Todos' || x.v.forma === U.forma.toLowerCase()), N = { upgrade: 'Upgrade', downgrade: 'Downgrade' };
+        return Zc('s1', { t: 'Prontas para mandar', g: Zg(T.length ? plural(T.length, 'trade', 'trades') : 'Nenhuma trade'), a: Za(T.length ? 'com os seus itens' : 'Aparece quando uma troca valer a pena'), s: T.length ? filtro() : bs(b('Avaliar trade', 'seg:trades:Avaliar')) }) + corpo(L.map(x => Zcd(x, x.id, N[x.v.forma] || 'Trade', x.salva ? 'Salva por você' : plural(x.donos, 'dono', 'donos'), b('Ver donos', 'donos:' + x.id))).join('') || (T.length ? Zz(`Nenhum ${U.forma.toLowerCase()} agora.`) : ''));
+      }
+      if (g === 'Diário') {
+        const d = { '7 dias': 7, '30 dias': 30, 'tudo': 1e5 }[U.per], TT = D.diario.trades, L = TT.filter(t => t.data > Date.now() - d * 86400000), s = L.reduce((x, t) => x + t.lucro, 0), bom = L.filter(t => t.lucro > 0).length, add = bs(b('Adicionar trade antiga', 'antiga')), pr = U.per === 'tudo' ? 'Desde o começo' : 'Últimos ' + U.per, gp = n => n > 0 ? 'de ganho' : n < 0 ? 'de perda' : 'de diferença';
+        return Zc(!TT.length || !s ? 's1' : s < 0 ? 'cn' : 'cg', { t: 'Seu resultado', g: TT.length ? Zg(df(s) || '0', gp(s)) : Zg('Nenhuma trade'), a: Za(TT.length ? `${bom} de ${L.length} com ganho` : 'As que você fizer ficam aqui'), s: add }) + corpo(TT.length ? Zb('Trades feitas', Zaj('per', 'Pelo value de hoje', pr, 'Trocar o período') + (L.map(t => `<button type="button" class="L dia" data-a="trade:${t.id}"><span class="zln"><span>${dia(t.data)}${t.robux ? `, ${df(t.robux)} Robux` : ''}</span><span class="zst num ${t.lucro > 0 ? 'g' : t.lucro < 0 ? 'n' : ''}"><b class="zme">${df(t.lucro) || '0'}</b><small>${gp(t.lucro)}</small></span></span><span class="tr"><em>Dei</em>${t.dou.map(ph).join('')}<em>por</em>${t.recebo.map(ph).join('')}</span></button>`).join('') || Zz('Nenhuma trade neste período.')), plural(L.length, 'trade', 'trades')) : '');
+      }
+      const t = D.trade, v = t.v && t.v.nivel != null ? t.v : null, algo = t.dou.length || t.recebo.length || t.robuxDou || t.robuxRecebo;
+      return Zc(v ? campo(v) : 'cr', v ? { t: 'Resultado', g: Zg(gan(v), rl(v)), a: Za(v.titulo), s: bs(b((U.ab ? 'Fechar' : 'Por quê?') + ic('seta', 'seta'), 'abrev', '', `aria-expanded="${U.ab}"`)) } : { t: 'Avaliar uma trade', g: Zg('Vale?'), a: Za('Escolha o que dá e o que recebe'), s: bs(b('Escolher itens', t.dou.length ? 'pega:rec' : 'pega:dou')) }) +
+        (v && U.ab ? `<div class="porque">${Zb('Por que este resultado', Zfi('Value', `${f(v.dou.value)} por ${f(v.recebo.value)}`) + Zfi('RAP', `${f(v.dou.rap)} por ${f(v.recebo.rap)}`, 'r') + Zpq(v))}</div>` : '') +
+        corpo(Zl('dou', 'Você dá', t.dou, t.robuxDou) + Zl('rec', 'Você recebe', t.recebo, t.robuxRecebo) + (algo ? `<div class="S zfm">${bs(b('Limpar', 'limpa', 't'), b('Salvar', 'salva'))}</div>` : ''));
+    },
+    antiga() {
+      const a = U.antiga, l = soma(a.recebo) - soma(a.dou) + (a.robux || 0), ok = a.dou.length && a.recebo.length;
+      return Zc(ok ? (l < 0 ? 'cn' : 'cg') : 's1', { t: 'Resultado', g: ok ? Zg(df(l) || '0', l < 0 ? 'de perda' : 'de ganho') : Zg('Monte a trade'), a: Za(ok ? 'Pelo value de hoje' : 'Escolha o que deu e o que recebeu'), s: bs(b('Cancelar', 'cancela', 't'), b('Guardar', 'guardaAntiga')) }) + corpo(Zb('Data da trade', `<div class="buscar"><input class="in" type="date" data-q="data" aria-label="Data da trade" value="${new Date(a.data).toISOString().slice(0, 10)}"></div>`) + Zl('adou', 'Você deu', a.dou) + Zl('arec', 'Você recebeu', a.recebo, a.robux));
+    },
+    anuncios() {
+      if (U.novo) return this.novo();
+      if (U.seg.anuncios === 'Meus') {
+        const a = autoV(), e = D.auto.estado, nm = l => nome(l[0]) + (l.length > 1 ? ` e mais ${l.length - 1}` : '');
+        const bt = e === 'acc' ? bs(b(ic('chave') + 'Conectar', 'conecta', 'xl'), b('Desligar', 'auto:0', 't xl mn')) : bs(e === 'off' ? b(ic('liga') + 'Ligar', 'auto:1', 'xl') : b(ic('liga') + 'Desligar', 'auto:0', 'xl'));
+        return `<section class="S zcz ${a.cor}" data-v="cor3">${Zt('Anúncios automáticos')}<div class="zpe">${Zet}<span class="zgr p" data-v="t">${a.t}</span><p class="zap num" data-v="s">${a.s}</p><div class="med"><span class="bar"><i data-v="bar" style="width:${D.auto.usados / D.auto.limite * 100}%"></i></span><span class="num" data-v="n3">${D.auto.usados} de ${D.auto.limite} usados em 24 h</span></div>${bt}</div></section>` +
+          corpo(Zb('Sua fila', D.auto.fila.map(x => `<div class="L fi0"><button type="button" class="fx f1" data-a="edita:${x.id}">${ph(x.dou[0])}<span class="f1"><b class="c2">${nm(x.dou)}</b><small class="c1">Quer ${x.quero.length ? nm(x.quero) : x.tags.map(k => ROT[k]).join(', ')}</small><small class="${x.parado ? 'w' : ''}" data-v="#${x.id}">${estAd(x)}</small></span></button>${x.parado ? b('Trocar', 'edita:' + x.id, 'pq') : sw('liga:' + x.id, x.ligado, 'Pôr na fila: ' + nm(x.dou))}</div>`).join('') + `<div class="S zfm">${b('Novo anúncio', 'edita:', D.auto.fila.length ? 't' : '')}</div>`, plural(D.auto.fila.length, 'anúncio', 'anúncios')));
+      }
+      const tudo = D.ofertas, L = U.forma === 'Todos' && !U.filtro ? tudo : A.ofertas({ forma: U.forma === 'Todos' ? '' : U.forma.toLowerCase(), item: U.filtro });
+      return Zc('s1', { t: 'Quem quer trocar', g: Zg(tudo.length ? plural(tudo.length, 'oferta', 'ofertas') : 'Nenhuma oferta'), a: Za(tudo.length ? `${tudo.filter(x => x.pedeMeu).length} pedem um item seu` : 'Quem pedir um item seu aparece aqui'), s: tudo.length ? filtro() : bs(b('Buscar de novo', 'msg:Nada novo por enquanto.')) }) +
+        corpo((tudo.length ? Zaj(U.filtro ? 'filtra:' : 'pega:filtro', U.filtro ? 'Com ' + nome(U.filtro) : 'Com qualquer item seu', U.filtro ? 'Tirar filtro' : 'Escolher item') : '') + (L.map(a => Zcd(a, a.id, a.pedeMeu ? 'Pede um item seu' : 'Pode servir', quem3(a), b(a.aberta ? 'Abrir de novo' : 'Abrir trade', 'roblox:' + a.id))).join('') || (tudo.length ? Zz('Nenhuma oferta com esse filtro.') : '')));
+    },
+    novo() {
+      const n = U.novo, v = n.dou.length && n.quero.length ? APP.deIds(n.dou.map(x => x.id), n.quero.map(x => x.id), 0).v : null, ok = n.dou.length && n.tags.length;
+      return Zc('s1', { t: 'Este anúncio', e: Zet, g: v ? Zg(gan(v), rl(v), '', tinta(v)) : Zg(ok ? 'Pronto para sair' : 'Escolha os itens'), a: Za(v ? v.titulo : ok ? 'Quem se interessar manda a trade' : 'O que você dá e o que você quer'), s: bs(b('Cancelar', 'cancela', 't'), b('Usar sugestão', 'sugere', n.dou.length ? 't' : '')) }) +
+        corpo(Zl('ndou', 'Você dá', n.dou) + Zl('nrec', 'Você quer', n.quero) + Zb('Também aceito', `<div class="chips" role="group" aria-label="Também aceito">${Object.keys(ROT).map(k => `<button type="button" data-a="tag:${k}" aria-pressed="${n.tags.includes(k)}">${ROT[k]}</button>`).join('')}</div>`, 'Opcional') + `<div class="S zfm">${bs(b('Publicar agora', 'pub', 't'), b(n.id ? 'Salvar' : 'Pôr na fila', 'guarda'))}${n.id ? bs(b('Apagar anúncio', 'apagaAd:' + n.id, 't')) : ''}</div>`);
+    },
+    widget() {
+      const W = (k, h, p) => `<div class="Wl"><div class="W wz" ${k ? '' : 'data-w="1"'}>${wPeq(k)}</div><div><b>${h}</b><p class="sub">${p}</p></div></div>`;
+      return Zb('Pequeno', W('', 'Como está agora', 'Muda com o que você mexe aqui. O iPhone pode levar alguns minutos para atualizar.') + W('lim', 'Limite de 60', 'Exemplo. A fila volta sozinha.') + W('acc', 'Fila parada', 'Exemplo. O toque abre Anúncios.')) + Zb('Médio', `<div class="Wl"><div class="W wz med2" data-w="2">${wMed()}</div></div>`);
+    },
+    /* todas as peças do sistema, com os estados e quando usar */
+    pecas() {
+      const p = (t, q, h) => Zb(t, `<p class="zex sub">${q}</p>${h}`), S = (h, c = '') => `<div class="S zfm ${c}">${h}</div>`, o = D.ofertas.find(x => x.pedeMeu) || D.ideias[0], id = Object.keys(D.itens)[0], m = 'msg:Exemplo.', ve = (c, n, r, t) => `<div class="S zcd ${c}">${Zt('Resultado')}${Zg(n, r, 'md')}${Za(t)}</div>`;
+      return p('Cores', 'A cor diz um estado. Nunca é enfeite.', `<div class="zco">${[['cg', 'Ganho'], ['cn', 'Perda'], ['cw', 'Precisa de você'], ['ch', 'Espera'], ['cr', 'RAP e vazio'], ['cb', 'Sugestão'], ['c0', 'Fundo'], ['s1', 'Bloco neutro'], ['fx0', 'Fixo na tela']].map(x => `<span class="S ${x[0]}">${x[1]}</span>`).join('')}</div>`) +
+        p('Letra', 'Uma só. O tamanho diz a importância.', `<div class="zex">${Zg('104', 'Manchete')}${Zg('+64', 'Cartão e folha', 'md')}${Zg('40', 'Lista e nome da tela', 'li')}<b class="zme">28, título de bloco</b><p class="zap">22, apoio e botão</p><p>18, texto e rótulo</p><small class="zmi">15, detalhe embaixo do nome</small></div>`) +
+        p('Cartaz', 'Abre a tela. Um por tela: título, manchete com rótulo, apoio e botão.', Zc('cg', { t: 'Título do bloco', d: 'Detalhe', g: Zg('+980', 'de ganho'), a: Za('Apoio, uma linha'), s: bs(b('Secundário', m, 't'), b('Principal', m)) })) +
+        (o ? p('Cartão de trade', 'Toda trade fechada, em qualquer tela.', Zcd(o, o.id, 'Pede um item seu', o.pessoa ? quem3(o) : '', b('Abrir trade', m))) : '') +
+        p('Veredito', 'O campo inteiro muda de cor.', ve('cg', '+980', 'de ganho', 'Vale a pena') + ve('s1', '+20', 'de ganho', 'Troca justa') + ve('cn', '−640', 'de perda', 'Não vale a pena') + ve('cw', '+3.200', 'de ganho', 'Cuidado')) +
+        p('Número com rótulo', 'Nenhum número aparece sem dizer o que é.', Zfi('Vendas por dia', '3,2') + `<div class="L bx"><span class="f1">À direita da linha</span>${Zn('30.400', 'Value')}</div>`) +
+        p('Linha de item', 'Grande na lista de itens e nas metas. Média no resto.', `<button type="button" class="L it" data-a="item:${id}">${ph(id)}<span class="f1"><span class="c2">${nome(id)}</span><span class="zln">${Zg(f(X(id).rap), 'RAP', 'li')}<span class="zst g">+0,8%<small>24 h</small></span></span></span></button>` + linha(id, 'item:' + id, Zv(id)) + linha(id, 'item:' + id, Zv(id), ['Em hold', 'h'])) +
+        p('Foto', 'Solta no fundo, sem caixa. Sozinha enche o quadro; de 2 a 4 ficam em grade.', `<div class="zex zfs">${ph(id)}<span class="gra">${ph(id)}</span></div>`) +
+        p('Botões', 'O principal é um por bloco, à direita. Ao tocar, encolhe e escurece. Não existe botão desligado: o aviso diz o que falta.', S(bs(b('Secundário', m, 't'), b('Principal', m))) + S(bs(b('Secundário', m, 't'), b('Principal', m)), 'cr') + S(bs(b(ic('liga') + 'Grande', m, 'xl')))) +
+        p('Etiqueta', 'Só para avisar que é teste.', `<div class="S zex">${Zet}</div>`) +
+        p('Abas', 'Ficam no alto e não rolam. A escolhida é branca.', seg('peca', ['Escolhida', 'Outra', 'Mais uma'], U.seg.peca || 'Escolhida')) +
+        p('Campo', 'Buscar, data e Robux. Com o dedo nele, ganha borda branca.', '<div class="buscar"><input class="in" placeholder="Buscar item" aria-label="Exemplo de campo"></div>') +
+        p('Chave e opções', 'A chave liga na hora. As opções marcam várias.', `<div class="L"><span class="f1"><b>Ligada</b><small>Na fila</small></span>${sw(m, 1, 'Exemplo ligado')}</div><div class="L"><span class="f1"><b>Desligada</b><small>Fora da fila</small></span>${sw(m, 0, 'Exemplo desligado')}</div><div class="chips"><button type="button" data-a="${m}" aria-pressed="true">Marcada</button><button type="button" data-a="${m}" aria-pressed="false">Solta</button></div>`) +
+        p('Lista vazia', 'Diz o que falta. Se a tela toda está vazia, é um cartaz azul com botão.', Zz('Nenhum item com esse nome.')) +
+        p('Aviso', 'Faixa branca acima do menu. Some sozinha em 4 segundos.', S(b('Mostrar aviso', 'msg:Guardada no Diário.', 't')));
+    }
+  };
+  const tl = () => M3 ? V3 : M2 ? V2 : V;
   function lado(k, n, l, robux) {
     const comR = k !== 'ndou' && k !== 'nrec' && k !== 'adou';
     return `<h2 class="tit">${n}</h2>${l.map((x, j) => linha(x.id, `item:${x.id}:${k}:${j}`)).join('')}${robux ? `<button type="button" class="L bx" data-a="robux:${k}"><b class="f1">Robux</b>${num(df(robux).replace(k === 'arec' ? '' : /[+−]/, ''))}</button>` : ''}<div class="duo">${l.length < 4 ? `<button type="button" class="L" data-a="pega:${k}"><span class="mais">${ic('mais')}</span><b>Adicionar item</b></button>` : ''}${comR && !robux ? `<button type="button" class="L" data-a="robux:${k}"><b class="sub">Pôr Robux</b></button>` : ''}</div>`;
@@ -1230,11 +1354,11 @@ var TELAS = (function () {
     const o = acha(id), n = o.degraus ? o.degraus.length : 0, k = deg === undefined ? n - 1 : +deg, t = n > 1 ? o.degraus[k] : o, v = t.v, g = o.feita ? df(o.feita.lucro) || '0' : gan(v);
     const ab = n > 1 ? seg('deg', ['Primeira oferta', 'Seu limite'], k ? 'Seu limite' : 'Primeira oferta').replace(/seg:deg:Primeira oferta/, `trade:${id}:0`).replace(/seg:deg:Seu limite/, `trade:${id}:1`) : '';
     const r = M2 && (o.feita ? [o.feita.lucro < 0 ? 'Você perdeu' : 'Você ganhou', g] : rg(v));
-    abre(o.feita ? 'Trade do Diário aberta' : 'Trade aberta', `${r ? `<small class="rt">${r[0]}</small>` : ''}<h2 class="num ${N2(g)}">${r ? r[1] : g}</h2><p>${o.feita ? dia(o.feita.data) + ', pelo value de hoje' : v.titulo}</p>`, ab + (M2 ? det2 : det)(t, v), o.feita ? b('Apagar', 'apagaTrade:' + id, 't') : id.startsWith('pg') ? '' : b('Mudar itens', `carrega:${id}:${k}`, 't') + (o.pessoa ? b('Abrir trade', 'roblox:' + id) : o.salva ? b('Apagar', 'apagaIdeia:' + id, 't') + b('Ver donos', 'donos:' + id) : b('Ver donos', 'donos:' + id)), o.feita ? (o.feita.lucro < 0 ? 'cn' : 'cg') : campo(v));
+    abre(o.feita ? 'Trade do Diário aberta' : 'Trade aberta', M3 ? Zt(o.feita ? 'Trade do Diário' : 'Detalhes da trade') + Zg(g, o.feita ? (o.feita.lucro < 0 ? 'de perda' : 'de ganho') : rl(v), 'md') + Za(o.feita ? dia(o.feita.data) + ', pelo value de hoje' : v.titulo) : `${r ? `<small class="rt">${r[0]}</small>` : ''}<h2 class="num ${N2(g)}">${r ? r[1] : g}</h2><p>${o.feita ? dia(o.feita.data) + ', pelo value de hoje' : v.titulo}</p>`, ab + (M3 ? det3 : M2 ? det2 : det)(t, v), o.feita ? b('Apagar', 'apagaTrade:' + id, 't') : id.startsWith('pg') ? '' : b('Mudar itens', `carrega:${id}:${k}`, 't') + (o.pessoa ? b('Abrir trade', 'roblox:' + id) : o.salva ? b('Apagar', 'apagaIdeia:' + id, 't') + b('Ver donos', 'donos:' + id) : b('Ver donos', 'donos:' + id)), o.feita ? (o.feita.lucro < 0 ? 'cn' : 'cg') : campo(v));
   }
   function fRoblox(id, pessoa, chave) {
     const o = acha(id), t = o.degraus ? o.degraus[0] : o, p = pessoa || o.pessoa; falta = { t, id, chave };
-    abre('Aqui abre o Roblox', '<h2 class="a">Aqui abre o Roblox</h2>', `<p class="txt">No app, abre a página de trade com <b style="display:inline;margin:0">${esc(p)}</b>. Você marca os itens e envia: o último toque é sempre seu.</p><div style="padding:0 var(--m)">${(M2 ? tro2 : tro)(t, id)}</div><p class="txt sub">Como é teste, escolha o que acontece depois.</p>`, b('Sem resposta', 'fim:0', 't') + b('Aceitou', 'fim:1'));
+    abre('Aqui abre o Roblox', '<h2 class="a">Aqui abre o Roblox</h2>', `<p class="txt">No app, abre a página de trade com <b style="display:inline;margin:0">${esc(p)}</b>. Você marca os itens e envia: o último toque é sempre seu.</p><div style="padding:0 var(--m)">${(M3 ? Zr : M2 ? tro2 : tro)(t, id)}</div><p class="txt sub">Como é teste, escolha o que acontece depois.</p>`, b('Sem resposta', 'fim:0', 't') + b('Aceitou', 'fim:1'));
   }
   function fDonos(id) { const o = acha(id), it = o.recebo[0].id; abre('Donos do item', `<div class="ih">${ph(it)}<div class="f1"><h2>Donos</h2><p>${nome(it)}</p></div></div>`, A.donos(it).map(d => `<button type="button" class="L" data-a="dono:${id}:${d.chave}:${d.nome}"><span class="f1"><b class="c1">${esc(d.nome)}</b><small>Online ${d.online}</small></span><b class="${d.aberta ? 'sub' : ''}">${d.aberta ? 'Já abri' : 'Abrir trade'}</b></button>`).join(''), '', 's1'); }
   function fItem(id, onde = '', pos) {
@@ -1245,6 +1369,10 @@ var TELAS = (function () {
     const pe = onde ? b(onde[0] === 'n' ? 'Tirar do anúncio' : 'Tirar da trade', `tira:${onde}:${pos}`) : meus.length ? b(M2 ? 'Avaliar numa trade' : 'Avaliar', 'poe:dou:' + id) : b(meta ? 'Tirar meta' : 'Virar meta', 'alvo:' + id, 't') + b('Avaliar','poe:rec:' + id);
     const graf = `<svg viewBox="0 0 340 88" preserveAspectRatio="none" id="curva" role="img" aria-label="RAP em 90 dias: de ${f(curva[0])} para ${f(curva[45])}. Menor ${f(mn)}, maior ${f(mx)}."><path d="M0 87H340" stroke="var(--s2)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M${curva.map((y, k) => px(k).toFixed(1) + ' ' + py(y).toFixed(1)).join('L')}" fill="none" stroke="var(--r)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path id="fio" d="" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="fx sub num"><span>Menor ${f(mn)}</span><span>Maior ${f(mx)}</span></div>`;
     const cabI = `<div class="ih">${ph(id)}<div class="f1"><h2>${nome(id)}</h2><p class="${cs[0]}">${cs[1]}</p></div></div>`;
+    if (M3) return abre('Item aberto', cabI, Zb('Quanto vale', `<div class="zdo"><span><small>RAP</small><b class="num r ${u(x.rap)}">${f(x.rap)}</b></span><span><small>Value</small><b class="num ${u(x.value || 0)}">${x.value != null ? f(x.value) : 'Sem value'}</b></span></div>`, meus.length ? `Você tem ${meus.length}` : 'Você não tem') +
+      Zb('RAP em 90 dias', `<div class="gr">${graf}</div>`, `<span id="ler">${pc((curva[45] / curva[0] - 1) * 100)}</span>`) +
+      Zb('Numa trade', l('Se você der, peça a mais', `${f(q.pedir[0])} a ${f(q.pedir[1])}`) + l('Se você pegar, dê a mais', `${f(q.dar[0])} a ${f(q.dar[1])}`) + (q.pedem ? l('Pedem este item', plural(q.pedem, 'anúncio', 'anúncios')) : '') + (meus.length && !onde ? `<div class="fi"><span>Usar nas sugestões</span>${sw('usa:' + id, meus[0].usar, 'Usar nas sugestões')}</div>` : '')) +
+      Zb('Como ele vende', l('Demanda', q.demanda + (q.estimada ? ', pelas vendas' : '')) + l('Vendas por dia', d1(x.vendas), { pos: 'g', neg: 'n' }[q.giro]) + (x.tendencia >= 0 ? l('Tendência', TEND[x.tendencia]) : '')), pe);
     if (M2) return abre('Item aberto', cabI, B('Quanto vale', cp(`<div class="pr">${rn('RAP', f(x.rap), 'r')}${rn('Value', x.value != null ? f(x.value) : 'Sem value')}</div>`), { dir: meus.length > 1 ? `Você tem ${meus.length} cópias` : meus.length ? 'Você tem 1' : 'Você não tem' }) +
       B('Numa trade', l('Se você der, peça a mais', `${f(q.pedir[0])} a ${f(q.pedir[1])}`, 'g') + l('Se você pegar, dê a mais até', f(q.dar[1])) + (q.pedem ? l('Pessoas pedindo este item', q.pedem) : '') + (meus.length && !onde ? `<div class="fi" style="min-height:60px"><span>Usar nas sugestões</span>${sw('usa:' + id, meus[0].usar, 'Usar nas sugestões')}</div>` : '')) +
       B('Como ele vende', l('Demanda', q.demanda + (q.estimada ? ', pelas vendas' : '')) + l('Vendas por dia', d1(x.vendas), { pos: 'g', neg: 'n' }[q.giro]) + (x.tendencia >= 0 ? l('Tendência', TEND[x.tendencia]) : '')) +
@@ -1262,7 +1390,7 @@ var TELAS = (function () {
     const cop = id => D.inventario.filter(x => x.id === id && (k === 'dou' || !x.hold)).length;
     let L = A.buscar(q, meu).filter(id => k === 'meta' ? !conta(id) && !D.inventario.some(x => x.id === id) : meu ? conta(id) < cop(id) : true), fora = [];
     if (k === 'dou' && q) fora = A.buscar(q).filter(id => !D.inventario.some(x => x.id === id));
-    const li = id => { const h = meu && D.inventario.filter(x => x.id === id).every(x => x.hold), n = cop(id) - conta(id); return linha(id, `poe:${k}:${id}`, M2 ? vl(id) : num(f(val(id))), h && !fora.includes(id) ? ['Em hold', 'h'] : meu && n > 1 ? [n + ' cópias'] : ''); };
+    const li = id => { const h = meu && D.inventario.filter(x => x.id === id).every(x => x.hold), n = cop(id) - conta(id); return linha(id, `poe:${k}:${id}`, M3 ? Zv(id) : M2 ? vl(id) : num(f(val(id))), h && !fora.includes(id) ? ['Em hold', 'h'] : meu && n > 1 ? [n + ' cópias'] : ''); };
     return L.slice(0, 30).map(li).join('') + (fora.length ? `<p class="pe sub">Fora do seu inventário</p>` + fora.slice(0, 30).map(li).join('') : '') || nada(q ? 'Nenhum item com esse nome.' : 'Nenhum item livre para escolher.');
   }
   function fPega(k) { pg = k; abre('Escolher item: ' + PEGA[k].toLowerCase(), `<h2 class="a">${PEGA[k]}</h2><div style="height:14px"></div><input class="in" data-q="pega" type="search" enterkeyhint="search" placeholder="Buscar item" aria-label="Buscar item">`, `<div id="pega">${listaPega('')}</div>`, '', 's1', true); }
@@ -1275,10 +1403,10 @@ var TELAS = (function () {
   /* ---------- desenho e toques ---------- */
   const NOMES = [['agora', 'Agora'], ['itens', 'Itens'], ['trades', 'Trades'], ['anuncios', 'Anúncios']], ordem = t => NOMES.findIndex(n => n[0] === t);
   function pinta(topo) {
-    const y = tela.scrollTop; tela.innerHTML = (M2 ? V2 : V)[U.tab](); $('topo').hidden = !M2; $('topo').innerHTML = M2 ? cabeca() : '';
+    const y = tela.scrollTop; tela.innerHTML = tl()[U.tab](); $('topo').hidden = !M2 && !M3; $('topo').innerHTML = M3 ? cabeca3() : M2 ? cabeca() : '';
     $('nav').innerHTML = NOMES.map(n => `<button type="button" data-a="ir:${n[0]}" ${U.tab === n[0] ? 'aria-current="page"' : ''}>${n[1]}</button>`).join('');
     tela.scrollTop = topo === undefined ? y : topo;
-    GUARDA.g.tela = { tab: U.tab === 'widget' ? 'agora' : U.tab, seg: U.seg, ord: U.ord, forma: U.forma, per: U.per, ab: U.ab }; GUARDA.salva(); aoMudar();
+    GUARDA.g.tela = { tab: ordem(U.tab) < 0 ? 'agora' : U.tab, seg: U.seg, ord: U.ord, forma: U.forma, per: U.per, ab: U.ab }; GUARDA.salva(); aoMudar();
   }
   function vai(t, sg) {
     cala(); fecha(); const de = U.tab, l = ordem(t) - ordem(de); U.rol[de] = tela.scrollTop; if (sg) U.seg[t] = sg; U.novo = U.antiga = null; U.tab = t; pinta(sg || !l ? 0 : U.rol[t] || 0);
@@ -1332,7 +1460,7 @@ var TELAS = (function () {
   };
   const toca = (t, extra) => { const p = t.dataset.a.split(':'), fn = p.shift(); F[fn](...p, ...(extra || [])); };
   $('app').addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (t) toca(t); });
-  $('app').addEventListener('input', e => { const q = e.target.dataset.q; if (q === 'itens') { U.q = e.target.value; $('lista').innerHTML = (M2 ? V2 : V).lista(); } else if (q === 'pega') $('pega').innerHTML = listaPega(e.target.value); else if (q === 'data' && e.target.value) U.antiga.data = Math.min(Date.now(), new Date(e.target.value + 'T12:00').getTime()); });
+  $('app').addEventListener('input', e => { const q = e.target.dataset.q; if (q === 'itens') { U.q = e.target.value; $('lista').innerHTML = tl().lista(); } else if (q === 'pega') $('pega').innerHTML = listaPega(e.target.value); else if (q === 'data' && e.target.value) U.antiga.data = Math.min(Date.now(), new Date(e.target.value + 'T12:00').getTime()); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); if (e.key === 'Enter' && e.target.id === 'rbx') folha.querySelector('.ff .b:last-child').click(); });
   document.addEventListener('touchstart', () => {}, { passive: true });
   document.addEventListener('pointermove', e => {
@@ -1343,8 +1471,8 @@ var TELAS = (function () {
   APP.ouvir(e => { if (e.tipo === 'tempo') vivo(); else if (e.tipo === 'aviso') { const x = [e.texto, e.oferta ? '<button type="button" data-a="verAviso:' + e.oferta + '">Ver</button>' : '']; if (folha.hidden) diz(...x); else espera = x; } });
   F.verAviso = id => { vai('anuncios', 'Dos outros'); if (acha(id)) fTrade(id); };
   GUARDA.falhou = () => diz('Não salvou. O que você mexer agora some ao fechar.');
-  return { pinta, vai, diz, U, onde() { if (!folha.hidden) return nomeF; const t = NOMES.find(n => n[0] === U.tab); return (t ? t[1] : 'Widget') + (U.novo ? ', montar anúncio' : U.antiga ? ', trade antiga' : U.seg[U.tab] ? ', ' + U.seg[U.tab] : ''); },
-    quando(f) { aoMudar = f; }, modo(v) { if (v === M2) return; M2 = v; fecha(); pinta(0); }, limpa() { fecha(); cala(); Object.assign(U, { rol: {}, novo: null, antiga: null, q: '', filtro: '', forma: 'Todos', ab: false }); if (U.tab === 'widget') U.tab = 'agora'; pinta(0); }, widget() { fecha(); cala(); U.tab = 'widget'; pinta(0); } };
+  return { pinta, vai, diz, U, onde() { if (!folha.hidden) return nomeF; const t = NOMES.find(n => n[0] === U.tab); return (t ? t[1] : U.tab === 'pecas' ? 'Peças' : 'Widget') + (U.novo ? ', montar anúncio' : U.antiga ? ', trade antiga' : U.seg[U.tab] ? ', ' + U.seg[U.tab] : ''); },
+    quando(f) { aoMudar = f; }, modo(n) { if (M2 === (n === 2) && M3 === (n === 3)) return; M2 = n === 2; M3 = n === 3; if (U.tab === 'pecas' && !M3) U.tab = 'agora'; fecha(); pinta(0); }, pecas() { fecha(); cala(); U.novo = U.antiga = null; U.tab = 'pecas'; pinta(0); }, limpa() { fecha(); cala(); Object.assign(U, { rol: {}, novo: null, antiga: null, q: '', filtro: '', forma: 'Todos', ab: false }); if (ordem(U.tab) < 0) U.tab = 'agora'; pinta(0); }, widget() { fecha(); cala(); U.tab = 'widget'; pinta(0); } };
 })();
 </script>
 
@@ -1393,7 +1521,107 @@ var CSS_M2 = `
 .m2 #folha .L{background:var(--toc);border:0;margin-bottom:3px}.m2 #folha .seg{background:#000;padding:0 var(--m) 10px;gap:4px}.m2 #folha .seg button{height:46px;font-size:15px;letter-spacing:-.02em;background:var(--toc)}.m2 #folha .seg [aria-pressed=true]{background:#fff}
 .m2 #tela>.tit{padding-top:16px!important}
 @media(max-width:380px){.m2{--t2:38px;--t2u:29px}.m2 .rn b.u{font-size:26px}.m2 .r2{gap:10px;padding:10px}.m2 .cs{gap:5px}.m2 .cs b{font-size:14px}.m2 .dr .ph{width:34px;height:34px}.m2 #topo .seg button{font-size:14px}}`;
+/* O DESIGN SYSTEM. Valores soltos só na parte 1; o resto usa var(). Texto: redesign-sistema.md */
+var CSS_CZ = `
+.cz{
+/* 1. valores */
+--verde:#3ddc97;--rosa:#ff86a3;--laranja:#ff8f4a;--roxo:#bda7ff;--azul:#7fa6ff;--preto:#000;--branco:#fff;--cinza1:#1c1c1c;--cinza2:#2b2b2b;--cinza3:#303030;--cinza4:#383838;--cinza5:#a8a8b0;--preto17:rgba(0,0,0,.17);--preto75:rgba(0,0,0,.75);--cinzaBarra:rgba(127,127,140,.38);
+--e1:2px;--e2:4px;--e3:8px;--e4:12px;--e5:16px;--e6:24px;
+/* 2. papéis: cores */
+--ganho:var(--verde);--perda:var(--rosa);--precisa:var(--laranja);--espera:var(--roxo);--rap:var(--azul);--sugestao:var(--branco);
+--fundo:var(--preto);--bloco:var(--cinza1);--linha:var(--cinza2);--fixo:var(--cinza3);--toque:var(--cinza4);--texto:var(--branco);--apoio:var(--cinza5);
+/* 2. papéis: letra */
+--forte:900;--firme:800;--comum:600;--junto:-.03em;
+--manchete:104px;--manchete8:84px;--manchete10:68px;--manchete12:56px;--mancheteU:46px;--cartao:64px;--cartaoU:46px;--listaN:40px;--listaU:34px;--titulo:28px;--ajuda:22px;--corpo:18px;--detalhe:15px;
+/* 2. papéis: medidas */
+--margem:var(--e5);--costura:var(--e1);--divisa:var(--e3);--raio:0;--aCartaz:256px;--aBotao:56px;--aGrande:72px;--aAba:52px;--aAjuste:52px;--aLinha:84px;--aLinhaG:112px;--aToque:48px;--fotoM:64px;--fotoL:88px;--fotoD:40px;--aQuadro:136px;--foto1:128px;--foto4:64px;--icone:24px;--traco:3px;--barra:8px;--lCurto:84px;--toqueT:.09s;
+/* nomes que a base usa */
+--g:var(--ganho);--n:var(--perda);--w:var(--precisa);--h:var(--espera);--r:var(--rap);--s0:var(--fundo);--s1:var(--bloco);--s2:var(--toque);--ln:var(--linha);--sub:var(--apoio);--m:var(--margem);--foto:var(--fotoM);--lin:var(--aLinha);--pb:var(--branco);--pc:var(--preto);--tb:var(--toque);
+font-size:var(--corpo)}
+/* 3. superfícies e estados */
+.cz .S{background:var(--fundo);color:var(--texto);--pb:var(--branco);--pc:var(--preto);--tb:var(--toque);--sb:var(--apoio);--bb:var(--cinzaBarra)}
+.cz .S.s1{background:var(--bloco)}.cz .S.fx0{background:var(--fixo)}
+.cz .S:is(.cg,.cw,.ch,.cr,.cn,.cb){color:var(--preto);--pb:var(--preto);--pc:var(--branco);--tb:var(--preto17);--sb:var(--preto);--bb:var(--preto17)}
+.cz .S.cg{background:var(--ganho)}.cz .S.cn{background:var(--perda)}.cz .S.cw{background:var(--precisa)}.cz .S.ch{background:var(--espera)}.cz .S.cr{background:var(--rap)}.cz .S.cb{background:var(--sugestao)}
+.cz .S.feito{background:var(--bloco);color:var(--apoio);--pb:var(--toque);--pc:var(--branco);--tb:var(--toque);--sb:var(--apoio)}.cz .feito .ph{opacity:.35}
+/* cabeçalho e menu: o que não rola é um tom mais claro */
+.cz #topo{flex:none;background:var(--fixo);padding-top:var(--topo);border-bottom:var(--costura) solid var(--fundo)}
+.cz #topo h1{padding:0 var(--margem) var(--e4);font-size:var(--listaN);font-weight:var(--forte);line-height:1;letter-spacing:-.02em}
+.cz .seg{gap:var(--costura);padding:var(--costura) 0 0;background:var(--fundo)}
+.cz .seg button{height:var(--aAba);background:var(--fixo);color:var(--texto);font-size:var(--ajuda);font-weight:var(--firme)}
+.cz .seg button:active{background:var(--toque)}.cz .seg [aria-pressed=true]{background:var(--branco);color:var(--preto)}
+.cz #nav{background:var(--fixo);border-top:var(--costura) solid var(--fundo)}.cz #nav [aria-current]{background:var(--branco);color:var(--preto)}
+/* título, grande, apoio */
+.cz .ztit{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e4)}
+.cz .ztit h2{flex:none;max-width:100%;font-size:var(--titulo);font-weight:var(--forte);line-height:1.05;letter-spacing:-.01em}
+.cz .zdi{overflow:hidden;font-size:var(--corpo);color:var(--sb,var(--apoio))}.cz .zqm{display:flex}.cz .zqm>:last-child{flex:none}
+.cz .zgr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--e3);font-size:var(--manchete);font-weight:var(--forte);line-height:.86;letter-spacing:var(--junto);text-wrap:balance}
+.cz .zgr.m{font-size:var(--manchete8)}.cz .zgr.p{font-size:var(--manchete10);line-height:.9}.cz .zgr.q{font-size:var(--manchete12);line-height:.92}.cz .zgr.u{font-size:var(--mancheteU);line-height:.95}
+.cz .zgr.md{font-size:var(--cartao)}.cz .zgr.md.u{font-size:var(--cartaoU)}.cz .zgr.fr{font-size:var(--listaN);line-height:.95}.cz .zgr.li{font-size:var(--listaN);line-height:1}.cz .zgr.li.u{font-size:var(--listaU)}
+.cz .zgr small{font-size:var(--ajuda);font-weight:var(--firme);line-height:1.2;letter-spacing:0}.cz .zgr.li{column-gap:var(--e2)}.cz .zgr.li small{font-size:var(--corpo);font-weight:var(--comum);color:var(--apoio)}
+.cz .zap{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e4);margin-top:var(--e3);font-size:var(--ajuda);line-height:1.15}.cz .zap small{flex:none;font-size:var(--corpo);color:var(--sb)}.cz .zap>span{overflow-wrap:anywhere}
+.cz .zme{font-size:var(--titulo);font-weight:var(--forte);line-height:1.1;letter-spacing:-.01em}.cz .zmi{font-size:var(--detalhe);color:var(--apoio)}
+/* cartaz, cartão, bloco */
+.cz .zcz{display:flex;flex-direction:column;min-height:var(--aCartaz);padding:var(--e5) var(--margem);border-bottom:var(--costura) solid var(--fundo)}.cz .zcz.cheio{min-height:62%}.cz .zcz.todo{min-height:100%}
+.cz .zpe{margin-top:auto;padding-top:var(--e5)}
+.cz .zcd{padding:var(--e5) var(--margem);border-bottom:var(--costura) solid var(--fundo)}.cz .zcd>.zgr,.cz .zfo{margin-top:var(--e5)}
+.cz .corpo .zcd{padding-top:var(--e6);border-bottom:var(--divisa) solid var(--bloco)}
+.cz .zfo{display:flex;align-items:center;gap:var(--e4)}.cz .zfo .ph{width:var(--fotoL);height:var(--fotoL)}
+.cz .zbl{border-bottom:var(--divisa) solid var(--bloco)}.cz .zbl>.ztit{padding:var(--e6) var(--margem) var(--e4)}
+.cz .zbl>:is(.L,.fi):last-child,.cz #lista>.L:last-child{border-bottom:0}
+.cz .zfm{padding:var(--e5) var(--margem)}.cz .zfm>.bs:first-child{margin-top:0}.cz .zfm .bs+.bs{margin-top:var(--costura)}
+.cz .zet{display:table;padding:var(--e2) var(--e3);margin-bottom:var(--e4);background:var(--pb);color:var(--pc);font-weight:var(--forte);line-height:1.1}
+.cz .med{gap:var(--e4);margin-top:var(--e4)}.cz .bar{height:var(--barra);background:var(--bb,var(--cinzaBarra))}
+/* botões */
+.cz .bs{gap:var(--costura);margin-top:var(--e5)}
+.cz .b{min-height:var(--aBotao);padding:0 var(--e3);gap:var(--e3);font-size:var(--ajuda);font-weight:var(--firme);border-radius:var(--raio);background:var(--pb);color:var(--pc)}
+.cz .b.t{background:var(--tb);color:inherit}.cz .b.xl{min-height:var(--aGrande);font-size:var(--titulo)}.cz .b.xl:not(.mn):not(:only-child){flex:2}.cz .b.mn{font-size:var(--ajuda)}
+.cz .b.pq{width:var(--lCurto);min-height:var(--aToque);margin-right:var(--e4);background:var(--precisa);color:var(--preto);font-size:var(--corpo)}
+.cz .b svg{width:var(--icone);height:var(--icone)}
+/* a trade */
+.cz .ztr{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:var(--e3);width:100%;margin-top:var(--e5)}
+.cz .ztr small{display:block;text-align:center;font-size:var(--corpo);color:var(--sb,var(--apoio))}
+.cz .ztr i{height:var(--aQuadro);display:flex;align-items:center;font-size:var(--titulo);font-weight:var(--forte);font-style:normal}
+.cz .ztr .q{height:var(--aQuadro);display:flex;flex-wrap:wrap;gap:var(--e2);justify-content:center;align-content:center;align-items:center;transition:transform var(--toqueT)}.cz .ztr:active .q{transform:scale(.96)}
+.cz .ztr .q .ph{width:var(--foto4);height:var(--foto4)}.cz .ztr .q.um .ph{width:var(--foto1);height:var(--foto1)}
+.cz .ztr .q.mi{padding:0 calc((50% - var(--foto4)) / 2)}.cz .ztr .q.mi .ph{width:calc(var(--foto4) - var(--e5));height:calc(var(--foto4) - var(--e5))}.cz .ztr .q b{width:100%;text-align:center}
+/* linhas */
+.cz .L{gap:var(--e4);min-height:var(--aLinha);padding:var(--e3) var(--margem);border-bottom:var(--costura) solid var(--linha)}
+.cz .L.it{min-height:var(--aLinhaG)}.cz .L.it .ph{width:var(--fotoL);height:var(--fotoL)}.cz .L.bx{min-height:var(--aAjuste)}
+.cz .L b{font-weight:var(--firme)}.cz .L b.zme{font-weight:var(--forte)}.cz .f1>small{font-size:var(--detalhe);margin-top:var(--e1)}.cz .L small.g{color:var(--ganho)}
+.cz button.L:active,.cz .L button:active{background:var(--bloco)}
+.cz .zln{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e3);margin-top:var(--e2)}.cz .zst{display:flex;align-items:baseline;gap:var(--e2);flex:none;font-weight:var(--firme)}.cz .zst small,.cz .znr small{margin:0;font-size:var(--detalhe);font-weight:var(--comum);color:var(--apoio)}
+.cz .L .bar{margin-top:var(--e2)}
+.cz .znr{flex:none;text-align:right}.cz .znr b{display:block;font-size:var(--ajuda);font-weight:var(--firme);line-height:1.1}.cz .znr small{display:block}
+.cz .zdu{display:flex}.cz .zdu .L{border:0;flex:1}.cz .zdu .L+.L{flex:none;width:auto}.cz .L .mais{width:var(--fotoM);height:var(--fotoM);background:var(--bloco)}.cz .zdu .L:active .mais{background:var(--toque)}
+.cz .L.dia .zln{margin:0}.cz .L.dia .tr{gap:var(--e1);margin-top:var(--e2)}.cz .L.dia .ph{width:var(--fotoD);height:var(--fotoD)}.cz .L.dia .tr em{padding:0 var(--e2) 0 var(--e2)}.cz .L.dia .tr em:first-child{padding-left:0}
+.cz .L.fi0{padding:0 var(--e4) 0 0}.cz .L.fi0>.fx{gap:var(--e4);min-height:var(--aLinha);padding:var(--e3) 0 var(--e3) var(--margem)}.cz .L.fi0 .b.pq{margin:0}
+.cz .fi{gap:var(--e4);min-height:var(--aAjuste);margin:0 var(--margem);border:0;border-bottom:var(--costura) solid var(--linha)}.cz .fi b{flex:none;font-size:var(--ajuda);font-weight:var(--firme)}
+.cz .zul{padding:0 var(--margem) var(--e5)}.cz .zul li{padding:var(--e3) 0;line-height:1.25;border-bottom:var(--costura) solid var(--linha)}.cz .zul li:last-child{border:0}.cz .zul b{font-weight:var(--forte)}
+.cz .zvz{padding:var(--e5) var(--margem) var(--e6);color:var(--apoio)}.cz .eu{width:var(--fotoM);height:var(--fotoM);color:var(--apoio);background:var(--bloco);border-radius:var(--raio)}
+/* campo, chave, opções */
+.cz .buscar{padding:var(--e4) var(--margem)}.cz .in{height:var(--aBotao);padding:0 var(--e4);background:var(--toque);color:var(--texto);font-size:var(--ajuda);border-radius:var(--raio)}.cz .in:focus{box-shadow:inset 0 0 0 var(--traco) var(--branco)}.cz .in::placeholder{color:var(--texto);opacity:.75}
+.cz .zbo{display:flex;gap:var(--costura);padding-top:0}.cz .zbo .in{flex:1}.cz .zbo .b{flex:none;width:auto;padding:0 var(--e5)}
+.cz .chips{gap:var(--costura);padding:0 var(--margem) var(--e5)}.cz .chips button{height:var(--aToque);background:var(--bloco);font-weight:var(--firme)}.cz .chips [aria-pressed=true]{background:var(--branco);color:var(--preto)}
+/* folha */
+.cz #fundo{background:var(--preto75)}.cz #folha{background:var(--fundo)}.cz .fh{padding:var(--e5) var(--margem);border-bottom:var(--costura) solid var(--fundo)}.cz .fh.s1{background:var(--fixo)}
+.cz .fh .ztit{padding-right:var(--aBotao)}.cz .fh .ztit h2{padding:0;font-size:var(--titulo);line-height:1.05;letter-spacing:-.01em}.cz .fh .zgr{margin-top:var(--e4)}.cz .fh h2.a{font-size:var(--listaN);line-height:1}.cz .fh>p.sub{font-size:var(--corpo)}
+.cz .ih{gap:var(--e5)}.cz .ih .ph{width:var(--aLinhaG);height:var(--aLinhaG)}.cz .fh .ih h2{font-size:var(--titulo);line-height:1.05}
+.cz .ff.S{background:var(--fixo);gap:var(--costura);padding-top:var(--e4)}
+.cz #folha .L{border-color:var(--linha)}.cz #folha button.L:active{background:var(--bloco)}.cz #folha .seg{padding:0;background:var(--fundo)}.cz #folha .seg button{background:var(--fixo)}.cz #folha .seg [aria-pressed=true]{background:var(--branco)}
+.cz .zdo{display:grid;grid-template-columns:1fr 1fr;gap:var(--e4);padding:0 var(--margem) var(--e5)}.cz .zdo small{display:block;font-size:var(--corpo);color:var(--apoio)}.cz .zdo b{font-size:var(--listaN);font-weight:var(--forte);line-height:1;letter-spacing:-.02em}.cz .zdo b.u{font-size:var(--listaU)}
+.cz .gr{padding:0 var(--margem) var(--e5)}.cz .txt{padding:var(--margem)}
+/* aviso */
+.cz #toast{background:var(--branco);color:var(--preto);min-height:var(--aAjuste);font-weight:var(--firme)}
+/* tela das peças */
+.cz .zex{padding:0 var(--margem) var(--e5)}.cz .zex .zgr,.cz .zex>.zme,.cz .zex>p{display:flex;margin-top:var(--e4)}.cz .zco{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--costura)}.cz .zco span{min-height:var(--aGrande);padding:var(--e3) var(--e4);display:flex;align-items:end;font-weight:var(--firme)}
+.cz .zfs{display:flex;align-items:center;justify-content:space-around}.cz .zfs>.ph{width:var(--foto1);height:var(--foto1)}.cz .zbl>.zcd{border-bottom:var(--costura) solid var(--fundo)}
+.cz .Wl{gap:var(--e5);padding:0 var(--margem) var(--e5)}.cz .Wl b{font-weight:var(--forte)}
+@media(max-width:380px){.cz{--listaN:38px;--listaU:32px;--manchete8:80px;--manchete10:64px}}`;
+/* na ordem: o novo, o original e os antigos */
 var ESTILOS = [
+  { id: 'cartaz2', nome: 'Cartaz', m3: true, sobre: 'O Cartaz organizado: título em cada bloco, rótulo em cada número', css: CSS_CZ },
+  { id: 'cartaz', nome: 'Cartaz original', sobre: 'O do teste 3, para comparar', css: '' },
   { id: 'largo2', nome: 'Largo 2', m2: true, sobre: 'O Largo com a separação do Cartaz: cabeçalho fixo, blocos com título, tudo com nome', css: CSS_M2 },
   { id: 'largo2n', nome: 'Largo 2 Noite', m2: true, sobre: 'O mesmo Largo 2 com as cores do Noite', css: `
 .e-largo2n{--g:#3ddc97;--n:#ff86a3;--w:#ff8f4a;--h:#bda7ff;--r:#7fa6ff;--s1:#111113;--cab:#26262b;--toc:#1f1f23;--s2:#35353c}
@@ -1411,7 +1639,6 @@ var ESTILOS = [
 .e-largo .big{line-height:.98}.e-largo .T h2.num,.e-largo .fh h2{line-height:1}
 .e-largo .T{padding-top:30px;padding-bottom:20px}.e-largo .T.um{padding-top:var(--topo)}.e-largo .seg button{height:58px;font-size:16px;letter-spacing:-.02em}.e-largo .b{letter-spacing:-.02em}.e-largo .chips button{letter-spacing:-.03em}
 .e-largo .leg{min-height:24px}.e-largo .leg small{font-size:15px}.e-largo #nav button{font-size:15px}` },
-  { id: 'cartaz', nome: 'Cartaz', sobre: 'O do teste 3, para comparar', css: '' },
   { id: 'noite', nome: 'Noite', sobre: 'Reprovado no teste 3', css: `
 .e-noite{--fd:"HelveticaNeue-CondensedBlack","Arial Narrow",Impact,sans-serif;--ft:-apple-system,"Segoe UI",sans-serif;--est:normal;--w8:900;
 --b1:100px;--b2:82px;--b3:66px;--b4:54px;--b5:44px;--t2:52px;--t2u:42px;--t3:32px;--t3u:28px;--t4:25px;--t5:19px;--t6:16px;--lin:60px;--foto:44px;--linG:78px;--fotoG:60px;--quadro:112px;--um:104px;--gr:54px;--bt:54px;--s1:#141416;--tr:-.02em}
@@ -1432,10 +1659,10 @@ var ESTILOS = [
   const SITS = [['normal', 'Normal'], ['vazia', 'Conta vazia'], ['dois', 'Só 2 itens'], ['limite', 'Limite de 60'], ['parada', 'Fila parada'], ['longos', 'Nomes longos']];
   const AVISOS = { overpay: ['Overpay', 'Exemplo: overpay em um item seu.'], item: ['Item mudou', 'Exemplo: o value de um item seu caiu.'], limite: ['Limite de 60', 'Exemplo: limite de 60 atingido. Continua sozinho.'] };
   $('estilos').textContent = ESTILOS.map(e => e.css).join('\n');
-  const cls = e => 'app e-' + e.id + (e.m2 ? ' m2' : ''), est = id => ESTILOS.find(e => e.id === id), nomeE = id => (est(id) || { nome: id }).nome;
-  /* estilo novo do teste 6: abre nele uma vez, os votos continuam */
-  if (G.novo !== 6) { G.novo = 6; G.estilo = 'largo2'; }
-  const aplica = () => { const e = est(G.estilo) || ESTILOS[0]; G.estilo = e.id; $('app').className = cls(e); if (e.m2) $('opb').classList.remove('some'); TELAS.modo(!!e.m2); };
+  const fixo = e => e.m2 || e.m3, cls = e => 'app e-' + e.id + (e.m2 ? ' m2' : e.m3 ? ' cz' : ''), est = id => ESTILOS.find(e => e.id === id), nomeE = id => (est(id) || { nome: id }).nome;
+  /* estilo novo do teste 8: abre nele uma vez, os votos e comentários continuam */
+  if (G.novo !== 8) { G.novo = 8; G.estilo = 'cartaz2'; }
+  const aplica = () => { const e = est(G.estilo) || ESTILOS[0]; G.estilo = e.id; $('app').className = cls(e); if (fixo(e)) $('opb').classList.remove('some'); TELAS.modo(e.m3 ? 3 : e.m2 ? 2 : 1); };
 
   /* comentários: { id, tela, estilo, teste, texto }. Ficam em op, então passam de uma versão para a outra */
   const TESTE = document.querySelector('meta[name="tt-versao"]').content.replace(/^.*(teste \d+).*$/, '$1'), OBS = G.obs || (G.obs = []), obf = $('obf');
@@ -1453,12 +1680,15 @@ var ESTILOS = [
   if (vv) { const k = () => $('op').style.setProperty('--kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px'); vv.addEventListener('resize', k); vv.addEventListener('scroll', k); }
   addEventListener('pagehide', () => GUARDA.ja()); document.addEventListener('visibilitychange', () => { if (document.hidden) GUARDA.ja(); });
   const voto = id => G.votos[id] || (G.votos[id] = { voto: '', motivo: '', tela: '' });
-  let ordem = [], certeza = false;
-  const mini = e => e.m2 ? `<span class="mini" aria-hidden="true"><span class="${cls(e)}"><span style="display:block;height:88px;background:var(--cab);margin-bottom:9px"></span><span class="bl S cg" style="display:block"><span class="bt"><b>Resultado</b></span><span class="cp" style="display:block"><span class="rn" style="display:block"><small>Você ganha</small><b class="num">+980</b></span><span class="bs"><span class="b">Abrir trade</span></span></span></span><span class="bl S s1" style="display:block"><span class="bt cr"><b>Pede um item seu</b></span><span class="tro" style="padding:12px 16px;margin:0"><span class="pn"><small>Você dá</small><br><br></span><span class="pn"><small>Você recebe</small><br><br></span></span></span></span></span>` : `<span class="mini" aria-hidden="true"><span class="app e-${e.id}"><span class="S K cg" style="display:flex"><span class="ini big num"><b style="font-weight:inherit"></b><h1 class="big num">+980</h1></span><span class="leg">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span><span class="S T pt" style="display:block"><h2 class="num g">+640</h2><span class="leg" style="display:block">Vale muito a pena</span></span></span></span>`;
+  let certeza = false, antigos = false;
+  const mini = e => e.m3 ? `<span class="mini" aria-hidden="true"><span class="${cls(e)}"><span id="topo" style="display:block;--topo:16px"><h1>Trades</h1></span><span class="S zcz cg"><span class="ztit"><h2>Resultado</h2></span><span class="zpe"><span class="zgr num">+980<small>de ganho</small></span><span class="zap">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span></span><span class="S zcd" style="display:block"><span class="ztit"><h2>Upgrade</h2></span><span class="zgr md num g">+640<small>de ganho</small></span></span></span></span>` : e.m2 ?`<span class="mini" aria-hidden="true"><span class="${cls(e)}"><span style="display:block;height:88px;background:var(--cab);margin-bottom:9px"></span><span class="bl S cg" style="display:block"><span class="bt"><b>Resultado</b></span><span class="cp" style="display:block"><span class="rn" style="display:block"><small>Você ganha</small><b class="num">+980</b></span><span class="bs"><span class="b">Abrir trade</span></span></span></span><span class="bl S s1" style="display:block"><span class="bt cr"><b>Pede um item seu</b></span><span class="tro" style="padding:12px 16px;margin:0"><span class="pn"><small>Você dá</small><br><br></span><span class="pn"><small>Você recebe</small><br><br></span></span></span></span></span>` : `<span class="mini" aria-hidden="true"><span class="app e-${e.id}"><span class="S K cg" style="display:flex"><span class="ini big num"><b style="font-weight:inherit"></b><h1 class="big num">+980</h1></span><span class="leg">Vale a pena</span><span class="bs"><span class="b">Abrir trade</span></span></span><span class="S T pt" style="display:block"><h2 class="num g">+640</h2><span class="leg" style="display:block">Vale muito a pena</span></span></span></span>`;
   const plural = n => n + (n === 1 ? ' comentário' : ' comentários'), porTela = l => [...new Set(l.map(o => o.tela))].map(t => [t, l.filter(o => o.tela === t)]);
   function desenha() {
     const y = opf.scrollTop, C = cheias(OBS), vs = C.filter(velha).length;
-    opf.innerHTML = `<div class="cab">Opções do teste<button type="button" data-o="fecha">Fechar</button></div>${ordem.map(id => { const e = ESTILOS.find(x => x.id === id), v = voto(id); return `<div class="oe ${G.estilo === id ? 'on' : ''}"><button type="button" data-o="estilo:${id}" aria-label="Usar o estilo ${e.nome}">${mini(e)}</button><div style="flex:1"><button type="button" class="no" data-o="estilo:${id}" aria-pressed="${G.estilo === id}"><b>${e.nome}</b><small>${e.sobre}</small></button><div class="ov"><button type="button" data-o="voto:${id}:sim" aria-pressed="${v.voto === 'sim'}">Aprovo</button><button type="button" data-o="voto:${id}:nao" aria-pressed="${v.voto === 'nao'}">Não aprovo</button></div>${v.voto ? `<textarea data-mot="${id}" placeholder="Por quê? (opcional)" aria-label="Motivo">${esc(v.motivo)}</textarea>` : ''}</div></div>`; }).join('')}
+    const cart = e => { const id = e.id, v = voto(id); return `<div class="oe ${G.estilo === id ? 'on' : ''}"><button type="button" data-o="estilo:${id}" aria-label="Usar o estilo ${e.nome}">${mini(e)}</button><div style="flex:1"><button type="button" class="no" data-o="estilo:${id}" aria-pressed="${G.estilo === id}"><b>${e.nome}</b><small>${e.sobre}</small></button><div class="ov"><button type="button" data-o="voto:${id}:sim" aria-pressed="${v.voto === 'sim'}">Aprovo</button><button type="button" data-o="voto:${id}:nao" aria-pressed="${v.voto === 'nao'}">Não aprovo</button></div>${v.voto ? `<textarea data-mot="${id}" placeholder="Por quê? (opcional)" aria-label="Motivo">${esc(v.motivo)}</textarea>` : ''}</div></div>`; };
+    opf.innerHTML = `<div class="cab">Opções do teste<button type="button" data-o="fecha">Fechar</button></div>${ESTILOS.slice(0, 2).map(cart).join('')}
+    <button type="button" class="ol" data-o="pecas">Ver as peças</button>
+    <button type="button" class="ol cl nt" data-o="antigos" aria-expanded="${antigos}">${antigos ? 'Esconder antigos' : `Antigos (${ESTILOS.length - 2})`}</button>${antigos ? `<div style="margin-top:10px">${ESTILOS.slice(2).map(cart).join('')}</div>` : ''}
     <h3>Observações gerais</h3><textarea class="tx geral" data-geral maxlength="6000" placeholder="Tudo o que você quer melhorar" aria-label="Observações gerais">${esc(G.geral || '')}</textarea><small data-st="geral" style="display:block;margin-top:4px;font-size:14px;color:#55555c">Salva sozinho</small>
     <h3>Comentários das telas <small>${C.length ? plural(C.length) : 'Toque em Comentar, no topo de qualquer tela'}</small></h3>
     ${C.length ? `<div class="os" style="${vs ? '' : 'grid-template-columns:1fr'}"><button type="button" data-o="lista" aria-expanded="${lista}">${lista ? 'Esconder' : 'Ver todos'}</button>${vs ? `<button type="button" data-o="velhas">${limpar ? 'Apagar mesmo?' : `Limpar antigos (${vs})`}</button>` : ''}</div>` : ''}${lista ? `<div style="margin-top:8px">${porTela(C).map(g => g[1].map(o => cartO(o, true)).join('')).join('')}</div>` : ''}
@@ -1487,9 +1717,10 @@ var ESTILOS = [
       naCaixa ? desenhaO() : desenha();
     },
     fechaObs() { obf.hidden = true; atual = null; tiraVazias(); $('obb').focus({ preventScroll: true }); },
-    lista() { lista = !lista; desenha(); },
+    lista() { lista = !lista; desenha(); }, antigos() { antigos = !antigos; desenha(); },
+    pecas() { G.estilo = 'cartaz2'; aplica(); TELAS.pecas(); O.fecha(); },
     velhas() { if (!limpar) { limpar = true; return desenha(); } limpar = false; for (let i = OBS.length; i--;) if (velha(OBS[i])) OBS.splice(i, 1); GUARDA.ja(); ponto(); desenha(); },
-    abre() { if (!obf.hidden) O.obs(); if (!opf.hidden) return O.fecha(); limpar = lista = false; apagar = ''; const pos = id => voto(id).voto === 'nao' ? 1 : 0; ordem = ESTILOS.map(e => e.id).sort((a, z) => pos(a) - pos(z)); certeza = false; opf.hidden = false; desenha(); opf.scrollTop = 0; opf.focus({ preventScroll: true }); },
+    abre() { if (!obf.hidden) O.obs(); if (!opf.hidden) return O.fecha(); limpar = lista = false; apagar = ''; antigos = ESTILOS.findIndex(e => e.id === G.estilo) > 1; certeza = false; opf.hidden = false; desenha(); opf.scrollTop = 0; opf.focus({ preventScroll: true }); },
     fecha() { opf.hidden = true; tiraVazias(); GUARDA.ja(); ponto(); $('opb').firstChild.focus({ preventScroll: true }); },
     estilo(id) { G.estilo = id; aplica(); GUARDA.salva(); desenha(); },
     voto(id, v) { const x = voto(id); x.voto = x.voto === v ? '' : v; x.tela = x.voto ? TELAS.onde() : ''; GUARDA.salva(); desenha(); },
@@ -1509,7 +1740,7 @@ var ESTILOS = [
   opf.addEventListener('focusin', e => { if (e.target.tagName === 'TEXTAREA') setTimeout(() => { if (e.target.isConnected) e.target.scrollIntoView({ block: 'nearest' }); }, 350); });
   /* descendo a tela o botão sai da frente; subindo um pouco ele volta */
   let ant = 0; const te = $('tela');
-  te.addEventListener('scroll', () => { const y = te.scrollTop, d = y - ant; if (y < 40 || d < -6 || est(G.estilo).m2) $('opb').classList.remove('some'); else if (d > 6) $('opb').classList.add('some'); ant = y; }, { passive: true });
+  te.addEventListener('scroll', () => { const y = te.scrollTop, d = y - ant; if (y < 40 || d < -6 || fixo(est(G.estilo))) $('opb').classList.remove('some'); else if (d > 6) $('opb').classList.add('some'); ant = y; }, { passive: true });
   TELAS.quando(() => { ponto(); if (!$('folha').hidden) $('opb').classList.remove('some'); });
   aplica(); TELAS.pinta(0);
   /* veio do toque no widget */

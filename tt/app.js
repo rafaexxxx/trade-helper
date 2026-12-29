@@ -352,9 +352,10 @@ const ESTILOS_W = {
   largo2: { cab: '#34343d', bloco: '#17171b', g: '#12e07f', w: '#ff7f33', h: '#a78bff', r: '#5b9dff', letra: FUTURA },
   largo2n: { cab: '#26262b', bloco: '#111113', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: FUTURA, escuro: true },
   largo: { cab: '#19191d', bloco: '#19191d', g: '#12e07f', w: '#ff7421', h: '#a78bff', r: '#4d94ff', letra: FUTURA },
-  cartaz: { cab: '#1c1c1c', bloco: '#1c1c1c', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['AvenirNextCondensed-Heavy', 'AvenirNextCondensed-DemiBold'] },
+  cartaz: { cheio: true, bloco: '#1c1c1c', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['AvenirNextCondensed-Heavy', 'AvenirNextCondensed-DemiBold'] },
   noite: { cab: '#141416', bloco: '#141416', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['HelveticaNeue-CondensedBlack', 'HelveticaNeue-Medium'], escuro: true },
 };
+ESTILOS_W.cartaz2 = ESTILOS_W.cartaz; // o Cartaz novo e o original usam o mesmo widget
 // Os mesmos textos da prévia do widget na página. Sem o terceiro texto, entra o contador.
 const FILA_W = {
   on: ['g', 'Próximo anúncio'],
@@ -367,7 +368,7 @@ const FILA_W = {
 // Desenho: guia-trade/redesign-sistema.md, "Widget".
 function montarWidget() {
   const d = dadosWidget();
-  const e = Object.prototype.hasOwnProperty.call(ESTILOS_W, d.estilo) ? ESTILOS_W[d.estilo] : ESTILOS_W.largo2;
+  const e = Object.prototype.hasOwnProperty.call(ESTILOS_W, d.estilo) ? ESTILOS_W[d.estilo] : ESTILOS_W.cartaz;
   const fila = FILA_W[d.estado];
   const conta = d.estado === 'on' || d.estado === 'lim';
   const variacao = (d.rap24 > 0 ? '+' : d.rap24 < 0 ? '−' : '') + Math.abs(d.rap24).toFixed(1).replace('.', ',') + '%';
@@ -424,6 +425,69 @@ function montarWidget() {
     if (fila[2]) texto(c, fila[2], medio ? 24 : 19, forte, true);
     else contador(c, medio ? 24 : 19, forte);
   };
+
+  // Cartaz: campos de cor inteiros e um número grande. Com a fila parada, o laranja toma tudo.
+  if (e.cheio) {
+    const preto = '#000000';
+    const parou = d.estado === 'acc';
+    const corFila = parou || d.estado === 'nada' ? e.w : d.estado === 'lim' ? e.h : e.bloco;
+    const letraFila = corFila === e.bloco ? '#ffffff' : preto;
+    // O espaço no fim estica o campo até a borda.
+    const linha = (pai, s, tamanho, cor, forte) => {
+      const l = pai.addStack();
+      texto(l, s, tamanho, cor, forte);
+      l.addSpacer();
+    };
+    // O contador já ocupa a linha toda; com espaço ao lado, encolheria.
+    const grandeFila = (pai, tamanho, tamanhoTexto) => (fila[2] ? linha(pai, fila[2], tamanhoTexto, letraFila, true) : contador(pai, tamanho, letraFila));
+    const campoRap = (c) => {
+      const t = c.addStack();
+      texto(t, 'RAP', 15, preto);
+      t.addSpacer();
+      texto(t, 'Teste', 15, preto);
+      linha(c, abreviar(d.rap), 44, preto, true);
+      linha(c, variacao + ' em 24 h', 15, preto);
+    };
+    if (medio) {
+      w.backgroundColor = new Color(corFila);
+      const dois = w.addStack();
+      const lado = (cor, tela) => {
+        const c = coluna(dois);
+        c.backgroundColor = new Color(cor);
+        c.setPadding(10, 14, 10, 14);
+        c.url = enderecoTT() + '?tela=' + tela;
+        c.addSpacer();
+        return c;
+      };
+      const a = lado(e.r, 'agora');
+      campoRap(a);
+      a.addSpacer();
+      const b = lado(corFila, 'anuncios');
+      linha(b, fila[1], 15, letraFila);
+      grandeFila(b, 44, 30);
+      linha(b, conta ? 'às ' + hora(d.proximo) : d.estado === 'off' ? 'Toque para ligar' : 'Toque para ver', 15, letraFila);
+      b.addSpacer();
+      return w;
+    }
+    w.backgroundColor = new Color(parou ? e.w : e.r);
+    const cima = coluna(w);
+    cima.setPadding(12, 14, 0, 14);
+    if (parou) {
+      const t = cima.addStack();
+      t.addSpacer();
+      texto(t, 'Teste', 15, preto);
+      linha(cima, 'Anúncios', 30, preto, true);
+      linha(cima, 'pararam', 30, preto, true);
+    } else campoRap(cima);
+    w.addSpacer();
+    costura();
+    const pe = coluna(w);
+    pe.backgroundColor = new Color(corFila);
+    pe.setPadding(7, 14, 11, 14);
+    linha(pe, parou ? 'Toque para' : fila[1], 14, letraFila);
+    grandeFila(pe, 24, 24);
+    return w;
+  }
 
   const cab = faixa(e.cab, 8, 6);
   texto(cab, medio ? 'nico_trades' : 'RAP', 13, '#ffffff', true);
