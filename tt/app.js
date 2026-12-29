@@ -853,39 +853,51 @@ function lerAnuncio(x) {
   return { id: String(a[0]), ms: msDe(a[1]), u: Number(a[2]) || 0, nome: String(a[3] || ''), da, robux: Math.max(Math.floor(Number(of.robux) || 0), 0), pede, tags: lista(pd.tags) };
 }
 
-// Os anúncios que pagam a mais por itens livres dele, do maior ganho (%) para o menor.
+// Por que um anúncio foi cortado: cada um conta em um motivo só.
+const CORTES = { falta: 'pede item que você não tem', adds: 'pede adds', tag: 'outra tag', baixo: 'ganho baixo', freio: 'freio', outro: 'seu, nunca mais, projected ou sem itens ou preço' };
+const ehAdds = (t) => /^(10|adds)$/i.test(String(t)); // a API manda número ou nome
+
+// Os anúncios que pagam a mais e pedem só itens livres dele. Primeiro os que pedem 1 item, depois o maior ganho (%).
 function acharOverpay(ads, nunca) {
   const livres = [];
   for (const id of Object.keys(TH.meus)) for (let k = 0; k < TH.meus[id]; k++) livres.push(id);
-  const r = { bons: [], tag: 0, freio: 0 };
+  const r = { bons: [], cortes: {} };
+  for (const k of Object.keys(CORTES)) r.cortes[k] = 0;
   for (const ad of ads) {
-    if (!ad.u || ad.u === TH.eu || nunca[ad.u] || !ad.pede.length || !ad.da.length) continue;
-    if (quantosTem(livres, ad.pede) < ad.pede.length) continue;
     // Uma tag junto do item pede algo a mais: a conta exata não vale.
-    if (ad.tags.length) {
-      r.tag++;
+    const corte = !ad.u || ad.u === TH.eu || nunca[ad.u] || !ad.da.length || (!ad.pede.length && !ad.tags.length) ? 'outro'
+      : quantosTem(livres, ad.pede) < ad.pede.length ? 'falta' : ad.tags.some(ehAdds) ? 'adds' : ad.tags.length ? 'tag' : '';
+    if (corte) {
+      r.cortes[corte]++;
       continue;
     }
     const dou = ad.pede.map(descreverItem);
     const rec = ad.da.map(descreverItem);
-    if (dou.concat(rec).some((i) => !(valorDe(i) > 0)) || rec.some((i) => i.projected)) continue;
+    if (dou.concat(rec).some((i) => !(valorDe(i) > 0)) || rec.some((i) => i.projected)) {
+      r.cortes.outro++;
+      continue;
+    }
     const d = dou.reduce((s, i) => s + valorDe(i), 0);
     const v = rec.reduce((s, i) => s + valorDe(i), 0) + ad.robux * 0.7; // o Roblox fica com 30% dos Robux
     const pct = ((v - d) / d) * 100;
-    if (pct < CACA_PCT || v - d < CACA_VALUE) continue;
+    if (pct < CACA_PCT || v - d < CACA_VALUE) {
+      r.cortes.baixo++;
+      continue;
+    }
     if (v > d * CACA_FREIO) {
-      r.freio++;
+      r.cortes.freio++;
       continue;
     }
     const nomes = (l) => l.map((i) => i.nome).join(' + ');
     r.bons.push({
-      u: ad.u, nome: ad.nome, ms: ad.ms, id: ad.id, pct,
+      u: ad.u, nome: ad.nome, ms: ad.ms, id: ad.id, pct, um: dou.length === 1,
       chave: ad.u + '|' + ad.da.slice().sort().join() + '|' + ad.robux + '|' + ad.pede.slice().sort().join(),
       ganho: '+' + fmtNum(v - d) + ' (' + textoPct(pct) + ')',
-      troca: 'Dá ' + nomes(dou) + '. Recebe ' + nomes(rec) + (ad.robux ? ' + ' + fmtNum(ad.robux) + ' Robux' : '') + '.',
+      quer: (dou.length === 1 ? 'Quer só o seu ' : 'Quer só os seus ') + nomes(dou),
+      recebe: 'Você recebe ' + nomes(rec) + (ad.robux ? ' + ' + fmtNum(ad.robux) + ' Robux' : ''),
     });
   }
-  r.bons.sort((a, b) => b.pct - a.pct);
+  r.bons.sort((a, b) => b.um - a.um || b.pct - a.pct);
   return r;
 }
 
@@ -944,13 +956,13 @@ async function cacar(o, nunca, vale) {
       const melhor = vai || r.bons[0];
       if (melhor) d.achado = { t: agora, ganho: melhor.ganho }; // para o widget
       noHist(d, {
-        novos, achados: r.bons.length, tag: r.tag, freio: r.freio, segura, avisos: vai ? 1 : 0,
-        melhor: melhor ? melhor.ganho + '. ' + melhor.troca : '', etapa: vai ? 'mandando o aviso' : '',
+        novos, achados: r.bons.length, cortes: r.cortes, segura, avisos: vai ? 1 : 0,
+        melhor: melhor ? melhor.ganho + '. ' + melhor.quer + '. ' + melhor.recebe : '', etapa: vai ? 'mandando o aviso' : '',
       });
       return vai;
     });
     if (manda) {
-      const n = novoAviso('tt-caca-' + manda.id, manda.ganho + ' de ' + (manda.nome || 'alguém'), manda.troca);
+      const n = novoAviso('tt-caca-' + manda.id, manda.quer, manda.recebe + '. Ganho: ' + manda.ganho);
       n.openURL = enderecoTrade(manda.u);
       try {
         await n.schedule();
@@ -1380,15 +1392,17 @@ function relatorioLab(est) {
   const c = objeto(ler('cacador'));
   const L = ['', 'Caçador: ' + (est.cacar ? 'ligado' : 'desligado') + ', regra +' + CACA_PCT + '% e +' + CACA_VALUE + ', freio ' + CACA_FREIO + 'x'];
   const hist = lista(c.hist);
-  const soma = (k) => hist.reduce((s, h) => s + (h[k] || 0), 0);
+  const cortes = (l) => Object.keys(CORTES).map((k) => CORTES[k] + ' ' + l.reduce((s, h) => s + (objeto(h.cortes)[k] || 0), 0)).join(', ');
   if (hist.length) {
-    L.push('- Últimas ' + hist.length + ' execuções: ' + soma('avisos') + ' avisos, ' + soma('freio') + ' cortes do freio, ' + soma('tag') + ' cortes por tag');
+    L.push('- Últimas ' + hist.length + ' execuções: ' + hist.reduce((s, h) => s + (h.avisos || 0), 0) + ' avisos');
+    const novas = hist.filter((h) => h.cortes); // as da rodada 6 não têm os motivos
+    if (novas.length) L.push('- Cortes em ' + novas.length + ' leituras (o mesmo anúncio pode contar de novo): ' + cortes(novas));
   }
   for (const o of Object.keys(CACA_ORIGENS)) L.push('- ' + CACA_ORIGENS[o] + ': ' + resumoOrigem(hist.filter((h) => h.o === o)));
   for (const h of hist.slice(-30)) {
     L.push('- ' + diaHora(h.t) + ' ' + CACA_ORIGENS[h.o] + (h.app ? ' (com o app aberto)' : '') + ': ' +
       (h.net === 1 ? 'internet ok, ' + h.ms + ' ms, ' : h.net === 0 ? 'sem internet, ' : '') + (h.ads != null && (h.erro || h.etapa) ? h.ads + ' anúncios, ' : '') + linhaCaca(h) +
-      (h.freio ? ', freio ' + h.freio : '') + (h.tag ? ', tag ' + h.tag : '') + (h.melhor ? '. Melhor: ' + h.melhor.slice(0, 200) : ''));
+      (h.cortes ? '. Cortes: ' + cortes([h]) : '') + (h.melhor ? '. Melhor: ' + h.melhor.slice(0, 200) : ''));
   }
   const g = objeto(ler('cacadas'));
   L.push('', 'Caçar seguido: ' + (lista(g.runs).length ? '' : 'não rodou') + (g.pulou ? ' ' + g.pulou + ' execuções saíram na hora (outra rodando ou há menos de 2 min)' : ''));
@@ -1417,9 +1431,18 @@ const COFRE_CHAVE = 'trade-test-rolimons';
 const AD_ENTRE_MS = 15 * MIN;
 const AD_FALHAS = 2; // recusas seguidas que param a fila
 const AD_FILA_MAX = 20;
-// Recusa só por tempo (houve anúncio há pouco): a fila espera. Limite e captcha param a fila.
-const AD_LIMITE = /\blimit\b|too many|captcha/i;
-const ehTempo = (msg) => /cooldown|too soon|wait|minute|recently/i.test(msg) && !AD_LIMITE.test(msg);
+const AD_DIA = 60; // limite do Rolimon's (página tradeadcreate, 29/12); aqui, em 24 h corridas
+const AD_TENTA_MS = HORA; // recusa pelo limite do dia, ou sem dizer qual foi
+// Recusa que só pede para esperar: 'tempo' (os 15 min), 'dia' (limite do dia) ou 'duvida'. '' = outro motivo.
+function tipoEspera(status, msg) {
+  if (/captcha/i.test(msg)) return '';
+  const dia = /daily|per day|a day|today|tomorrow|24.?h/i.test(msg);
+  const min = /cooldown|too soon|recently|\bminutes?\b/i.test(msg);
+  const lim = /\blimit\b|too many|exceeded/i.test(msg);
+  if (dia && !min) return 'dia';
+  if (min && !dia && !lim) return 'tempo';
+  return dia || min || lim || status === 429 || /\bwait\b/i.test(msg) ? 'duvida' : '';
+}
 const AD_RAZAO = 5; // o Rolimon's recusa pedido acima de 5x a oferta
 const TAGS = { any: 'Qualquer', demand: 'Demanda', rares: 'Raros', upgrade: 'Upgrade', downgrade: 'Downgrade', adds: 'Adds', robux: 'Robux', rap: 'RAP', wishlist: 'Wishlist' };
 
@@ -1509,8 +1532,9 @@ function pedirRoli(caminho, o) {
     }
     if (!j || typeof j !== 'object') j = null;
     const desafio = !j && /just a moment|cloudflare|attention required|captcha/i.test(texto.slice(0, 8000));
-    const soTempo = status === 429 && !!j && ehTempo(String(j.error || j.message || ''));
-    const bloqueio = desafio ? 'o site pediu captcha' : (status === 429 && !soTempo) || status === 503 || (status === 403 && !j) ? 'bloqueio, HTTP ' + status : '';
+    // No anúncio, 429 com resposta do Rolimon's é pedido de espera, não bloqueio.
+    const espera = status === 429 && !!o.corpo && !!j && !!tipoEspera(status, String(j.error || j.message || ''));
+    const bloqueio = desafio ? 'o site pediu captcha' : (status === 429 && !espera) || status === 503 || (status === 403 && !j) ? 'bloqueio, HTTP ' + status : '';
     if (bloqueio) marcarPausa(bloqueio);
     else if (objeto(ler('bloqueio')).seguidos) gravar('bloqueio', {});
     return { status, j, msg: j ? limparTexto(j.error || j.message || '').slice(0, 160) : '', bloqueio, resposta: r.response };
@@ -1596,9 +1620,42 @@ const chaveAd = (dou, quero, tags) => [dou, quero, tags].map((l) => l.join()).jo
 const nomeAd = (dou, quero, tags) => dou.map((id) => descreverItem(id).nome).join(' + ') + ' por ' +
   quero.map((id) => descreverItem(id).nome).concat(tags.map((t) => TAGS[t])).join(' + ');
 
-function adLivreEm() {
-  const ate = Number(objeto(objeto(ler('tradead')).post).livre) || 0;
-  return ate > Date.now() ? ate : 0;
+// Os anúncios que saíram pelo TT nas últimas 48 h, com ou sem toque: [{ t, r: sim, talvez ou enviando }]. d = tradead.json.
+function lerSaidas(d) {
+  if (Array.isArray(d.saidas)) return d.saidas;
+  // Primeira vez: aproveita o que a rodada 6 anotou.
+  const l = lista(lerFila().hist).filter((h) => h.r !== 'nao').map((h) => ({ t: h.t, r: h.r }));
+  const p = objeto(d.post);
+  if (p.t && p.r !== 'nao' && !l.some((x) => Math.abs(x.t - p.t) < 5000)) l.push({ t: p.t, r: p.r });
+  return l.sort((a, b) => a.t - b.t);
+}
+const em24h = (d) => lerSaidas(d).filter((x) => Date.now() - x.t < DIA);
+
+// { ate: ms em que pode tentar (0 = já), tipo: '', 'tempo', 'dia', 'duvida' ou 'cheio' (os 60 do dia) }.
+function verEspera() {
+  const d = objeto(ler('tradead'));
+  const p = objeto(d.post);
+  const l = em24h(d);
+  const cheio = l.length >= AD_DIA ? l[l.length - AD_DIA].t + DIA : 0;
+  const ate = Math.max(Number(p.livre) || 0, cheio);
+  if (ate <= Date.now()) return { ate: 0, tipo: '' };
+  return { ate, tipo: cheio === ate ? 'cheio' : p.espera || '' };
+}
+const adLivreEm = () => verEspera().ate;
+
+// Para descobrir o limite real: cada recusa, quantos havia em 24 h e quando voltou a aceitar.
+// true = primeira recusa por limite desde o último anúncio aceito.
+function anotarRecusa(tipo, status, msg) {
+  return mudar('tradead', (d) => {
+    const n = em24h(d).length;
+    const l = lista(d.recusas);
+    const u = l[l.length - 1];
+    const ja = l.some((k) => !k.voltou && k.tipo !== 'tempo');
+    if (u && !u.voltou && u.tipo === tipo && u.status === status && u.msg === msg) Object.assign(u, { vezes: u.vezes + 1, ult: Date.now(), nUlt: n });
+    else l.push({ t: Date.now(), tipo, status, msg, n, vezes: 1 });
+    d.recusas = l.slice(-30);
+    return tipo !== 'tempo' && !ja;
+  });
 }
 
 // Um anúncio por toque.
@@ -1625,12 +1682,18 @@ async function publicarAnuncio(est, chave) {
 }
 
 // Só daqui sai anúncio. A trava é gravada antes do envio: se o iOS matar no meio, os 15 min já valem.
-// conferir() roda colado ao envio e cancela com erro. Devolve { r: sim, nao ou talvez, status, msg, venceu, tempo, limite, texto }.
+// conferir() roda colado ao envio e cancela com erro. Devolve { r: sim, nao ou talvez, status, msg, venceu, parou, espera (tipoEspera), primeira, texto }.
 async function enviarAnuncio(est, acesso, conferir, segundos) {
   const corpo = JSON.stringify({ player_id: TH.eu, offer_item_ids: est.adDou.map(Number), request_item_ids: est.adQuero.map(Number), request_tags: est.adTags });
   let saiu = false;
+  let t = 0;
   const anotar = (x) => {
-    mudar('tradead', (d) => { d.post = Object.assign({}, d.post, x); });
+    mudar('tradead', (d) => {
+      const outras = lerSaidas(d).filter((s) => Math.abs(s.t - t) >= 5000 && t - s.t < 2 * DIA);
+      d.saidas = x.r === 'nao' ? outras : outras.concat([{ t, r: x.r }]);
+      if (x.r === 'sim') for (const k of lista(d.recusas)) if (!k.voltou) Object.assign(k, { voltou: t, nVolta: em24h(d).length - 1 });
+      d.post = Object.assign({}, d.post, x);
+    });
     return x;
   };
   let r;
@@ -1641,8 +1704,8 @@ async function enviarAnuncio(est, acesso, conferir, segundos) {
         // De novo aqui: a tela e o Atalhos podem querer publicar juntos.
         if (adLivreEm()) throw new Error('próximo anúncio às ' + hora(adLivreEm()));
         if (conferir) conferir();
-        const t = Date.now();
-        anotar({ t, r: 'enviando', status: null, msg: '', tempo: false, nome: nomeAd(est.adDou, est.adQuero, est.adTags), livre: t + AD_ENTRE_MS, dou: est.adDou.length, quero: est.adQuero.length, tags: est.adTags.length });
+        t = Date.now();
+        anotar({ t, r: 'enviando', status: null, msg: '', espera: '', nome: nomeAd(est.adDou, est.adQuero, est.adTags), livre: t + AD_ENTRE_MS, dou: est.adDou.length, quero: est.adQuero.length, tags: est.adTags.length });
         saiu = true;
       },
     });
@@ -1658,16 +1721,19 @@ async function enviarAnuncio(est, acesso, conferir, segundos) {
     return Object.assign({ texto: 'Resposta estranha. O anúncio pode ter saído: veja no site.' }, anotar({ r: 'talvez', status: r.status, msg: motivoRoli(r) }));
   }
   const venceu = r.status === 401 || /verif|unauthori|not logged|log ?in|session/i.test(r.msg);
-  const limite = !!r.bloqueio || AD_LIMITE.test(r.msg);
-  const tempo = !limite && ehTempo(r.msg);
-  // Recusado de vez: não saiu, então 1 min basta. Por tempo ou limite, ficam os 15 min.
-  const x = anotar(Object.assign({ r: 'nao', status: r.status, msg: motivoRoli(r), tempo }, tempo || limite ? {} : { livre: Date.now() + MIN }));
+  const parou = !!r.bloqueio || /captcha/i.test(r.msg);
+  const espera = venceu || parou ? '' : tipoEspera(r.status, r.msg);
+  // Limite do dia ou dúvida: 1 h. Os 15 min ou bloqueio: fica a trava de 15 min. Recusado de vez: não saiu, 1 min basta.
+  const x = anotar(Object.assign({ r: 'nao', status: r.status, msg: motivoRoli(r), espera },
+    espera === 'dia' || espera === 'duvida' ? { livre: Date.now() + AD_TENTA_MS } : espera || parou ? {} : { livre: Date.now() + MIN }));
+  const primeira = !!espera && anotarRecusa(espera, r.status, x.msg);
   if (venceu) {
     pararFila('o acesso venceu'); // antes de apagar, para o motivo certo ficar
     apagarAcesso();
   }
   return Object.assign({
-    venceu, limite, texto: venceu ? 'O acesso venceu. Pegue uma frase nova.' : tempo ? "O Rolimon's mandou esperar: já houve um anúncio há pouco" : 'Não publicou: ' + motivoRoli(r),
+    venceu, parou, primeira, texto: venceu ? 'O acesso venceu. Pegue uma frase nova.' : espera === 'tempo' ? "O Rolimon's mandou esperar: já houve um anúncio há pouco"
+      : espera === 'dia' ? "O Rolimon's recusou pelo limite do dia" : 'Não publicou: ' + motivoRoli(r),
   }, x);
 }
 
@@ -1809,14 +1875,15 @@ async function publicarFila(trava, rapido) {
   const seguidas = mudar('fila', (d) => {
     Object.assign(lista(d.hist).find((h) => h.t === t) || {}, { r: x.r, status: x.status || null, msg: x.msg });
     // Mandou esperar não é falha: só tenta de novo mais tarde.
-    if (!x.tempo) d.seguidas = x.r === 'nao' ? (Number(d.seguidas) || 0) + 1 : 0;
+    if (!x.espera) d.seguidas = x.r === 'nao' ? (Number(d.seguidas) || 0) + 1 : 0;
     const i = lista(d.itens).find((k) => k.id === item.id);
     if (i && x.r === 'nao') i.feito = false; // não saiu: continua sendo a vez dele
     return d.seguidas;
   });
-  if (x.r !== 'nao' || (x.tempo && !x.venceu)) return true;
+  if (x.primeira) await avisarFila('tt-fila-limite', 'Fila de anúncios esperando', (x.espera === 'dia' ? 'Limite do dia no Rolimon\'s' : "O Rolimon's mandou esperar") + '. O TT tenta de novo de hora em hora.');
+  if (x.r !== 'nao' || x.espera) return true;
   if (x.venceu) await pararEAvisar("O acesso do Rolimon's venceu. Pegue uma frase nova.");
-  else if (x.limite) await pararEAvisar("O Rolimon's segurou: " + x.msg);
+  else if (x.parou) await pararEAvisar("O Rolimon's segurou: " + x.msg);
   else if (seguidas >= AD_FALHAS) await pararEAvisar(AD_FALHAS + ' falhas seguidas: ' + x.msg);
   return true;
 }
@@ -1870,7 +1937,7 @@ function estadoAd(est) {
     frase: !conectado && d.fraseU === TH.eu ? d.frase || null : null,
     falha: falha ? falha.msg : null,
     andando: ANDANDO.pegarFrase ? 'frase' : ANDANDO.verificar ? 'verificar' : ANDANDO.publicar ? 'publicar' : null,
-    edita: est.adEdit, livreMs: adLivreEm(), tempo: !!objeto(d.post).tempo,
+    edita: est.adEdit, livreMs: adLivreEm(), espera: verEspera().tipo, em24: em24h(d).length, maxDia: AD_DIA,
     trade: a.trade, tags: est.adTags, todasTags: TAGS, falta: a.falta, chave: a.chave,
     livre: adLivreEm() ? hora(adLivreEm()) : null,
     ultimo: d.post ? { hora: horaCurta(d.post.t), texto: linhaPost(d.post), bom: d.post.r === 'sim' } : null,
@@ -1885,6 +1952,14 @@ function relatorioAd() {
   L.push('- Pegar a frase: ' + passo(d.pegar), '- Conferir a frase: ' + passo(d.verificar));
   const p = d.post;
   L.push('- Último anúncio: ' + (p ? diaHora(p.t) + ', ' + limparTexto(linhaPost(p)) + '. ' + p.dou + ' itens, ' + p.quero + ' pedidos, ' + p.tags + ' tags' : 'nenhum'));
+  const s = lerSaidas(d);
+  L.push('- Anúncios em 24 h: ' + em24h(d).length + ' de ' + AD_DIA + ', só os do TT' + (s.length ? '. Últimas 48 h: ' + s.map((x) => diaHora(x.t) + (x.r === 'sim' ? '' : ' (talvez)')).join(', ') : ''));
+  const tipos = { tempo: '15 min', dia: 'limite do dia', duvida: 'não deu para saber' };
+  for (const k of lista(d.recusas)) {
+    L.push('- Recusa ' + diaHora(k.t) + ', HTTP ' + k.status + ', ' + tipos[k.tipo] + ': ' + limparTexto(k.msg) + '. Havia ' + k.n + ' em 24 h' +
+      (k.vezes > 1 ? '; ' + k.vezes + ' vezes, a última ' + diaHora(k.ult) + ' com ' + k.nUlt : '') +
+      (k.voltou ? '; voltou a aceitar ' + diaHora(k.voltou) + ' com ' + k.nVolta : '; ainda não voltou'));
+  }
   return L;
 }
 
@@ -2663,7 +2738,13 @@ function pagina(PONTE, S) {
   function topoFila() {
     var F = S.fila;
     return '<div class="conta" role="timer"><span></span><b></b></div>' +
-      (S.ad.livreMs && S.ad.tempo ? "<p>Já houve um anúncio há pouco, talvez feito fora do TT. O Rolimon's não disse quanto falta. O TT só tenta de novo depois das " + S.ad.livre + '.</p>' : '') +
+      '<p>Anúncios hoje: <b>' + S.ad.em24 + ' de ' + S.ad.maxDia + '</b></p>' +
+      (S.ad.espera ? '<p>' + {
+        tempo: "Já houve um anúncio há pouco, talvez feito fora do TT. O TT não sabe quanto falta e só tenta de novo depois das " + S.ad.livre + '.',
+        dia: "O Rolimon's recusou pelo limite do dia. O TT tenta o mesmo anúncio de hora em hora.",
+        duvida: "O Rolimon's mandou esperar, sem dizer por quê. O TT tenta o mesmo anúncio de hora em hora.",
+        cheio: 'Os ' + S.ad.maxDia + ' do dia já saíram. O TT espera abrir vaga.'
+      }[S.ad.espera] + '</p>' : '') +
       (!F.ligada && F.desligou ? '<p><b>Fila parada:</b> ' + e(F.desligou) + '.</p>' : '') +
       '<div class="mini">' + (F.proximo ? '<p>Próximo: ' + e(F.proximo) + '</p>' : '') + (F.ultimo ? '<p>Último: ' + e(F.ultimo) + '</p>' : '') +
       (F.pulou ? '<p>Não tentou: ' + e(F.pulou) + '</p>' : '') + '</div>';
@@ -2708,8 +2789,9 @@ function pagina(PONTE, S) {
   function relogio() {
     var ms = S.ad.livreMs - Date.now();
     var s = Math.ceil(ms / 1000);
-    var t = S.pausa ? ["Rolimon's em pausa até", S.pausa] : ms > 0 && S.ad.tempo ? ['', "O Rolimon's mandou esperar"]
-      : ms > 0 ? ['Próximo anúncio em', Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2)] : ['', 'Pode anunciar agora'];
+    var t = S.pausa ? ["Rolimon's em pausa até", S.pausa] : ms > 0 && S.ad.espera === 'tempo' ? ['', "O Rolimon's mandou esperar"]
+      : ms > 0 ? [S.ad.espera === 'dia' || S.ad.espera === 'duvida' ? 'Nova tentativa em' : 'Próximo anúncio em',
+        (s >= 3600 ? Math.floor(s / 3600) + ':' + ('0' + (Math.floor(s / 60) % 60)).slice(-2) : Math.floor(s / 60)) + ':' + ('0' + (s % 60)).slice(-2)] : ['', 'Pode anunciar agora'];
     [].forEach.call(document.querySelectorAll('.conta'), function (c) {
       if (c.firstChild.textContent !== t[0]) c.firstChild.textContent = t[0];
       if (c.lastChild.textContent !== t[1]) c.lastChild.textContent = t[1];
