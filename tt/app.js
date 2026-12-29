@@ -3,7 +3,7 @@
 // Não envia trade, não posta anúncio e não usa login, cookie, senha nem token.
 
 const PONTE = 'https://trade-test.invalid/';
-const URL_ANUNCIOS = 'https://www.rolimons.com/trades';
+const URL_ANUNCIOS = 'https://www.rolimons.com/tradeadcreate';
 const MIN = 60000;
 const HORA = 60 * MIN;
 const DIA = 24 * HORA;
@@ -251,7 +251,7 @@ function novoAviso(id, titulo, corpo) {
 }
 
 async function agendarLembrete(ini, k, n) {
-  const x = novoAviso(PREF_LEMBRETE + k, 'Hora do trade ad', 'Toque para abrir os Trade Ads. Aviso ' + k + ' de ' + n + '.');
+  const x = novoAviso(PREF_LEMBRETE + k, 'Hora do trade ad', 'Toque para criar o anúncio. Aviso ' + k + ' de ' + n + '.');
   x.setTriggerDate(new Date(ini + k * LEMBRETE_MIN * MIN));
   await x.schedule();
 }
@@ -323,7 +323,7 @@ async function mandarAviso(k) {
   let segundos = 10;
   if (k === 'botoes') {
     n = novoAviso(id, 'Teste dos botões', 'Segure este aviso. Aparecem 2 botões?');
-    n.addAction('Abrir Trade Ads', URL_ANUNCIOS, false);
+    n.addAction('Criar trade ad', URL_ANUNCIOS, false);
     n.addAction('Abrir o Trade Test', enderecoTT('?de=aviso'), false);
   } else if (k === 'bloqueado') {
     n = novoAviso(id, 'Teste com o iPhone bloqueado', 'Era para chegar às ' + hora(Date.now() + MIN) + '. Chegou na hora?');
@@ -332,7 +332,7 @@ async function mandarAviso(k) {
     n = novoAviso(id, 'Toque aqui: abre o TT', 'Deve abrir o Trade Test.');
     n.openURL = enderecoTT('?de=aviso');
   } else {
-    n = novoAviso(id, 'Toque aqui: abre o Safari', 'Deve abrir os Trade Ads no Safari.');
+    n = novoAviso(id, 'Toque aqui: abre o Safari', 'Deve abrir a criação do trade ad no Safari.');
   }
   n.setTriggerDate(new Date(Date.now() + segundos * 1000));
   await n.schedule();
@@ -1472,7 +1472,7 @@ function pagina(PONTE, S) {
     return '<h2>Lembrete de trade ad</h2>' +
       (l ? '<div><span class="mini">Próximo às</span><b class="prox">' + l.proximo + '</b><span class="mini">' +
         (l.faltam === 1 ? 'Falta 1' : 'Faltam ' + l.faltam) + ', até ' + l.fim + '</span></div>'
-        : '<p class="mini">Avisa a cada 15 min. O toque abre os Trade Ads.</p>') +
+        : '<p class="mini">Avisa a cada 15 min. O toque abre a criação do anúncio.</p>') +
       '<div class="hs"><button type="button" data-a="lembrar" data-h="2" aria-label="Lembrar por 2 horas">2 h</button>' +
       '<button type="button" data-a="lembrar" data-h="4" aria-label="Lembrar por 4 horas">4 h</button></div>' +
       (l ? '<button type="button" data-a="cancelar">Cancelar</button>' : '') + voto('lembrete');
@@ -1499,7 +1499,7 @@ function pagina(PONTE, S) {
       um('botoes', 'Com botões', 'Segure o aviso: aparecem 2 botões.', 'Mandar em 10 s') +
       um('bloqueado', 'iPhone bloqueado', 'Bloqueie a tela e veja se chega na hora.', 'Mandar em 1 min') +
       um('abrett', 'Toque abre o TT', S.peloAviso ? 'O toque já abriu o TT às ' + S.peloAviso + '.' : 'Feche o TT e toque no aviso.', 'Mandar em 10 s') +
-      um('abresafari', 'Toque abre o Safari', 'O toque deve abrir os Trade Ads.', 'Mandar em 10 s');
+      um('abresafari', 'Toque abre o Safari', 'O toque deve abrir a criação do trade ad.', 'Mandar em 10 s');
   }
   function tRelatorio() {
     return '<div class="linha"><h2>Relatório</h2><span class="mini">' + Object.keys(S.votos).length + ' de ' + S.testes + ' testes respondidos</span></div>' +
