@@ -31,18 +31,14 @@ const PAUSAS_MIN = [5, 15, 30]; // bloqueio do Rolimon's: cresce a cada um segui
 // Trava "Revisei": abaixo disto a régua do Rafael já diz "não vale" (no downgrade, qualquer perda).
 const PERDA_MAX = { upgrade: -9, sidegrade: -3, downgrade: 0 };
 // Só os testes desta rodada. O voto não tira nada da tela: isso só muda numa rodada nova.
-const RODADA = '4';
+const RODADA = '5';
 const TESTES = {
-  frase: "Rolimon's aceitou a frase",
-  anuncio: 'Anúncio apareceu no site',
-  marcar: 'Itens marcados na página da trade',
-  cacador: 'Caçador roda com o iPhone bloqueado',
+  codigo: 'Código do Google: voltou direto para a trade certa',
+  cacaBloqueado: 'Caçador roda com o iPhone bloqueado', // id novo: o voto da rodada 4 foi com ele desligado
 };
 const CONFIRMADOS = 'segundo plano, lembrete de 15 em 15 min, aviso com botões, aviso com o iPhone bloqueado, toque no aviso abre o TT, toque no aviso abre o Safari, ' +
-  'Safari abre a página de trade, Dentro do TT abre a página de trade, automação com o iPhone bloqueado, último online dos donos, link montado: não com o número do Rolimon\'s';
-const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou', lado: 'Só um lado' }; // 'lado' só no marcar
-const TESTE_PESSOAS = 3; // inventários consultados por teste de trade montada
-const TESTE_VALE_MS = HORA; // depois disso as cópias podem ter mudado de dono
+  'Safari abre a página de trade, Dentro do TT abre a página de trade, automação com o iPhone bloqueado, último online dos donos, link montado: não com o número do Rolimon\'s, frase aceita pelo Rolimon\'s, anúncio publicado pelo TT';
+const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou' };
 // Por que a pessoa não repete (est.vistos[u].m) e por que ela nunca mais entra (est.nunca[u].m).
 const VISTO = { abri: 'você abriu', mandei: 'você mandou', semitem: 'não tinha mais o item', naoaceita: 'não aceitava trade', desisti: 'você desistiu' };
 const NUNCA = { naoaceita: 'não aceita trade', naoresponde: 'não responde', outro: 'sem motivo' };
@@ -202,7 +198,6 @@ function lerEstado() {
   const d = objeto(ler('estado'));
   const f = objeto(d.filtros);
   const r = objeto(d.rodada);
-  const lt = objeto(d.linkTeste);
   return {
     votos: objeto(d.votos), // teste -> { r (VOTOS), t }; os de rodadas velhas ficam, mas não contam
     cacar: d.cacar === true, // caçar overpay em cada execução do Atalhos
@@ -212,8 +207,6 @@ function lerEstado() {
     mandadas: lista(d.mandadas).filter((x) => x && Array.isArray(x.dou)), // { t, dou }: para o aviso de cópia repetida
     revisado: String(d.revisado || ''), // a trade ruim em que ele marcou "Revisei"
     online: d.online || null, // teste do último online: { t, item, total, com, d1, d7 }
-    // Teste de marcar os itens: { t, u, nome, meu: { id }, dela: { id }, aberto (ms ou 0) }.
-    linkTeste: lt.u && lt.meu && lt.dela ? lt : null,
     // Trade ad pelo TT: até 4 itens dele; pedidos e tags dividem as 4 vagas do outro lado.
     adDou: lista(d.adDou).map(String).slice(0, LADO_MAX),
     adQuero: lista(d.adQuero).map(String).slice(0, LADO_MAX),
@@ -732,65 +725,6 @@ async function ensaiar(est) {
 
 const enderecoTrade = (u) => 'https://www.roblox.com/users/' + u + '/trade';
 
-let FALHA_TESTE = null; // por que o último "Preparar teste" não achou ninguém
-// Escolhe um item meu e um de alguém com anúncio recente. Devolve o motivo se não der, ou null.
-async function prepararTeste(est) {
-  relerTradeHelper(est);
-  if (TH.falta === 'tudo') return 'Abra o Trade Helper primeiro: o TT ainda não vê os seus itens.';
-  const bom = (id, uaids) => {
-    const uaid = lista(uaids).find((x) => /^\d+$/.test(x));
-    return uaid && TH.catalogo[id] && valorDe(descreverItem(id)) > 0 ? { id: String(id), uaid, valor: valorDe(descreverItem(id)) } : null;
-  };
-  // O meu mais barato: é só um teste.
-  const meu = Object.keys(TH.meus).map((id) => bom(id, TH.uaids[id])).filter(Boolean).sort((a, b) => a.valor - b.valor)[0];
-  if (!meu) return 'Nenhum item seu está livre agora.';
-  if (!TH.anuncios.length) return 'Sem anúncios guardados. Abra a aba Anúncios no Trade Helper.';
-  const limite = Date.now() - IDADES[IDADES.length - 1] * MIN;
-  const vistos = {};
-  const pessoas = TH.anuncios
-    .filter((ad) => Array.isArray(ad) && Number(ad[1]) > limite && Number(ad[2]) > 0 && Number(ad[2]) !== TH.eu && lista(ad[4]).length && !est.nunca[ad[2]])
-    .sort((a, b) => b[1] - a[1])
-    .filter((ad) => !vistos[ad[2]] && (vistos[ad[2]] = true))
-    .slice(0, TESTE_PESSOAS);
-  if (!pessoas.length) return 'Os anúncios guardados são velhos. Atualize a aba Anúncios no Trade Helper.';
-  let motivo = '';
-  for (const ad of pessoas) {
-    const u = String(Number(ad[2]));
-    if (pausaAte()) return "Rolimon's em pausa até " + hora(pausaAte()) + '. Tente depois.';
-    await conferirPessoa(u);
-    const inv = INV[u];
-    if (inv.erro) {
-      motivo = inv.erro;
-      if (motivo === SEM_INTERNET) return 'Não deu para conferir ninguém: ' + motivo + '.';
-      continue;
-    }
-    // De preferência algo que a pessoa anunciou; do valor mais próximo do meu, sem ser menor.
-    const dela = (ids) => {
-      const l = ids.map((id) => bom(id, inv.livres[id])).filter(Boolean).sort((a, b) => a.valor - b.valor);
-      return l.find((x) => x.valor >= meu.valor) || l[l.length - 1];
-    };
-    const item = dela(ad[4]) || dela(Object.keys(inv.livres));
-    if (item) {
-      est.linkTeste = { t: Date.now(), u, nome: String(ad[3] || 'Usuário ' + u), meu: { id: meu.id }, dela: { id: item.id }, aberto: 0 };
-      salvar(est);
-      return null;
-    }
-    motivo = 'nenhum item fora do hold';
-  }
-  if (pausaAte()) return "Rolimon's em pausa até " + hora(pausaAte()) + '. Tente depois.';
-  return 'Olhei ' + pessoas.length + (pessoas.length === 1 ? ' pessoa' : ' pessoas') + ' e não deu. Último motivo: ' + motivo + '.';
-}
-
-function estadoTeste(est) {
-  const l = est.linkTeste;
-  if (!l) return null;
-  const m = ler('marcar');
-  return {
-    nome: l.nome, meu: descreverItem(l.meu.id), dela: descreverItem(l.dela.id), aberto: !!l.aberto, vale: Date.now() - l.t < TESTE_VALE_MS,
-    marca: l.aberto && m && m.t >= l.aberto ? linhaMarca(m) : null,
-  };
-}
-
 // O que o Rolimon's mostra da pessoa da vez. null = ainda não conferiu.
 function verConferencia(u, quero) {
   const inv = INV[u];
@@ -1042,7 +976,7 @@ function lerJson(texto) {
 
 async function sondarValues(info) {
   const j = lerJson(await pedirRede('https://api.rolimons.com/items/v3/itemdetails', 20, null, info));
-  const p = objeto(objeto(j).payload);
+  const p = objeto(j); // assets e bundles vêm na raiz
   // [id, linha] de lista ou de objeto por id.
   const pares = (x) => (Array.isArray(x) ? x.map((l) => [String(Array.isArray(l) ? l[0] : objeto(l).id || objeto(l).assetId), l]) : Object.keys(objeto(x)).map((id) => [id, x[id]]));
   const assets = pares(p.assets);
@@ -1129,6 +1063,9 @@ async function sondar(continua, mostrar) {
   return 'Sondas prontas';
 }
 
+// O Atalhos só caça com ele ligado: uma linha 'a' já prova as duas coisas.
+const cacouNoAtalhos = () => lista(objeto(ler('cacador')).hist).some((h) => h.o === 'a');
+
 function estadoLab(est) {
   const c = objeto(ler('cacador'));
   const f = objeto(ler('folego'));
@@ -1140,7 +1077,7 @@ function estadoLab(est) {
   const r = lista(f.runs).slice(-1)[0];
   const livre = (Number(s.t) || 0) + HORA;
   return {
-    caca: { ligado: est.cacar, andando: !!ANDANDO.cacarAgora, hist, hoje: objeto(c.dia).d === new Date().toDateString() ? c.dia.n : 0, max: CACA_AVISOS_DIA },
+    caca: { ligado: est.cacar, rodou: cacouNoAtalhos(), andando: !!ANDANDO.cacarAgora, hist, hoje: objeto(c.dia).d === new Date().toDateString() ? c.dia.n : 0, max: CACA_AVISOS_DIA },
     folego: { armado: !!f.armado, ultimo: r ? { hora: horaCurta(r.ini), durou: duracao(r.ult - r.ini), texto: linhaFolego(r) } : null },
     sondas: {
       andando: ANDANDO.sondar || null, hora: s.t ? horaCurta(s.t) : null, libera: livre > Date.now() ? hora(livre) : null,
@@ -1398,7 +1335,6 @@ function estadoAd(est) {
     cofre: !!COFRE, eu: !!TH.eu, conectado,
     frase: !conectado && d.fraseU === TH.eu ? d.frase || null : null,
     falha: falha ? falha.msg : null,
-    tentou: !!v.t,
     andando: ANDANDO.pegarFrase ? 'frase' : ANDANDO.verificar ? 'verificar' : ANDANDO.publicar ? 'publicar' : null,
     trade: a.trade, tags: est.adTags, todasTags: TAGS, falta: a.falta, chave: a.chave,
     livre: adLivreEm() ? hora(adLivreEm()) : null,
@@ -1415,172 +1351,6 @@ function relatorioAd() {
   const p = d.post;
   L.push('- Último anúncio: ' + (p ? diaHora(p.t) + ', ' + limparTexto(linhaPost(p)) + '. ' + p.dou + ' itens, ' + p.quero + ' pedidos, ' + p.tags + ' tags' : 'nenhum'));
   return L;
-}
-
-// ---------- 7. Marcar os itens na página da trade ----------
-// Injetada SÓ em www.roblox.com/users/ID/trade. Toca apenas dentro dos dois painéis de inventário:
-// nunca em enviar ou confirmar. Não lê cookie, armazenamento nem texto da conta e não faz pedidos.
-function marcarNaPagina(cfg, fim) {
-  var certa = location.protocol === 'https:' && location.hostname === 'www.roblox.com' &&
-    new RegExp('^(/[a-z]{2}(-[a-z]{2})?)?/users/' + cfg.u + '/trade/?$', 'i').test(location.pathname);
-  if (!certa || window.ttMarcando) return fim(JSON.stringify({ r: 'fora' }));
-  window.ttMarcando = true;
-
-  function todos(raiz, sel) { return Array.prototype.slice.call(raiz.querySelectorAll(sel)); }
-  function paineis() { return todos(document, '.trade-inventory-panel'); }
-  function ofertas() { return todos(document, '.trade-request-window-offer'); }
-  function cards(k) { return paineis()[k] ? todos(paineis()[k], '.item-card-container') : []; }
-  // O id do item do card. null se não houver exatamente um.
-  function idDe(el) {
-    var ids = {};
-    todos(el, 'a[href]').concat(el.matches('a[href]') ? [el] : []).forEach(function (a) {
-      var m = /\/(?:catalog|bundles)\/(\d+)(?:[\/?#]|$)/.exec(a.getAttribute('href') || '');
-      if (m) ids[m[1]] = 1;
-    });
-    var l = Object.keys(ids);
-    return l.length === 1 ? l[0] : null;
-  }
-  function naOferta(k) {
-    return todos(ofertas()[k] || document.createElement('div'), '.trade-request-item').filter(function (x) {
-      return !x.classList.contains('blank-item') && !x.classList.contains('draggable-border') && x.querySelector('img, a[href], .item-name, .item-card-name');
-    });
-  }
-  function preso(card) {
-    // "hold" como palavra inteira: "holder" e "placeholder" são outra coisa.
-    return [card].concat(todos(card, '[class]')).some(function (x) {
-      return /(^|[-_\s])(on-?)?hold([-_\s]|$)|disabled/i.test(x.getAttribute('class') || '');
-    });
-  }
-  function quando(cond, ms, depois) {
-    var ini = Date.now();
-    (function olhar() {
-      var ok = false;
-      try { ok = !!cond(); } catch (x) { ok = false; }
-      if (ok || Date.now() - ini > ms) return depois(ok);
-      setTimeout(olhar, 200);
-    })();
-  }
-  function cara(k) { return cards(k).map(function (c) { return idDe(c) + (c.getAttribute('data-collectibleiteminstanceid') || ''); }).join(); }
-
-  function faixa(texto) {
-    var b = document.getElementById('tt-faixa');
-    if (!b) {
-      b = document.createElement('div');
-      b.id = 'tt-faixa';
-      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;z-index:99999;padding:12px 16px;border-radius:16px;background:#7ee0ae;color:#000;font:700 15px -apple-system,sans-serif;text-align:center;pointer-events:none';
-      document.body.appendChild(b);
-    }
-    b.textContent = texto;
-  }
-
-  function marcar(k, id, depois) {
-    var antes = naOferta(k);
-    if (antes.some(function (x) { return idDe(x) === id; })) return depois('ok');
-    if (antes.length) return depois('duvida'); // já há outra coisa marcada deste lado
-    var paginas = 0;
-    var viPreso = false;
-    (function procurar() {
-      var painel = paineis()[k];
-      if (!painel) return depois('naoachou');
-      var iguais = cards(k).filter(function (c) { return idDe(c) === id; });
-      var card = iguais.filter(function (c) { return !preso(c); })[0];
-      if (card) {
-        var alvo = card.querySelector('.item-card-thumb-container, .item-card-thumb-container-inner') || card;
-        if (!painel.contains(alvo) || idDe(card) !== id) return depois('duvida');
-        // Se a foto estiver dentro de um link, marca sem sair da página.
-        card.addEventListener('click', function (ev) { ev.preventDefault(); }, { once: true });
-        alvo.click();
-        // Um toque só: tocar de novo desmarcaria.
-        return quando(function () { return naOferta(k).length > antes.length; }, 4000, function (ok) { depois(ok ? 'ok' : 'semconfirmar'); });
-      }
-      if (iguais.length) viPreso = true;
-      var prox = painel.querySelector('.trade-inventory-pager button[aria-label="Next"], .trade-inventory-pager .btn-generic-right-sm, .pager-next:not(.disabled) button');
-      if (!prox || prox.disabled || /disabled/i.test(prox.getAttribute('class') || '') || ++paginas > 25) return depois(viPreso ? 'preso' : 'naoachou');
-      var era = cara(k);
-      prox.click();
-      quando(function () { return cards(k).length && cara(k) !== era; }, 5000, function (mudou) {
-        if (mudou) procurar();
-        else depois(viPreso ? 'preso' : 'naoachou');
-      });
-    })();
-  }
-
-  // Só nomes de tags, classes e atributos, com contagem. Nada de texto, valor de atributo ou id.
-  // Os cards trazem o identificador da cópia? Só o nome do atributo e o formato, nunca o valor.
-  function copia() {
-    var conta = {};
-    var cs = todos(document, '.item-card-container');
-    cs.forEach(function (card) {
-      [card].concat(todos(card, '*')).forEach(function (el) {
-        Array.prototype.forEach.call(el.attributes, function (a) {
-          if (/^(class|style|href|src|srcset|alt|title)$/.test(a.name) || !/instance|uaid|asset|item|target|(^|-)id$/i.test(a.name)) return;
-          var v = String(a.value).trim();
-          var f = /^\d+$/.test(v) ? v.length + ' dígitos'
-            : /^[0-9a-f]+(-[0-9a-f]+)+$/i.test(v) ? 'letras, números e hífens ' + v.split('-').map(function (p) { return p.length; }).join('-')
-              : v ? 'outro texto, ' + v.length + ' caracteres' : 'vazio';
-          var c = a.name + ' (' + f + ')';
-          conta[c] = (conta[c] || 0) + 1;
-        });
-      });
-    });
-    var l = Object.keys(conta);
-    return !cs.length ? 'nenhum card na página' : cs.length + ' cards; ' + (l.length ? l.map(function (c) { return conta[c] + 'x ' + c; }).join(', ') : 'nenhum atributo de identificador');
-  }
-  function estrutura() {
-    var conta = {};
-    var ordem = [];
-    todos(document, '[class*="trade"],[class*="inventory"],[class*="item-card"],[class*="offer"],[class*="pager"]').slice(0, 3000).forEach(function (el) {
-      if (el.id === 'tt-faixa') return;
-      var attrs = Array.prototype.map.call(el.attributes, function (a) { return a.name; }).filter(function (n) { return n !== 'class' && n !== 'style'; });
-      var c = el.tagName.toLowerCase() + '.' + (el.getAttribute('class') || '').trim().split(/\s+/).join('.') + (attrs.length ? '[' + attrs.join(' ') + ']' : '');
-      if (!conta[c]) { conta[c] = 0; ordem.push(c); }
-      conta[c]++;
-    });
-    return ('paineis ' + paineis().length + ', ofertas ' + ofertas().length + ', cards ' + cards(0).length + '/' + cards(1).length + ' | ' +
-      ordem.map(function (c) { return conta[c] + 'x ' + c; }).join(' ; ')).replace(/\d{4,}/g, '#').slice(0, 1500);
-  }
-  function terminar(x, texto) {
-    faixa(texto);
-    fim(JSON.stringify(x));
-  }
-
-  faixa('Trade Test: procurando os itens…');
-  quando(function () { return paineis().length === 2 && ofertas().length === 2 && cards(0).length && cards(1).length; }, 20000, function (ok) {
-    if (!ok) return terminar({ r: 'semlista', copia: copia(), estrutura: estrutura() }, 'Não achei os itens nesta página. Toque em Close para voltar ao TT.');
-    // O primeiro painel é o inventário dele; o segundo, o da outra pessoa.
-    marcar(0, cfg.meu, function (meu) {
-      marcar(1, cfg.dela, function (dela) {
-        var os2 = meu === 'ok' && dela === 'ok';
-        var x = { r: 'feito', meu: meu, dela: dela, copia: copia() };
-        if (!os2) x.estrutura = estrutura();
-        terminar(x, os2 ? 'Marquei os 2 itens. Confira antes de qualquer coisa.' : 'Não marquei tudo. Toque em Close para voltar ao TT.');
-      });
-    });
-  });
-}
-
-const MARCA_LADO = { ok: 'marcado', duvida: 'não marquei, fiquei em dúvida', naoachou: 'não achei o item', preso: 'item em hold', semconfirmar: 'toquei, mas não vi entrar na oferta' };
-// O que voltou da página é dado de fora: só passa o que é conhecido.
-function lerMarca(texto) {
-  let x = null;
-  try {
-    x = objeto(JSON.parse(texto));
-  } catch (e) {
-    return { r: 'semresposta' };
-  }
-  if (x.r === 'fora') return x;
-  const r = { r: x.r === 'feito' || x.r === 'semlista' ? x.r : 'semresposta' };
-  if (r.r === 'feito') for (const k of ['meu', 'dela']) r[k] = MARCA_LADO[x[k]] ? x[k] : 'duvida';
-  if (typeof x.copia === 'string') r.copia = x.copia.replace(/\d{4,}/g, '#').slice(0, 500);
-  if (typeof x.estrutura === 'string') r.estrutura = x.estrutura.replace(/\d{4,}/g, '#').slice(0, 1500);
-  return r;
-}
-function linhaMarca(m) {
-  if (m.r === 'feito') return 'Seu item: ' + MARCA_LADO[m.meu] + '. Item da pessoa: ' + MARCA_LADO[m.dela] + '.';
-  return {
-    semlista: 'A página abriu, mas não achei os inventários.', login: 'Faltou entrar na sua conta do Roblox nessa página.',
-    fechou: 'A página foi fechada antes de terminar.', falhou: 'A página do Roblox não abriu.',
-  }[m.r] || 'A página não respondeu.';
 }
 
 // ---------- Tela ----------
@@ -1635,8 +1405,6 @@ async function montarEstado(est, aviso, ir) {
     lembrete: await verLembretes(est),
     votos,
     testes: Object.keys(TESTES).length,
-    teste: estadoTeste(est),
-    testeFalha: FALHA_TESTE,
     modo: est.modo,
     enviadas: enviadas24h(est),
     maximo: ENVIADAS_MAX,
@@ -1675,11 +1443,6 @@ async function textoRelatorio(est, ctx) {
   const t = est.tempo;
   L.push('Já confirmados: ' + CONFIRMADOS + (t ? ', tempo de tela (leve ' + t.leve + ' ms, pesada ' + t.pesada + ' ms)' : ''));
   L.push(...relatorioAd());
-  const m = ler('marcar');
-  L.push('', 'Marcar os itens: ' + (m ? diaHora(m.t) + '. ' + linhaMarca(m) : 'não testado'));
-  if (m && m.copia) L.push('  Identificador da cópia nos cards: ' + m.copia);
-  if (m && m.estrutura) L.push('  Estrutura: ' + m.estrutura);
-  if (FALHA_TESTE) L.push('  Último preparo falhou: ' + FALHA_TESTE);
   L.push(...relatorioLab(est));
   L.push('', 'Medido pelo TT:');
   const o = est.online;
@@ -1743,7 +1506,7 @@ async function atender(p, est, ctx) {
   };
   switch (p.acao) {
     case 'voto':
-      if (!TESTES[p.id] || !VOTOS[p.r] || (p.r === 'lado' && p.id !== 'marcar')) return {};
+      if (!TESTES[p.id] || !VOTOS[p.r] || (p.id === 'cacaBloqueado' && !cacouNoAtalhos())) return {};
       if (est.votos[p.id] && est.votos[p.id].r === p.r) delete est.votos[p.id];
       else est.votos[p.id] = { r: p.r, t: agora };
       salvar(est);
@@ -1778,19 +1541,6 @@ async function atender(p, est, ctx) {
       mudar('folego', (d) => { d.armado = !d.armado; });
       return {};
 
-    // Marcar os itens: preparar e abrir
-    case 'preparar':
-      FALHA_TESTE = await prepararTeste(est);
-      return {};
-    case 'testar': {
-      const l = est.linkTeste;
-      if (!l) return {};
-      if (agora - l.t >= TESTE_VALE_MS) return { aviso: 'Esse teste ficou velho. Prepare outro.' };
-      if (!l.aberto) delete est.votos.marcar; // a resposta passa a ser sobre este teste
-      l.aberto = agora;
-      salvar(est); // antes de abrir: a pergunta tem de estar lá na volta
-      return { marcar: { u: String(l.u), meu: String(l.meu.id), dela: String(l.dela.id) } };
-    }
     case 'lembrar':
       return { aviso: await agendarLembretes(est, p.h === '4' ? 4 : 2) };
     case 'cancelar':
@@ -1930,15 +1680,13 @@ async function abrirTela(ctx) {
   const wv = new WebView();
   let fechada = false;
   let mostrada = false;
-  let preparando = false;
   // Na fila: não segura a abertura e termina antes de qualquer botão. Falhou, tenta na próxima.
   let fila = corrigirLembretes(est).catch((e) => anotarErro('corrigir lembretes', e));
   let ultimo = '';
   let errosPagina = 0;
-  let fora = null; // na página do Roblox: { u, onde }. Enquanto isso, nenhum dado do TT entra na página.
 
   async function rodarNaPagina(funcao, dados) {
-    if (fechada || !mostrada || fora) return; // nada de evaluateJavaScript antes do present
+    if (fechada || !mostrada) return; // nada de evaluateJavaScript antes do present
     const js = 'window.' + funcao + ' ? window.' + funcao + '(' + serializar(dados) + ') : 0';
     await Promise.race([Promise.resolve(wv.evaluateJavaScript(js, false)).catch(() => null), esperar(2000)]);
   }
@@ -1962,71 +1710,6 @@ async function abrirTela(ctx) {
     }
     await rodarNaPagina('receber', await montarEstado(est, r.aviso, r.ir));
     if (r.abrir) abrirTrade(r.abrir, est.modo);
-    if (r.marcar && !fora) irParaRoblox(r.marcar).catch((e) => anotarErro('marcar', e)); // fora da fila: espera por ele
-  }
-
-  // Onde a página do Roblox está, só pelo endereço pedido. O login não recebe script nenhum.
-  function notarLugar(url) {
-    const m = /^https:\/\/www\.roblox\.com(\/[^?#]*)/i.exec(url);
-    if (!m) return;
-    const caminho = m[1].replace(/^\/[a-z]{2}(-[a-z]{2})?(?=\/)/i, '');
-    if (/^\/(login|newlogin|signup|auth|two-?step)/i.test(caminho)) fora.onde = 'login';
-    else if (new RegExp('^/users/' + fora.u + '/trade/?$', 'i').test(caminho)) fora.onde = 'trade';
-    else if (/^\/(home|discover|charts)?\/?$/i.test(caminho)) fora.onde = 'inicio';
-    else return;
-    fora.em = Date.now();
-  }
-
-  // Abre a trade nesta mesma tela e marca os itens. Close traz de volta ao TT.
-  async function irParaRoblox(l) {
-    const eu = { u: l.u, onde: '', em: 0 };
-    const vale = () => fora === eu && !fechada;
-    const guardar = (x) => gravar('marcar', Object.assign({ t: Date.now() }, x));
-    fora = eu;
-    guardar({ r: 'fechou' });
-    const abrir = () => Promise.race([Promise.resolve(wv.loadURL(enderecoTrade(eu.u))).then(() => true, () => false), esperar(20000)]);
-    if ((await abrir()) !== true && vale()) {
-      // Deu erro ou demorou: se a tela ainda é a do TT, desiste e devolve os botões.
-      await esperar(1500);
-      const aqui = vale() && (await Promise.race([Promise.resolve(wv.evaluateJavaScript('typeof window.receberBusca', false)).catch(() => ''), esperar(2000)]));
-      if (vale() && aqui === 'function') {
-        guardar({ r: 'falhou' });
-        fora = null;
-        await wv.loadHTML(html(await montarEstado(est, 'A página do Roblox não abriu'))); // também cancela o que estava abrindo
-        return;
-      }
-    }
-    const fim = Date.now() + 15 * MIN;
-    let logou = false;
-    let voltas = 0;
-    let tentativas = 0;
-    while (vale() && Date.now() < fim) {
-      if (eu.onde === 'login' && !logou) {
-        logou = true;
-        guardar({ r: 'login' });
-      } else if (eu.onde === 'inicio' && logou && voltas < 2) {
-        voltas++; // entrou na conta e caiu no início: volta para a trade
-        eu.onde = '';
-        await abrir();
-      } else if (eu.onde === 'trade' && Date.now() - eu.em > 3000) { // 3 s: a página anterior (login) já saiu
-        const em = eu.em;
-        const js = '(' + marcarNaPagina.toString() + ')(' + serializar(l) + ', completion)';
-        // Para de esperar se a página mudar ou fechar.
-        const mudou = async () => {
-          const ate = Date.now() + 150000;
-          while (vale() && eu.em === em && Date.now() < ate) await esperar(1000);
-          return null;
-        };
-        const m = lerMarca(await Promise.race([Promise.resolve(wv.evaluateJavaScript(js, true)).catch(() => null), mudou()]));
-        if (!vale()) return;
-        if (m.r !== 'fora' && !(m.r === 'semresposta' && eu.em !== em)) {
-          guardar(m);
-          return;
-        }
-        if (++tentativas > 20) return;
-      }
-      await esperar(1500);
-    }
   }
 
   // A rede fica fora da fila, para os botões não esperarem por ela; só a resposta entra na fila.
@@ -2071,12 +1754,6 @@ async function abrirTela(ctx) {
 
   wv.shouldAllowRequest = (req) => {
     const url = (req && req.url) || '';
-    if (fora) {
-      // A página do Roblox não manda no TT.
-      if (url.indexOf(PONTE) === 0) return false;
-      notarLugar(url);
-      return true;
-    }
     if (url.indexOf(PONTE) !== 0) return true;
     const p = lerPedido(url);
     if (p.t === ultimo) return false; // o mesmo pedido duas vezes
@@ -2089,10 +1766,7 @@ async function abrirTela(ctx) {
       porFora(p);
       return false;
     }
-    const preparar = p.acao === 'preparar';
-    if (preparar && preparando) return false; // toque duplo não consulta mais pessoas
-    if (preparar) preparando = true;
-    fila = fila.then(() => responder(p)).catch((e) => anotarErro('tela', e)).then(() => { if (preparar) preparando = false; });
+    fila = fila.then(() => responder(p)).catch((e) => anotarErro('tela', e));
     return false;
   };
 
@@ -2101,15 +1775,6 @@ async function abrirTela(ctx) {
   const tela = wv.present(true);
   mostrada = true;
   await tela;
-  // Fechou a página do Roblox: volta para o TT em vez de sair.
-  while (fora) {
-    mostrada = false;
-    fora = null;
-    await Promise.race([Promise.resolve(wv.loadHTML(html(await montarEstado(est)))).catch((e) => anotarErro('loadHTML', e)), esperar(4000)]);
-    const volta = wv.present(true);
-    mostrada = true;
-    await volta;
-  }
   fechada = true;
   // Anúncio no meio do envio: espera a resposta para gravar o resultado.
   for (let k = 0; ANDANDO.publicar && k < 60; k++) await esperar(1000);
@@ -2153,14 +1818,9 @@ button:disabled{opacity:.45}
 .passos ol{padding-left:20px}
 .passos li{margin:4px 0}
 
-.mont{background:var(--laranja)}
-.mont>div>h2{font-size:28px;font-weight:900;line-height:1;letter-spacing:-.03em}
-.mont>button{min-height:56px;border-radius:18px;font-size:18px}
-.par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.par div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px;border-radius:16px;background:#000;color:var(--luz)}
-.par .ft{width:64px;height:64px}
-.par .nm{font-size:15px;font-weight:800;overflow-wrap:anywhere}
-.par .mini{overflow-wrap:anywhere}
+.cod{background:var(--laranja)}
+.cod>div>h2{font-size:28px;font-weight:900;line-height:1;letter-spacing:-.03em}
+.cod .passos{color:var(--luz)}
 .mass{background:var(--menta)}
 .mass h2{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em}
 .mass button{min-height:56px;border-radius:18px;font-size:18px}
@@ -2292,8 +1952,7 @@ function pagina(PONTE, S) {
       return '<button type="button" data-a="voto" data-id="' + id + '" data-r="' + r + '" aria-label="' + rot + '" aria-pressed="' + (v === r) + '"' +
         (v === r ? ' class="on"' : '') + '>' + txt + '</button>';
     };
-    return '<div class="voto"><span class="mini">' + (sobre || 'Funcionou?') + '</span><div>' + b('sim', 'Sim', 'Funcionou') + b('nao', 'Não', 'Não funcionou') +
-      (id === 'marcar' ? b('lado', 'Só um lado', 'Só um lado') : '') + '</div></div>';
+    return '<div class="voto"><span class="mini">' + (sobre || 'Funcionou?') + '</span><div>' + b('sim', 'Sim', 'Funcionou') + b('nao', 'Não', 'Não funcionou') + '</div></div>';
   }
   function cab(titulo, volta) {
     return '<div class="cab"><button type="button" data-ir="' + volta + '">Voltar</button><h2>' + titulo + '</h2></div>';
@@ -2342,9 +2001,7 @@ function pagina(PONTE, S) {
         '<button type="button" data-a="verificar"' + parado + '>' + (a.andando === 'verificar' ? 'Conferindo…' : 'Já coloquei') + '</button>' +
         '<button type="button" class="solto" data-a="pegarFrase"' + parado + '>Trocar a frase (esta deixa de valer)</button>';
     }
-    return h + (a.falha ? '<p><b>Não deu:</b> ' + e(a.falha) + '</p>' : '') +
-      (a.tentou ? voto('frase', "O Rolimon's aceitou a frase?") : '') +
-      (a.ultimo ? voto('anuncio', 'O anúncio apareceu no site?') : '');
+    return h + (a.falha ? '<p><b>Não deu:</b> ' + e(a.falha) + '</p>' : '');
   }
   function linhasAd(itens) {
     return itens.map(function (i) { return '<div class="it">' + foto(i) + '<div><span class="nm">' + e(i.nome) + '</span><small>' + preco(i) + '</small></div></div>'; }).join('');
@@ -2383,7 +2040,12 @@ function pagina(PONTE, S) {
     var ab = !!abertos.caca;
     var hist = !!abertos.cacaHist;
     return '<div><h2>Caçar overpay sozinho</h2><p class="cinza" style="margin-top:6px">Em cada automação, o TT lê os anúncios e avisa se alguém paga a mais por um item seu.</p></div>' +
-      '<button type="button" class="chave' + (c.ligado ? ' on' : '') + '" data-a="ligar" aria-pressed="' + c.ligado + '">' + (c.ligado ? '✓ Caçando na automação' : 'Caçar overpay na automação') + '</button>' +
+      '<button type="button" class="chave' + (c.ligado ? ' on' : '') + '" data-a="ligar" aria-pressed="' + c.ligado + '">' + (c.ligado ? '1. ✓ Ligado' : '1. Ligue aqui') + '</button>' +
+      '<button type="button" class="chave" data-abre="caca" aria-expanded="' + ab + '">' + (ab ? 'Fechar passo a passo' : '2. Marque a automação') + '</button>' +
+      (ab ? '<div class="passos">' + passosAutomacao() + '</div>' : '') +
+      '<p><b>3. Bloqueie o iPhone</b> e espere o horário.</p>' +
+      (c.rodou ? voto('cacaBloqueado', 'Rodou com o iPhone bloqueado?')
+        : '<p class="mini ' + (c.ligado ? 'cinza' : 'risco') + '">' + (c.ligado ? 'A pergunta aparece quando a automação rodar.' : 'Está desligado: a automação roda, mas não caça.') + '</p>') +
       (u ? '<div class="ult"><span class="mini cinza">Última, ' + u.hora + ', pelo ' + u.o + (u.net ? ', ' + u.net : '') + '</span><b>' + e(u.texto) + '</b>' +
         (u.melhor ? '<span class="mini verde">' + e(u.melhor) + '</span>' : '') + '</div>' : '<p class="mini cinza">Ainda não rodou. Toque em Rodar agora para ver como fica.</p>') +
       '<button type="button" class="grande" data-a="cacarAgora"' + (c.andando ? ' disabled' : '') + '>' + (c.andando ? 'Lendo os anúncios…' : 'Rodar agora') + '</button>' +
@@ -2391,10 +2053,7 @@ function pagina(PONTE, S) {
       (c.hist.length > 1 ? '<button type="button" data-abre="cacaHist" aria-expanded="' + hist + '">' + (hist ? 'Fechar histórico' : 'Ver as últimas') + '</button>' +
         (hist ? '<ul class="lista solta">' + c.hist.slice(1).map(function (h) {
           return '<li><span>' + h.hora + ', ' + h.o + ': ' + e(h.texto) + '</span></li>';
-        }).join('') + '</ul>' : '') : '') +
-      '<button type="button" data-abre="caca" aria-expanded="' + ab + '">' + (ab ? 'Fechar passo a passo' : 'Como ligar a automação') + '</button>' +
-      (ab ? '<div class="passos">' + passosAutomacao() + '</div>' : '') +
-      voto('cacador', 'Rodou com o iPhone bloqueado?');
+        }).join('') + '</ul>' : '') : '');
   }
   function tFolego() {
     var f = S.lab.folego;
@@ -2415,21 +2074,16 @@ function pagina(PONTE, S) {
       '<button type="button" data-a="sondar"' + (s.andando || s.libera ? ' disabled' : '') + '>' +
       (s.andando ? 'Sondando ' + s.andando : s.libera ? 'Sondar de novo às ' + s.libera : 'Sondar') + '</button>';
   }
-  function tMontada() {
-    var t = S.teste;
-    var h = '<div><h2>Marcar os itens</h2>';
-    var falha = S.testeFalha ? '<p>' + e(S.testeFalha) + '</p>' : '';
-    if (!t || (!t.vale && !t.marca)) {
-      return h + '<p style="margin-top:6px">O TT abre a trade de alguém e marca os itens dos dois lados. Ele nunca envia.</p></div>' + falha +
-        '<button type="button" data-a="preparar">Preparar teste</button>';
-    }
-    return h + '</div><div class="par"><div>' + foto(t.meu) + '<span class="mini cinza">Seu item</span><span class="nm">' + e(t.meu.nome) + '</span></div>' +
-      '<div>' + foto(t.dela) + '<span class="mini cinza">Item de ' + e(t.nome) + '</span><span class="nm">' + e(t.dela.nome) + '</span></div></div>' +
-      (t.marca ? '<p><b>O que o TT viu:</b> ' + e(t.marca) + '</p>' : '') +
-      (t.vale ? '<p>Se o Roblox pedir, entre na sua conta lá dentro. Espere a faixa verde, olhe os itens e toque em Close para voltar. <b>É só teste: não envie.</b></p>' +
-        '<button type="button" data-a="testar">' + (t.aberto ? 'Abrir de novo' : 'Abrir e marcar') + '</button>' : '') +
-      (t.marca ? voto('marcar', 'Os itens foram marcados?') : '') + falha +
-      '<button type="button" data-a="preparar">Preparar outro</button>';
+  // Só instruções: o TT não pede, não lê e não guarda chave nem código.
+  function tCodigo() {
+    var ab = !!abertos.codigo;
+    return '<div><h2>Código do Google sem se perder</h2><p style="margin-top:6px">Toques nas costas do iPhone levam ao código e trazem de volta. O TT não vê o código.</p></div>' +
+      '<button type="button" data-abre="codigo" aria-expanded="' + ab + '">' + (ab ? 'Fechar preparo' : 'Preparar uma vez') + '</button>' +
+      (ab ? '<div class="passos"><h2>No app Atalhos</h2><ol><li>Crie "Abrir código": ação Abrir App, Google Authenticator.</li>' +
+        '<li>Crie "Voltar à trade": ação Abrir App, Scriptable. Se você abre a trade no Safari, escolha Safari.</li></ol>' +
+        '<h2>Em Ajustes</h2><ol><li>Acessibilidade, Toque, Tocar Atrás.</li><li>Toque Duplo: Abrir código.</li><li>Toque Triplo: Voltar à trade.</li></ol></div>' : '') +
+      '<div><h3>Na trade</h3><ol class="tres"><li>2 toques nas costas do iPhone.</li><li>Toque no código para copiar.</li><li>3 toques nas costas.</li><li>Cole o código.</li></ol></div>' +
+      voto('codigo', 'Voltou direto para a trade certa?');
   }
   function tMass() {
     var r = S.rodada;
@@ -2650,7 +2304,7 @@ function pagina(PONTE, S) {
   function desenhar() {
     por('tradead', tTradeAd());
     por('anunciar', tAnunciar());
-    por('montada', tMontada());
+    por('codigo', tCodigo());
     por('mass', tMass());
     por('lembrete', tLembrete());
     por('contador', tContador());
@@ -2734,11 +2388,11 @@ function pagina(PONTE, S) {
       return;
     }
     var acao = b.getAttribute('data-a');
-    // Um pedido por vez; se a resposta não vier, libera (os que usam a rede ou medem demoram mais).
+    // Um pedido por vez; se a resposta não vier, libera (o ensaio usa a rede e demora mais).
     if (!acao || Date.now() < ocupado) return;
-    ocupado = Date.now() + (acao === 'preparar' ? 75000 : acao === 'ensaiar' ? 40000 : 5000);
+    ocupado = Date.now() + (acao === 'ensaiar' ? 40000 : 5000);
     abertos.porque = abertos.apagar = false;
-    var espera = { ensaiar: ['Buscando…', 'montar'], preparar: ['Procurando alguém…', 'montada'], conferir: ['…', 'rodar'] }[acao];
+    var espera = { ensaiar: ['Buscando…', 'montar'], conferir: ['…', 'rodar'] }[acao];
     if (espera) {
       b.textContent = espera[0];
       feito[espera[1]] = null; // redesenha mesmo se o resultado for igual
@@ -2770,8 +2424,8 @@ function html(estado) {
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Trade Test</title><style>' + CSS + '</style></head><body>' +
     camada('inicio', '<div class="dentro"><h1>Trade Test</h1><main class="mosaico">' +
-      bloco('tradead', 'larga cor ad') + bloco('montada', 'larga cor mont') + bloco('cacador', 'larga escura caca') + bloco('folego', 'larga cor fol') +
-      bloco('sondas', 'larga escura') + bloco('relatorio', 'larga cor rel') +
+      bloco('codigo', 'larga cor cod') + bloco('cacador', 'larga escura caca') + bloco('folego', 'larga cor fol') +
+      bloco('sondas', 'larga escura') + bloco('relatorio', 'larga cor rel') + bloco('tradead', 'larga cor ad') +
       bloco('mass', 'larga cor mass') + bloco('contador', 'larga cor cont') + bloco('lembrete', 'larga cor lemb') + '</main></div>', true) +
     camada('anunciar', '<div class="dentro coluna" id="anunciar"></div>') +
     camada('montar', '<div class="dentro coluna" id="montar"></div>') +
