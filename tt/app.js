@@ -39,7 +39,7 @@ const TESTES = {
   cacador: 'Caçador roda com o iPhone bloqueado',
 };
 const CONFIRMADOS = 'segundo plano, lembrete de 15 em 15 min, aviso com botões, aviso com o iPhone bloqueado, toque no aviso abre o TT, toque no aviso abre o Safari, ' +
-  'Safari abre a página de trade, Dentro do TT abre a página de trade, automação com o iPhone bloqueado, último online dos donos';
+  'Safari abre a página de trade, Dentro do TT abre a página de trade, automação com o iPhone bloqueado, último online dos donos, link montado: não com o número do Rolimon\'s';
 const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou', lado: 'Só um lado' }; // 'lado' só no marcar
 const TESTE_PESSOAS = 3; // inventários consultados por teste de trade montada
 const TESTE_VALE_MS = HORA; // depois disso as cópias podem ter mudado de dono
@@ -1506,6 +1506,26 @@ function marcarNaPagina(cfg, fim) {
   }
 
   // Só nomes de tags, classes e atributos, com contagem. Nada de texto, valor de atributo ou id.
+  // Os cards trazem o identificador da cópia? Só o nome do atributo e o formato, nunca o valor.
+  function copia() {
+    var conta = {};
+    var cs = todos(document, '.item-card-container');
+    cs.forEach(function (card) {
+      [card].concat(todos(card, '*')).forEach(function (el) {
+        Array.prototype.forEach.call(el.attributes, function (a) {
+          if (/^(class|style|href|src|srcset|alt|title)$/.test(a.name) || !/instance|uaid|asset|item|target|(^|-)id$/i.test(a.name)) return;
+          var v = String(a.value).trim();
+          var f = /^\d+$/.test(v) ? v.length + ' dígitos'
+            : /^[0-9a-f]+(-[0-9a-f]+)+$/i.test(v) ? 'letras, números e hífens ' + v.split('-').map(function (p) { return p.length; }).join('-')
+              : v ? 'outro texto, ' + v.length + ' caracteres' : 'vazio';
+          var c = a.name + ' (' + f + ')';
+          conta[c] = (conta[c] || 0) + 1;
+        });
+      });
+    });
+    var l = Object.keys(conta);
+    return !cs.length ? 'nenhum card na página' : cs.length + ' cards; ' + (l.length ? l.map(function (c) { return conta[c] + 'x ' + c; }).join(', ') : 'nenhum atributo de identificador');
+  }
   function estrutura() {
     var conta = {};
     var ordem = [];
@@ -1526,12 +1546,12 @@ function marcarNaPagina(cfg, fim) {
 
   faixa('Trade Test: procurando os itens…');
   quando(function () { return paineis().length === 2 && ofertas().length === 2 && cards(0).length && cards(1).length; }, 20000, function (ok) {
-    if (!ok) return terminar({ r: 'semlista', estrutura: estrutura() }, 'Não achei os itens nesta página. Toque em Close para voltar ao TT.');
+    if (!ok) return terminar({ r: 'semlista', copia: copia(), estrutura: estrutura() }, 'Não achei os itens nesta página. Toque em Close para voltar ao TT.');
     // O primeiro painel é o inventário dele; o segundo, o da outra pessoa.
     marcar(0, cfg.meu, function (meu) {
       marcar(1, cfg.dela, function (dela) {
         var os2 = meu === 'ok' && dela === 'ok';
-        var x = { r: 'feito', meu: meu, dela: dela };
+        var x = { r: 'feito', meu: meu, dela: dela, copia: copia() };
         if (!os2) x.estrutura = estrutura();
         terminar(x, os2 ? 'Marquei os 2 itens. Confira antes de qualquer coisa.' : 'Não marquei tudo. Toque em Close para voltar ao TT.');
       });
@@ -1551,6 +1571,7 @@ function lerMarca(texto) {
   if (x.r === 'fora') return x;
   const r = { r: x.r === 'feito' || x.r === 'semlista' ? x.r : 'semresposta' };
   if (r.r === 'feito') for (const k of ['meu', 'dela']) r[k] = MARCA_LADO[x[k]] ? x[k] : 'duvida';
+  if (typeof x.copia === 'string') r.copia = x.copia.replace(/\d{4,}/g, '#').slice(0, 500);
   if (typeof x.estrutura === 'string') r.estrutura = x.estrutura.replace(/\d{4,}/g, '#').slice(0, 1500);
   return r;
 }
@@ -1653,10 +1674,10 @@ async function textoRelatorio(est, ctx) {
   }
   const t = est.tempo;
   L.push('Já confirmados: ' + CONFIRMADOS + (t ? ', tempo de tela (leve ' + t.leve + ' ms, pesada ' + t.pesada + ' ms)' : ''));
-  L.push('Não funciona: link com oitems e ritems (abre a trade sem nenhum item marcado)');
   L.push(...relatorioAd());
   const m = ler('marcar');
   L.push('', 'Marcar os itens: ' + (m ? diaHora(m.t) + '. ' + linhaMarca(m) : 'não testado'));
+  if (m && m.copia) L.push('  Identificador da cópia nos cards: ' + m.copia);
   if (m && m.estrutura) L.push('  Estrutura: ' + m.estrutura);
   if (FALHA_TESTE) L.push('  Último preparo falhou: ' + FALHA_TESTE);
   L.push(...relatorioLab(est));
