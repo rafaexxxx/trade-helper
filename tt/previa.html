@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prévia do Trade Helper</title>
+<!-- Provisório: só prova o caminho. O chat do redesign substitui este arquivo inteiro. -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:#f5f5f7}
+body{padding:max(72px,calc(24px + env(safe-area-inset-top))) 20px calc(32px + env(safe-area-inset-bottom));font:600 17px/1.4 -apple-system,system-ui,sans-serif}
+h1{margin:0 0 8px;font-size:34px;line-height:1.1}
+p{margin:0 0 20px;color:#a0a0a8}
+#fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-right:64px}
+#fotos div{min-width:0;font-size:12px;overflow-wrap:anywhere}
+#fotos img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:14px;background:#1c1c20}
+</style>
+</head>
+<body>
+<h1>A prévia abriu</h1>
+<p id="texto">O visual novo vai aparecer aqui.</p>
+<div id="fotos"></div>
+<script>
+(function () {
+  var F = window.PREVIA_FOTOS || {};
+  var nomes = Object.keys(F);
+  document.getElementById('texto').textContent = 'O visual novo vai aparecer aqui. ' +
+    (nomes.length ? 'Fotos recebidas: ' + nomes.length + '.' : 'Nenhuma foto recebida.');
+  nomes.slice(0, 6).forEach(function (nome) {
+    var d = document.createElement('div');
+    var i = document.createElement('img');
+    i.alt = '';
+    i.src = F[nome];
+    d.appendChild(i);
+    d.appendChild(document.createTextNode(nome));
+    document.getElementById('fotos').appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
