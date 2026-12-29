@@ -542,7 +542,8 @@ function paginaAnuncios(D, P, PA) {
   // Abertura nova (o iOS fechou o Scriptable): o último "Abrir trade" de até 30 min
   // atrás (dados/abertos.json, o mesmo das marcas "já abri") volta aberto e no lugar.
   function restaurarUltimo() {
-    if (estado.restaurou) return;
+    // A busca acabou com outra aba na tela: fica para quando ele voltar aos Anúncios.
+    if (estado.restaurou || !estado.carregou || $('aba-anuncios').classList.contains('oculto')) return;
     estado.restaurou = true;
     // Já rolou a lista: não mexe na tela dele.
     if (estado.aberto || window.pageYOffset > 60) return;
@@ -568,6 +569,7 @@ function paginaAnuncios(D, P, PA) {
     estado.restaurou = true;
     if (estado.item) {
       estado.item = '';
+      estado.aberto = null;
       estado.trocou = true;
       analisarAos(null);
       return;
@@ -941,7 +943,10 @@ function paginaAnuncios(D, P, PA) {
       if (estado.doAviso === velha) estado.doAviso = estado.aberto;
       if (estado.parteAb && estado.parteAb.id === velha) estado.parteAb.id = estado.aberto;
       if (estado.ordemGrupo && estado.ordemGrupo.id === velha) estado.ordemGrupo.id = estado.aberto;
-      if (!nova) toastAn('O anúncio aberto saiu da lista');
+      if (!nova) {
+        estado.sumiu = true;
+        toastAn('O anúncio aberto saiu da lista');
+      }
       // A âncora procura o cartão pelo id novo.
       var elV = elLinha(velha);
       if (nova && elV) elV.setAttribute('data-l', nova.id);
@@ -1802,6 +1807,7 @@ function paginaAnuncios(D, P, PA) {
     if (estado.carregando || estado.analisando) return;
     estado.carregando = true;
     estado.manual = !!manual;
+    estado.sumiu = false;
     // A lista guardada fica parada na tela enquanto busca.
     if (estado.carregou) {
       desenharStatus();
@@ -1830,6 +1836,8 @@ function paginaAnuncios(D, P, PA) {
   function avisarBusca() {
     if (!estado.manual) return;
     estado.manual = false;
+    // Não cobre o aviso de que o cartão aberto saiu da lista.
+    if (estado.sumiu) return;
     var r = estado.res;
     var lt = r.leitura;
     var espera = Math.ceil(((r.liberaEm || 0) - Date.now()) / 1000);
@@ -1866,6 +1874,8 @@ function paginaAnuncios(D, P, PA) {
   };
   window.thAbrirAnuncios = function () {
     if (!estado.carregou && !estado.analisando) pedir(false);
+    // Depois do scrollTo(0, 0) da troca de aba (html-script.js).
+    else setTimeout(restaurarUltimo, 0);
   };
   window.thAoReceberMiniaturas = function () {
     // As fotos entram no lugar (lista, Alvos, folhas e Plano), sem redesenhar nada.
