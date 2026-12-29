@@ -80,6 +80,14 @@ function gerar(r, cfg) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Perfil</title>
+<script>
+// Sinal de vida (painel.js, vigiar): pronta | pintou | aba | estado | 1º erro.
+window.thErro = '';
+window.addEventListener('error', function(e){ if (!window.thErro && e.message) window.thErro = String(e.message).slice(0, 120) + ' (linha ' + (e.lineno || 0) + ')'; });
+window.thVida = function(){
+  return (window.thPronta ? 1 : 0) + '|' + (window.thPintou ? 1 : 0) + '|' + ((document.body && document.body.getAttribute('data-aba')) || '') + '|' + document.readyState + '|' + window.thErro;
+};
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- media=print: as fontes não seguram a tela (com internet fraca ela ficava preta). -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700&display=swap">
@@ -97,6 +105,7 @@ ${cartao.css()}
 ${resumo.css()}
 ${CSS_G1}
 </style></head><body>
+<p id="th-abrindo" style="position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;pointer-events:none">Abrindo…</p>
 ${temas.ceu()}
 <div class="app">
 
@@ -137,6 +146,7 @@ ${spam.tela(cfg, av.erro)}
   <p>Diagnóstico · v${esc(r.versao)} · ${esc(String(r.sha || '').slice(0, 7))} · dados: Rolimon's e Roblox · somente leitura</p>
   <button type="button" class="op" id="diag-copiar">Copiar diagnóstico</button>
   <div class="dg-in">
+  <p id="diag-abertura">${esc(r.abertura || '')}</p>
   <p id="diag-ponte"></p>
   <p id="diag-anuncios"></p>
   <p id="diag-cartao">Tela do item: nenhum item aberto ainda</p>
@@ -161,6 +171,23 @@ ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cart
 ${ajuda.script()}
 ${temas.script(avaliador.PONTE)}
 ${dia ? diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {})) : ''}
+<script>
+// Fim da página: tudo acima já rodou.
+(function(){
+  window.thPronta = 1;
+  var a = document.getElementById('th-abrindo');
+  if (a) a.parentNode.removeChild(a);
+  requestAnimationFrame(function(){ window.thPintou = 1; });
+  // Avisa também pela ponte, para não depender só da pergunta do Scriptable.
+  setTimeout(function(){
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = ${avaliador.serializar(avaliador.PONTE + 'viva')};
+    document.body.appendChild(f);
+    setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+  }, 1500);
+})();
+</script>
 </body></html>`;
 }
 

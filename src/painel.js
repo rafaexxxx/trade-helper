@@ -134,6 +134,62 @@ function pgAbrirAnuncio(id) {
   return 1;
 }
 
+// Atualiza o texto da abertura no Diagnóstico.
+function pgAbertura(texto) {
+  var p = document.getElementById('diag-abertura');
+  if (p) p.textContent = texto;
+  return 1;
+}
+
+// ---------- Abertura: nunca ficar preto em silêncio ----------
+// Pergunta da vigia à página (thVida está no html.js). Sem thVida = página vazia ou morta.
+const PERGUNTA_VIDA = 'window.thVida ? window.thVida() : "0|0||vazia|"';
+
+// Tela sem nada pesado: "Abrindo de novo…" ou o motivo da falha com o botão.
+function telaLeve(titulo, motivo, ponte) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<script>window.thVida=function(){return "leve"}</script></head>' +
+    '<body style="margin:0;min-height:100vh;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;color:#fff;font:17px/1.4 -apple-system,sans-serif;text-align:center">' +
+    '<b>' + esc(titulo) + '</b>' +
+    (motivo ? '<span style="color:#aaa;font-size:15px">' + esc(motivo) + '</span>' +
+      '<button type="button" id="tentar" style="min-height:48px;padding:0 24px;border:0;border-radius:14px;background:#fff;color:#000;font:700 17px -apple-system,sans-serif">Tentar de novo</button>' +
+      '<script>document.getElementById("tentar").addEventListener("click",function(){this.disabled=true;this.textContent="Abrindo…";' +
+      'var f=document.createElement("iframe");f.style.display="none";f.src=' + JSON.stringify(ponte + 'tentar?t=') + '+Date.now();document.body.appendChild(f)})</script>' : '') +
+    '</body></html>';
+}
+
+// Cada abertura anota em dados/abertura.json a etapa e o tempo (ms desde o começo). Se a
+// seguinte achar uma sem "respondeu", aquela não chegou a mostrar a página.
+const ABERTURA = 'abertura';
+function comecarAbertura(store, inicioEm) {
+  let ant = null;
+  try {
+    ant = store.ler(ABERTURA);
+  } catch (e) {
+    // sem a anterior
+  }
+  if (ant) delete ant.anterior;
+  return { ini: inicioEm || Date.now(), passos: [], quedas: [], kb: 0, anterior: ant };
+}
+function resumoAbertura(a) {
+  const passos = a.passos || [];
+  const quedas = a.quedas || [];
+  return analise.fmtData(a.ini) + (a.kb ? ' · ' + a.kb + ' KB' : '') +
+    passos.map((p) => ' · ' + p[0] + ' ' + (p[1] / 1000).toFixed(1) + ' s').join('') +
+    quedas.map((q) => ' · PROBLEMA aos ' + (q[0] / 1000).toFixed(1) + ' s (' + q[1] + ')').join('');
+}
+function textoAbertura(a) {
+  const ant = a.anterior;
+  let t = 'Abertura: ' + resumoAbertura(a);
+  if (ant) {
+    const passos = ant.passos || [];
+    const respondeu = passos.some((p) => p[0] === 'respondeu');
+    t += ' | Anterior ' + (respondeu ? 'abriu' : 'NÃO ABRIU, parou depois de: ' + (passos.length ? passos[passos.length - 1][0] : 'começar')) + ': ' + resumoAbertura(ant);
+  }
+  return t;
+}
+
 // v8.14.0: tira dos ajustes a conta 2 e o tema salvos (as duas coisas saíram) e
 // limpa o que a conta 2 deixou (chegadas2.json e avisos pendentes "hold2-").
 // v8.15: o tema voltou com 2 opções (Dark Aero e OLED): só some se for outro valor.
@@ -323,7 +379,22 @@ async function executar(ctx) {
     }
     etapaWidget(store, passos, 'dados');
   }
+  const abertura = noWidget ? null : comecarAbertura(store, ctx.inicioEm);
+  function gravarAbertura() {
+    try {
+      store.gravar(ABERTURA, abertura);
+    } catch (e) {
+      // sem anotar: a abertura segue igual
+    }
+  }
+  function anotar(passo) {
+    if (!abertura) return;
+    abertura.passos.push([passo, Date.now() - abertura.ini]);
+    gravarAbertura();
+  }
+  anotar('começou');
   carregarModulos(noWidget);
+  anotar('código');
   // v8.5.3: bloqueio do Rolimon's (dados/bloqueio.json) vale para o app inteiro.
   api.ligarBloqueio(store);
   // v8.0.6: o teste da chave Open Cloud saiu; apaga a chave que sobrou no arquivo.
@@ -508,6 +579,7 @@ async function executar(ctx) {
     etapaWidget(store, passos, 'fim');
     return;
   }
+  resultado.abertura = textoAbertura(abertura);
   try {
     resultado.diag.widget = textoWidget(store);
   } catch (e) {
@@ -678,14 +750,20 @@ async function executar(ctx) {
   if (!resultado) resultado = await montarTudo({});
   if (!resultado) return;
   itensTela = itens;
+  anotar('dados');
 
   const wv = new WebView();
   let fechada = false; // a pessoa fechou a tela: as filas param de pedir
+  const esperar = (ms) => new Promise((ok) => { Timer.schedule(ms, false, () => ok(null)); });
 
-  // Roda uma das funções pg... na página. Devolve o que ela retornar, ou null.
+  // Roda uma das funções pg... na página. Devolve o que ela retornar, ou null (também se
+  // a página não responder em 10 s: uma página travada não pode segurar a filaPonte).
   async function naPagina(fn, arg) {
     try {
-      return await wv.evaluateJavaScript('(' + fn.toString() + ')(' + avaliador.serializar(arg == null ? null : arg) + ')', false);
+      return await Promise.race([
+        wv.evaluateJavaScript('(' + fn.toString() + ')(' + avaliador.serializar(arg == null ? null : arg) + ')', false),
+        esperar(10000),
+      ]);
     } catch (e) {
       return null;
     }
@@ -1313,19 +1391,162 @@ async function executar(ctx) {
   function trocarTela(aba) {
     const p = filaPonte.then(async () => {
       if (fechada) return;
-      const novo = await montarTudo({ pronto: dados, inicio: { aba } });
-      fila.ids = [];
-      fila.vistos = {};
-      fila.avisar = {};
-      // DD-19: a página nova pede a chegada de novo.
-      chegadaPedida = false;
-      prontosEm = 0;
-      itensTela = itens;
-      await wv.loadHTML(html.gerar(novo, cfg));
+      await mostrarDados({ aba });
       await naPagina(pgPreparar, false);
     });
     filaPonte = p.catch(() => {});
     return p;
+  }
+  async function mostrarDados(inicio) {
+    const novo = await montarTudo({ pronto: dados, inicio });
+    fila.ids = [];
+    fila.vistos = {};
+    fila.avisar = {};
+    // DD-19: a página nova pede a chegada de novo.
+    chegadaPedida = false;
+    prontosEm = 0;
+    itensTela = itens;
+    await carregar(html.gerar(novo, cfg), 8000);
+    desistiu = false;
+  }
+
+  // ---------- Vigia da página ----------
+  // O loadHTML só termina depois das fotos da internet: com sinal fraco, segue sem ele
+  // (a página já está montada). Erro dele também não derruba nada: a vigia recarrega.
+  let carregando = 0;
+  let avisouViva = false; // a página que está na tela chamou PONTE + 'viva'
+  let desistiu = false; // a tela do motivo, com "Tentar de novo", está aberta
+  let tentativas = 0; // recargas seguidas da vigia
+  let abaViva = null; // última aba que a página disse
+  async function carregar(texto, ms) {
+    carregando++;
+    avisouViva = false;
+    try {
+      await Promise.race([Promise.resolve(wv.loadHTML(texto)).catch(() => null), esperar(ms)]);
+    } finally {
+      carregando--;
+    }
+  }
+  async function perguntarVida() {
+    try {
+      const r = await Promise.race([wv.evaluateJavaScript(PERGUNTA_VIDA, false), esperar(3000)]);
+      return typeof r === 'string' ? r : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function anotarQueda(motivo) {
+    abertura.quedas = abertura.quedas.slice(-4).concat([[Date.now() - abertura.ini, motivo]]);
+    gravarAbertura();
+  }
+  // 1ª vez: recarrega sozinha. De novo em seguida: mostra o motivo com o botão.
+  async function recuperar(motivo) {
+    carregando++; // a vigia espera a recuperação inteira
+    try {
+      await recarregarPagina(motivo);
+    } finally {
+      carregando--;
+    }
+  }
+  async function recarregarPagina(motivo) {
+    anotarQueda(motivo);
+    let porque = motivo;
+    if (!tentativas) {
+      tentativas = 1;
+      try {
+        await carregar(telaLeve('Abrindo de novo…'), 3000);
+        if (fechada) return;
+        await mostrarDados(abaViva ? { aba: abaViva } : null);
+        // Resposta que a página morta nunca deu não pode segurar os próximos pedidos.
+        filaPonte = Promise.race([filaPonte, esperar(15000)]);
+        return;
+      } catch (e) {
+        porque = 'erro ao montar: ' + (e.message || String(e));
+        anotarQueda(porque);
+      }
+    }
+    if (fechada) return;
+    desistiu = true;
+    await carregar(telaLeve('O Trade Helper não abriu', 'Motivo: ' + porque + '. Se repetir, feche o Scriptable e abra de novo.', avaliador.PONTE), 4000);
+  }
+  function atenderTentar() {
+    if (!desistiu) return;
+    desistiu = false;
+    tentativas = 0;
+    recuperar('tocou em Tentar de novo').catch(() => {});
+  }
+  // Pergunta à página se ela está viva: de 1 em 1 s até a primeira resposta boa e depois
+  // de 5 em 5 s (o iPhone também mata a página com o app no fundo).
+  async function vigiar(aoAbrir) {
+    let abriu = false; // a página que está na tela já respondeu bem
+    let falhas = 0;
+    let boas = 0;
+    let semPintar = 0;
+    let perguntaFunciona = false;
+    let espera = 300;
+    while (!fechada) {
+      const t0 = Date.now();
+      await esperar(espera);
+      if (fechada) return;
+      if (carregando || desistiu) {
+        falhas = 0;
+        espera = 1000;
+        continue;
+      }
+      const vida = await perguntarVida();
+      if (fechada) return;
+      // Trocou de página no meio, ou o iPhone pausou o app (o relógio pulou): não conta.
+      if (carregando || desistiu || Date.now() - t0 > espera + 6000) {
+        falhas = 0;
+        espera = 1000;
+        continue;
+      }
+      if (vida !== null) perguntaFunciona = true;
+      const [pronta, pintou, aba, estado, erro] = vida === null ? [] : vida.split('|');
+      let motivo = null;
+      let limite = 3;
+      if (vida === null) {
+        // Se a pergunta nunca funcionou neste iPhone, vale o aviso que a página mandou.
+        if (!perguntaFunciona && avisouViva) motivo = null;
+        else motivo = 'a página não respondeu';
+      } else if (pronta !== '1') {
+        motivo = estado === 'loading' ? 'a página não terminou de carregar' : 'a página ficou vazia';
+        if (estado === 'loading') limite = 8;
+      } else if (!abriu && pintou !== '1' && semPintar < 5) {
+        // Carregou, mas o iPhone não desenhou nada: recarrega uma vez; depois só anota.
+        semPintar++;
+        if (semPintar < 5 || tentativas) {
+          espera = 1000;
+          continue;
+        }
+        motivo = 'a página carregou, mas não foi desenhada';
+        limite = 1;
+      }
+      if (!motivo) {
+        falhas = 0;
+        espera = 5000;
+        if (aba) abaViva = aba;
+        if (!abriu) {
+          abriu = true;
+          boas = 0;
+          anotar(!abertura.passos.some((p) => p[0] === 'respondeu') ? 'respondeu' : 'voltou');
+          if (erro) anotarQueda('erro na página: ' + erro);
+          if (vida !== null && pintou !== '1') anotarQueda('respondeu sem desenhar');
+          naPagina(pgAbertura, textoAbertura(abertura));
+          aoAbrir();
+        }
+        // Um minuto bem: outra queda, mais tarde, ganha nova recarga sozinha.
+        if (++boas >= 12) tentativas = 0;
+        continue;
+      }
+      falhas++;
+      espera = 1000;
+      if (falhas < limite) continue;
+      falhas = 0;
+      semPintar = 0;
+      abriu = false;
+      await recuperar(motivo + (erro ? ' (' + erro + ')' : ''));
+    }
   }
 
   function textoBloqueio() {
@@ -1462,6 +1683,14 @@ async function executar(ctx) {
   // Links do menu de toque abrem fora do painel (Safari ou app do Roblox).
   wv.shouldAllowRequest = (req) => {
     const url = (req && req.url) || '';
+    if (url.indexOf(avaliador.PONTE + 'viva') === 0) {
+      avisouViva = true;
+      return false;
+    }
+    if (url.indexOf(avaliador.PONTE + 'tentar') === 0) {
+      atenderTentar();
+      return false;
+    }
     if (url.indexOf(avaliador.PONTE + 'recarregar') === 0) {
       atenderRecarregar(url);
       return false;
@@ -1568,14 +1797,23 @@ async function executar(ctx) {
     itensTela = itens;
     pagina = html.gerar(resultado, cfg);
   }
-  // Primeiro carrega, depois mostra (mostrar antes deixava a janela preta). O loadHTML só
-  // termina depois das fotos da internet: com sinal fraco, espera no máximo 4 s.
-  const carga = wv.loadHTML(pagina);
-  await Promise.race([carga, new Promise((ok) => { Timer.schedule(4000, false, ok); })]);
+  abertura.kb = Math.round(pagina.length / 1024);
+  anotar('página montada');
+  // Primeiro carrega (no máximo 4 s), depois mostra: mostrar antes deixava a janela preta.
+  // Nada de evaluateJavaScript antes do present (já deixou a janela em branco no Scriptable).
+  await carregar(pagina, 4000);
+  anotar('carregou');
   const tela = wv.present(true);
+  const fechou = () => { fechada = true; };
+  tela.then(fechou, fechou);
+  anotar('mostrou');
+  // O resto espera a página responder: dados novos não podem trocar uma tela que não abriu.
+  const respondeu = new Promise((ok) => { vigiar(ok).catch(ok); });
+  await Promise.race([respondeu, tela, esperar(20000)]);
   // Aberto pelo toque num aviso: vai direto para o anúncio ou o item dele.
   let direto = false;
-  if (pedido.anuncio) direto = !!(await naPagina(pgAbrirAnuncio, pedido.anuncio));
+  if (fechada) rapida = false;
+  else if (pedido.anuncio) direto = !!(await naPagina(pgAbrirAnuncio, pedido.anuncio));
   else if (pedido.item) {
     const linha = dados.rolimons[pedido.item];
     direto = !!(await naPagina(pgAbrirItem, {
@@ -1587,6 +1825,7 @@ async function executar(ctx) {
   if (rapida) atualizarPorTras(resultado, direto);
   await tela;
   fechada = true;
+  anotar('fechou');
 }
 
 module.exports = { executar };

@@ -23,16 +23,27 @@ const REPO = 'rafaexxxx/trade-helper';
 const BRANCH = 'main';
 // v2 (16/12): guarda a última versão que abriu (codigo_anterior/) e volta para
 // ela se a nova falhar antes da tela abrir; o widget não baixa código novo.
-const LOADER_VERSAO = 2;
+// v3 (28/12): abre NA HORA com o código salvo e baixa o novo por trás, com a tela já
+// aberta (vale na próxima abertura). Antes baixava tudo antes de abrir: com internet
+// fraca a tela ficava preta.
+const LOADER_VERSAO = 3;
+const INICIO = Date.now();
 
 const fm = FileManager.local();
 const DIR_BASE = fm.joinPath(fm.libraryDirectory(), 'trade-helper');
 const DIR_CODIGO = fm.joinPath(DIR_BASE, 'codigo');
+// O download por trás grava na pasta que NÃO está em uso (codigo/ ou codigo_b/) e só no fim
+// aponta o codigo.json (meta.pasta) para ela: se o app fechar no meio, a versão salva
+// continua inteira.
+const PASTA_B = 'codigo_b';
 const DIR_DADOS = fm.joinPath(DIR_BASE, 'dados');
 const ARQ_META = fm.joinPath(DIR_BASE, 'codigo.json');
 // Cópia da última versão que chegou a abrir a tela (ou montar o widget)
 const DIR_ANTERIOR = fm.joinPath(DIR_BASE, 'codigo_anterior');
 const ARQ_META_ANT = fm.joinPath(DIR_BASE, 'codigo_anterior.json');
+// Existe só enquanto uma versão tenta abrir. Se ainda está aqui na abertura seguinte,
+// aquela versão não chegou a mostrar a tela.
+const ARQ_TENTANDO = fm.joinPath(DIR_BASE, 'tentando.json');
 
 function garantirPasta(p) {
   if (!fm.fileExists(p)) fm.createDirectory(p, true);
@@ -64,6 +75,10 @@ function caminhoLocal(arq, dir) {
   return fm.joinPath(dir || DIR_CODIGO, arq.replace(/\//g, '__'));
 }
 
+function pastaDe(meta) {
+  return meta && meta.pasta === PASTA_B ? fm.joinPath(DIR_BASE, PASTA_B) : DIR_CODIGO;
+}
+
 // Copia a versão que acabou de abrir para codigo_anterior/. O .json da cópia é
 // apagado antes e gravado por último: se parar no meio, não há cópia pela metade.
 function guardarComoBoa(meta) {
@@ -74,7 +89,7 @@ function guardarComoBoa(meta) {
     if (fm.fileExists(DIR_ANTERIOR)) fm.remove(DIR_ANTERIOR);
     garantirPasta(DIR_ANTERIOR);
     for (const arq of meta.arquivos || []) {
-      const p = caminhoLocal(arq);
+      const p = caminhoLocal(arq, pastaDe(meta));
       if (fm.fileExists(p)) fm.writeString(caminhoLocal(arq, DIR_ANTERIOR), fm.readString(p));
     }
     fm.writeString(ARQ_META_ANT, JSON.stringify(Object.assign({}, meta, { boaEm: Date.now() })));
@@ -112,11 +127,18 @@ async function atualizarCodigo() {
     const base = 'https://raw.githubusercontent.com/' + REPO + '/' + ref + '/';
     const manifesto = await baixar(base + 'versao.json', true);
     const arquivos = {};
-    for (const arq of manifesto.arquivos) arquivos[arq] = await baixar(base + arq, false);
+    // De 8 em 8 (um por um demorava muito com internet fraca)
+    for (let k = 0; k < manifesto.arquivos.length; k += 8) {
+      await Promise.all(manifesto.arquivos.slice(k, k + 8).map(async (arq) => {
+        arquivos[arq] = await baixar(base + arq, false);
+      }));
+    }
     // Só grava depois de baixar tudo, para nunca ficar com uma cópia pela metade
-    garantirPasta(DIR_CODIGO);
-    for (const arq of Object.keys(arquivos)) fm.writeString(caminhoLocal(arq), arquivos[arq]);
     const meta = { sha: ref, versao: manifesto.versao, arquivos: manifesto.arquivos, atualizadoEm: Date.now() };
+    if (local && local.pasta !== PASTA_B) meta.pasta = PASTA_B;
+    const destino = pastaDe(meta);
+    garantirPasta(destino);
+    for (const arq of Object.keys(arquivos)) fm.writeString(caminhoLocal(arq, destino), arquivos[arq]);
     fm.writeString(ARQ_META, JSON.stringify(meta));
     return { meta, avisos };
   } catch (e) {
@@ -248,6 +270,7 @@ async function rodar(dir, meta, avisos, estado, aoAbrir) {
     avisos,
     trocarUsername: TROCAR_USERNAME,
     loaderVersao: LOADER_VERSAO,
+    inicioEm: INICIO,
   });
   if (!estado.abriu) {
     estado.abriu = true;
@@ -257,10 +280,47 @@ async function rodar(dir, meta, avisos, estado, aoAbrir) {
 
 async function principal() {
   garantirPasta(DIR_DADOS);
-  const { meta, avisos } = await atualizarCodigo();
-  const estado = { abriu: false };
+  const local = lerMeta();
+  const noApp = !config.runsInWidget;
+  // A versão salva não abriu da última vez: busca a mais nova antes, como o loader v2.
+  const travou = noApp && !!local && (lerJSON(ARQ_TENTANDO) || {}).sha === local.sha;
+  const porTras = noApp && !!local && !travou;
+  let { meta, avisos } = porTras ? { meta: local, avisos: [] } : await atualizarCodigo();
+  let estado = { abriu: false };
+  let novo = null; // o download por trás
+  const tentar = async (baixarDepois) => {
+    const m = meta;
+    try {
+      if (noApp) fm.writeString(ARQ_TENTANDO, JSON.stringify({ sha: m.sha, em: Date.now() }));
+    } catch (e) {
+      // sem anotar (iPhone cheio): abre do mesmo jeito
+    }
+    await rodar(pastaDe(m), m, avisos, estado, () => {
+      try {
+        if (noApp && fm.fileExists(ARQ_TENTANDO)) fm.remove(ARQ_TENTANDO);
+      } catch (e) {
+        // sem apagar: a próxima abertura só baixa antes de abrir
+      }
+      guardarComoBoa(m);
+      if (baixarDepois) novo = atualizarCodigo().catch(() => null);
+    });
+  };
   try {
-    await rodar(DIR_CODIGO, meta, avisos, estado, () => guardarComoBoa(meta));
+    try {
+      await tentar(porTras);
+    } catch (e) {
+      if (!porTras || estado.abriu || (e && e.cancelado)) throw e;
+      // A versão salva falhou antes de abrir: vê se o GitHub já tem outra.
+      const r = await atualizarCodigo();
+      if (r.meta.sha === meta.sha) throw e;
+      meta = r.meta;
+      avisos = r.avisos;
+      estado = { abriu: false };
+      await tentar(false);
+    }
+    // Fechou a tela com o download no meio: dá só 5 s (abrir de novo não pode esperar por
+    // ele). Se não der, a próxima abertura baixa outra vez.
+    if (novo) await Promise.race([novo, new Promise((ok) => { Timer.schedule(5000, false, ok); })]);
   } catch (e) {
     // Erro depois da tela abrir, cancelado, ou sem outra versão guardada: erro normal.
     const ant = lerJSON(ARQ_META_ANT);
