@@ -860,17 +860,17 @@ function lerAnuncio(x) {
   return { id: String(a[0]), ms: msDe(a[1]), u: Number(a[2]) || 0, nome: String(a[3] || ''), da, robux: Math.max(Math.floor(Number(of.robux) || 0), 0), pede, tags: lista(pd.tags) };
 }
 
-// Por que um anúncio foi cortado: cada um conta em um motivo só.
-const CORTES = { falta: 'pede item que você não tem', adds: 'pede adds', tag: 'outra tag', baixo: 'ganho baixo', freio: 'freio', outro: 'seu, nunca mais, projected ou sem itens ou preço' };
+// Por que um anúncio que pede item dele foi cortado: cada um conta em um motivo só.
+const CORTES = { falta: 'pede também item que você não tem', adds: 'pede adds', tag: 'outra tag', baixo: 'ganho baixo', freio: 'freio', outro: 'nunca mais, projected, sem preço ou só Robux' };
 const TAG_NUMERO = ['', 'demand', 'rares', 'robux', 'any', 'upgrade', 'downgrade', 'rap', 'wishlist', 'projecteds', 'adds'];
 const nomeTag = (t) => String(TAG_NUMERO[t] || t).toLowerCase().slice(0, 20); // a API manda número ou nome
-const CACA_TAGS = 5; // cortados por tag que vão para o relatório
+const CACA_EXEMPLOS = 5; // cortados que vão para o relatório
 
 // Os anúncios que pagam a mais e pedem só itens livres dele. Primeiro os que pedem 1 item, depois o maior ganho (%).
 function acharOverpay(ads, nunca) {
   const livres = [];
   for (const id of Object.keys(TH.meus)) for (let k = 0; k < TH.meus[id]; k++) livres.push(id);
-  const r = { bons: [], cortes: {}, comTag: [] };
+  const r = { bons: [], pedem: 0, cortes: {}, exemplos: [] };
   for (const k of Object.keys(CORTES)) r.cortes[k] = 0;
   const nomes = (l) => l.map((i) => i.nome).join(' + ');
   const conta = (ad) => {
@@ -886,27 +886,22 @@ function acharOverpay(ads, nunca) {
     };
   };
   for (const ad of ads) {
-    // Uma tag junto do item pede algo a mais: a conta exata não vale.
-    const corte = !ad.u || ad.u === TH.eu || nunca[ad.u] || !ad.da.length || (!ad.pede.length && !ad.tags.length) ? 'outro'
-      : quantosTem(livres, ad.pede) < ad.pede.length ? 'falta' : ad.tags.some((t) => nomeTag(t) === 'adds') ? 'adds' : ad.tags.length ? 'tag' : '';
+    // Os dele e os que não pedem nenhum item dele (só tags, por exemplo) nem contam.
+    const tenho = quantosTem(livres, ad.pede);
+    if (ad.u === TH.eu || !tenho) continue;
+    r.pedem++;
     const { dou, d, v, pct, semConta, ganho, recebe } = conta(ad);
+    const pouco = pct < CACA_PCT || v - d < CACA_VALUE;
+    const demais = v > d * CACA_FREIO;
+    // Uma tag junto do item pede algo a mais: a conta exata não vale.
+    const corte = !ad.u || nunca[ad.u] || !ad.da.length ? 'outro' : tenho < ad.pede.length ? 'falta'
+      : ad.tags.some((t) => nomeTag(t) === 'adds') ? 'adds' : ad.tags.length ? 'tag' : semConta ? 'outro' : pouco ? 'baixo' : demais ? 'freio' : '';
     if (corte) {
       r.cortes[corte]++;
-      if ((corte === 'adds' || corte === 'tag') && ad.pede.length && !semConta) {
-        r.comTag.push({ tags: ad.tags.map(nomeTag).join(', '), da: recebe, pede: nomes(dou), ganho, passa: pct >= CACA_PCT && v - d >= CACA_VALUE && v <= d * CACA_FREIO });
-      }
-      continue;
-    }
-    if (semConta) {
-      r.cortes.outro++;
-      continue;
-    }
-    if (pct < CACA_PCT || v - d < CACA_VALUE) {
-      r.cortes.baixo++;
-      continue;
-    }
-    if (v > d * CACA_FREIO) {
-      r.cortes.freio++;
+      r.exemplos.push({
+        corte, tags: ad.tags.map(nomeTag).join(', '), da: recebe, pede: nomes(dou), ganho: semConta ? '' : ganho,
+        passa: tenho === ad.pede.length && !semConta && !pouco && !demais,
+      });
       continue;
     }
     r.bons.push({
@@ -974,15 +969,16 @@ async function cacar(o, nunca, vale) {
         d.dia.n++;
       }
       const melhor = vai || r.bons[0];
-      // Para decidir sobre as tags: sem repetir, primeiro os que passariam na regra, depois os mais novos.
+      // Para decidir sobre as regras: sem repetir, primeiro os que só a tag cortou, depois os mais novos.
       const jaTem = {};
-      d.tags = r.comTag.map((x) => Object.assign({ t: agora }, x)).concat(lista(d.tags)).filter((x) => {
+      delete d.tags; // o nome da rodada 7
+      d.exemplos = r.exemplos.map((x) => Object.assign({ t: agora }, x)).concat(lista(d.exemplos)).filter((x) => {
         const k = [x.tags, x.da, x.pede].join('|');
         return jaTem[k] ? false : (jaTem[k] = true);
-      }).sort((a, b) => b.passa - a.passa || b.t - a.t).slice(0, CACA_TAGS);
+      }).sort((a, b) => b.passa - a.passa || b.t - a.t).slice(0, CACA_EXEMPLOS);
       if (melhor) d.achado = { t: agora, ganho: melhor.ganho }; // para o widget
       noHist(d, {
-        novos, achados: r.bons.length, cortes: r.cortes, segura, avisos: vai ? 1 : 0,
+        novos, achados: r.bons.length, pedem: r.pedem, cortes: r.cortes, segura, avisos: vai ? 1 : 0,
         melhor: melhor ? melhor.ganho + '. ' + melhor.quer + '. ' + melhor.recebe : '', etapa: vai ? 'mandando o aviso' : '',
       });
       return vai;
@@ -1447,17 +1443,21 @@ function relatorioLab(est) {
   const c = objeto(ler('cacador'));
   const L = ['', 'Caçador: ' + (est.cacar ? 'ligado' : 'desligado') + ', regra +' + CACA_PCT + '% e +' + CACA_VALUE + ', freio ' + CACA_FREIO + 'x'];
   const hist = lista(c.hist);
-  const cortes = (l) => Object.keys(CORTES).map((k) => CORTES[k] + ' ' + l.reduce((s, h) => s + (objeto(h.cortes)[k] || 0), 0)).join(', ');
+  const cortes = (l) => {
+    const soma = (f) => l.reduce((s, h) => s + (f(h) || 0), 0);
+    const m = Object.keys(CORTES).map((k) => [CORTES[k], soma((h) => objeto(h.cortes)[k])]).filter((x) => x[1]).map((x) => x.join(' '));
+    return soma((h) => h.pedem) + ' pedem item seu' + (m.length ? '; cortes: ' + m.join(', ') : '');
+  };
   if (hist.length) {
     L.push('- Últimas ' + hist.length + ' execuções: ' + hist.reduce((s, h) => s + (h.avisos || 0), 0) + ' avisos');
-    const novas = hist.filter((h) => h.cortes); // as da rodada 6 não têm os motivos
-    if (novas.length) L.push('- Cortes em ' + novas.length + ' leituras (o mesmo anúncio pode contar de novo): ' + cortes(novas));
+    const novas = hist.filter((h) => h.pedem != null); // antes da rodada 8 contava a lista inteira
+    if (novas.length) L.push('- Em ' + novas.length + ' leituras (o mesmo anúncio pode contar de novo): ' + cortes(novas));
   }
   for (const o of Object.keys(CACA_ORIGENS)) L.push('- ' + CACA_ORIGENS[o] + ': ' + resumoOrigem(hist.filter((h) => h.o === o)));
   for (const h of hist.slice(-30)) {
     L.push('- ' + diaHora(h.t) + ' ' + CACA_ORIGENS[h.o] + (h.app ? ' (com o app aberto)' : '') + ': ' +
       (h.net === 1 ? 'internet ok, ' + h.ms + ' ms, ' : h.net === 0 ? 'sem internet, ' : '') + (h.ads != null && (h.erro || h.etapa) ? h.ads + ' anúncios, ' : '') + linhaCaca(h) +
-      (h.cortes ? '. Cortes: ' + cortes([h]) : '') + (h.melhor ? '. Melhor: ' + h.melhor.slice(0, 200) : ''));
+      (h.pedem != null ? '. ' + cortes([h]) : '') + (h.melhor ? '. Melhor: ' + h.melhor.slice(0, 200) : ''));
   }
   const g = objeto(ler('cacadas'));
   L.push('', 'Caçar seguido: ' + (lista(g.runs).length ? '' : 'não rodou') + (g.pulou ? ' ' + g.pulou + ' execuções saíram na hora, com outra rodando' : ''));
@@ -1467,9 +1467,12 @@ function relatorioLab(est) {
   const p = provasWidget();
   L.push('', 'Widget: já caçou, ' + (p.cacou ? 'sim' : 'não') + '; já publicou, ' + (p.publicou ? 'sim' : 'não') + (k.length ? '' : '; não rodou'));
   for (const x of k) L.push('- ' + diaHora(x.t) + ': Keychain ' + x.r + (x.q ? '; ' + limparTexto(x.q) : ''));
-  const comTag = lista(c.tags);
-  if (comTag.length) L.push('', 'Cortados por tag, até ' + CACA_TAGS + ':');
-  for (const x of comTag) L.push('- ' + diaHora(x.t) + ', ' + x.tags + '. Dá ' + x.da + '. Pede ' + x.pede + '. Ganho ' + x.ganho + (x.passa ? ', passaria na regra' : ''));
+  const ex = lista(c.exemplos);
+  L.push('', 'Cortados que pedem item seu, até ' + CACA_EXEMPLOS + ' exemplos:' + (ex.length ? '' : ' nenhum até agora'));
+  for (const x of ex) {
+    L.push('- ' + diaHora(x.t) + ', ' + CORTES[x.corte] + '. Tags: ' + (x.tags || 'nenhuma') + '. Dá ' + (x.da || 'nada') + '. Pede ' + x.pede + '. Ganho ' +
+      (x.ganho || 'sem conta (projected ou sem preço)') + (x.passa ? ', passaria sem o corte' : ''));
+  }
   return L;
 }
 
