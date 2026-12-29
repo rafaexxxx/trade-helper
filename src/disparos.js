@@ -95,6 +95,16 @@ function atualizar(o) {
     if (subiuRap && !(antes && antes.r)) motivos.push(['rap', rap24]);
     // v8.16: queda forte do RAP (mesma regra da virada) e value que caiu: só aviso.
     if (caiuRap && !(antes && antes.q)) motivos.push(['queda', rap24]);
+    // O que deixou de ser verdade não espera as 24 h: sem isto, item que já não é projected
+    // (ou cujo value subiu e depois caiu) seguia com o selo antigo.
+    const ativo = est.ativos[id] ? est.ativos[id].motivos : null;
+    if (ativo) {
+      if (!i.projected) delete ativo.projected;
+      if (antes && i.value != null && antes.v != null) {
+        if (i.value < antes.v) delete ativo.value;
+        else if (i.value > antes.v) delete ativo.valuecaiu;
+      }
+    }
     if (antes) {
       if (i.value != null && antes.v != null && i.value < antes.v) motivos.push(['valuecaiu', ((i.value - antes.v) / antes.v) * 100]);
       if (i.value != null && antes.v != null && i.value > antes.v) motivos.push(['value', null]);

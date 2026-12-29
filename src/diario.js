@@ -298,6 +298,10 @@ function aplicar(d, userId, atual, porUaid, rolimons, agora, origem) {
       const lista = soSaiu ? aberta.saiu : aberta.entrou;
       const tem = {};
       for (const x of lista) tem[x.u] = 1;
+      // Item da própria pergunta que "sai" logo depois de entrar é o recém-chegado que o
+      // Rolimon's ainda não lista (o inventário do Roblox salvo venceu). Somar aqui fazia a
+      // pergunta ser cancelada quando ele voltasse.
+      for (const x of soSaiu ? aberta.entrou : aberta.saiu) tem[x.u] = 1;
       let somados = 0;
       for (const x of novos) {
         if (tem[x.u] || lista.length >= MAX_ITENS_EVENTO) continue;

@@ -39,7 +39,8 @@ function fmtVar(p) {
   return (p > 0 ? '▲ ' : '▼ ') + x.toFixed(1).replace('.', ',') + '%';
 }
 function abreviar(n) {
-  if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(2).replace('.', ',') + 'M';
+  // 999.950 já arredonda para "1000,0K": daí em diante vai em milhões.
+  if (Math.abs(n) >= 999950) return (n / 1e6).toFixed(2).replace('.', ',') + 'M';
   if (Math.abs(n) >= 1e4) return (n / 1e3).toFixed(1).replace('.', ',') + 'K';
   return fmtNum(n);
 }

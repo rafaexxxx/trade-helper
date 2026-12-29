@@ -544,9 +544,22 @@ async function verificar(o) {
   // v8.28 (LC-2): alvo num anúncio que fecha. O anúncio já foi marcado como visto
   // (não repete); o que passar do limite do dia fica só na aba. O maior ganho primeiro.
   comAlvo.sort((x, y) => y.pct - x.pct);
+  // A mesma pessoa repostando o mesmo alvo espera NOTIF_REPETIR_H, como nos outros
+  // anúncios (cada repostagem tem id novo e gastava o limite do dia).
+  const chaveAlvo = (x) => 'a' + x.item.id + 'u' + x.ad[2];
+  const antesAlvo = comAlvo.length;
+  comAlvo = comAlvo.filter((x) => {
+    if (!x.ad[2]) return true;
+    const k = chaveAlvo(x);
+    if (est.avisados[k] || nesta[k]) return false;
+    nesta[k] = 1;
+    return true;
+  });
+  if (comAlvo.length < antesAlvo) L.push('alvos repetidos (mesma pessoa): ' + (antesAlvo - comAlvo.length));
   const vagasAnuncioAlvo = Math.max(0, cfg.NOTIF_MAX_DIA - est.dia.n);
   const anunciosAlvo = comAlvo.slice(0, vagasAnuncioAlvo);
   est.dia.n += anunciosAlvo.length;
+  anunciosAlvo.forEach((x) => { if (x.ad[2]) est.avisados[chaveAlvo(x)] = o.agora; });
   L.push('alvo em anúncio que fecha: ' + comAlvo.length + ', ' + anunciosAlvo.length + ' avisados agora' +
     (comAlvo.length > anunciosAlvo.length ? ' (' + (comAlvo.length - anunciosAlvo.length) + ' só na aba: limite do dia)' : ''));
   L.push('notificações hoje: ' + est.dia.n + '/' + cfg.NOTIF_MAX_DIA + ' (overpay ' + (est.dia.o || 0) + '/' + cfg.NOTIF_OVERPAY_MAX_DIA + ')');
@@ -643,6 +656,7 @@ async function verificar(o) {
         // não saiu: não conta no limite do dia e o anúncio pode avisar de novo (DD-11)
         est.dia.n--;
         delete est.anuncios[x.ad[0]];
+        delete est.avisados[chaveAlvo(x)];
       }
     }
     const antes = est.ultima.enviada === 'enviando' ? '' : est.ultima.enviada + ' + ';

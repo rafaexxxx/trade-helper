@@ -59,7 +59,9 @@ function gravarVisto(store, itens, agora) {
 }
 
 // Série própria dos totais ([t, rap, value], 1 ponto a cada 3 h, 8 dias) para a variação de 7 dias.
-function pct7d(store, totais, agora) {
+// Só com a lista do Rolimon's: a do Roblox pode trazer item a mais e inflar o total.
+function pct7d(store, totais, agora, fonte) {
+  if (fonte !== 'rolimons') return { rap: null, value: null };
   let s = [];
   try {
     const d = store.ler(ARQ_TOTAL);
@@ -128,11 +130,12 @@ function paraPagina(o) {
       });
     }
     r.mudou.sort((x, y) => y.forca - x.forca);
+    r.mudouN = r.mudou.length; // o total; a folha mostra só os MAX maiores
     r.mudou = r.mudou.slice(0, MAX);
   }
 
   // (b) totais, 24 h e 7 dias
-  const p7 = pct7d(store, totais, agora);
+  const p7 = pct7d(store, totais, agora, o.fonte);
   const per = periodoReal(dia && dia.base, agora);
   const vr = dia && dia.var && dia.var.rap;
   r.totais = {
@@ -265,7 +268,7 @@ function script(res) {
   function parteA(){
     if (!R.desde) return quieto('Primeira vez: na próxima você vê o que mudou.');
     if (!R.mudou.length) return quieto('Nada mudou desde ' + dia(R.desde) + '.');
-    var h = '<div class="rs-bl"><div class="rs-bt"><span class="rs-bl1">Mudou desde ' + dia(R.desde) + '</span><span>' + R.mudou.length + (R.mudou.length === 1 ? ' item' : ' itens') + '</span></div><div>';
+    var h = '<div class="rs-bl"><div class="rs-bt"><span class="rs-bl1">Mudou desde ' + dia(R.desde) + '</span><span>' + (R.mudouN > R.mudou.length ? R.mudou.length + ' de ' : '') + R.mudouN + (R.mudouN === 1 ? ' item' : ' itens') + '</span></div><div>';
     for (var i = 0; i < R.mudou.length; i++) {
       var m = R.mudou[i];
       // Só o que mudou de verdade (o Value de item sem value é o RAP: não repete).
