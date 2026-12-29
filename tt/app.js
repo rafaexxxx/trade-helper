@@ -147,13 +147,16 @@ function resumoPulsos(pulsos, o) {
 
 const enderecoTT = (fim) => 'scriptable:///run/' + encodeURIComponent(Script.name()) + (fim || '');
 
-function montarWidget(pulsos) {
+function montarWidget() {
   const agora = Date.now();
+  const c = objeto(ler('cacador'));
+  const u = lista(c.hist).filter((h) => h.ads != null).slice(-1)[0];
+  const ligado = objeto(ler('estado')).cacar === true;
   const w = new ListWidget();
   w.refreshAfterDate = new Date(agora + PULSO_MIN * MIN);
   w.url = enderecoTT();
   if (config.runsInAccessoryWidget) {
-    w.addText('TT ' + hora(agora));
+    w.addText(!ligado ? 'TT desligado' : u ? 'TT ' + hora(u.t) + ', ' + u.ads : 'TT sem caçada');
     return w;
   }
   w.backgroundColor = new Color('#000000');
@@ -165,31 +168,23 @@ function montarWidget(pulsos) {
     t.lineLimit = 1;
     t.minimumScaleFactor = 0.6;
   };
-  texto('Último pulso', Font.semiboldRoundedSystemFont(13), '#9a9aa1');
-  texto(hora(agora), Font.blackRoundedSystemFont(40), '#7ee0ae');
-  // Conta sozinho na tela, mesmo que o iOS não rode o script de novo.
-  const d = w.addDate(new Date(agora));
-  d.applyRelativeStyle();
-  d.font = Font.semiboldRoundedSystemFont(13);
-  d.textColor = new Color('#f5f5f7');
-  d.lineLimit = 1;
+  texto(ligado ? 'Última caçada' : 'Caçador desligado', Font.semiboldRoundedSystemFont(13), '#9a9aa1');
+  texto(u ? hora(u.t) : '--:--', Font.blackRoundedSystemFont(40), '#7ee0ae');
+  texto(u ? u.ads + ' anúncios' : 'Nenhuma ainda', Font.semiboldRoundedSystemFont(13), '#f5f5f7');
   w.addSpacer();
-  const n = pulsos.filter((p) => p[1] === 'w' && p[0] > agora - DIA).length;
-  texto(n + ' em 24 h', Font.boldRoundedSystemFont(13), '#b8a6ff');
+  const a = c.achado;
+  texto(a ? a.ganho : 'Nenhum achado', Font.boldRoundedSystemFont(13), '#b8a6ff');
+  if (a) texto('achado ' + horaCurta(a.t), Font.semiboldRoundedSystemFont(12), '#9a9aa1');
   return w;
 }
 
 // Sem rede e sem tela.
 function pulsar(origem) {
-  let pulsos = [];
   try {
-    pulsos = registrarPulso(origem);
+    registrarPulso(origem);
   } catch (e) {
     anotarErro('pulso ' + origem, e);
-    pulsos = lerPulsos();
   }
-  if (origem === 'widget') Script.setWidget(montarWidget(pulsos));
-  else Script.setShortcutOutput('Pulso ' + hora(Date.now()));
 }
 
 // ---------- Estado do TT ----------
@@ -467,14 +462,15 @@ async function conferirPessoa(u, aindaVale) {
 let TH = { falta: 'tudo', salvoEm: 0, eu: 0, meus: {}, uaids: {}, catalogo: {}, anuncios: [], alvos: [], fotos: {} };
 let PLANO = null; // o ensaio que está na tela; "Começar" usa exatamente ele
 
-function lerTradeHelper() {
+// leve: sem fotos e anúncios salvos; no widget a memória é curta.
+function lerTradeHelper(leve) {
   const r = { falta: 'tudo', salvoEm: 0, eu: 0, meus: {}, uaids: {}, catalogo: {}, anuncios: [], alvos: [], fotos: {} };
   const dir = dirTH();
   if (!fm.fileExists(dir)) return r;
   r.eu = Number(objeto(lerArquivo(dir, 'ajustes')).userId) || 0;
   const cat = objeto(lerArquivo(dir, 'cache_catalogo'));
   r.catalogo = objeto(objeto(cat.dados).items);
-  r.fotos = objeto(lerArquivo(dir, 'miniaturas'));
+  if (!leve) r.fotos = objeto(lerArquivo(dir, 'miniaturas'));
   if (!r.eu || !Object.keys(r.catalogo).length) return r;
 
   // Cópias livres (fora do hold) de cada item meu: { assetId: quantidade }.
@@ -505,7 +501,7 @@ function lerTradeHelper() {
   for (const id of lista(objeto(lerArquivo(dir, 'meusitens'))[String(r.eu)])) delete r.meus[String(id)];
 
   r.alvos = lista(objeto(lerArquivo(dir, 'alvos')).ids).map(String);
-  r.anuncios = lista(objeto(lerArquivo(dir, 'anuncios')).lista);
+  if (!leve) r.anuncios = lista(objeto(lerArquivo(dir, 'anuncios')).lista);
   r.falta = r.anuncios.length ? null : 'anuncios';
   return r;
 }
@@ -772,8 +768,8 @@ function resumoTrade(r, nome) {
     '\nRecebo, value ' + fmtNum(c.quero.value) + ':\n' + linhas(c.quero) + '\nDiferença para mim: ' + textoPct(c.pct);
 }
 
-// ---------- 5. Caçador e values v3 ----------
-// Cada um tem o próprio arquivo: a execução do Atalhos nunca grava o estado, que é da tela.
+// ---------- 5. Caçador ----------
+// Arquivos próprios: o Atalhos e o widget nunca gravam o estado, que é da tela.
 const URL_LISTA = 'https://api.rolimons.com/tradeads/v1/getrecentads';
 const CACA_ENTRE_MS = MIN; // duas execuções juntas: a segunda não pede nada
 const CACA_PCT = 8;
@@ -784,7 +780,12 @@ const CACA_IDADE_MS = HORA;
 const CACA_DADOS_MS = DIA; // values e inventário mais velhos que isto não geram aviso
 const CACA_REPETE_MS = 7 * DIA;
 const SILENCIO = [0, 8]; // SILENCIO_INICIO_H e SILENCIO_FIM_H do Trade Helper
-const CACA_VISTOS_MS = 2 * HORA; // só conta quantos são novos; a lista gira em minutos
+const CACA_VISTOS_MS = 30 * MIN; // só conta quantos são novos; a lista gira em minutos
+const CACA_HIST = 150;
+const CACA_ORIGENS = { w: 'Widget', a: 'Atalhos', b: 'Botão' };
+const REPETE_MS = 2 * MIN; // execução do Atalhos mais perto que isto da anterior sai na hora
+const WIDGET_MAX_MS = 10000;
+const TRAVA_WIDGET_MS = 15000;
 const CACA_PASSO_MS = 2 * MIN; // entre uma leitura e outra
 const CACA_MAX_MS = 30 * MIN; // por execução do Atalhos
 const CACA_BATIDA_MS = 20000;
@@ -800,15 +801,15 @@ function mudar(nome, fn) {
   return r;
 }
 
-// Uma execução por vez, entre Atalhos e botão. null = outra está rodando.
+// Uma execução por vez, entre Atalhos, widget e tela. null = outra está rodando.
 const travada = () => {
   const resta = Number(objeto(ler('trava')).ate) - Date.now();
   return resta > 0 && resta <= TRAVA_MS;
 };
-function pegarTrava() {
+function pegarTrava(o) {
   if (travada()) return null;
   const id = Date.now() + '-' + Math.random();
-  const segurar = () => gravar('trava', { id, ate: Date.now() + TRAVA_MS });
+  const segurar = () => gravar('trava', { id, o, ate: Date.now() + (o === 'w' ? TRAVA_WIDGET_MS : TRAVA_MS) });
   segurar();
   // Venceu enquanto o iOS segurava a execução: não é mais minha, mesmo que ninguém tenha pegado.
   const minha = () => travada() && objeto(ler('trava')).id === id;
@@ -873,7 +874,7 @@ function acharOverpay(ads, nunca) {
   return r;
 }
 
-// Uma caçada: 1 pedido, no máximo 1 aviso. o = 'a' (Atalhos) ou 'b' (botão). Devolve o texto do toast.
+// Uma caçada: 1 pedido, no máximo 1 aviso. o = 'a' (Atalhos), 'w' (widget) ou 'b' (botão). Devolve o texto do toast.
 // vale() = false: a trava não é mais desta execução, então não pede nem avisa.
 async function cacar(o, nunca, vale) {
   const t = Date.now();
@@ -882,7 +883,7 @@ async function cacar(o, nunca, vale) {
     d.hist = lista(d.hist);
     const u = d.hist[d.hist.length - 1];
     if (u && Math.abs(t - u.t) < CACA_ENTRE_MS) return false;
-    d.hist = d.hist.concat([{ t, o, app: config.runsInApp ? 1 : 0, etapa: 'esperando a rede' }]).slice(-60);
+    d.hist = d.hist.concat([{ t, o, app: config.runsInApp ? 1 : 0, etapa: 'esperando a rede' }]).slice(-CACA_HIST);
     return true;
   });
   if (!vez) return 'Rodou agora há pouco. Espere 1 min.';
@@ -890,8 +891,8 @@ async function cacar(o, nunca, vale) {
   const anotar = (x) => mudar('cacador', (d) => { noHist(d, x); });
   const info = {};
   try {
-    const texto = await pedirRede(URL_LISTA, 10, vale, info); // com a folga, 15 s no total
-    if (texto === null || !vale()) throw new Error('o iOS congelou no meio');
+    const texto = await pedirRede(URL_LISTA, o === 'w' ? 4 : 10, vale, info); // com a folga, 9 ou 15 s no total
+    if (texto === null || !vale()) throw new Error('passou do tempo ou o iOS congelou');
     anotar({ net: 1, status: info.status, ms: info.ms, etapa: 'lendo a lista' });
     let j;
     try {
@@ -903,7 +904,7 @@ async function cacar(o, nunca, vale) {
     const ads = j.trade_ads.map(lerAnuncio).filter(Boolean);
     if (j.trade_ads.length && !ads.length) throw new Error('os anúncios vieram em outro formato');
     anotar({ ads: ads.length, etapa: 'lendo os dados do Trade Helper' });
-    TH = lerTradeHelper();
+    TH = lerTradeHelper(o !== 'b');
     if (TH.falta === 'tudo') throw new Error('sem os seus itens: abra o Trade Helper uma vez');
     const r = acharOverpay(ads, nunca);
     const agora = Date.now();
@@ -926,6 +927,7 @@ async function cacar(o, nunca, vale) {
         d.dia.n++;
       }
       const melhor = vai || r.bons[0];
+      if (melhor) d.achado = { t: agora, ganho: melhor.ganho }; // para o widget
       noHist(d, {
         novos, achados: r.bons.length, tag: r.tag, freio: r.freio, segura, avisos: vai ? 1 : 0,
         melhor: melhor ? melhor.ganho + '. ' + melhor.troca : '', etapa: vai ? 'mandando o aviso' : '',
@@ -997,6 +999,44 @@ function linhaCacada(r) {
     : { completa: ', foi até o fim', pausa: ", parou na pausa do Rolimon's", desligado: ', você desligou', congelou: ', depois o iOS congelou até ' + horaCurta(r.volta) }[r.fim] || ', depois o iOS encerrou');
 }
 
+// Uma leitura por atualização, com tempo curto. O desenho vem depois, em qualquer caso.
+async function cacarNoWidget() {
+  mudar('cofrewidget', (d) => { d.l = lista(d.l).concat([{ t: Date.now(), r: cofreAbre() }]).slice(-20); });
+  const est = objeto(ler('estado'));
+  if (est.cacar !== true || pausaAte()) return;
+  const trava = pegarTrava('w');
+  if (!trava) return;
+  let noTempo = true;
+  try {
+    await Promise.race([cacar('w', objeto(est.nunca), () => noTempo && trava.minha()), esperar(WIDGET_MAX_MS)]);
+  } finally {
+    noTempo = false;
+    trava.soltar();
+  }
+}
+
+// Atalhos: pode ser chamado muitas vezes seguidas (ao abrir um app, por exemplo).
+async function rodarNoAtalhos() {
+  const pular = () => mudar('cacadas', (d) => { d.pulou = (Number(d.pulou) || 0) + 1; });
+  if (Math.abs(Date.now() - (Number(objeto(ler('cacadas')).ult) || 0)) < REPETE_MS) return pular();
+  let trava = pegarTrava('a');
+  // O widget segura a trava por poucos segundos: vale esperar por ele.
+  for (let k = 0; !trava && k < 16 && objeto(ler('trava')).o === 'w'; k++) {
+    await esperar(1000);
+    trava = pegarTrava('a');
+  }
+  if (!trava) return pular();
+  const marcar = () => mudar('cacadas', (d) => { d.ult = Date.now(); });
+  try {
+    marcar();
+    await publicarSozinho(trava).catch((e) => anotarErro('anúncio sozinho', e));
+    await cacarSeguido(trava);
+  } finally {
+    marcar();
+    trava.soltar();
+  }
+}
+
 const amostra = (x) => String(JSON.stringify(x)).slice(0, 200);
 function lerJson(texto) {
   try {
@@ -1006,51 +1046,295 @@ function lerJson(texto) {
   }
 }
 
-async function sondarValues(info) {
-  const j = lerJson(await pedirRede('https://api.rolimons.com/items/v3/itemdetails', 20, null, info));
+// ---------- Rodar todos os testes ----------
+// Só dados públicos. T: { vale() (ainda pode seguir; renova a trava), etapa(texto) (grava antes de começar), procura }.
+async function pedirTeste(T, url, segundos) {
+  const texto = await pedirRede(url, segundos, T.vale);
+  if (texto === null) throw new Error('parou no meio');
+  return texto;
+}
+
+async function testeValues(T) {
+  const j = lerJson(await pedirTeste(T, 'https://api.rolimons.com/items/v3/itemdetails', 20));
   const p = objeto(j); // assets e bundles vêm na raiz
   // [id, linha] de lista ou de objeto por id.
   const pares = (x) => (Array.isArray(x) ? x.map((l) => [String(Array.isArray(l) ? l[0] : objeto(l).id || objeto(l).assetId), l]) : Object.keys(objeto(x)).map((id) => [id, x[id]]));
   const assets = pares(p.assets);
   const bundles = pares(p.bundles);
+  if (!assets.length && !bundles.length) throw new Error('sem assets nem bundles. Campos: ' + Object.keys(p).join(', ').slice(0, 100));
   // Em que campo está o value: o que mais bate com o v2 salvo.
   const conta = {};
   let n = 0;
   for (const [id, l] of assets) {
     const v = Number(lista(TH.catalogo[id])[3]);
     if (!(v > 0) || !l || typeof l !== 'object') continue;
-    if (++n > 500) break;
+    n++;
     for (const k of Object.keys(l)) if (Number(l[k]) === v) conta[k] = (conta[k] || 0) + 1;
   }
-  n = Math.min(n, 500);
   const campo = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
+  const comValue = campo === undefined ? 0 : bundles.filter(([, l]) => l && Number(l[campo]) > 0).length;
   return {
-    serve: n > 0 && !!campo && conta[campo] >= n * 0.9,
-    texto: assets.length || bundles.length
-      ? assets.length + ' assets e ' + bundles.length + ' bundles. ' + (n ? 'Value igual ao v2 em ' + (campo ? conta[campo] : 0) + ' de ' + n + (campo ? ' (campo ' + campo + ')' : '') : 'Sem v2 salvo para comparar')
-      : 'Sem assets nem bundles. Campos: ' + Object.keys(objeto(j)).join(', ').slice(0, 100),
-    amostras: assets.length || bundles.length ? ['asset ' + amostra(assets[0]), 'bundle ' + amostra(bundles[0])] : [amostra(j)],
+    texto: assets.length + ' assets e ' + bundles.length + ' bundles. ' + (n ? 'Value igual ao v2 em ' + (campo === undefined ? 0 : conta[campo]) + ' de ' + n : 'Sem v2 salvo para comparar') +
+      (campo === undefined ? '' : ' (campo ' + campo + '). Bundles com value: ' + comValue),
+    amostras: ['asset ' + amostra(assets[0]), 'bundle ' + amostra(bundles[0])],
   };
 }
 
-// Uma vez por rodada, sozinha, ao abrir. Sem internet ou em pausa, fica para a próxima abertura.
-async function conferirV3() {
-  if (objeto(ler('v3')).rodada === RODADA || pausaAte() || travada()) return;
-  const info = {};
-  let x;
-  try {
-    x = await sondarValues(info);
-  } catch (e) {
-    if (!info.status || pausaAte()) return;
-    x = { serve: false, texto: (e && e.message) || String(e), amostras: [] };
+// Conta pessoas, não anúncios: quem repete o mesmo anúncio não pesa mais.
+async function testeProcura(T) {
+  const j = lerJson(await pedirTeste(T, URL_LISTA, 15));
+  const ads = lista(j && j.trade_ads).map(lerAnuncio).filter(Boolean);
+  if (!ads.length) throw new Error('a lista de anúncios veio vazia');
+  const quem = {};
+  for (const ad of ads) if (ad.u !== TH.eu) for (const id of ad.pede) (quem[id] = quem[id] || {})[ad.u] = 1;
+  const todos = Object.keys(quem).map((id) => ({ id, n: Object.keys(quem[id]).length })).sort((a, b) => b.n - a.n);
+  const meus = todos.filter((x) => TH.meus[x.id]);
+  T.procura = { todos, meus };
+  const nomes = (l) => l.map((x) => descreverItem(x.id).nome + ' (' + x.n + ')').join(', ');
+  return { texto: ads.length + ' anúncios. Seus mais pedidos: ' + (nomes(meus.slice(0, 5)) || 'nenhum') + '. De todos: ' + nomes(todos.slice(0, 5)) };
+}
+
+// O downgrade dele: 1 item seu que pedem por 2 que também pedem, de +5% a +12%.
+async function testeSugestao(T) {
+  if (!T.procura) throw new Error('precisa do teste de procura');
+  if (!T.procura.meus.length) return { texto: 'Ninguém está pedindo item seu agora' };
+  const bons = T.procura.todos.filter((x) => {
+    const l = lista(TH.catalogo[x.id]);
+    return !TH.uaids[x.id] && Number(l[3]) > 0 && l[7] !== 1 && l[8] !== 1 && Number(l[5]) >= 2;
+  }).slice(0, 150).map((x) => Object.assign(descreverItem(x.id), { n: x.n }));
+  for (const x of T.procura.meus.slice(0, 10)) {
+    const meu = descreverItem(x.id);
+    const v = valorDe(meu);
+    let melhor = null;
+    for (let a = 0; a < bons.length; a++) {
+      for (let b = a + 1; b < bons.length; b++) {
+        const soma = bons[a].value + bons[b].value;
+        if (soma < v * 1.05 || soma > v * 1.12) continue;
+        if (!melhor || bons[a].n + bons[b].n > melhor.n) melhor = { a: bons[a], b: bons[b], soma, n: bons[a].n + bons[b].n };
+      }
+    }
+    if (melhor) {
+      return { texto: 'Dê ' + meu.nome + ' (' + fmtNum(v) + ', ' + x.n + ' pedem), peça ' + melhor.a.nome + ' + ' + melhor.b.nome + ' (' + fmtNum(melhor.soma) + ', ' + textoPct(((melhor.soma - v) / v) * 100) + ')' };
+    }
   }
-  gravar('v3', Object.assign({ rodada: RODADA, t: Date.now() }, x, info));
+  return { texto: 'Nenhum par de itens pedidos fechou de +5% a +12% com os seus' };
+}
+
+// Mediana do preço por venda: cada dia pesa pelo número de vendas.
+function medianaVendas(s) {
+  const campos = Object.keys(s).filter((k) => Array.isArray(s[k]));
+  const cT = campos.find((k) => /time|date/i.test(k));
+  const cP = campos.find((k) => /price/i.test(k));
+  const cV = campos.find((k) => k !== cP && /volume|quantity|count/i.test(k));
+  if (!cT || !cP) throw new Error('campos das vendas: ' + (campos.join(', ').slice(0, 120) || 'nenhum'));
+  const dias = [];
+  let total = 0;
+  s[cT].forEach((t, k) => {
+    const preco = Number(s[cP][k]);
+    const n = cV ? Number(s[cV][k]) || 0 : 1;
+    if (msDe(t) < Date.now() - 30 * DIA || !(preco > 0) || !(n > 0)) return;
+    dias.push([preco, n]);
+    total += n;
+  });
+  dias.sort((a, b) => a[0] - b[0]);
+  let soma = 0;
+  const meio = dias.find((d) => (soma += d[1]) >= total / 2);
+  return { mediana: meio ? meio[0] : 0, vendas: total };
+}
+
+async function testeProjected(T) {
+  const itens = Object.keys(TH.meus).map(descreverItem).filter((i) => i.rap > 0)
+    .sort((a, b) => Number(b.projected) - Number(a.projected) || valorDe(b) - valorDe(a)).slice(0, 5);
+  if (!itens.length) throw new Error('sem itens seus livres');
+  const L = [];
+  let lidos = 0;
+  let iguais = 0;
+  for (let k = 0; k < itens.length; k++) {
+    const i = itens[k];
+    T.etapa(k + 1 + ' de ' + itens.length);
+    try {
+      const m = medianaVendas(objeto(lerVariavel(await pedirTeste(T, 'https://www.rolimons.com/item/' + encodeURIComponent(i.id), 20), 'sales_data')));
+      if (m.vendas < 3) {
+        L.push(i.nome + ': só ' + m.vendas + ' vendas em 30 dias, não dá para dizer');
+        continue;
+      }
+      const nosso = i.rap > m.mediana * 1.5;
+      lidos++;
+      if (nosso === i.projected) iguais++;
+      L.push(i.nome + ': RAP ' + fmtNum(i.rap) + ', mediana ' + fmtNum(m.mediana) + ' em ' + m.vendas + ' vendas (' + (i.rap / m.mediana).toFixed(2).replace('.', ',') + 'x). Conta: ' +
+        (nosso ? 'projected' : 'normal') + ". Rolimon's: " + (i.projected ? 'projected' : 'normal'));
+    } catch (e) {
+      if (pausaAte() || !T.vale() || (e && e.message) === SEM_INTERNET) throw e;
+      L.push(i.nome + ': ' + ((e && e.message) || e));
+    }
+  }
+  if (!lidos) throw new Error('nenhum item deu para medir. ' + L.join('; ').slice(0, 400));
+  return { texto: "Igual ao Rolimon's em " + iguais + ' de ' + lidos + ' medidos', amostras: L };
+}
+
+// O formato não tem documentação oficial: hora, item e preço são achados pelos valores.
+async function testeOfertas(T) {
+  const vistas = {};
+  const novas = [];
+  let nota = '';
+  for (let k = 0; k < 3; k++) {
+    T.etapa('leitura ' + (k + 1) + ' de 3');
+    for (const fim = Date.now() + (k ? MIN : 0); Date.now() < fim;) {
+      await esperar(Math.min(fim - Date.now(), 20000));
+      if (!T.vale()) throw new Error('parou no meio');
+    }
+    try {
+      const j = objeto(lerJson(await pedirTeste(T, 'https://api.rolimons.com/market/v1/dealactivity', 15)));
+      const l = lista(Object.keys(j).map((c) => j[c]).filter(Array.isArray).sort((a, b) => b.length - a.length)[0]).filter((x) => x && typeof x === 'object');
+      let n = 0;
+      for (const x of l) {
+        const chave = JSON.stringify(x);
+        if (!vistas[chave]) {
+          vistas[chave] = x;
+          n++;
+        }
+      }
+      novas.push(n + ' de ' + l.length);
+    } catch (e) {
+      if (!k) throw e;
+      nota = '. Parou na leitura ' + (k + 1) + ': ' + ((e && e.message) || e);
+      break;
+    }
+  }
+  const linhas = Object.keys(vistas).map((c) => vistas[c]);
+  if (!linhas.length) throw new Error('a lista veio vazia');
+  const campos = Object.keys(linhas[0]);
+  const quantas = (c, vale) => linhas.filter((x) => vale(x[c], x)).length;
+  const maisBate = (cs, vale) => cs.map((c) => [c, quantas(c, vale)]).filter((x) => x[1] >= linhas.length * 0.6).sort((a, b) => b[1] - a[1]).map((x) => x[0])[0];
+  const cHora = maisBate(campos, (v) => msDe(v) > Date.now() - 60 * DIA && msDe(v) < Date.now() + HORA);
+  const cItem = maisBate(campos.filter((c) => c !== cHora), (v) => typeof v !== 'object' && Array.isArray(TH.catalogo[v]));
+  const razao = (v, x) => Number(v) / valorDe(descreverItem(x[cItem]));
+  const cPreco = cItem === undefined ? undefined : maisBate(campos.filter((c) => c !== cHora && c !== cItem), (v, x) => razao(v, x) > 0.2 && razao(v, x) < 5);
+  const horas = cHora === undefined ? [] : linhas.map((x) => msDe(x[cHora])).filter((t) => t > 0).sort((a, b) => a - b);
+  const abaixo = cPreco === undefined ? 0 : quantas(cPreco, (v, x) => razao(v, x) > 0 && razao(v, x) <= 0.8);
+  return {
+    texto: 'Novas por leitura: ' + novas.join('; ') + '. ' + (horas.length ? 'Cobrem ' + duracao(horas[horas.length - 1] - horas[0]) : 'Sem campo de hora') + '. ' +
+      (cPreco === undefined ? 'Não achei o campo do preço' : '20% ou mais abaixo do value ou RAP: ' + abaixo + ' de ' + linhas.length) + nota,
+    amostras: ['Palpite dos campos: hora ' + cHora + ', item ' + cItem + ', preço ' + cPreco].concat(linhas.slice(0, 3).map(amostra)),
+  };
+}
+
+// Por último: se o app fechar aqui, os outros resultados já estão gravados, e a etapa diz com quantas fotos foi.
+async function testeFotos(T) {
+  const urls = Object.keys(TH.fotos).map((id) => String(objeto(TH.fotos[id]).url)).filter((u) => /^https:\/\//.test(u) && /\/420\/420\//.test(u));
+  const L = [];
+  for (const n of [20, 60, 120]) {
+    if (urls.length < n) {
+      L.push(n + ' fotos: só há ' + urls.length + ' salvas');
+      break;
+    }
+    if (!T.vale()) throw new Error('parou no meio. ' + L.join('; '));
+    T.etapa(n + ' fotos');
+    const wv = new WebView();
+    await Promise.race([Promise.resolve(wv.loadHTML('<!doctype html><title>Fotos</title><body></body>')), esperar(10000)]);
+    const js = '(function(){var U=' + serializar(urls.slice(0, n)) + ',t=Date.now(),ok=0,f=0;' +
+      'function fim(){if(ok+f===U.length)completion({ok:ok,f:f,ms:Date.now()-t});}' +
+      'U.forEach(function(u){var i=new Image();i.width=150;i.src=u;document.body.appendChild(i);i.decode().then(function(){ok++;fim();},function(){f++;fim();});});})();';
+    const r = await Promise.race([Promise.resolve(wv.evaluateJavaScript(js, true)).catch((e) => ({ erro: (e && e.message) || String(e) })), esperar(40000)]);
+    await esperar(2000);
+    const viva = await Promise.race([Promise.resolve(wv.evaluateJavaScript('document.images.length', false)).catch(() => null), esperar(5000)]);
+    const bom = !!r && !r.erro && !r.f && Number(viva) === n;
+    L.push(n + ' fotos: ' + (!r ? 'não terminou em 40 s' : r.erro ? r.erro : r.ok + ' abriram em ' + r.ms + ' ms' + (r.f ? ', ' + r.f + ' falharam' : '')) + ', página ' + (Number(viva) === n ? 'viva' : 'sem resposta'));
+    await Promise.race([Promise.resolve(wv.loadHTML('')).catch(() => null), esperar(3000)]); // solta a memória
+    if (!bom) break;
+  }
+  return { texto: L.join('; ') };
+}
+
+const BATERIA = [
+  { nome: 'Values v3', fn: testeValues, rede: true },
+  { nome: 'Procura', fn: testeProcura, rede: true },
+  { nome: 'Anúncio sugerido', fn: testeSugestao },
+  { nome: 'Projected próprio', fn: testeProjected, rede: true },
+  { nome: 'Ofertas', fn: testeOfertas, rede: true },
+  { nome: 'Fotos na tela', fn: testeFotos },
+];
+
+async function rodarTestes(continua, mostrar) {
+  if (TH.falta === 'tudo') return 'Abra o Trade Helper primeiro';
+  if (pausaAte()) return "Rolimon's em pausa até " + hora(pausaAte());
+  let trava = pegarTrava('t');
+  if (!trava) return 'O caçador está rodando. Tente em 2 min.';
+  const R = { t: Date.now(), fim: 0, fechou: false, itens: BATERIA.map((b) => ({ nome: b.nome, st: '', texto: '', amostras: [], etapa: '' })) };
+  let x = null;
+  const T = {
+    vale: () => {
+      if (!continua()) return false;
+      if (trava.renovar()) return true;
+      const nova = pegarTrava('t'); // o iPhone dormiu e a trava venceu
+      if (nova) trava = nova;
+      return !!nova;
+    },
+    etapa: (s) => {
+      x.etapa = s;
+      gravar('testes', R);
+      mostrar();
+    },
+    procura: null,
+  };
+  let semRede = '';
+  try {
+    for (let k = 0; k < BATERIA.length && continua(); k++) {
+      const b = BATERIA[k];
+      x = R.itens[k];
+      if (b.rede && !semRede && pausaAte()) semRede = "Rolimon's em pausa";
+      if (!semRede && !T.vale()) semRede = 'o caçador começou a rodar';
+      if (b.rede && semRede) {
+        Object.assign(x, { st: 'pulou', texto: semRede });
+        continue;
+      }
+      x.st = 'rodando';
+      T.etapa('');
+      const ini = Date.now();
+      try {
+        Object.assign(x, await b.fn(T), { st: 'ok' });
+      } catch (e) {
+        const m = limparTexto((e && e.message) || e).slice(0, 500);
+        Object.assign(x, { st: 'falhou', texto: m });
+        if (m === SEM_INTERNET) semRede = m;
+      }
+      x.ms = Date.now() - ini;
+      gravar('testes', R);
+    }
+    if (!continua()) R.fechou = true;
+    else R.fim = Date.now();
+    gravar('testes', R);
+  } finally {
+    trava.soltar();
+  }
+  return 'Testes prontos: ' + R.itens.filter((i) => i.st === 'ok').length + ' de ' + BATERIA.length;
+}
+
+function estadoTestes() {
+  const d = objeto(ler('testes'));
+  const k = lista(d.itens).findIndex((i) => i.st === 'rodando');
+  return {
+    andando: ANDANDO.testes ? (k < 0 ? 'Começando' : k + 1 + ' de ' + d.itens.length + ': ' + d.itens[k].nome + (d.itens[k].etapa ? ', ' + d.itens[k].etapa : '')) : null,
+    feito: !!d.fim,
+  };
+}
+
+function relatorioTestes() {
+  const d = objeto(ler('testes'));
+  const L = ['', 'Todos os testes: ' + (!d.t ? 'não rodaram' : diaHora(d.t) + (d.fim ? ', ' + duracao(d.fim - d.t) : ', não terminou'))];
+  for (const i of lista(d.itens)) {
+    const st = i.st === 'rodando' ? (ANDANDO.testes ? 'rodando' : d.fechou ? 'parou, você fechou o TT' : 'o app fechou sozinho aqui') + (i.etapa ? ' (' + i.etapa + ')' : '')
+      : { ok: 'ok', falhou: 'falhou', pulou: 'não rodou' }[i.st] || 'não chegou a rodar';
+    L.push('- ' + i.nome + ': ' + st + (i.ms ? ', ' + duracao(i.ms) : '') + (i.texto ? '. ' + i.texto : ''));
+    for (const a of lista(i.amostras)) L.push('  ' + String(a).slice(0, 250));
+  }
+  return L;
 }
 
 function estadoLab(est) {
   const c = objeto(ler('cacador'));
   const hist = lista(c.hist).slice(-6).reverse().map((h) => ({
-    hora: horaCurta(h.t), o: h.o === 'a' ? 'Atalhos' : 'botão', texto: linhaCaca(h), melhor: h.melhor || '',
+    hora: horaCurta(h.t), o: CACA_ORIGENS[h.o], texto: linhaCaca(h), melhor: h.melhor || '',
     net: h.net === 1 ? 'internet ok, ' + h.ms + ' ms' : h.net === 0 ? 'sem internet' : '',
   }));
   const r = lista(objeto(ler('cacadas')).runs).slice(-1)[0];
@@ -1069,21 +1353,31 @@ function relatorioLab(est) {
   const hist = lista(c.hist);
   const soma = (k) => hist.reduce((s, h) => s + (h[k] || 0), 0);
   if (hist.length) {
-    L.push('- ' + hist.length + ' leituras guardadas: ' + hist.filter((h) => h.net === 1).length + ' com internet, ' + soma('avisos') + ' avisos, ' +
-      soma('freio') + ' cortes do freio, ' + soma('tag') + ' cortes por tag');
+    L.push('- Últimas ' + hist.length + ' execuções: ' + soma('avisos') + ' avisos, ' + soma('freio') + ' cortes do freio, ' + soma('tag') + ' cortes por tag');
   }
+  for (const o of Object.keys(CACA_ORIGENS)) L.push('- ' + CACA_ORIGENS[o] + ': ' + resumoOrigem(hist.filter((h) => h.o === o)));
   for (const h of hist.slice(-30)) {
-    L.push('- ' + diaHora(h.t) + ' ' + (h.o === 'a' ? 'Atalhos' : 'botão') + (h.app ? ' (com o app aberto)' : '') + ': ' +
+    L.push('- ' + diaHora(h.t) + ' ' + CACA_ORIGENS[h.o] + (h.app ? ' (com o app aberto)' : '') + ': ' +
       (h.net === 1 ? 'internet ok, ' + h.ms + ' ms, ' : h.net === 0 ? 'sem internet, ' : '') + (h.ads != null && (h.erro || h.etapa) ? h.ads + ' anúncios, ' : '') + linhaCaca(h) +
       (h.freio ? ', freio ' + h.freio : '') + (h.tag ? ', tag ' + h.tag : '') + (h.melhor ? '. Melhor: ' + h.melhor.slice(0, 200) : ''));
   }
   const g = objeto(ler('cacadas'));
-  L.push('', 'Caçar seguido: ' + (lista(g.runs).length ? '' : 'não rodou') + (g.pulou ? ' ' + g.pulou + ' execuções puladas, outra estava rodando' : ''));
+  L.push('', 'Caçar seguido: ' + (lista(g.runs).length ? '' : 'não rodou') + (g.pulou ? ' ' + g.pulou + ' execuções saíram na hora (outra rodando ou há menos de 2 min)' : ''));
   for (const r of lista(g.runs)) L.push('- ' + diaHora(r.ini) + ': ' + linhaCacada(r));
-  const v = objeto(ler('v3'));
-  L.push('', 'Values v3: ' + (v.t ? diaHora(v.t) + ', ' + (v.serve ? 'serve' : 'não serve') + ' (HTTP ' + v.status + ', ' + v.kb + ' KB, ' + v.ms + ' ms). ' + v.texto : 'não rodou'));
-  for (const a of lista(v.amostras)) L.push('  ' + String(a).slice(0, 200));
+  // O TT não sabe se o iPhone estava bloqueado: a hora ajuda a dizer.
+  const k = lista(objeto(ler('cofrewidget')).l);
+  L.push('', 'Keychain pelo widget: ' + (k.length ? k.map((x) => diaHora(x.t) + ' ' + x.r).join(', ') : 'não testado'));
   return L;
+}
+
+function resumoOrigem(hist) {
+  if (!hist.length) return 'nenhuma execução';
+  const lidas = hist.filter((h) => h.novos != null);
+  const vaos = hist.slice(1).map((h, k) => h.t - hist[k].t).sort((a, b) => a - b);
+  return hist.length + ' execuções, ' + hist.filter((h) => h.net === 1).length + ' com internet, ' +
+    hist.filter((h) => h.etapa && Date.now() - h.t > MIN).length + ' cortadas pelo iOS' +
+    (lidas.length ? ', ' + Math.round(lidas.reduce((s, h) => s + h.novos, 0) / lidas.length) + ' anúncios novos por leitura' : '') +
+    (vaos.length ? ', intervalo comum ' + duracao(vaos[Math.floor(vaos.length / 2)]) + ', de ' + duracao(vaos[0]) + ' a ' + duracao(vaos[vaos.length - 1]) : '');
 }
 
 // ---------- 6. Trade ad pelo TT ----------
@@ -1119,6 +1413,15 @@ function comoEstaOCofre() {
     return lerAcesso() ? 'abriu' : 'abriu, mas o acesso não vale para esta conta';
   } catch (e) {
     return 'não abriu: ' + limparTexto((e && e.message) || e).slice(0, 100);
+  }
+}
+// Só se abre: o valor não é usado nem devolvido.
+function cofreAbre() {
+  try {
+    if (!COFRE || !COFRE.contains(COFRE_CHAVE)) return 'não achou';
+    return COFRE.get(COFRE_CHAVE) ? 'sim' : 'não';
+  } catch (e) {
+    return 'não';
   }
 }
 function lerAcesso() {
@@ -1508,6 +1811,7 @@ async function montarEstado(est, aviso, ir) {
   for (const id of Object.keys(TESTES)) if (est.votos[id]) votos[id] = est.votos[id].r;
   return {
     lab: estadoLab(est),
+    testes: estadoTestes(),
     ad: estadoAd(est),
     aviso: aviso || null,
     ir: ir || null,
@@ -1552,6 +1856,7 @@ async function textoRelatorio(est, ctx) {
   L.push(...relatorioAd());
   L.push(...relatorioSozinho());
   L.push(...relatorioLab(est));
+  L.push(...relatorioTestes());
   L.push('', "Rolimon's: " + (pausaAte() ? 'em pausa até ' + hora(pausaAte()) + ' (' + limparTexto(objeto(ler('bloqueio')).motivo || 'pausa do Trade Helper') + ')' : 'livre'));
   L.push('', 'Pulsos:');
   for (const [o, nome] of [['w', 'Widget'], ['a', 'Atalhos']]) {
@@ -1847,14 +2152,15 @@ async function abrirTela(ctx) {
   // O que usa a rede: por fora da fila, um de cada por vez (toque duplo não repete).
   const PORFORA = {
     cacarAgora: async () => {
-      const trava = pegarTrava();
-      if (!trava) return 'Já está caçando pelo Atalhos';
+      const trava = pegarTrava('b');
+      if (!trava) return 'Outra leitura está rodando. Tente em 2 min.';
       try {
         return await cacar('b', est.nunca, trava.minha);
       } finally {
         trava.soltar();
       }
     },
+    testes: (mostrar) => rodarTestes(() => !fechada, mostrar),
     pegarFrase: () => pegarFrase(),
     verificar: () => verificarFrase(),
     publicar: (mostrar, p) => publicarAnuncio(est, p.k),
@@ -1898,9 +2204,9 @@ async function abrirTela(ctx) {
   await Promise.race([Promise.resolve(wv.loadHTML(html(inicial))).catch((e) => anotarErro('loadHTML', e)), esperar(4000)]);
   const tela = wv.present(true);
   mostrada = true;
-  conferirV3().catch((e) => anotarErro('values v3', e));
   await tela;
   fechada = true;
+  if (ANDANDO.testes) mudar('testes', (d) => { d.fechou = true; }); // foi ele, não o iOS
   // Anúncio no meio do envio: espera a resposta para gravar o resultado.
   for (let k = 0; ANDANDO.publicar && k < 60; k++) await esperar(1000);
   await Promise.race([fila, esperar(5000)]); // termina de gravar ou agendar o que faltou
@@ -1948,6 +2254,7 @@ button:disabled{opacity:.45}
 .faz .passo{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border-radius:16px;font-weight:800;text-align:left}
 .faz div.passo{background:rgba(0,0,0,.14)}
 .faz .passo.ok{background:transparent;color:#000;opacity:.65}
+.faz .passo:disabled{opacity:1}
 .faz .passo>b{flex:none;width:20px;font-size:20px;font-weight:900;text-align:center}
 .faz .voto{flex:1;margin:0}
 .mass{background:var(--menta)}
@@ -2115,6 +2422,7 @@ function pagina(PONTE, S) {
     var h = '<h2>Faça nesta ordem</h2>' +
       passo('Ligar o caçador', c.ligado, c.ligado ? '' : 'data-a="ligar"') +
       passo('Montar e ligar o anúncio sozinho', z.ligado, 'data-ir="anunciar"' + (pronto ? ' data-previa="1"' : ''));
+    h += passo(S.testes.andando ? 'Testando ' + e(S.testes.andando) : 'Rodar todos os testes (uns 4 min, tela aberta)', S.testes.feito && !S.testes.andando, 'data-a="testes"' + (S.testes.andando ? ' disabled' : ''));
     // A linha do despertador vira a pergunta quando um anúncio sai sem toque.
     if (z.saiu) {
       n++;
@@ -2193,7 +2501,7 @@ function pagina(PONTE, S) {
     var c = S.lab.caca;
     var u = c.hist[0];
     var hist = !!abertos.cacaHist;
-    return '<div><h2>Caçar overpay sozinho</h2><p class="cinza" style="margin-top:6px">Quando o despertador do Atalhos toca, o TT lê os anúncios a cada 2 min, por até 30 min.</p></div>' +
+    return '<div><h2>Caçar overpay sozinho</h2><p class="cinza" style="margin-top:6px">O widget lê os anúncios quando o iPhone o atualiza. O despertador do Atalhos lê a cada 2 min, por até 30 min.</p></div>' +
       '<button type="button" class="chave' + (c.ligado ? ' on' : '') + '" data-a="ligar" aria-pressed="' + c.ligado + '">' + (c.ligado ? '✓ Ligado' : 'Ligar') + '</button>' +
       (c.seguida ? '<p>Caçada de ' + c.seguida.hora + ': ' + e(c.seguida.texto) + '.</p>' : '') +
       (u ? '<div class="ult"><span class="mini cinza">Última, ' + u.hora + ', pelo ' + u.o + (u.net ? ', ' + u.net : '') + '</span><b>' + e(u.texto) + '</b>' +
@@ -2556,21 +2864,14 @@ async function executar(ctx) {
   DIR = ctx.dir;
   if (!ctx.origem) return abrirTela(ctx);
   pulsar(ctx.origem);
-  if (ctx.origem === 'widget') return; // o widget não faz rede
-  let trava = null;
+  const widget = ctx.origem === 'widget';
+  if (!widget) Script.setShortcutOutput('Pulso ' + hora(Date.now()));
   try {
-    trava = pegarTrava();
-    if (!trava) {
-      mudar('cacadas', (d) => { d.pulou = (Number(d.pulou) || 0) + 1; });
-      return;
-    }
-    await publicarSozinho(trava).catch((e) => anotarErro('anúncio sozinho', e));
-    await cacarSeguido(trava);
+    await (widget ? cacarNoWidget() : rodarNoAtalhos());
   } catch (e) {
-    anotarErro('atalhos', e);
-  } finally {
-    if (trava) trava.soltar();
+    anotarErro(ctx.origem, e);
   }
+  if (widget) Script.setWidget(montarWidget());
 }
 
 module.exports = { executar };
