@@ -28,17 +28,15 @@ const ENTRE_PEDIDOS_MS = 3000; // o mesmo ritmo do Trade Helper com o Rolimon's
 const PAUSAS_MIN = [5, 15, 30]; // bloqueio do Rolimon's: cresce a cada um seguido
 // Trava "Revisei": abaixo disto a régua do Rafael já diz "não vale" (no downgrade, qualquer perda).
 const PERDA_MAX = { upgrade: -9, sidegrade: -3, downgrade: 0 };
+// Só os testes desta rodada. O voto não tira nada da tela: isso só muda numa rodada nova.
+const RODADA = '3';
 const TESTES = {
-  pulso: 'Segundo plano',
-  lembrete: 'Lembrete de 15 em 15 min',
-  botoes: 'Aviso com botões',
-  bloqueado: 'Aviso com o iPhone bloqueado',
-  abrett: 'Toque no aviso abre o TT',
-  abresafari: 'Toque no aviso abre o Safari',
+  link: 'Trade abre com os itens já marcados',
   safari: 'Safari abre a página de trade da pessoa',
   dentro: 'Dentro do TT abre a página de trade da pessoa',
-  link: 'Trade abre com os itens já marcados',
+  autobloq: 'Automação roda com o iPhone bloqueado',
 };
+const CONFIRMADOS = 'segundo plano, lembrete de 15 em 15 min, aviso com botões, aviso com o iPhone bloqueado, toque no aviso abre o TT, toque no aviso abre o Safari';
 const VOTOS = { sim: 'Funcionou', nao: 'Não funcionou', lado: 'Só um lado' }; // 'lado' só no link
 const VOTOS_VERSAO = 3; // até a 2, safari, dentro e link foram respondidos por engano
 const TESTE_PESSOAS = 3; // inventários consultados por teste de trade montada
@@ -230,7 +228,6 @@ function lerEstado() {
     // { ini, dou, quero, lista, pos, espera, sim, nao, pulou, nunca }: onde ele parou.
     rodada: Array.isArray(r.lista) && r.lista.length ? r : null,
     tempo: d.tempo || null, // { leve, pesada, kb, t }
-    peloAviso: Number(d.peloAviso) || 0, // última abertura pelo toque no aviso
   };
 }
 const salvar = (est) => gravar('estado', est);
@@ -321,55 +318,6 @@ async function verLembretes(est) {
   }
   if (!faltam) return null;
   return { proximo: hora(ini + Math.max(k, 1) * passo), fim: hora(ini + n * passo), faltam };
-}
-
-// Avisos de teste (k = o teste de TESTES que cada um responde). Devolve o texto do toast.
-async function mandarAviso(k) {
-  const id = 'tt-' + k;
-  const ids = (await idsPendentes()).filter((x) => x !== id);
-  if (ids.length >= PENDENTES_MAX) throw new Error('a fila de avisos do iPhone está cheia');
-  let n;
-  let segundos = 10;
-  if (k === 'botoes') {
-    n = novoAviso(id, 'Teste dos botões', 'Segure este aviso. Aparecem 2 botões?');
-    n.addAction('Criar trade ad', URL_ANUNCIOS, false);
-    n.addAction('Abrir o Trade Test', enderecoTT('?de=aviso'), false);
-  } else if (k === 'bloqueado') {
-    n = novoAviso(id, 'Teste com o iPhone bloqueado', 'Era para chegar às ' + hora(Date.now() + MIN) + '. Chegou na hora?');
-    segundos = 60;
-  } else if (k === 'abrett') {
-    n = novoAviso(id, 'Toque aqui: abre o TT', 'Deve abrir o Trade Test.');
-    n.openURL = enderecoTT('?de=aviso');
-  } else {
-    n = novoAviso(id, 'Toque aqui: abre o Safari', 'Deve abrir a criação do trade ad no Safari.');
-  }
-  n.setTriggerDate(new Date(Date.now() + segundos * 1000));
-  await n.schedule();
-  return segundos === 60 ? 'Chega em 1 min. Bloqueie a tela agora.' : 'Chega em 10 s';
-}
-
-// ---------- Tempo de montar uma tela leve e uma pesada ----------
-// Numa WebView que não aparece. Três vezes cada, uma por vez, no máximo 8 s cada.
-async function medirTelas() {
-  const topo = '<!doctype html><html><head><meta charset="utf-8"><style>body{background:#000;color:#fff;font:15px sans-serif}.c{display:flex;gap:8px;margin:8px;padding:12px;border-radius:16px;background:#1c1c20;box-shadow:0 2px 8px #000}</style></head><body>';
-  const cartoes = [];
-  for (let k = 1; k <= 1500; k++) {
-    cartoes.push('<div class="c"><svg width="44" height="44"><circle cx="22" cy="22" r="20" fill="#7ee0ae"/></svg><div><b>Item de teste número ' + k + '</b><p>Value ' + k * 137 + ', RAP ' + k * 129 + '</p><button type="button">Abrir</button></div></div>');
-  }
-  const pesada = topo + cartoes.join('') + '</body></html>';
-  const medir = async (texto) => {
-    const wv = new WebView();
-    const t = [];
-    for (let k = 0; k < 3; k++) {
-      const ini = Date.now();
-      const ok = await Promise.race([Promise.resolve(wv.loadHTML(texto)).then(() => true), esperar(8000)]);
-      if (!ok) return null;
-      t.push(Date.now() - ini);
-    }
-    return t.sort((x, y) => x - y)[1];
-  };
-  const leve = await medir(topo + '<p>Leve</p></body></html>');
-  return { leve, pesada: await medir(pesada), kb: Math.round(pesada.length / 1024), t: Date.now() };
 }
 
 // ---------- Rede: só páginas públicas do Rolimon's, um pedido por vez ----------
@@ -965,8 +913,6 @@ async function montarEstado(est, aviso, ir) {
     onlines: ONLINE,
     motivosNunca: NUNCA,
     ladoMax: LADO_MAX,
-    tempo: est.tempo,
-    peloAviso: est.peloAviso ? horaCurta(est.peloAviso) : null,
     falta: TH.falta,
     inv: Object.keys(TH.meus).map((id) => Object.assign(descreverItem(id), { livres: TH.meus[id] })).sort((a, b) => valorDe(b) - valorDe(a)),
     alvos: TH.alvos.map(descreverItem),
@@ -985,15 +931,14 @@ async function textoRelatorio(est, ctx) {
   const L = ['Trade Test, relatório de ' + diaHora(Date.now())];
   L.push('Código ' + String(ctx.sha).slice(0, 7) + ', loader v' + ctx.loaderVersao);
   L.push(Device.model() + ', ' + Device.systemName() + ' ' + Device.systemVersion());
-  L.push('', 'Testes:');
+  L.push('', 'Rodada ' + RODADA + ', ' + Object.keys(TESTES).filter((id) => est.votos[id]).length + ' de ' + Object.keys(TESTES).length + ' respondidos:');
   for (const id of Object.keys(TESTES)) {
     const v = est.votos[id];
     L.push('- ' + TESTES[id] + ': ' + (v ? VOTOS[v.r] + ' (' + diaHora(v.t) + ')' : 'sem resposta'));
   }
-  L.push('Última abertura do TT pelo toque no aviso: ' + (est.peloAviso ? diaHora(est.peloAviso) : 'nenhuma'));
   const t = est.tempo;
-  const ms = (x) => (x === null ? 'não respondeu em 8 s' : x + ' ms');
-  L.push('Montar tela: ' + (t ? 'leve ' + ms(t.leve) + ', pesada (' + t.kb + ' KB) ' + ms(t.pesada) : 'não medido'));
+  L.push('Já confirmados: ' + CONFIRMADOS + (t ? ', tempo de tela (leve ' + t.leve + ' ms, pesada ' + t.pesada + ' ms)' : ''));
+  L.push('', 'Medido pelo TT:');
   const o = est.online;
   L.push('Último online: ' + (o ? o.com + ' de ' + o.total + ' donos de ' + o.item + ' vieram com bc_last_online; ' + o.d1 + ' nas últimas 24 h, ' + o.d7 + ' em 7 dias (' + diaHora(o.t) + ')' : 'não testado'));
   const k = est.linkTeste;
@@ -1086,12 +1031,6 @@ async function atender(p, est, ctx) {
     case 'cancelar':
       await cancelarLembretes(est);
       return { aviso: 'Lembretes cancelados' };
-    case 'avisar':
-      return { aviso: await mandarAviso(p.k) };
-    case 'medir':
-      est.tempo = await medirTelas();
-      salvar(est);
-      return { aviso: 'Medido' };
     case 'modo':
       est.modo = p.m === 'dentro' ? 'dentro' : 'safari';
       salvar(est);
@@ -1221,14 +1160,6 @@ function abrirTrade(url, modo) {
 
 async function abrirTela(ctx) {
   const est = lerEstado();
-  try {
-    if (objeto(args.queryParameters).de === 'aviso') {
-      est.peloAviso = Date.now();
-      salvar(est);
-    }
-  } catch (e) {
-    anotarErro('abertura', e);
-  }
   relerTradeHelper(est);
   const inicial = await montarEstado(est, ctx.aviso);
   const wv = new WebView();
@@ -1365,28 +1296,17 @@ button:disabled{opacity:.45}
 .par .mini{overflow-wrap:anywhere}
 .mass{background:var(--menta)}
 .mass h2{font-size:34px;font-weight:900;line-height:1;letter-spacing:-.03em}
-.mass button{min-height:56px;border-radius:18px;font-size:18px}
-.lemb{grid-row:span 2;background:var(--anil)}
-.lemb .hs{display:flex;flex:1;flex-direction:column;gap:8px}
-.lemb .hs button{flex:1;min-height:72px;border-radius:18px;font-size:30px;font-weight:900}
-.lemb .prox{display:block;font-size:34px;font-weight:900;line-height:1;letter-spacing:-.02em}
-.vel{background:var(--lilas)}
-.vel b{display:block;font-size:24px;font-weight:900;line-height:1.1}
-.cont{gap:8px;background:var(--rosa)}
-.cont b{font-size:34px;font-weight:900;line-height:1}
-.pontos{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-.pontos i{aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.2)}
-.pontos i.on{background:#000}
-.av{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--grafite)}
-.av button{background:var(--risco)}
+.mass>button,.mass .dupla button{min-height:56px;border-radius:18px;font-size:18px}
+.lemb{background:var(--anil)}
+.cont{padding:12px 16px;gap:2px;background:var(--rosa)}
+.cont b{font-size:24px;font-weight:900;line-height:1}
 .rel{background:var(--luz)}
 
 .voto{display:flex;flex-direction:column;gap:6px;margin-top:auto}
 .voto div{display:flex;gap:6px}
 .voto button{flex:1;min-width:0;padding:0 4px;background:transparent;border:2px solid var(--risco)}
-.av .voto button{background:transparent;border-color:#4a4a52}
 .cor .voto button{background:transparent;border-color:rgba(0,0,0,.45);color:#000}
-.voto button.on,.av .voto button.on{background:var(--luz);border-color:var(--luz);color:#000}
+.voto button.on{background:var(--luz);border-color:var(--luz);color:#000}
 .cor .voto button.on{background:#000;border-color:#000;color:var(--luz)}
 
 .cab{display:flex;align-items:center;gap:12px}
@@ -1536,21 +1456,18 @@ function pagina(PONTE, S) {
   function tPulso() {
     var p = S.pulso;
     var ab = !!abertos.passos;
-    return '<div><h2>Vivo em segundo plano</h2>' +
+    return '<div><h2>Automação com o iPhone bloqueado</h2><p style="margin-top:6px">Marque a automação para daqui a 2 min, bloqueie o iPhone e veja se Atalhos somou 1.</p>' +
       (p.hora ? '<div class="p-topo"><b class="p-hora' + (p.hora.length > 5 ? ' longa' : '') + '">' + p.hora + '</b><span class="cinza">há ' + p.ha + '</span></div>'
-        : '<p class="cinza" style="margin-top:6px">Nenhum pulso ainda. Ligue o widget e a automação.</p>') + '</div>' +
+        : '<p class="cinza" style="margin-top:6px">Nenhum pulso ainda.</p>') + '</div>' +
       '<div>' + ecg(p.riscos) + '</div>' +
       '<div class="origens">' + origem('w', 'Widget', p.w) + origem('a', 'Atalhos', p.a) + '</div>' +
-      '<button type="button" data-abre="passos" aria-expanded="' + ab + '">' + (ab ? 'Fechar passo a passo' : 'Como ligar') + '</button>' +
-      (ab ? '<div class="passos"><h2>Widget</h2><ol><li>Segure a tela inicial e adicione o Scriptable no tamanho pequeno.</li>' +
-        '<li>Segure o widget, Editar Widget, e em Script escolha o script do Trade Test.</li></ol>' +
-        '<h2>Automação</h2><ol><li>No app Atalhos: Automação, +, Hora do Dia.</li>' +
+      '<button type="button" data-abre="passos" aria-expanded="' + ab + '">' + (ab ? 'Fechar passo a passo' : 'Como marcar a automação') + '</button>' +
+      (ab ? '<div class="passos"><ol><li>No app Atalhos: Automação, +, Hora do Dia.</li>' +
         '<li>Escolha o horário, Diariamente e Executar Imediatamente.</li>' +
         '<li>Adicione a ação Run Script, do Scriptable, e escolha o script do Trade Test.</li>' +
-        '<li>Desligue Abrir ao Executar e Mostrar ao Executar.</li>' +
-        '<li>Para testar na hora, toque em ▶ e veja se Atalhos soma 1.</li></ol>' +
-        '<p>Cada automação roda uma vez por dia, no horário dela. Se o horário de hoje já passou, só roda amanhã. Para testar de 15 em 15 min, crie uma para cada horário. Quatro seguidas já bastam.</p></div>' : '') +
-      voto('pulso');
+        '<li>Desligue Abrir ao Executar e Mostrar ao Executar.</li></ol>' +
+        '<p>Se o horário de hoje já passou, só roda amanhã.</p></div>' : '') +
+      voto('autobloq', 'Rodou com o iPhone bloqueado?');
   }
   function tMontada() {
     var t = S.teste;
@@ -1572,44 +1489,27 @@ function pagina(PONTE, S) {
     var meio = r && r.pos < r.total;
     return '<div><h2>Mass Send</h2><p style="margin-top:6px">' + (meio ? 'Você parou em ' + (r.pos + 1) + ' de ' + r.total + '.' : 'Uma trade, várias pessoas. O último toque é seu.') + '</p></div>' +
       (r ? '<div class="dupla"><button type="button" data-ir="rodar">' + (meio ? 'Continuar' : 'Ver resultado') + '</button><button type="button" data-ir="montar">Montar outra</button></div>'
-        : '<button type="button" data-ir="montar">Montar trade</button>');
+        : '<button type="button" data-ir="montar">Montar trade</button>') +
+      voto('safari', 'No Safari, abriu a página de trade da pessoa?') + voto('dentro', 'Dentro do TT, abriu a página de trade da pessoa?');
   }
   function tLembrete() {
     var l = S.lembrete;
     return '<h2>Lembrete de trade ad</h2>' +
-      (l ? '<div><span class="mini">Próximo às</span><b class="prox">' + l.proximo + '</b><span class="mini">' +
-        (l.faltam === 1 ? 'Falta 1' : 'Faltam ' + l.faltam) + ', até ' + l.fim + '</span></div>'
+      (l ? '<p class="mini">Próximo às <b>' + l.proximo + '</b>. ' + (l.faltam === 1 ? 'Falta 1' : 'Faltam ' + l.faltam) + ', até ' + l.fim + '.</p>'
         : '<p class="mini">Avisa a cada 15 min. O toque abre a criação do anúncio.</p>') +
-      '<div class="hs"><button type="button" data-a="lembrar" data-h="2" aria-label="Lembrar por 2 horas">2 h</button>' +
-      '<button type="button" data-a="lembrar" data-h="4" aria-label="Lembrar por 4 horas">4 h</button></div>' +
-      (l ? '<button type="button" data-a="cancelar">Cancelar</button>' : '') + voto('lembrete');
+      '<div class="dupla"><button type="button" data-a="lembrar" data-h="2" aria-label="Lembrar por 2 horas">2 h</button>' +
+      '<button type="button" data-a="lembrar" data-h="4" aria-label="Lembrar por 4 horas">4 h</button>' +
+      (l ? '<button type="button" data-a="cancelar">Cancelar</button>' : '') + '</div>';
   }
   function tContador() {
-    var s = '';
-    for (var k = 0; k < S.maximo; k++) s += '<i' + (k < S.enviadas ? ' class="on"' : '') + '></i>';
-    return '<h2>Enviadas em 24&nbsp;h</h2><b>' + S.enviadas + '</b><div class="pontos" aria-hidden="true">' + s + '</div>' +
-      (S.vaga ? '<p class="mini">Próxima vaga volta às ' + S.vaga + '.</p>' : '') +
-      '<p class="mini">Conta só os seus "Sim". ' + S.maximo + ' é o limite que a comunidade cita, sem confirmação.</p>';
-  }
-  function tVelocidade() {
-    var t = S.tempo;
-    var ms = function (x) { return x === null ? 'travou' : num(x) + ' ms'; };
-    return '<h2>Tempo de tela</h2>' + (t ? '<div><span class="mini">Leve</span><b>' + ms(t.leve) + '</b><span class="mini">Pesada, ' + t.kb + ' KB</span><b>' + ms(t.pesada) + '</b></div>'
-      : '<p class="mini">Compara montar uma tela leve e uma pesada.</p>') +
-      '<button type="button" data-a="medir" style="margin-top:auto">' + (t ? 'Medir de novo' : 'Medir') + '</button>';
-  }
-  function tAvisos() {
-    var um = function (k, titulo, texto, botao) {
-      return '<div class="av"><div><h2>' + titulo + '</h2><p class="mini cinza">' + texto + '</p></div><button type="button" data-a="avisar" data-k="' + k + '">' + botao + '</button>' + voto(k) + '</div>';
-    };
-    return '<h2>Avisos</h2>' +
-      um('botoes', 'Com botões', 'Segure o aviso: aparecem 2 botões.', 'Mandar em 10 s') +
-      um('bloqueado', 'iPhone bloqueado', 'Bloqueie a tela e veja se chega na hora.', 'Mandar em 1 min') +
-      um('abrett', 'Toque abre o TT', S.peloAviso ? 'O toque já abriu o TT às ' + S.peloAviso + '.' : 'Feche o TT e toque no aviso.', 'Mandar em 10 s') +
-      um('abresafari', 'Toque abre o Safari', 'O toque deve abrir a criação do trade ad.', 'Mandar em 10 s');
+    return '<div class="linha"><h2>Enviadas em 24&nbsp;h</h2><b>' + S.enviadas + ' de ' + S.maximo + '</b></div>' +
+      (S.vaga ? '<p class="mini">Próxima vaga volta às ' + S.vaga + '.</p>' : '');
   }
   function tRelatorio() {
-    return '<div class="linha"><h2>Relatório</h2><span class="mini">' + Object.keys(S.votos).length + ' de ' + S.testes + ' testes respondidos</span></div>' +
+    var n = Object.keys(S.votos).length;
+    var falta = S.testes - n;
+    return '<div class="linha"><h2>Relatório</h2><span class="mini">' + n + ' de ' + S.testes + ' respondidos</span></div>' +
+      '<p>' + (falta ? (falta === 1 ? 'Falta 1 resposta.' : 'Faltam ' + falta + ' respostas.') : 'Tudo respondido. Copie e cole no chat.') + '</p>' +
       '<button type="button" data-a="copiar">Copiar relatório</button>';
   }
 
@@ -1803,8 +1703,6 @@ function pagina(PONTE, S) {
     por('mass', tMass());
     por('lembrete', tLembrete());
     por('contador', tContador());
-    por('velocidade', tVelocidade());
-    por('avisos', tAvisos());
     por('relatorio', tRelatorio());
     por('montar', tMontar());
     por('ensaio', tEnsaio());
@@ -1884,9 +1782,9 @@ function pagina(PONTE, S) {
     var acao = b.getAttribute('data-a');
     // Um pedido por vez; se a resposta não vier, libera (os que usam a rede ou medem demoram mais).
     if (!acao || Date.now() < ocupado) return;
-    ocupado = Date.now() + (acao === 'preparar' ? 75000 : acao === 'ensaiar' || acao === 'medir' ? 40000 : 5000);
+    ocupado = Date.now() + (acao === 'preparar' ? 75000 : acao === 'ensaiar' ? 40000 : 5000);
     abertos.porque = false;
-    var espera = { medir: ['Medindo…', 'velocidade'], ensaiar: ['Buscando…', 'montar'], preparar: ['Procurando alguém…', 'montada'], conferir: ['…', 'rodar'] }[acao];
+    var espera = { ensaiar: ['Buscando…', 'montar'], preparar: ['Procurando alguém…', 'montada'], conferir: ['…', 'rodar'] }[acao];
     if (espera) {
       b.textContent = espera[0];
       feito[espera[1]] = null; // redesenha mesmo se o resultado for igual
@@ -1913,8 +1811,8 @@ function html(estado) {
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Trade Test</title><style>' + CSS + '</style></head><body>' +
     camada('inicio', '<div class="dentro"><h1>Trade Test</h1><main class="mosaico">' +
-      bloco('montada', 'larga cor mont') + bloco('mass', 'larga cor mass') + bloco('pulso', 'larga escura') + bloco('lembrete', 'cor lemb') + bloco('contador', 'cor cont') +
-      bloco('velocidade', 'cor vel') + bloco('avisos', 'larga escura') + bloco('relatorio', 'larga cor rel') + '</main></div>', true) +
+      bloco('montada', 'larga cor mont') + bloco('mass', 'larga cor mass') + bloco('contador', 'larga cor cont') +
+      bloco('pulso', 'larga escura') + bloco('relatorio', 'larga cor rel') + bloco('lembrete', 'larga cor lemb') + '</main></div>', true) +
     camada('montar', '<div class="dentro coluna" id="montar"></div>') +
     camada('escolher', '<div class="dentro coluna"><div class="coluna" id="esc-topo"></div>' +
       '<input id="busca" type="search" placeholder="Nome do item" aria-label="Nome do item" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">' +
