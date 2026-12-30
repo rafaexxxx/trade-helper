@@ -597,6 +597,9 @@ function hora(ms) {
 const ESTILOS_W = {
   routility: { fundo: '#2b2e34', fila: '#3a3e46', tx: '#ecedf0', sub: '#aeb2bb', v: '#55b4ff', g: '#3ddc68', n: '#ff7b72', w: '#ff9140' },
   bilhete2: { fundo: '#1e1e21', fila: '#2d2d31', tx: '#f4f4f5', sub: '#b1b1b8', v: '#8fb8ff', g: '#3ddc68', n: '#ff7b72', w: '#ff9140', letra: ['AvenirNext-Heavy', 'AvenirNext-DemiBold'] },
+  regua: { fundo: '#1c1e21', fila: '#2a2d31', tx: '#f1f3f5', sub: '#b0b5bd', v: '#63d9ea', g: '#3ddc68', n: '#ff7b72', w: '#ff9140', letra: ['DINCondensed-Bold', 'AvenirNextCondensed-DemiBold'] },
+  cartas: { fundo: '#252328', fila: '#363339', tx: '#f7f4f8', sub: '#bdb8c2', v: '#7fd0ff', g: '#3ddc68', n: '#ff7d5e', w: '#ff9140', letra: ['Futura-CondensedExtraBold', 'GillSans-SemiBold'] },
+  conversa: { fundo: '#1d1d22', fila: '#313139', tx: '#f5f4fa', sub: '#b4b3bf', v: '#8fd0ff', g: '#3ddc68', n: '#ff7b72', w: '#ff9140', letra: ['ArialRoundedMTBold', 'AvenirNext-DemiBold'] },
 };
 // Os mesmos textos da prévia do widget na página. Sem o segundo texto, entra o contador.
 const FILA_W = {

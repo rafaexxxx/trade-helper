@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- O número sobe a cada publicação do trade-test, mesmo que só o app.js mude. -->
-<meta name="tt-versao" content="9.0 teste 10">
+<meta name="tt-versao" content="9.0 teste 11">
 <title>Trade Helper novo, prévia com dados falsos</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -958,8 +958,9 @@ var TELAS = (function () {
   const soma = (l, r) => l.reduce((s, x) => s + val(x.id), 0) + (r || 0), tot = (l, r) => par('Value', curto(soma(l, r)), 'v') + par('RAP', curto(l.reduce((s, x) => s + X(x.id).rap, 0) + (r || 0)));
   const vv = id => `<b class="num ${X(id).value != null ? 'v' : ''}">${curto(val(id))}</b>`, quem = a => a.min ? `há ${a.min} min` : 'agora', varias = l => nome(l[0].id || l[0]) + (l.length > 1 ? ` e mais ${l.length - 1}` : '');
   const quads = (l, k) => [0, 1, 2, 3].map(j => { const x = l[j]; return x ? (k ? `<button type="button" class="q" data-a="item:${x.id}:${k}:${j}" aria-label="${nome(x.id)}">${J.q(x.id)}<small class="c2">${nome(x.id)}</small></button>` : `<span class="q">${J.q(x.id)}</span>`) : k && j === l.length ? `<button type="button" class="q vz mais" data-a="pega:${k}" aria-label="Adicionar item">${ic('mais')}</button>` : '<span class="q vz"></span>'; }).join('');
-  const lado = (n, l, r, c = '') => `<span class="lado ${c}"><span class="lc"><b>${n}</b><span class="tot">${tot(l, r)}</span></span><span class="qs">${quads(l)}</span>${r ? `<span class="rob num">+ ${f(r)} Robux</span>` : ''}</span>`;
-  const ladoE = (k, n, l, r, c = '') => `<div class="lado edit ${c}"><div class="lc"><b>${n}</b><small>${l.length} de 4</small></div><div class="qs">${quads(l, k)}</div><div class="lp"><span class="tot">${tot(l, r)}</span>${/^n|adou/.test(k) ? '' : b(r ? f(Math.abs(r)) + ' Robux' : 'Pôr Robux', 'robux:' + k, 't pq')}</div></div>`;
+  const dono = n => /^(Você d|Pede)/.test(n) ? 'meu' : 'dele'; /* de quem são os itens deste lado */
+  const lado = (n, l, r, c = '') => `<span class="lado ${c} ${dono(n)}"><span class="lc"><b>${n}</b><span class="tot">${tot(l, r)}</span></span><span class="qs">${quads(l)}</span>${r ? `<span class="rob num">+ ${f(r)} Robux</span>` : ''}</span>`;
+  const ladoE = (k, n, l, r, c = '') => `<div class="lado edit ${c} ${dono(n)}"><div class="lc"><b>${n}</b><small>${l.length} de 4</small></div><div class="qs">${quads(l, k)}</div><div class="lp"><span class="tot">${tot(l, r)}</span>${/^n|adou/.test(k) ? '' : b(r ? f(Math.abs(r)) + ' Robux' : 'Pôr Robux', 'robux:' + k, 't pq')}</div></div>`;
   const vira = `<span class="st">${nv('vira')}</span>`;
   /* o jeito de cada estilo mostrar item (q) e veredito (ver). k: g grande, em Avaliar e na folha; p pequeno, no cartão */
   const foi = v => v.dif > 0 ? 'Você ganha' : v.dif < 0 ? (v.nivel > 2 ? 'Você paga a mais' : 'Você perde') : 'Tudo igual', drap = v => v.recebo.rap - v.dou.rap, cn = v => v.dif > 0 ? 'g' : v.dif < 0 && v.nivel <= 2 ? 'n' : ''; /* verde é só ganho: pagar a mais numa troca boa fica branco */
@@ -972,7 +973,21 @@ var TELAS = (function () {
     routility: J0,
     /* o papel aparece só aqui: no resultado da trade */
     bilhete2: { q: J0.q, ver: (v, k) => k === 'p' ? `<span class="papel pq"><b class="num ${cn(v)}">${df(v.dif) || '0'}</b><i class="car ${tinta(v)}">${v.titulo}</i></span>`
-      : `<span class="papel"><span class="rb"><span>Você dá</span><i></i><b class="num">${f(v.dou.value)}</b></span><span class="rb"><span>Você recebe</span><i></i><b class="num">${f(v.recebo.value)}</b></span><span class="rb"><span>Diferença em RAP</span><i></i><b class="num">${df(drap(v)) || '0'}</b></span><span class="rb fim"><span>${foi(v)}</span><b class="num ${cn(v)}">${v.dif ? f(Math.abs(v.dif)) : '0'}</b></span><i class="car ${tinta(v)}">${v.titulo}</i></span>` }
+      : `<span class="papel"><span class="rb"><span>Você dá</span><i></i><b class="num">${f(v.dou.value)}</b></span><span class="rb"><span>Você recebe</span><i></i><b class="num">${f(v.recebo.value)}</b></span><span class="rb"><span>Diferença em RAP</span><i></i><b class="num">${df(drap(v)) || '0'}</b></span><span class="rb fim"><span>${foi(v)}</span><b class="num ${cn(v)}">${v.dif ? f(Math.abs(v.dif)) : '0'}</b></span><i class="car ${tinta(v)}">${v.titulo}</i></span>` },
+    /* a trade cai num ponto da régua, de −25% a +25% */
+    regua: { q: id => ph(id) + vv(id) + `<span class="peso"><i style="width:${Math.max(4, Math.min(100, (Math.log10(Math.max(100, val(id))) - 2) * 25)).toFixed(0)}%"></i></span>`,
+      ver: (v, k) => { const p = Math.max(2, Math.min(98, 50 + v.pct * 2)).toFixed(1), c = cn(v), n = `${df(v.dif) || '0'}`, rg = `<span class="rgu ${c}"><em style="left:${Math.min(50, p)}%;width:${Math.abs(p - 50)}%"></em><i style="left:${p}%"></i></span>`;
+        return k === 'p' ? `<span class="vp"><b class="num ${c}">${n}</b>${rg}<span class="${tinta(v)}">${v.titulo}</span></span>`
+          : `<span class="rgn"><b class="num ${c}" style="left:${p}%;transform:translateX(-${p}%)">${n}</b></span>${rg}<span class="rge num"><small>−25%</small><small>0%</small><small>+25%</small></span><span class="vs ${tinta(v)}">${v.titulo}</span><span class="vd">${par('Em %', pc(v.pct), c)}${par('RAP', df(drap(v)) || '0')}</span>`; } },
+    /* cada item é uma carta e a trade ganha uma nota: S, A, B, C, D, ou ! quando pede cuidado */
+    cartas: { q: id => { const n = val(id); return `<span class="ctx n${n >= 20000 ? 3 : n >= 5000 ? 2 : n >= 1000 ? 1 : 0}">${ph(id)}${vv(id)}</span>`; },
+      ver: (v, k) => { const nt = `<i class="nota ${tinta(v)}">${v.nivel < 0 ? '!' : 'DCBAS'[v.nivel]}</i>`;
+        return k === 'p' ? `<span class="vp">${nt}<b class="num ${cn(v)}">${df(v.dif) || '0'}</b><span class="${tinta(v)}">${v.titulo}</span></span>`
+          : `<span class="vnt">${nt}<span><span class="vs">${foi(v)}</span><b class="num ${cn(v)} ${tamH(f(v.dif)) ? 'cp' : ''}">${v.dif ? f(Math.abs(v.dif)) : '0'}</b><span class="vs ${tinta(v)}">${v.titulo}</span></span></span><span class="vd">${par('Em %', pc(v.pct), cn(v))}${par('RAP', df(drap(v)) || '0')}</span>`; } },
+    /* a oferta e o pedido são balões, e o veredito é a resposta */
+    conversa: { q: J0.q, ver: (v, k) => { const r = v.nivel < 0 ? 'Cuidado com essa' : ['Nem pensar', 'Eu não faria', 'Dá na mesma', 'Pode fechar', 'Fecha logo'][v.nivel], n = `${df(v.dif) || '0'}${v.dif ? ` (${pc(v.pct)})` : ''}`;
+      return k === 'p' ? `<span class="vp fala f${tinta(v)}"><span>${r}</span><b class="num">${df(v.dif) || '0'}</b></span>`
+        : `<span class="fala f${tinta(v)}"><b class="vt">${r}</b><span class="vs">${v.titulo}</span><span class="vd"><span>Value <b class="num">${n}</b></span><span>RAP <b class="num">${df(drap(v)) || '0'}</b></span></span></span>`; } }
   };
   let J = J0;
   /* pessoa, oferta, setas, pedido */
@@ -1268,7 +1283,46 @@ var ESTILOS = [
 .e-bilhete2 .rb{display:flex;align-items:baseline;gap:6px;min-height:26px}.e-bilhete2 .rb>i{flex:1;border-bottom:2px dotted #8d8d97;transform:translateY(-3px)}.e-bilhete2 .rb.fim{justify-content:space-between;margin-top:8px;padding-top:10px;border-top:2px dashed #8d8d97;font-weight:700;font-size:18px}.e-bilhete2 .rb.fim b{font-size:34px;line-height:1.05;letter-spacing:-.06em}
 .e-bilhete2 .car{display:table;margin:12px auto 0;padding:5px 14px 4px;border:3px solid;border-radius:5px;font:700 19px/1.2 var(--fp);transform:rotate(-3deg)}
 .e-bilhete2 .papel.pq{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:9px 12px 16px}.e-bilhete2 .pq b{font-size:25px}.e-bilhete2 .pq .car{margin:0;padding:3px 9px 2px;border-width:2px;font-size:15px}
-.e-bilhete2 .vm{margin-top:10px}.e-bilhete2 #folha{border-radius:12px 12px 0 0}.e-bilhete2 .sw i,.e-bilhete2 .sw i::after{border-radius:5px}` }
+.e-bilhete2 .vm{margin-top:10px}.e-bilhete2 #folha{border-radius:12px 12px 0 0}.e-bilhete2 .sw i,.e-bilhete2 .sw i::after{border-radius:5px}` },
+  { id: 'regua', nome: 'Régua', sobre: 'A trade cai num ponto da régua, da perda ao ganho. Tudo reto, de borda a borda', css: `
+.e-regua{--fd:"DINCondensed-Bold","DIN Condensed","Bahnschrift Condensed","Arial Narrow",sans-serif;--ft:"Avenir Next Condensed","Bahnschrift SemiCondensed","Arial Narrow",sans-serif;--w9:700;--jt:0;
+--c1:#1c1e21;--c2:#2a2d31;--c3:#4a4f57;--ln:#3a3e45;--tx:#f1f3f5;--sub:#b0b5bd;--v:#63d9ea;--ac:#f1f3f5;--act:#000;--r1:0px;--r2:0px;--r3:0px;--h1:50px;--hn:84px;font-size:18px}
+.e-regua small,.e-regua .gc,.e-regua .par small{font-size:15px}.e-regua .h2{font-size:28px;padding-top:22px}.e-regua .h2 small,.e-regua .par b,.e-regua .q>b,.e-regua .lv{font-size:16px}.e-regua .hn{letter-spacing:-.01em;line-height:.95}.e-regua .b{font-size:18px}
+.e-regua .cx{width:100%;margin:0 0 3px;padding:16px}.e-regua .cx.li{padding:0 16px}.e-regua .bu,.e-regua .seg,.e-regua .ps{margin:0 0 3px;gap:3px}.e-regua .seg,.e-regua #nav{padding:0;background:none}.e-regua .seg button{height:50px;background:var(--c1);font-size:18px}.e-regua .seg [aria-pressed=true]{background:var(--tx);color:#000}
+.e-regua .bu .b,.e-regua .bu .in{height:52px;font-size:17px}.e-regua .ps .b{min-height:48px;font-size:17px}.e-regua .ps .b[aria-pressed=true]{background:var(--c1);color:var(--tx);box-shadow:inset 0 -4px var(--tx)}
+.e-regua .g3{gap:3px;padding:0 0 3px}.e-regua .it{border-radius:0;padding:10px 10px 12px}.e-regua .it .nm{font-size:16px}.e-regua .fq{background:none;padding:2px 10px}.e-regua .dd{margin:0 0 3px;gap:3px}.e-regua .dd b{font-size:32px;line-height:1}
+.e-regua #nav{margin:0;gap:0;border-radius:0;background:var(--c1);padding-bottom:max(4px,calc(var(--sb0) - 10px));border-top:1px solid var(--c3)}.e-regua #nav button{border-radius:0;height:58px;font-size:15px}.e-regua #nav [aria-current]{background:var(--tx);color:#000}
+.e-regua .av,.e-regua .sw i,.e-regua .sw i::after,.e-regua .mf i,.e-regua .bar,.e-regua .gs i{border-radius:0}
+.e-regua .q:not(.vz){background:var(--c2);padding:6px 6px 8px}.e-regua .q.vz{border:1px solid var(--c3)}.e-regua .q>small{font-size:14px;letter-spacing:0}.e-regua .peso{display:block;width:100%;height:4px;margin-top:3px;background:#5a606a}.e-regua .peso i{display:block;height:100%;background:var(--tx)}
+.e-regua .rgn{display:block;position:relative;height:56px;margin-top:4px}.e-regua .rgn b{position:absolute;font:700 60px/1 var(--fd)}
+.e-regua .rgu{display:block;position:relative;height:34px;color:var(--tx);background:linear-gradient(var(--tx) 0 0) 50% 0/3px 100% no-repeat,repeating-linear-gradient(90deg,var(--sub) 0 1px,#0000 1px 10%) 0 100%/100% 14px no-repeat,linear-gradient(90deg,#0000 calc(100% - 1px),var(--sub) 0) 0 100%/100% 14px no-repeat;border-bottom:2px solid var(--sub)}
+.e-regua .rgu.g{color:var(--g)}.e-regua .rgu.n{color:var(--n)}.e-regua .rgu em{position:absolute;bottom:0;height:9px;background:currentColor}.e-regua .rgu i{position:absolute;bottom:0;width:6px;height:34px;margin-left:-3px;background:currentColor}
+.e-regua .rge{display:flex;justify-content:space-between;margin-top:3px}.e-regua .vs{font-size:22px;line-height:1.15}
+.e-regua .vp{align-items:center;gap:12px;margin-top:12px}.e-regua .vp b{font:700 32px/1 var(--fd)}.e-regua .vp .rgu{flex:1;height:22px}.e-regua .vp .rgu i{height:22px}.e-regua .vp>:last-child{max-width:40%}
+.e-regua .aval .l2{border-top:1px solid var(--c3);padding-top:14px}.e-regua #toast,.e-regua .chips button,.e-regua .tst{border-radius:0}` },
+  { id: 'cartas', nome: 'Cartas', sobre: 'Cada item é uma carta e a trade ganha uma nota: S, A, B, C ou D', css: `
+.e-cartas{--fd:"Futura-CondensedExtraBold","Futura Condensed ExtraBold","Futura","Impact",sans-serif;--ft:"Gill Sans","Gill Sans MT","Trebuchet MS",sans-serif;--w9:800;--jt:-.01em;
+--c1:#252328;--c2:#363339;--c3:#5d5963;--ln:#403c45;--tx:#f7f4f8;--sub:#bdb8c2;--v:#7fd0ff;--ac:#ff6fb9;--act:#1a0010;--n:#ff7d5e;--r1:14px;--r2:8px;--r3:10px;--h1:44px;--hn:70px;font-size:17px}
+.e-cartas :is(.cx,.dd>span){border:2px solid var(--c3);outline:3px solid var(--c1)}.e-cartas .cx{margin-bottom:16px}.e-cartas small,.e-cartas .par small{font-size:15px}.e-cartas .h2{font-size:27px}.e-cartas .par b{font-size:16px}.e-cartas .hn{letter-spacing:-.02em}
+.e-cartas .q{overflow:visible}.e-cartas .q:not(.vz){background:none;padding:0}.e-cartas .q.vz{border-width:2px;border-radius:8px}.e-cartas .q>small{margin-top:3px;font-size:14px}
+.e-cartas .ctx{display:block;width:100%;padding:4px 4px 0;border:2px solid #6d6974;border-radius:8px;background:#2f2c33;overflow:hidden}.e-cartas .ctx .ph{aspect-ratio:1/1.02}.e-cartas .ctx>b{display:block;margin:3px -4px 0;padding:3px 0;background:#121014;font:800 16px/1.15 var(--ft)}
+.e-cartas .ctx.n1{border-color:#99949f}.e-cartas .ctx.n2{border-color:#d3ced8;background:#48434e}.e-cartas .ctx.n3{border-color:#fff;background:linear-gradient(135deg,#8d8795,#4a4550 45%,#a59fae 55%,#57515e)}
+.e-cartas .nota{display:grid;place-items:center;flex:none;font:800 80px/1 var(--fd);width:92px;height:118px;border-radius:12px;border:4px solid;background:#121014;color:var(--tx);transform:rotate(-4deg)}.e-cartas .nota.g{color:var(--g)}.e-cartas .nota.n{color:var(--n)}.e-cartas .nota.w{color:var(--w)}
+.e-cartas .vnt{display:flex;align-items:center;justify-content:center;gap:18px;text-align:left}.e-cartas .vnt>span>b{display:block;font:800 50px/1.05 var(--fd)}.e-cartas .vnt>span>b.cp,.e-cartas .vnt>span>b.cp{font-size:36px}.e-cartas .vs{margin:0;font-size:18px}.e-cartas .vd{margin-top:12px}
+.e-cartas .vp{align-items:center}.e-cartas .vp .nota{width:36px;height:46px;font-size:29px;border-width:2px;border-radius:6px}.e-cartas .vp b{font:800 28px/1 var(--fd)}.e-cartas .vp>:last-child{flex:1}
+.e-cartas .it{padding:0 0 7px;border:2px solid #6d6974;border-radius:11px;overflow:hidden}.e-cartas .it .nm{padding:6px 7px;background:#121014;font-size:15px}.e-cartas .it .fq{margin:0 0 6px;border-radius:0}.e-cartas .it .lv{padding:0 7px;font-size:15px}
+.e-cartas #nav{border-radius:12px;overflow:visible}.e-cartas #nav button{border-radius:9px}.e-cartas #nav [aria-current]{background:var(--tx);color:#1a171c;transform:translateY(-8px) rotate(-2deg)}
+.e-cartas .seg [aria-pressed=true],.e-cartas .ps .b[aria-pressed=true]{background:var(--tx);color:#1a171c}.e-cartas .av{border-radius:8px}.e-cartas .b{font-size:17px}.e-cartas .ps .b{font-size:16px}` },
+  { id: 'conversa', nome: 'Conversa', sobre: 'A oferta e o pedido são balões de mensagem, e o veredito é a resposta', css: `
+.e-conversa{--fd:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Segoe UI",sans-serif;--ft:ui-rounded,"SF Pro Rounded","Segoe UI",sans-serif;--w9:800;--jt:-.015em;
+--c1:#1d1d22;--c2:#313139;--c3:#4c4c58;--ln:#33333b;--tx:#f5f4fa;--sub:#b4b3bf;--v:#8fd0ff;--ac:#7546f5;--r1:26px;--r2:18px;--r3:24px;--hn:52px}
+.e-conversa .tr,.e-conversa .aval{--c2:#393942}.e-conversa .lado{padding:12px;border-radius:22px;background:#313139}.e-conversa .lado.dele{margin-right:18px;border-bottom-left-radius:5px}.e-conversa .lado.meu{margin-left:18px;border-bottom-right-radius:5px;background:#3d2f72;--sub:#cfc6f0;--c3:#7a69bd;--c2:#5a49a0}
+.e-conversa .lado .q{padding:0;background:none;overflow:visible}.e-conversa .q .ph{aspect-ratio:1;padding:9px;border-radius:50%;background:rgba(255,255,255,.13)}.e-conversa .q.vz{min-height:0;aspect-ratio:1;border-radius:50%;align-self:start}.e-conversa .edit .q.vz{min-height:0}
+.e-conversa .aval,.e-conversa article.cx{padding:12px}.e-conversa article.cx{display:flex;flex-direction:column}.e-conversa article.cx>.vp{order:2}.e-conversa article.cx>.bs{order:3}.e-conversa .st{height:28px}
+.e-conversa .fala{display:block;width:fit-content;max-width:100%;margin:0 auto;padding:13px 20px 14px;border-radius:26px;background:#f5f4fa;color:#000;text-align:center}.e-conversa .fala.fg{background:#4fe37c}.e-conversa .fala.fn{background:#ff8d84}.e-conversa .fala.fw{background:#ffa35c}.e-conversa .fala .vs{margin-top:2px}.e-conversa .fala .vd{flex-wrap:wrap;justify-content:center;gap:2px 14px}.e-conversa .fala .vd>span{white-space:normal;min-width:0}
+.e-conversa .vp.fala{display:flex;gap:14px;margin:12px 0 0;padding:10px 16px;border-top-left-radius:5px;font-weight:800;font-size:17px}.e-conversa .vb{padding:12px 0}.e-conversa .vp.fala b{font-size:20px}
+.e-conversa .it{border-radius:22px;text-align:center;padding:10px 8px}.e-conversa .fq{border-radius:50%;padding:12px}.e-conversa .it .lv{padding:0 1px}.e-conversa .lc{flex-wrap:wrap}.e-conversa .lc>b{flex:none}.e-conversa .wb b{font-size:20px;letter-spacing:-.03em}.e-conversa .fq i{left:50%;transform:translateX(-50%);bottom:-3px;white-space:nowrap}.e-conversa .fq i.x2{left:auto;right:0;top:0;bottom:auto;transform:none}
+.e-conversa #nav [aria-current]{background:var(--ac);color:#fff}.e-conversa .mf,.e-conversa .ih .ph{border-radius:50%}.e-conversa .ih .ph{padding:14px}.e-conversa .seg [aria-pressed=true],.e-conversa .ps .b[aria-pressed=true]{background:#f5f4fa;color:#000}` }
 ];
 /* os que saíram: só o nome, para os comentários antigos continuarem legíveis */
 var SAIRAM = { cartaz2: 'Cartaz', cartaz: 'Cartaz original', vitrine: 'Vitrine', placar: 'Placar', bilhete: 'Bilhete antigo', balanca: 'Balança', largo2: 'Largo 2', largo2n: 'Largo 2 Noite', largo: 'Largo', noite: 'Noite' };
