@@ -47,6 +47,7 @@ function anotarErro(onde, e) {
 
 const objeto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 const lista = (x) => (Array.isArray(x) ? x : []);
+const numero = (x) => typeof x === 'number' && isFinite(x);
 const esperar = (ms) => new Promise((ok) => { Timer.schedule(ms, false, () => ok(null)); });
 const noMaximo = (p, ms) => Promise.race([p, esperar(ms)]);
 const serializar = (x) => JSON.stringify(x === undefined ? null : x)
@@ -72,7 +73,7 @@ async function tirarAvisosAntigos() {
 
 const EXEMPLO_ESPERA_MS = 5000; // dá tempo de bloquear o iPhone e ver chegar
 const EXEMPLOS = {
-  overpay: ['Quer só o seu Silverthorn Antlers', 'Você recebe Radioactive Beast Mode + Sapphire Gaze. Ganho: +900 (+10,0%). Exemplo.'],
+  overpay: ['Quer só o seu Ruby Sparkle Fedora', 'Você recebe Radioactive Beast Mode + Sapphire Gaze. Ganho: +900 (+10,0%). Exemplo.'],
   item: ['Blizzard Beast Mode subiu', 'O value foi de 4.800 para 5.200. Exemplo.'],
   limite: ['Limite de 60 anúncios', 'Você bateu o limite de 24 h. A fila continua sozinha quando abrir vaga. Exemplo.'],
 };
@@ -167,37 +168,45 @@ const PREVIA_ESTADO_MAX = 200000; // caracteres
 const previaBoa = (t) => /<head(\s[^>]*)?>/i.test(t) && /<\/html>\s*$/i.test(t);
 const SHA = /^[0-9a-f]{40}$/;
 
-// Sem internet ou com a nova quebrada, vale a cópia; sem cópia, dá erro.
-async function obterPrevia(ctx) {
-  const arq = fm.joinPath(DIR, 'previa.html');
-  const copia = fm.fileExists(arq) ? fm.readString(arq) : '';
-  const temCopia = previaBoa(copia);
-  const sha = SHA.test(ctx.sha) ? ctx.sha : 'trade-test';
-  if (temCopia && sha === objeto(ler('previa')).sha) return copia;
-  try {
-    const r = await baixar(PREVIA_URL + sha + '/tt/previa.html', temCopia ? 6 : 20);
-    if (r.status !== 200) throw new Error('o GitHub respondeu HTTP ' + r.status);
-    if (!previaBoa(r.texto)) throw new Error('a página veio incompleta');
-    const tmp = fm.joinPath(DIR, 'previa-nova.html');
-    fm.writeString(tmp, r.texto);
-    // A versão sai antes e volta por último: parou no meio, a próxima vez baixa de novo.
-    gravar('previa', {});
-    if (fm.fileExists(arq)) fm.remove(arq);
-    fm.move(tmp, arq);
-    gravar('previa', { sha, em: Date.now() });
-    return r.texto;
-  } catch (e) {
-    if (!temCopia) throw new Error('Não deu para baixar o app novo: ' + ((e && e.message) || e));
-    anotarErro('app novo', e);
-    return copia;
+// A última página boa, sem rede. '' se não houver. previa-nova.html só sobra se o iOS matou no meio da troca.
+function copiaPrevia() {
+  for (const nome of ['previa.html', 'previa-nova.html']) {
+    try {
+      const p = fm.joinPath(DIR, nome);
+      const t = fm.fileExists(p) ? fm.readString(p) : '';
+      if (previaBoa(t)) return t;
+    } catch (e) {
+      // ilegível: tenta a outra
+    }
   }
+  return '';
+}
+
+// Baixa e guarda a página deste commit. '' se a cópia já é ela; sem internet ou incompleta, dá erro.
+async function baixarPrevia(ctx) {
+  const sha = SHA.test(ctx.sha) ? ctx.sha : 'trade-test';
+  if (sha === objeto(ler('previa')).sha && copiaPrevia()) return '';
+  const r = await baixar(PREVIA_URL + sha + '/tt/previa.html', 20);
+  if (r.status !== 200) throw new Error('o GitHub respondeu HTTP ' + r.status);
+  if (!previaBoa(r.texto)) throw new Error('a página veio incompleta');
+  const arq = fm.joinPath(DIR, 'previa.html');
+  const tmp = fm.joinPath(DIR, 'previa-nova.html');
+  fm.writeString(tmp, r.texto);
+  // A versão sai antes e volta por último: parou no meio, a próxima vez baixa de novo.
+  gravar('previa', {});
+  if (fm.fileExists(arq)) fm.remove(arq);
+  fm.move(tmp, arq);
+  gravar('previa', { sha, em: Date.now() });
+  return r.texto;
 }
 
 // Roda DENTRO da página (injetada por toString), antes dos scripts dela.
-function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS, TELA) {
+function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS, TELA, ABERTURA) {
   var seq = 0;
   var toque = 0;
-  // Só dois pedidos existem: 'salvar' (o TT vem buscar o texto) e 'aviso' (o exemplo).
+  var erro = '';
+  var pintou = 0;
+  // Pedidos: 'salvar' (o TT vem buscar o texto), 'aviso' (o exemplo), 'viva' (a página montou) e 'nova' (abrir a versão nova).
   function pedir(acao, tipo) {
     var f = document.createElement('iframe');
     f.style.display = 'none';
@@ -209,6 +218,7 @@ function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS, TELA) {
   window.PREVIA_CATALOGO = CATALOGO;
   window.PREVIA_ESTADO = ESTADO;
   window.PREVIA_TELA = TELA; // 'agora', 'anuncios' ou null: de onde veio o toque no widget
+  window.PREVIA_ABERTURA = ABERTURA; // tempos da abertura anterior, para "Copiar minhas escolhas"
   window.salvarPrevia = function (estado) {
     var s;
     try {
@@ -229,6 +239,27 @@ function moldura(PONTE, FOTOS, CATALOGO, ESTADO, MAX, EXEMPLOS, TELA) {
     pedir('aviso', tipo);
     return true;
   };
+  // Sinal de vida, para a vigia: "montou|desenhou|estado|primeiro erro".
+  window.addEventListener('error', function (ev) { if (!erro && ev.message) erro = String(ev.message).replace(/\|/g, ' ').slice(0, 160); });
+  requestAnimationFrame(function () { requestAnimationFrame(function () { pintou = 1; }); });
+  window.vidaTT = function () {
+    var a = document.getElementById('app');
+    return [document.readyState !== 'loading' && a && a.textContent.trim().length > 20 ? 1 : 0, pintou, document.readyState, erro].join('|');
+  };
+  document.addEventListener('DOMContentLoaded', function () { if (window.vidaTT().charAt(0) === '1') pedir('viva'); });
+  // Baixou uma versão nova com esta aberta: ele escolhe quando trocar.
+  window.avisarNovaTT = function () {
+    if (document.getElementById('tt-nova')) return 1;
+    var d = document.createElement('div');
+    d.id = 'tt-nova';
+    d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:104px;z-index:99;display:flex;align-items:center;max-width:398px;margin:auto;border-radius:16px;overflow:hidden;background:#fff;color:#000;font:700 16px -apple-system,sans-serif';
+    d.innerHTML = '<span style="flex:1;padding:0 16px">Versão nova pronta</span><button type="button" style="min-height:52px;padding:0 14px;border:0;background:none;color:#000;font:inherit;font-weight:500">Depois</button><button type="button" style="min-height:52px;padding:0 20px;border:0;background:#0b57d0;color:#fff;font:inherit">Abrir</button>';
+    var bs = d.querySelectorAll('button');
+    bs[0].addEventListener('click', function () { d.parentNode.removeChild(d); });
+    bs[1].addEventListener('click', function () { this.textContent = 'Abrindo…'; this.disabled = true; pedir('nova'); });
+    document.body.appendChild(d);
+    return 1;
+  };
 }
 
 function telaPedida() {
@@ -237,18 +268,57 @@ function telaPedida() {
 }
 
 // A política fecha a rede da página, menos as fotos públicas.
-function montarPrevia(pagina) {
+function montarPrevia(pagina, tela, abertura) {
   const s = lerItens();
   const itens = lista(s.itens);
   const fotos = {};
   for (const i of itens) if (FOTO_BOA.test(objeto(s.fotos)[i.id])) fotos[i.nome] = s.fotos[i.id];
   const politica = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; frame-src " + PONTE + '; img-src data: blob: https://*.rbxcdn.com';
   const topo = '<meta http-equiv="Content-Security-Policy" content="' + politica + '">' +
-    '<script>(' + moldura.toString() + ')(' + [PONTE, fotos, itens.length ? itens : null, ler('previa-estado'), PREVIA_ESTADO_MAX, Object.keys(EXEMPLOS), telaPedida()].map(serializar).join(',') + ');</script>';
+    '<script>(' + moldura.toString() + ')(' + [PONTE, fotos, itens.length ? itens : null, ler('previa-estado'), PREVIA_ESTADO_MAX, Object.keys(EXEMPLOS), tela, abertura].map(serializar).join(',') + ');<\/script>';
   return pagina.replace(/<head(\s[^>]*)?>/i, (m) => m + topo);
 }
 
+// ---------- Abertura: nunca ficar preto em silêncio ----------
+// A mesma proteção do Trade Helper (src/painel.js, v8.32.x): espera com limite, uma recarga e, se falhar, o motivo na tela.
+const PERGUNTA_VIDA = 'window.vidaTT ? window.vidaTT() : "0|0||"';
+
+// Tela sem nada pesado: um recado ou o motivo da falha com o botão.
+function telaLeve(titulo, motivo) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>' +
+    '<body style="margin:0;min-height:100vh;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;color:#fff;font:17px/1.4 -apple-system,sans-serif;text-align:center">' +
+    '<b>' + esc(titulo) + '</b>' +
+    (motivo ? '<span style="color:#b9b9c2;font-size:16px">' + esc(motivo) + '</span>' +
+      '<button type="button" id="tentar" style="min-height:48px;padding:0 24px;border:0;border-radius:14px;background:#fff;color:#000;font:700 17px -apple-system,sans-serif">Tentar de novo</button>' +
+      '<script>document.getElementById("tentar").addEventListener("click",function(){this.disabled=true;this.textContent="Abrindo…";' +
+      'var f=document.createElement("iframe");f.style.display="none";f.src=' + JSON.stringify(PONTE + 'tentar/?t=') + '+Date.now();document.body.appendChild(f)})<\/script>' : '') +
+    '</body></html>';
+}
+
+// abertura.json: { ini, passos: [[etapa, ms]], quedas: [[ms, motivo]] }. Sem "respondeu", aquela vez não abriu.
+function textoAbertura(a) {
+  const passos = lista(objeto(a).passos).map((p) => p[0] + ' ' + (p[1] / 1000).toFixed(1).replace('.', ',') + ' s');
+  const quedas = lista(objeto(a).quedas).map((p) => p[1]);
+  return passos.length ? passos.join(', ') + (quedas.length ? '. Quedas: ' + quedas.join('; ') : '') : '';
+}
+
 async function abrirTela(ctx) {
+  const anterior = textoAbertura(ler('abertura'));
+  const abertura = { ini: numero(ctx.inicio) ? ctx.inicio : Date.now(), passos: [], quedas: [] };
+  const gravarAbertura = () => {
+    try {
+      gravar('abertura', abertura);
+    } catch (e) {
+      // só o diagnóstico fica sem
+    }
+  };
+  const anotar = (etapa) => {
+    abertura.passos.push([etapa, Date.now() - abertura.ini]);
+    gravarAbertura();
+  };
+  anotar('começou');
+
   // Um pedido por vez, na ordem. Começa cancelando os avisos antigos, sem segurar a abertura.
   let fila = tirarAvisosAntigos().catch((e) => anotarErro('avisos antigos', e));
   // Até o teste 3, os nomes guardados vinham das fotos do Trade Helper dele: saem uma vez. O resto (votos) fica.
@@ -259,12 +329,49 @@ async function abrirTela(ctx) {
       gravar('previa-estado', e);
     }
   }
-  // Com cópia, abre com ela e a atualização vale na próxima abertura. Sem cópia, espera um pouco.
-  const itens = atualizarItens().catch((e) => anotarErro('itens', e));
-  const pagina = await obterPrevia(ctx);
-  if (!lista(lerItens().itens).length) await noMaximo(itens, 15000);
 
   const wv = new WebView();
+  let mostrada = false; // nada de evaluateJavaScript antes do present
+  let fechada = false;
+  let segurar = 0; // trocando de página: a vigia espera
+  let avisouViva = false; // a página que está na tela chamou PONTE + 'viva'
+  let desistiu = false; // a tela do motivo, com "Tentar de novo", está aberta
+  let tentativas = 0; // recargas seguidas da vigia
+  let telaInicial = telaPedida();
+
+  // Abre com a cópia salva. A nova vem por trás; só com sinal bom (até 1,5 s) entra já nesta abertura.
+  let pagina = copiaPrevia();
+  let nova = '';
+  const baixando = baixarPrevia(ctx).then((t) => { nova = t; }).catch((e) => anotarErro('app novo', e));
+  let itens = null; // o catálogo é grande: só depois de a página responder, menos na primeira vez
+  const buscarItens = () => itens || (itens = atualizarItens().catch((e) => anotarErro('itens', e)));
+
+  // Foto lenta ou erro do loadHTML não seguram a tela: a vigia confere depois.
+  async function carregar(html, ms) {
+    segurar++;
+    avisouViva = false;
+    try {
+      await noMaximo(Promise.resolve(wv.loadHTML(html)).catch((e) => anotarErro('loadHTML', e)), ms);
+    } finally {
+      segurar--;
+    }
+  }
+  async function montar() {
+    if (nova) {
+      pagina = nova;
+      nova = '';
+    }
+    if (!pagina) pagina = await baixarPrevia(ctx);
+    if (!pagina) pagina = copiaPrevia();
+    if (!pagina) throw new Error('sem a página salva');
+    if (!lista(lerItens().itens).length) {
+      await noMaximo(buscarItens(), 12000);
+      itens = null; // se falhou, tenta de novo depois
+    }
+    await carregar(montarPrevia(pagina, telaInicial, anterior), 4000);
+    telaInicial = null; // a recarga volta para onde ele estava
+  }
+
   let salvando = false;
   // O texto vem por aqui, e não pelo endereço do pedido, que tem limite de tamanho.
   async function guardarEstado(fim) {
@@ -281,42 +388,180 @@ async function abrirTela(ctx) {
     fila = fila.then(() => guardarEstado()).catch((e) => anotarErro('salvar o estado', e));
   };
 
-  let mostrada = false; // nada de evaluateJavaScript antes do present
+  // 1ª vez: recarrega sozinha. De novo em seguida: mostra o motivo com o botão.
+  async function recuperar(motivo) {
+    segurar++;
+    try {
+      let porque = motivo;
+      abertura.quedas = abertura.quedas.slice(-4).concat([[Date.now() - abertura.ini, motivo]]);
+      gravarAbertura();
+      if (!tentativas) {
+        tentativas = 1;
+        try {
+          await carregar(telaLeve('Abrindo de novo…'), 3000);
+          if (!fechada) await montar();
+          return;
+        } catch (e) {
+          porque = (e && e.message) || String(e);
+        }
+      }
+      if (fechada) return;
+      desistiu = true;
+      await carregar(telaLeve('O teste não abriu', 'Motivo: ' + porque + '. Se repetir, feche o Scriptable e abra de novo.'), 4000);
+    } finally {
+      segurar--;
+    }
+  }
+  function tentar() {
+    if (!desistiu) return;
+    desistiu = false;
+    tentativas = 0;
+    recuperar('tocou em Tentar de novo').catch((e) => anotarErro('tentar de novo', e));
+  }
+  async function trocarPelaNova() {
+    if (!nova || segurar) return;
+    segurar++;
+    try {
+      fila = fila.then(() => guardarEstado(true)).catch((e) => anotarErro('salvar antes de trocar', e));
+      await noMaximo(fila, 3000);
+      if (!fechada) await montar();
+    } finally {
+      segurar--;
+    }
+  }
+
+  // Pergunta à página se ela está viva: de 1 em 1 s até a primeira resposta boa e depois de 5 em 5 s
+  // (o iPhone também mata a página com o app no fundo).
+  async function vigiar(aoAbrir) {
+    let abriu = false;
+    let falhas = 0;
+    let boas = 0;
+    let semPintar = 0;
+    let perguntaFunciona = false;
+    let espera = 300;
+    while (!fechada) {
+      const t0 = Date.now();
+      await esperar(espera);
+      if (fechada) return;
+      if (segurar || desistiu) {
+        falhas = 0;
+        abriu = false;
+        espera = 1000;
+        continue;
+      }
+      const r = await noMaximo(Promise.resolve(wv.evaluateJavaScript(PERGUNTA_VIDA, false)).catch(() => null), 3000);
+      const vida = typeof r === 'string' ? r : null;
+      if (fechada) return;
+      // Trocou de página no meio, ou o iPhone pausou o app (o relógio pulou): não conta.
+      if (segurar || desistiu || Date.now() - t0 > espera + 6000) {
+        falhas = 0;
+        espera = 1000;
+        continue;
+      }
+      if (vida !== null) perguntaFunciona = true;
+      const [montou, pintou, estado, erro] = vida === null ? [] : vida.split('|');
+      let motivo = null;
+      let limite = 3;
+      if (vida === null) {
+        // Se a pergunta nunca funcionou neste iPhone, vale o aviso que a página mandou.
+        if (perguntaFunciona || !avisouViva) motivo = 'a página não respondeu';
+      } else if (montou !== '1') {
+        motivo = (estado === 'loading' ? 'a página não terminou de carregar' : 'a página ficou vazia') + (erro ? ' (' + erro + ')' : '');
+        if (estado === 'loading') limite = 8;
+      } else if (!abriu && pintou !== '1' && semPintar < 5) {
+        // Montou, mas o iPhone não desenhou: recarrega uma vez; depois só segue.
+        semPintar++;
+        if (semPintar < 5 || tentativas) {
+          espera = 1000;
+          continue;
+        }
+        motivo = 'a página carregou, mas não foi desenhada';
+        limite = 1;
+      }
+      if (motivo) {
+        espera = 1000;
+        if (++falhas < limite) continue;
+        falhas = 0;
+        boas = 0;
+        abriu = false;
+        await recuperar(motivo);
+        continue;
+      }
+      falhas = 0;
+      espera = 5000;
+      if (++boas >= 3) tentativas = 0; // 15 s bem: a próxima queda ganha outra recarga
+      if (!abriu) {
+        abriu = true;
+        const primeira = !abertura.passos.some((p) => p[0] === 'respondeu');
+        anotar(primeira ? 'respondeu' : 'voltou');
+        if (nova) avisarNova();
+        if (primeira) aoAbrir();
+      }
+    }
+  }
+  // Quem abre a versão nova é o toque dele.
+  const avisarNova = () => {
+    if (!nova || !mostrada || fechada) return;
+    Promise.resolve(wv.evaluateJavaScript('window.avisarNovaTT ? window.avisarNovaTT() : 0', false)).catch(() => null);
+  };
+
   wv.shouldAllowRequest = (req) => {
     const url = (req && req.url) || '';
     if (url.indexOf(PONTE) === 0) {
       const p = url.slice(PONTE.length).split(/[/?]/);
+      if (p[0] === 'viva') avisouViva = true;
+      if (p[0] === 'tentar') tentar();
+      if (p[0] === 'nova') trocarPelaNova().catch((e) => recuperar((e && e.message) || String(e)));
       if (p[0] === 'salvar' && mostrada) salvar();
       if (p[0] === 'aviso' && mostrada) fila = fila.then(() => mandarExemplo(p[1])).catch((e) => anotarErro('aviso de exemplo', e));
       return false;
     }
     return !/^[a-z][a-z0-9+.-]*:/i.test(url) || /^(about|applewebdata|data|blob):/i.test(url); // não navega para lugar nenhum
   };
-  // Foto lenta não segura a tela.
-  await noMaximo(Promise.resolve(wv.loadHTML(montarPrevia(pagina))).catch((e) => anotarErro('loadHTML', e)), 4000);
-  const tela = wv.present(true);
+
+  // Carrega antes de mostrar. Na primeira vez não há o que carregar: mostra um recado e baixa com a janela aberta.
+  const primeiraVez = !pagina || !lista(lerItens().itens).length;
+  if (primeiraVez) {
+    await carregar(telaLeve('Preparando a primeira vez…'), 1500);
+  } else {
+    await noMaximo(baixando, 1500);
+    await montar();
+  }
+  anotar('carregou');
+  const janela = wv.present(true);
   mostrada = true;
-  salvar(); // o que a página salvou ao carregar
-  await tela;
+  anotar('mostrou');
+  if (primeiraVez) {
+    segurar++;
+    baixando.then(montar).catch((e) => { tentativas = 1; return recuperar((e && e.message) || String(e)); }).then(() => { segurar--; salvar(); });
+  } else salvar(); // o que a página salvou ao carregar
+  baixando.then(avisarNova);
+  vigiar(() => {
+    buscarItens();
+    const txt = 'agora: ' + textoAbertura(abertura) + (anterior ? '. Antes: ' + anterior : '');
+    Promise.resolve(wv.evaluateJavaScript('window.PREVIA_ABERTURA = ' + serializar(txt) + '; 1', false)).catch(() => null);
+  }).catch((e) => anotarErro('vigia', e));
+  await janela;
   mostrada = false;
+  fechada = true;
   // Se a página ainda responder, guarda como ela estava ao fechar: é daí que o widget continua.
   fila = fila.then(() => guardarEstado(true)).catch((e) => anotarErro('salvar ao fechar', e));
-  await noMaximo(Promise.all([fila, itens]), 8000); // termina de gravar o que faltou
+  await noMaximo(fila, 2500); // pouco: enquanto isto não termina, abrir de novo encontra o TT ainda rodando
 }
 
 // ---------- Widget: o usuário inventado ----------
-// Sem rede. A página salva, dentro do estado dela, op.estilo e widget: { rap, rap24, estado, proximo, usados: [horas] }.
+// Sem rede. A página salva, dentro do estado dela, op.estilo e widget: { value, value24, rap, rap24, estado, proximo, usados: [horas] }.
 // Sem isso, valem os números de exemplo abaixo.
 const ENTRE_ANUNCIOS = 15 * MIN;
 const LIMITE = 60;
-const numero = (x) => typeof x === 'number' && isFinite(x);
 function dadosWidget() {
   const salvo = objeto(ler('previa-estado'));
   const d = objeto(salvo.widget);
   const agora = Date.now();
+  const tem = numero(d.value) && d.value >= 0;
   const r = {
-    rap: numero(d.rap) && d.rap >= 0 ? d.rap : 128400,
-    rap24: numero(d.rap24) ? d.rap24 : 1.4,
+    value: tem ? d.value : 156990,
+    value24: tem && numero(d.value24) ? d.value24 : tem ? 0 : 1240,
     estado: ['on', 'off', 'lim', 'acc', 'nada'].indexOf(d.estado) >= 0 ? d.estado : 'on',
     proximo: numero(d.proximo) && Math.abs(d.proximo - agora) < 30 * DIA ? d.proximo : Math.ceil((agora + 1) / ENTRE_ANUNCIOS) * ENTRE_ANUNCIOS,
     estilo: objeto(salvo.op).estilo,
@@ -336,8 +581,9 @@ function dadosWidget() {
   r.proximo = sai;
   return r;
 }
+const pontos = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 function abreviar(n) {
-  if (n < 1e4) return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+  if (n < 1e4) return pontos(n);
   const m = n >= 999950;
   return (n / (m ? 1e6 : 1e3)).toFixed(m ? 2 : 1).replace('.', ',') + (m ? 'M' : 'K');
 }
@@ -346,286 +592,109 @@ function hora(ms) {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-// As cores e letras dos estilos de tt/previa.html (ESTILOS). escuro: a cor vai no texto, não no fundo.
-const FUTURA = ['Futura-Bold', 'AvenirNext-DemiBold'];
+// As cores e letras dos estilos de tt/previa.html (ESTILOS). Estilo que não existe mais: o primeiro.
+// letra: [forte, comum]; sem ela, a do iPhone.
 const ESTILOS_W = {
-  largo2: { cab: '#34343d', bloco: '#17171b', g: '#12e07f', w: '#ff7f33', h: '#a78bff', r: '#5b9dff', letra: FUTURA },
-  largo2n: { cab: '#26262b', bloco: '#111113', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: FUTURA, escuro: true },
-  largo: { cab: '#19191d', bloco: '#19191d', g: '#12e07f', w: '#ff7421', h: '#a78bff', r: '#4d94ff', letra: FUTURA },
-  cartaz: { cheio: true, bloco: '#1c1c1c', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['AvenirNextCondensed-Heavy', 'AvenirNextCondensed-DemiBold'] },
-  noite: { cab: '#141416', bloco: '#141416', g: '#3ddc97', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['HelveticaNeue-CondensedBlack', 'HelveticaNeue-Medium'], escuro: true },
-  // Os quatro abaixo usam a montagem do Cartaz. fundo e tinta: a parte do RAP. numCor: o número leva a cor do estado.
-  // filaCor: a parte da fila fica neutra e só o número leva a cor. meio: tudo no centro. risco: linha entre as partes.
-  vitrine: { cheio: true, fundo: '#000000', tinta: '#ffffff', numCor: true, filaCor: true, meio: true, luz: true, tam: 40, bloco: '#1a1a1d', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['Didot-Bold', 'AvenirNext-DemiBold'] },
-  placar: { cheio: true, fundo: '#0e1114', tinta: '#ffffff', numCor: true, filaCor: true, led: true, risco: '#39424c', tam: 38, bloco: '#0e1114', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['DINAlternate-Bold', 'DINAlternate-Bold'] },
-  bilhete: { cheio: true, fundo: '#e9e9ed', tinta: '#111111', tira: true, tintaFila: '#111111', risco: '#000000', tam: 36, bloco: '#bdbdc6', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff', letra: ['AmericanTypewriter-Bold', 'AmericanTypewriter-Bold'] },
-  balanca: { cheio: true, fundo: '#000000', tinta: '#ffffff', numCor: true, meio: true, base: true, redonda: true, tam: 40, bloco: '#2e2e33', w: '#ff8f4a', h: '#bda7ff', r: '#7fa6ff' },
+  routility: { fundo: '#2b2e34', fila: '#3a3e46', tx: '#ecedf0', sub: '#aeb2bb', v: '#55b4ff', g: '#3ddc68', n: '#ff7b72', w: '#ff9140' },
+  bilhete2: { fundo: '#1e1e21', fila: '#2d2d31', tx: '#f4f4f5', sub: '#b1b1b8', v: '#8fb8ff', g: '#3ddc68', n: '#ff7b72', w: '#ff9140', letra: ['AvenirNext-Heavy', 'AvenirNext-DemiBold'] },
 };
-ESTILOS_W.cartaz2 = ESTILOS_W.cartaz; // o Cartaz novo e o original usam o mesmo widget
-
-// Número de painel do Placar: sete traços por algarismo, os mesmos pontos de TR7 em previa.html. Os apagados ficam de leve.
-const TRACOS = {
-  a: [3.2, 1, 16.8, 1, 13.6, 4.6, 6.4, 4.6],
-  b: [18, 2.2, 14.6, 5.8, 14.6, 14.8, 18, 17],
-  c: [18, 19, 14.6, 21.2, 14.6, 30.2, 18, 33.8],
-  d: [6.4, 31.4, 13.6, 31.4, 16.8, 35, 3.2, 35],
-  e: [2, 19, 5.4, 21.2, 5.4, 30.2, 2, 33.8],
-  f: [2, 2.2, 5.4, 5.8, 5.4, 14.8, 2, 17],
-  g: [5, 16.2, 15, 16.2, 17, 18, 15, 19.8, 5, 19.8, 3, 18],
-};
-const ACESOS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
-function painel(s, altura, cor) {
-  const k = altura / 40;
-  const largura = s.split('').reduce((x, c) => x + (/\d/.test(c) ? 23 : 6), 0) * k;
-  const dc = new DrawContext();
-  dc.size = new Size(largura, altura);
-  dc.opaque = false;
-  dc.respectScreenScale = true;
-  const forma = (x, p, alfa) => {
-    const caminho = new Path();
-    caminho.move(new Point((x + p[0]) * k, p[1] * k));
-    for (let i = 2; i < p.length; i += 2) caminho.addLine(new Point((x + p[i]) * k, p[i + 1] * k));
-    caminho.closeSubpath();
-    dc.addPath(caminho);
-    dc.setFillColor(new Color(cor, alfa));
-    dc.fillPath();
-  };
-  let x = 0;
-  for (const c of s) {
-    if (/\d/.test(c)) {
-      for (const t in TRACOS) forma(x, TRACOS[t], ACESOS[c].indexOf(t) >= 0 ? 1 : 0.13);
-      x += 23;
-    } else {
-      forma(x, c === ',' ? [0, 31, 4, 31, 4, 35, 2, 39, 0, 39, 1, 35] : [0, 31, 4, 31, 4, 35, 0, 35], 1);
-      x += 6;
-    }
-  }
-  return { imagem: dc.getImage(), tamanho: new Size(largura, altura) };
-}
-// Os mesmos textos da prévia do widget na página. Sem o terceiro texto, entra o contador.
+// Os mesmos textos da prévia do widget na página. Sem o segundo texto, entra o contador.
 const FILA_W = {
-  on: ['g', 'Próximo anúncio'],
-  lim: ['h', 'Limite de 60, volta em'],
-  acc: ['w', 'Anúncios pararam', 'Conectar'],
-  nada: ['w', 'Anúncios parados', 'Fila vazia'],
-  off: ['', 'Anúncios', 'Desligados'],
+  on: ['Próximo anúncio'],
+  lim: ['Limite, volta em'],
+  acc: ['Anúncios pararam', 'Conectar'],
+  nada: ['Anúncios parados', 'Fila vazia'],
+  off: ['Anúncios', 'Desligados'],
 };
 
-// Desenho: guia-trade/redesign-sistema.md, "Widget".
+// Desenho: guia-trade/redesign-sistema.md, "Widget". O value em cima; a fila embaixo, em outro cinza.
 function montarWidget() {
   const d = dadosWidget();
-  const e = Object.prototype.hasOwnProperty.call(ESTILOS_W, d.estilo) ? ESTILOS_W[d.estilo] : ESTILOS_W.cartaz;
+  const e = Object.prototype.hasOwnProperty.call(ESTILOS_W, d.estilo) ? ESTILOS_W[d.estilo] : ESTILOS_W.routility;
   const fila = FILA_W[d.estado];
   const conta = d.estado === 'on' || d.estado === 'lim';
-  const variacao = (d.rap24 > 0 ? '+' : d.rap24 < 0 ? '−' : '') + Math.abs(d.rap24).toFixed(1).replace('.', ',') + '%';
   const w = new ListWidget();
   // O pequeno só tem um toque: vai para Anúncios quando a fila pede atenção.
   w.url = enderecoTT() + '?tela=' + (d.estado === 'on' ? 'agora' : 'anuncios');
   w.refreshAfterDate = new Date(conta ? Math.min(d.proximo + 5000, Date.now() + 30 * MIN) : Date.now() + 30 * MIN);
   if (config.runsInAccessoryWidget) {
-    w.addText('Teste: ' + (d.estado === 'acc' ? 'anúncios pararam' : 'RAP ' + abreviar(d.rap)));
+    w.addText('Teste: ' + (d.estado === 'acc' ? 'anúncios pararam' : 'Value ' + abreviar(d.value)));
     return w;
   }
   const medio = config.widgetFamily === 'medium';
   w.setPadding(0, 0, 0, 0);
 
   const vestir = (t, tamanho, cor, forte) => {
-    t.font = e.redonda ? (forte ? Font.heavyRoundedSystemFont(tamanho) : Font.semiboldRoundedSystemFont(tamanho)) : new Font(e.letra[forte ? 0 : 1], tamanho);
+    t.font = e.letra ? new Font(e.letra[forte ? 0 : 1], tamanho) : forte ? Font.heavySystemFont(tamanho) : Font.mediumSystemFont(tamanho);
     t.textColor = new Color(cor);
     t.lineLimit = 1;
     t.minimumScaleFactor = 0.6;
   };
   const texto = (pai, s, tamanho, cor, forte) => vestir(pai.addText(s), tamanho, cor, forte);
-  // O contador corre sozinho; se faltar, fica a hora.
+  // O espaço no fim estica a linha até a borda.
+  const linha = (pai, s, tamanho, cor, forte) => {
+    const l = pai.addStack();
+    texto(l, s, tamanho, cor, forte);
+    l.addSpacer();
+  };
+  // O contador corre sozinho; se faltar, fica a hora. Ele já ocupa a linha toda.
   const contador = (pai, tamanho, cor) => {
     let t = null;
     try {
       t = pai.addDate(new Date(d.proximo));
       t.applyTimerStyle();
       vestir(t, tamanho, cor, true);
-      if (e.meio) t.centerAlignText();
     } catch (erro) {
-      if (!t) texto(pai, hora(d.proximo), tamanho, cor, true);
+      if (!t) linha(pai, hora(d.proximo), tamanho, cor, true);
     }
   };
-  // De lado a lado: o espaço no fim da linha estica até a borda.
-  const faixa = (cor, topo, base) => {
-    const linha = w.addStack();
-    linha.backgroundColor = new Color(cor);
-    linha.setPadding(topo, 12, base, 12);
-    linha.centerAlignContent();
-    return linha;
-  };
-  const costura = (cor) => {
-    const s = w.addStack();
-    s.backgroundColor = new Color(cor || '#000000');
-    s.size = new Size(0, 2);
-    s.addSpacer();
-  };
-  const coluna = (pai) => {
+  const coluna = (pai, cor) => {
     const c = pai.addStack();
     c.layoutVertically();
+    c.backgroundColor = new Color(cor);
     return c;
   };
-  const mostrarFila = (c, titulo, forte) => {
-    texto(c, fila[1], 12, titulo);
-    if (fila[2]) texto(c, fila[2], medio ? 24 : 19, forte, true);
-    else contador(c, medio ? 24 : 19, forte);
+  const parteValue = (c) => {
+    const topo = c.addStack();
+    texto(topo, 'Value', 13, e.tx, true);
+    topo.addSpacer();
+    texto(topo, 'Teste', 12, e.sub);
+    linha(c, abreviar(d.value), 34, e.v, true);
+    const n = Math.round(d.value24);
+    const s = Math.abs(n) >= 1e6 ? abreviar(Math.abs(n)) : pontos(Math.abs(n));
+    linha(c, (n ? (n > 0 ? '+' : '−') + s : 'Igual') + ' em 24 h', 13, n > 0 ? e.g : n < 0 ? e.n : e.sub);
+  };
+  const parteFila = (c, tamanho) => {
+    linha(c, fila[0], 13, e.sub);
+    if (fila[1]) linha(c, fila[1], tamanho, d.estado === 'off' ? e.tx : e.w, true);
+    else contador(c, tamanho, e.tx);
   };
 
-  // Cartaz: campos de cor inteiros e um número grande. Com a fila parada, o laranja toma tudo.
-  if (e.cheio) {
-    const preto = '#000000';
-    const parou = d.estado === 'acc';
-    const corEstado = parou || d.estado === 'nada' ? e.w : d.estado === 'lim' ? e.h : '';
-    const corFila = (!e.filaCor && corEstado) || e.bloco;
-    const letraFila = corFila === e.bloco ? e.tintaFila || '#ffffff' : preto;
-    const numFila = (e.filaCor && corEstado) || letraFila;
-    const tinta = e.tinta || preto;
-    const corRap = parou ? e.w : e.r; // a cor do campo, da tira ou do número, conforme o estilo
-    const numRap = e.numCor ? corRap : tinta;
-    const lados = e.tira ? 14 : 0; // com a tira do Bilhete, a margem vai em cada linha e não no campo
-    // O espaço no fim estica o campo até a borda.
-    const linha = (pai, s, tamanho, cor, forte, margem) => {
-      const l = pai.addStack();
-      if (margem) l.setPadding(0, margem, 0, margem);
-      if (e.meio) l.addSpacer();
-      texto(l, s, tamanho, cor, forte);
-      l.addSpacer();
-    };
-    // O contador já ocupa a linha toda; com espaço ao lado, encolheria.
-    const grandeFila = (pai, tamanho, tamanhoTexto) => (fila[2] ? linha(pai, fila[2], tamanhoTexto, numFila, true) : contador(pai, tamanho, numFila));
-    const topoRap = (c, titulo) => {
-      const t = c.addStack();
-      if (e.tira) {
-        t.backgroundColor = new Color(corRap);
-        t.setPadding(9, 14, 5, 14);
-      }
-      if (titulo) texto(t, titulo, 15, tinta);
-      t.addSpacer();
-      texto(t, 'Teste', 15, tinta);
-    };
-    const numeroRap = (c) => {
-      const s = abreviar(d.rap);
-      let p = null;
-      if (e.led) {
-        try {
-          p = painel(s.replace(/[KM]$/, ''), e.tam, numRap);
-        } catch (erro) {
-          anotarErro('painel do widget', erro);
-        }
-      }
-      if (!p) return linha(c, s, e.tam || 44, numRap, true, lados);
-      const l = c.addStack();
-      l.bottomAlignContent();
-      l.addImage(p.imagem).imageSize = p.tamanho;
-      if (/[KM]$/.test(s)) texto(l, s.slice(-1), 32, numRap, true);
-      l.addSpacer();
-    };
-    const campoRap = (c) => {
-      topoRap(c, 'RAP');
-      numeroRap(c);
-      linha(c, variacao + ' em 24 h', 15, tinta, false, lados);
-    };
-    // Vitrine: a luz desce do alto na cor do estado.
-    const acender = (c) => {
-      if (!e.luz) return;
-      const luz = new LinearGradient();
-      luz.colors = [new Color(corRap, 0.35), new Color(corRap, 0)];
-      luz.locations = [0, 1];
-      c.backgroundGradient = luz;
-    };
-    if (medio) {
-      w.backgroundColor = new Color(corFila);
-      const dois = w.addStack();
-      const lado = (cor, tela, tira) => {
-        const c = coluna(dois);
-        c.backgroundColor = new Color(cor);
-        if (tira) c.setPadding(0, 0, 10, 0);
-        else c.setPadding(10, 14, 10, 14);
-        c.url = enderecoTT() + '?tela=' + tela;
-        if (!tira) c.addSpacer();
-        return c;
-      };
-      const a = lado(e.fundo || e.r, 'agora', e.tira);
-      acender(a);
-      campoRap(a);
-      a.addSpacer();
-      if (e.risco) {
-        const r = coluna(dois);
-        r.backgroundColor = new Color(e.risco);
-        r.size = new Size(2, 0);
-        r.addSpacer();
-      }
-      const b = lado(corFila, 'anuncios');
-      linha(b, fila[1], 15, letraFila);
-      grandeFila(b, 44, 30);
-      linha(b, conta ? 'às ' + hora(d.proximo) : d.estado === 'off' ? 'Toque para ligar' : 'Toque para ver', 15, letraFila);
-      b.addSpacer();
-      return w;
-    }
-    w.backgroundColor = new Color(e.fundo || corRap);
-    const cima = coluna(w);
-    if (!e.tira) cima.setPadding(12, 14, 0, 14);
-    acender(cima);
-    if (parou) {
-      const grande = e.tam ? 26 : 30;
-      topoRap(cima, '');
-      linha(cima, 'Anúncios', grande, numRap, true, lados);
-      linha(cima, 'pararam', grande, numRap, true, lados);
-    } else campoRap(cima);
-    w.addSpacer();
-    costura(e.luz ? corRap : e.risco);
-    const pe = coluna(w);
-    pe.backgroundColor = new Color(corFila);
-    if (e.base) pe.cornerRadius = 22; // a base arredondada da Balança
-    pe.setPadding(7, 14, 11, 14);
-    linha(pe, parou ? 'Toque para' : fila[1], 14, letraFila);
-    grandeFila(pe, 24, 24);
-    return w;
-  }
-
-  const cab = faixa(e.cab, 8, 6);
-  texto(cab, medio ? 'nico_trades' : 'RAP', 13, '#ffffff', true);
-  cab.addSpacer();
-  texto(cab, 'Teste', 11, '#d6d6dd');
-  costura();
-
   if (medio) {
-    w.backgroundColor = new Color(e.bloco);
-    w.addSpacer();
-    const meio = w.addStack();
-    meio.setPadding(0, 12, 0, 12);
-    const a = coluna(meio);
+    w.backgroundColor = new Color(e.fila);
+    const dois = w.addStack();
+    const a = coluna(dois, e.fundo);
+    a.setPadding(14, 16, 14, 14);
     a.url = enderecoTT() + '?tela=agora';
-    texto(a, 'RAP', 12, '#b9b9c2');
-    texto(a, abreviar(d.rap), 32, e.r, true);
-    texto(a, 'Em 24 h ' + variacao, 13, '#ffffff');
-    meio.addSpacer();
-    const b = coluna(meio);
+    parteValue(a);
+    a.addSpacer();
+    const b = coluna(dois, e.fila);
+    b.setPadding(14, 16, 14, 14);
     b.url = enderecoTT() + '?tela=anuncios';
-    if (conta) b.size = new Size(146, 0); // o contador ocupa todo o espaço que acha: sem isto, espremeria o RAP
-    mostrarFila(b, '#b9b9c2', e[fila[0]] || '#ffffff');
-    texto(b, conta ? 'Às ' + hora(d.proximo) : d.estado === 'off' ? 'Toque para ligar' : 'Toque para ver', 13, '#ffffff');
-    w.addSpacer();
+    parteFila(b, 28);
+    linha(b, conta ? 'às ' + hora(d.proximo) : d.estado === 'off' ? 'Toque para ligar' : 'Toque para ver', 13, e.tx);
+    b.addSpacer();
     return w;
   }
 
-  w.backgroundColor = new Color(e.escuro ? e.bloco : e.r);
+  w.backgroundColor = new Color(e.fundo);
+  const cima = coluna(w, e.fundo);
+  cima.setPadding(13, 14, 4, 14);
+  parteValue(cima);
   w.addSpacer();
-  const meio = w.addStack();
-  meio.setPadding(0, 12, 0, 12);
-  const a = coluna(meio);
-  texto(a, abreviar(d.rap), 32, e.escuro ? e.r : '#000000', true);
-  texto(a, 'Em 24 h ' + variacao, 13, e.escuro ? '#ffffff' : '#000000');
-  meio.addSpacer();
-  w.addSpacer();
-  costura();
-  const cor = e[fila[0]];
-  const cheia = cor && !e.escuro;
-  const baixo = faixa(cheia ? cor : e.bloco, 7, 10);
-  mostrarFila(coluna(baixo), cheia ? '#000000' : '#b9b9c2', cheia ? '#000000' : cor || '#ffffff');
-  baixo.addSpacer();
+  const pe = coluna(w, e.fila);
+  pe.setPadding(8, 14, 11, 14);
+  parteFila(pe, 21);
   return w;
 }
 
@@ -636,9 +705,9 @@ function widgetSeguro() {
   } catch (e) {
     anotarErro('widget', e);
     const w = new ListWidget();
-    w.backgroundColor = new Color('#17171b');
+    w.backgroundColor = new Color('#2b2e34');
     w.url = enderecoTT();
-    const t = w.addText('Teste. RAP 128,4K');
+    const t = w.addText('Teste. Value 157,0K');
     t.textColor = new Color('#ffffff');
     return w;
   }
@@ -649,7 +718,7 @@ let widgetVisto = '';
 function pedirWidget() {
   const s = objeto(ler('previa-estado'));
   const x = objeto(s.widget);
-  const agora = JSON.stringify([objeto(s.op).estilo, x.rap, x.rap24, x.estado, lista(x.usados).length]);
+  const agora = JSON.stringify([objeto(s.op).estilo, x.value, x.value24, x.estado, lista(x.usados).length]);
   if (agora === widgetVisto) return;
   widgetVisto = agora;
   Script.setWidget(widgetSeguro());

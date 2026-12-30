@@ -5,15 +5,17 @@
 /*
  * Trade Test (TT) — LOADER
  * Cole este arquivo UMA vez num script novo do Scriptable chamado "Trade Test".
- * Ao abrir, baixa tt/app.js do branch trade-test se houver commit novo; sem internet,
- * usa a cópia salva. No widget e no app Atalhos só usa a cópia salva (sem rede).
+ * Ao abrir, espera até 3 s pelo tt/app.js novo do branch trade-test. Passou disso ou sem
+ * internet, abre com a cópia salva, e o novo fica para a próxima vez. No widget e no app Atalhos só usa a cópia salva (sem rede).
  * Não usa login, cookie, senha nem token. Tudo fica em Library/trade-test/.
  */
 
 const REPO = 'rafaexxxx/trade-helper';
 const BRANCH = 'trade-test';
 const ARQUIVO = 'tt/app.js';
-const LOADER_VERSAO = 2;
+const LOADER_VERSAO = 3;
+const ESPERA_MS = 3000; // com cópia salva, nunca mais que isto antes de abrir a tela
+const INICIO = Date.now();
 
 const fm = FileManager.local();
 const DIR = fm.joinPath(fm.libraryDirectory(), 'trade-test');
@@ -72,28 +74,31 @@ async function obterCodigo() {
     if (!salvo) throw new Error('Abra o Trade Test uma vez pelo Scriptable.');
     return salvo;
   }
+  if (!salvo) return baixarCodigo(null);
+  salvo.aviso = 'Sem conferir o GitHub: usando a cópia salva';
+  // O que não chegar a tempo continua baixando com o TT aberto e vale na próxima vez.
+  return Promise.race([
+    baixarCodigo(salvo).catch(() => salvo),
+    new Promise((ok) => { Timer.schedule(ESPERA_MS, false, () => ok(salvo)); }),
+  ]);
+}
+
+async function baixarCodigo(salvo) {
+  let sha = BRANCH;
   try {
-    const espera = salvo ? 6 : 20;
-    let sha = BRANCH;
-    try {
-      sha = JSON.parse(await baixar('https://api.github.com/repos/' + REPO + '/commits/' + BRANCH, espera)).sha || BRANCH;
-    } catch (e) {
-      if (salvo) throw e;
-      // 1ª vez sem a API: tenta direto pelo nome do branch
-    }
-    if (salvo && salvo.sha === sha) return salvo;
-    const codigo = await baixar('https://raw.githubusercontent.com/' + REPO + '/' + sha + '/' + ARQUIVO, espera);
-    compilar(codigo); // veio quebrado ou pela metade: não troca a cópia boa
-    // O meta sai antes e volta por último: parou no meio, a próxima abertura baixa de novo.
-    if (fm.fileExists(ARQ_META)) fm.remove(ARQ_META);
-    fm.writeString(ARQ_CODIGO, codigo);
-    fm.writeString(ARQ_META, JSON.stringify({ sha, em: Date.now() }));
-    return { codigo, sha, aviso: null };
+    sha = JSON.parse(await baixar('https://api.github.com/repos/' + REPO + '/commits/' + BRANCH, 20)).sha || BRANCH;
   } catch (e) {
-    if (!salvo) throw e;
-    salvo.aviso = 'Sem conferir o GitHub: usando a cópia salva';
-    return salvo;
+    if (salvo) throw e;
+    // 1ª vez sem a API: tenta direto pelo nome do branch
   }
+  if (salvo && salvo.sha === sha) return Object.assign({}, salvo, { aviso: null });
+  const codigo = await baixar('https://raw.githubusercontent.com/' + REPO + '/' + sha + '/' + ARQUIVO, 20);
+  compilar(codigo); // veio quebrado ou pela metade: não troca a cópia boa
+  // O meta sai antes e volta por último: parou no meio, a próxima abertura baixa de novo.
+  if (fm.fileExists(ARQ_META)) fm.remove(ARQ_META);
+  fm.writeString(ARQ_CODIGO, codigo);
+  fm.writeString(ARQ_META, JSON.stringify({ sha, em: Date.now() }));
+  return { codigo, sha, aviso: null };
 }
 
 async function mostrarErro(e) {
@@ -137,7 +142,7 @@ try {
   const c = await obterCodigo();
   const mod = { exports: {} };
   compilar(c.codigo)(mod, ...Object.values(GLOBAIS));
-  await mod.exports.executar({ dir: DIR, sha: c.sha, aviso: c.aviso, origem: ORIGEM, loaderVersao: LOADER_VERSAO });
+  await mod.exports.executar({ dir: DIR, sha: c.sha, aviso: c.aviso, origem: ORIGEM, loaderVersao: LOADER_VERSAO, inicio: INICIO });
 } catch (e) {
   await mostrarErro(e);
 }
