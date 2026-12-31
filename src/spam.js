@@ -1,5 +1,5 @@
-// v8.4.0: "Sniper rápido". O botão "Caçar donos" (tela do item, itens de um anúncio
-// aberto e Alvos do Mais) abre uma fila de donos Premium, um por vez, numa tela por
+// v8.4.0: "Sniper rápido". O botão "Ver donos" (ficha do item que ele não tem)
+// abre uma fila de donos Premium, um por vez, numa tela por
 // cima de tudo (sem aba própria). Só leitura: o app nunca manda a trade; o botão
 // Abrir trade abre o Roblox e ele manda na mão.
 //
@@ -558,8 +558,8 @@ span.sp-ft{background:var(--card)}
 .sp-x{flex:none;border:0;background:var(--card2);color:var(--fg);border-radius:999px;font-size:12.5px;font-weight:800;height:32px;padding:0 13px;align-self:center;position:relative;vertical-align:middle}
 /* v8.8.0: área de toque de 44 px sem esticar a linha (a caixa invisível passa do botão). */
 .sp-x::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
-/* Perfil: Robux para trade (v8.3.0). v8.29: bloco do mosaico com ícone lilás e número grande. */
-.rb-card{display:flex;align-items:center;gap:12px;margin:10px 0;min-height:60px;padding:0 14px;border-radius:16px}
+/* Ajustes: Robux para trade. */
+.rb-card{display:flex;align-items:center;gap:12px;margin:0 0 8px;min-height:60px;padding:0 14px;border-radius:16px}
 .rb-card>.sp-ic{width:36px;height:36px}
 .rb-card .rb-t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .rb-card .rb-n{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:22px;line-height:1.05;margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1512,13 +1512,13 @@ function paginaSpam(D, P, PS) {
     if (antes) { try { antes(); } catch (e) {} }
     if (S.tela > 0) desenhar();
   };
-  // Usado pelo botão "Caçar donos" da tela do item (cartao.js).
+  // Usado pelo botão "Ver donos" da ficha do item (cartao.js).
   window.thCacar = function (id) {
     if (!id || !/^\d+$/.test(String(id))) return;
     try { abrirFila(String(id)); } catch (e) { erroPagina('abrir', e); }
   };
 
-  // ---------- Perfil: cartão "Robux para trade" ----------
+  // ---------- Ajustes: cartão "Robux para trade" ----------
   function rbHtml() {
     if (RB_EDITA) {
       return '<span class="sp-ic l">' + window.TH_RBX + '</span><div class="rb-t"><input id="rb-in" type="text" inputmode="numeric" value="' + (ROBUX || '') + '" placeholder="Robux para trade" aria-label="Robux para trade" autocomplete="off"></div>' +
@@ -1526,20 +1526,13 @@ function paginaSpam(D, P, PS) {
     }
     return '<span class="sp-ic l">' + window.TH_RBX + '</span><div class="rb-t"><div class="sp-k">Robux para trade</div><div class="rb-n">' + num(ROBUX) + '</div></div><button type="button" class="btn sec" data-rb="editar" aria-label="Editar Robux">' + ICONES.lapis + '</button>';
   }
-  function garantirRobux() {
+  function montarRobux() {
     try {
-      var ref = document.querySelector('#inv-1 .faixa.pf');
-      if (!ref || !ref.parentNode) return;
-      var el = document.getElementById('rb-card');
-      if (el) return;
-      el = document.createElement('div');
+      var el = document.createElement('div');
       el.id = 'rb-card';
       el.className = 'sp-pc rb-card';
       el.innerHTML = rbHtml();
-      // v8.18: a linha "Resumo" (resumo.js) fica entre o cartão do avatar e este.
-      var rsl = document.getElementById('rs-linha');
-      if (rsl && rsl.parentNode === ref.parentNode) ref = rsl;
-      ref.parentNode.insertBefore(el, ref.nextSibling);
+      document.getElementById('aba-ajustes').insertBefore(el, document.getElementById('m-ajuda'));
       el.addEventListener('click', function (ev) {
         var b = ev.target;
         while (b && b !== el && !(b.getAttribute && b.getAttribute('data-rb'))) b = b.parentNode;
@@ -1562,16 +1555,7 @@ function paginaSpam(D, P, PS) {
       });
     } catch (e) {}
   }
-  var espera = null;
-  function depois() {
-    clearTimeout(espera);
-    espera = setTimeout(garantirRobux, 200);
-  }
-  try {
-    var alvoInv = document.getElementById('inv-1');
-    if (alvoInv && window.MutationObserver) new MutationObserver(depois).observe(alvoInv, { childList: true });
-  } catch (e) {}
-  garantirRobux();
+  montarRobux();
 }
 
 // <script> da fila (depois do script do avaliador).

@@ -6,9 +6,9 @@
 - **Menu e abas** (`html.js`: `ABAS`, `menuFixo`; `html-script.js`: `aba`, `marcarMenu`): `nav#menu` com Início, Itens, Trades, Anúncios e Ajustes. As seções por dentro são `inicio`, `inv`, `avaliar`, `plano`, `anuncios` e `ajustes` (é o que vai em `body[data-aba]` e `?aba=`); `avaliar` e `plano` acendem Trades. Abre sempre no Início (só a notificação e o ↻ pedem outra aba; não há mais aba lembrada).
 - **Teste no iPhone**: `loader-v9.js` = cópia do `loader.js` com a branch `v9`, a pasta `trade-helper-v9` (dados separados do app normal) e `Notification` vazio (o teste não avisa nada).
 - **Trocar de aba por código**: `window.thAba('avaliar')`. Um título só: `#tit`.
-- **Abas de dentro**: `.linha[data-sub="inv"]` (Tenho, Metas = `thAbrirAlvos`) e `.linha[data-sub="trades"]` (Avaliar, Ideias = `plano`, Diário = `thAbrirDiario`). Metas e Diário ainda abrem em tela cheia. `diario.topo()` mora no Início; Ajuda e Diagnóstico, nos Ajustes.
+- **Abas de dentro**: `.linha[data-sub="inv"]` (Tenho, Metas e Mudou, ver a parte 4) e `.linha[data-sub="trades"]` (Avaliar, Ideias = `plano`, Diário = `thAbrirDiario`). O Diário ainda abre em tela cheia. `diario.topo()` mora no Início; Ajuda e Diagnóstico, nos Ajustes.
 - **Saíram**: menu Mais (`#m-folha`), barra antiga (`#barra`, `#abas`), escolha de tema, `data-tema`, ponte `tema`, fontes do Google, degrau (`PECAS`, `--degrau`), `--bloco-*`, `--barra-h`, `--vidro`.
-- **CSS**: cores em `temas-base.js` (1º bloco = nomes do desenho; 2º = nomes antigos apontando para eles, a apagar conforme as telas forem refeitas). Peças em `html-css.js`: `.tit`, `.linha`, `.seg` (abas), `.chip` (opção solta), `.btn`/`.btn.sec`, `.mais` (redondo), `.li` (linha de lista), `.meio` (tela vazia), `#menu`, janelas no centro (`.folha`, `.folha-busca`, `#rs-folha`) e o véu `.fundo`. Mensagem = `.an-toast`; com Desfazer = `.av-desf`; balão = `#an-bal`.
+- **CSS**: cores em `temas-base.js` (1º bloco = nomes do desenho; 2º = nomes antigos apontando para eles, a apagar conforme as telas forem refeitas). Peças em `html-css.js`: `.tit`, `.linha`, `.seg` (abas), `.chip` (opção solta), `.btn`/`.btn.sec`, `.mais` (redondo), `.li` (linha de lista), `.meio` (tela vazia), `#menu`, janelas no centro (`.folha`, `.folha-busca`) e o véu `.fundo`. Mensagem = `.an-toast`; com Desfazer = `.av-desf`; balão = `#an-bal`.
 
 ## v9, parte 2: regras novas (vale sobre tudo o que está abaixo)
 - **Nota do item**: `cartao.notaItem` (injetada pelo `avaliador.script`; pontos em `config.NOTA_ITEM`, passados em `PA.nota`). Anúncios: `notaDe`, `parteDe` ('ruim', 'busca', 'bons') e `aparece` em `anuncios-pagina.js`; linha 'ruim' não entra na lista, no corte nem na contagem das formas (a parte "Outros" saiu). Entram sempre: alvo, anúncio do aviso e cartão aberto. Ideias: `vermelho` usa `A.nota`. Notificações: `analisarNovos`. A régua de giro (`giroCor`) só pinta. O Caçar donos também usa a nota (`notaRuim`, `spam.js`, por `window.thAN.nota`); sem as vendas ainda, só a demanda Baixa fica de fora.
@@ -18,10 +18,20 @@
 ## v9, parte 3: tela de Anúncios (vale sobre tudo o que está abaixo)
 - **Topo** (`anuncios.topo()`, dentro do `header.tit` de `html.js`): `#an-atualizar` (com `#an-hora`) e `#an-filtrar` (`data-n` = filtros ligados). Só aparece em `body[data-aba=anuncios]`. Os desenhos ficam uma vez na página (`DESENHOS`) e são usados com `ic('nome')`; a Ajuda usa os mesmos.
 - **Lista** (`anuncios-pagina.js`): `emOrdem` → `cartaoHtml` → `montar`, que troca só o cartão cujo HTML mudou e só anima o que está na tela. Peças: `genteHtml`, `ladosHtml`, `vereditoHtml`, `motivosDe`. Não há mais linha fechada, cartão aberto, partes com título, "Próximo anúncio" nem etiqueta da forma.
-- **Balão** `#an-bal` (`abrirBalao`): item (`balaoItem`) e motivos (`balaoMotivos`). **Janela** `#af-folha`: filtro, escolha de itens, Itens para dar, "N pessoas" e trade já aberta (Desmarcar, Abrir de novo).
+- **Balão** `#an-bal` (`abrirBalao`): item (`balaoItem`) e motivos (`balaoMotivos`). **Janela** `#af-folha`: filtro, escolha de itens, "N pessoas" e trade já aberta (Desmarcar, Abrir de novo).
 - **Filtro**: Mostrar, Ordenar e "Eu dou estes itens" (até 4; todos têm de ir na trade: `fixo` = assetIds por vírgula, `temFixos` em `anuncios-regras.js`).
 - **Já aberta**: encolhe (`.an-ab`) e desce para o fim quando ele volta à tela.
 - **Meus** (fila de anúncios) fica para a 9.1: a barra Procurar | Meus não existe na 9.0.
+
+## v9, parte 4: Itens e a ficha do item (vale sobre tudo o que está abaixo)
+- **Itens** (`html-inventario.js`: `abas`, `secao`, `folha`, `css`, `script`; `paginaItens` roda na página): Tenho (`tenho`, `grupos` junta os iguais, `falta` = tempo do hold, 2 dias depois da chegada), Metas (`metasHtml`, os mesmos `dados/alvos.json` por `window.thAlvos`) e Mudou (`mudouHtml`). Janela `#in-folha` = filtro e escolha de metas (máximo 8). O gráfico em degraus (`graf`, `.graf`) serve também à ficha. Pontos de entrada: `window.thItens`, `thItensMudou`, `thAbrirItens`.
+- **resumo.js**: só dados. `paraPagina` devolve `serie` (value por dia, até 30 dias, `resumo_total.json`), `mudou`, `novos`, `desde` e os totais de 24 h e 7 dias; `gravarVisto` roda na ponte `resumovisto`, ao abrir Mudou.
+- **Ficha** (`cartao.js`: `tela` = `#ti-fundo` + `#ti-folha`; `paginaItem`: `fichaHtml`, `maisHtml`, `quemHtml`): `window.thItem.abrir({id, uaid, nome, de, remover})`. O que o desenho não mostra fica em "Mais detalhes". `diario.paraPagina(...).dados.pegou` = value de cada cópia no dia da trade ("Desde que você pegou").
+- **Usar nas trades** = `dados/meusitens.json` (o mesmo "Itens para dar" de antes): `window.thAN.usa` e `alternarUso` (`anuncios-pagina.js`).
+- **window.thAN** é a caixa de peças das outras telas: `carteira`, `miniatura`, `celula`, `quemPede`, `abrirTrade`, `verTrades`, `anima`, `noFundo` (redesenha só com o dedo parado) etc.
+- **Atualiza sozinho**: ao abrir (`atualizarPorTras`) e ao voltar para o app (`visibilitychange` → ponte `voltou` → `atenderVoltou`, `painel.js`; no máximo a cada 5 min, nunca durante a pausa do Rolimon's). Tela em uso = botão "Dados novos"; tela parada = troca sozinha. Não há mais ↻ em Itens, ponte `recarregar` nem `opcoes.forcar`.
+- **Ajustes** ganhou a conta (skin e nome, `html.js`) e o cartão Robux para trade (`montarRobux`, `spam.js`).
+- **Saíram**: `.inv-lista`, `.vit*`, `.pf-*`, `.faixa`, `#rs-folha`, `#al-tela`, `#tela-item`, `linhaItem`, `thAbrirAlvos`, o selo "liberou" e o de 24 h na foto (agora em Mais detalhes).
 
 ## Revisão de 28/12 (vale sobre o que está mais abaixo)
 - **Perfil**: `.inv-lista` é uma grade CSS de 3 colunas; `.inv-col`, `thRebalancar` e o masonry NÃO existem mais. Topo: `#aba-inv .pf-*` num bloco só em `html-css.js`; o RAP encolhe por tamanho (`.r2/.r3/.r4`), Value a partir de 123.456 põe `.pf-gd` no `.pf-corpo` (3 faixas) e item de 1 milhão ou mais leva `.vit-mi`. Os botões de ordem somem com 0 ou 1 item. O "Editar" do Robux (`spam.js`) vira lápis só por CSS (`LAPIS`, tirado de `cartao.ICONES`).
@@ -100,7 +110,7 @@
 
 ## Pontes página → Scriptable (`avaliador.PONTE + ...`, roteadas em `painel.js` ~992-1060)
 - `anuncios`: devolve a lista de anúncios (carregar). `linhas` / `linhas?ids=`: itens da conta / da proposta. `cartao?id=`: card do item.
-- `recarregar?aba=inv&t=` (v8.7.1): ↻ do Perfil; busca tudo de novo (sem cache; respeita o bloqueio do Rolimon's), refaz a tela com `wv.loadHTML` na mesma aba/conta. Erro → `window.receberRecarga({erro})`, tela antiga fica.
+- `voltou?t=` (v9): o app voltou para a frente; busca por trás se passaram 5 min. `resumovisto?t=`: ele abriu Itens › Mudou.
 - `meusitens?u=&ids=&t=`: grava itens ocultos. `alvos?ids=&t=`: grava alvos.
 - `abrirtrade?u=&k=&t=` / `desmarcartrade?k=&t=`: marca/desmarca "já abri". `chegada?t=`: busca chegadas do Perfil. `velho?p=user:asset,...`: anúncio velho.
 - `spam?a=pagina|dono|avatar|fila|robux&q=...`: fila "Caçar donos" (resposta em `window.receberSpam`). `holdteste?t=`: teste de hold do Diagnóstico. `copiardiag`: copia o texto do Diagnóstico.

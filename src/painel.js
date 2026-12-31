@@ -51,14 +51,14 @@ const CONTA_FIXA = { username: 'obsory', userId: 466264969, nomeReal: 'obsory', 
 // ---------- Funções que rodam DENTRO da página (injetadas por toString) ----------
 // Não usam nada de fora delas. Chamadas por naPagina(), em executar.
 
-// Liga o "a pessoa já tocou na tela" e faz o ↻ girar enquanto a atualização corre.
-function pgPreparar(girar) {
+// Liga o "a pessoa já tocou na tela" e avisa a aba Itens que a atualização corre
+// ("Buscando seus itens…", se ela ainda não tem nada).
+function pgPreparar(buscando) {
   if (window.__thToque === undefined) {
     window.__thToque = 0;
     document.addEventListener('touchstart', function () { window.__thToque = 1; }, { passive: true, capture: true });
   }
-  var bs = document.querySelectorAll('.pf-atualizar');
-  for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('buscando', !!girar);
+  if (window.thItens) window.thItens.buscando(!!buscando);
   return 1;
 }
 
@@ -67,28 +67,29 @@ function pgEstado() {
   return (window.__thToque ? '1' : '0') + '|' + (document.body.getAttribute('data-aba') || 'inv');
 }
 
-// Nada mudou nos itens: só a hora, a skin e o Diagnóstico ficam novos (sem recarregar a página).
+// Nada mudou nos itens: só a hora e o Diagnóstico ficam novos (sem recarregar a página).
 function pgHora(o) {
-  var h = document.querySelector('.pf-hora');
-  if (h) {
-    h.textContent = o.hora;
-    h.setAttribute('aria-label', 'Dados de ' + o.hora);
-    h.classList.remove('pf-velho');
-    h.removeAttribute('style');
-  }
-  var s = document.querySelector('img.pf-skin');
-  if (s && o.skin && s.getAttribute('src') !== o.skin) s.src = o.skin;
+  if (window.thItens) window.thItens.hora(o.hora);
   var t = document.querySelector('#d-folha .dg-in textarea');
   if (t) t.value = o.diag;
   return 1;
 }
 
-// Chegaram dados novos com a tela em uso: botão flutuante, no lugar do aviso do ↻.
-// Some sozinho; depois disso o ↻ mostra os mesmos dados na hora.
+// Chegaram dados novos com a tela em uso: botão flutuante. Some sozinho e volta quando a
+// aba Itens é aberta (thNovos, html-script.js).
 function pgDadosNovos(ponte) {
-  var b = document.getElementById('th-novos');
-  if (!b) {
-    b = document.createElement('button');
+  if (!window.thNovos) window.thNovos = function () { mostrar(); };
+  mostrar();
+  return 1;
+  function mostrar() {
+    var b = document.getElementById('th-novos') || criar();
+    b.style.pointerEvents = 'auto';
+    b.style.minHeight = '44px';
+    b.classList.add('on');
+    setTimeout(function () { if (!b.disabled && b.parentNode) b.parentNode.removeChild(b); }, 12000);
+  }
+  function criar() {
+    var b = document.createElement('button');
     b.id = 'th-novos';
     b.type = 'button';
     b.className = 'an-toast';
@@ -102,27 +103,20 @@ function pgDadosNovos(ponte) {
       document.body.appendChild(f);
     });
     document.body.appendChild(b);
+    return b;
   }
-  b.style.pointerEvents = 'auto';
-  b.style.minHeight = '44px';
-  b.classList.add('on');
-  setTimeout(function () { if (!b.disabled && b.parentNode) b.parentNode.removeChild(b); }, 12000);
-  return 1;
 }
 
-// A troca falhou: o botão não pode ficar preso em "Atualizando…" (o ↻ mostra os dados).
+// A troca falhou: o botão não pode ficar preso em "Atualizando…" (abrir Itens traz ele de volta).
 function pgTirarNovos() {
   var b = document.getElementById('th-novos');
   if (b && b.disabled && b.parentNode) b.parentNode.removeChild(b);
   return 1;
 }
 
-// Toque na notificação de um item: abre a tela dele (pelo cartão do Perfil, que traz
-// os alertas; se não for item seu, direto).
+// Toque na notificação de um item: abre a ficha dele.
 function pgAbrirItem(o) {
-  var it = document.querySelector('.inv-lista .item[data-asset="' + o.id + '"]');
-  if (it) it.click();
-  else if (window.thItem) window.thItem.abrir({ id: o.id, nome: o.nome, thumb: o.thumb, mudancas: [], tituloMud: '' });
+  if (window.thItem) window.thItem.abrir({ id: o.id, nome: o.nome });
   return 1;
 }
 
@@ -431,8 +425,8 @@ async function executar(ctx) {
   // v8.14.0: a conta 2 saiu. Quem a tinha salva é limpo aqui.
   if (ajustes.conta2) limparConta2(store, ajustes);
 
-  // v8.7.1: a carga de dados virou montarTudo(), para o ↻ do Perfil rodar tudo de
-  // novo (ponte 'recarregar'). dados/itens/guardados/baseCatalogo ficam aqui fora
+  // v8.7.1: a carga de dados virou montarTudo(), para rodar de novo com a tela aberta
+  // (atualizarPorTras). dados/itens/guardados/baseCatalogo ficam aqui fora
   // porque as pontes abaixo leem sempre o valor mais novo. O corpo não foi
   // reindentado de propósito (diff pequeno).
   // op.pronto = resultado do api já em mãos: monta a tela SEM rede e sem gravar
@@ -441,13 +435,13 @@ async function executar(ctx) {
   const pedido = pedidoDeAbertura();
   let dados;
   let itens;
-  let itensTela; // os itens que estão na tela (o Resumo marca como vistos só estes)
+  let itensTela; // os itens que estão na tela (o "Mudou" marca como vistos só estes)
   let guardados;
   let baseCatalogo = null;
   async function montarTudo(op) {
   const leve = !!op.pronto;
   const inicio = op.inicio || null;
-  dados = op.pronto || await api.carregarTudo(store, ajustes, { widget: noWidget, forcar: !!op.forcar, ritmo: !!op.ritmo });
+  dados = op.pronto || await api.carregarTudo(store, ajustes, { widget: noWidget, ritmo: !!op.ritmo });
   const montado0 = analise.montarItens(dados);
   itens = montado0.itens;
   const { fonte, divergencia } = montado0;
@@ -583,7 +577,7 @@ async function executar(ctx) {
 
   // v6.2: aberto pelo toque na notificação -> começa na aba pedida; e o
   // Diagnóstico mostra o que o widget fez na última verificação.
-  // v8.7.1: no ↻ do Perfil (inicio = { aba }) volta para a mesma aba.
+  // v8.7.1: na troca da tela (inicio = { aba }) volta para a mesma aba.
   resultado.abaInicial = inicio ? inicio.aba : pedido.aba;
   try {
     resultado.diag.notificacoes = notificacoes.ultimaVerificacao(store) +
@@ -653,7 +647,7 @@ async function executar(ctx) {
     }
   }
 
-  // v6.11: vendas/dia e Best Price na linha do item, do que ficou guardado no
+  // v6.11: vendas/dia e Best Price dos itens, do que ficou guardado no
   // iPhone (nada de rede aqui). A fila por trás atualiza depois que a tela abre.
   // Uma leitura por abertura: depois disso a memória é sempre a mais nova (a fila das
   // linhas grava no arquivo a cada mudança).
@@ -664,17 +658,16 @@ async function executar(ctx) {
       guardados = { v: 1, itens: {} };
     }
   }
-  resultado.linhas = cartao.linhas(guardados, itens);
 
-  // v8.18: resumo dos itens (linha "Resumo" no Perfil; a folha abre no toque).
+  // v9: o gráfico do total e o "Mudou" da aba Itens.
   try {
-    resultado.resumo = resumo.paraPagina({ store, itens, totais, dia, fonte, agora, linhas: resultado.linhas, disparos: resultado.disparos, miniaturas, nome: dados.usuario.nome });
+    resultado.resumo = resumo.paraPagina({ store, itens, totais, dia, fonte, agora, disparos: resultado.disparos });
   } catch (e) {
     resultado.resumo = null;
     resultado.diag.resumo = 'erro: ' + (e.message || String(e));
   }
 
-  // v7.5: skin da conta no topo do Perfil (só o painel; o widget não usa).
+  // v7.5: skin da conta, nos Ajustes (só o painel; o widget não usa).
   try {
     const av = await api.buscarAvatar(store, dados.usuario.id, leve);
     resultado.avatar = av.url;
@@ -724,7 +717,7 @@ async function executar(ctx) {
 
   // v6.1: perguntas e trades do diário, com o value de hoje e as miniaturas.
   try {
-    const pag = diario.paraPagina(store, dados.rolimons, dados.usuario.id);
+    const pag = diario.paraPagina(store, dados.rolimons, dados.usuario.id, itens);
     const ids = diario.idsDaPagina(pag);
     const mini = ids.length ? await api.buscarMiniaturas(store, ids, leve) : {};
     resultado.diario = { dados: pag, miniaturas: mini, erro: null };
@@ -1376,20 +1369,14 @@ async function executar(ctx) {
     rodarFila();
   }
 
-  // v8.7.1: ponte do ↻ do Perfil: PONTE + 'recarregar?aba=inv&t=<ms>'.
-  // Busca tudo de novo (sem usar cache; o bloqueio e o ritmo do Rolimon's em
-  // api.js seguem valendo), monta a tela outra vez e a troca com loadHTML, na
-  // mesma aba. Um pedido por vez. Se der erro, a tela antiga fica e a
-  // página recebe receberRecarga({ erro }).
+  // v9: os itens se atualizam sozinhos, ao abrir e ao voltar para o app (atualizarPorTras).
+  // Um pedido por vez. Se der erro, a tela antiga fica e a página recebe receberRecarga({ erro }).
   let recarregando = false;
-  let ultimaRecarga = 0;
-  let porTras = false; // a atualização da abertura está correndo
-  let abaPedidaNoMeio = null; // tocou no ↻ enquanto ela corria: troca a tela ao terminar
-  let prontosEm = 0; // dados novos já baixados, esperando a pessoa pedir (0 = nenhum)
+  let ultimaRecarga = Date.now(); // última busca, com ou sem sucesso
+  let naTela = null; // o resultado que está na tela
 
   // Troca a página pelos dados que já estão em `dados` (sem rede). Entra na filaPonte
-  // para vir DEPOIS do que a página mandou gravar (alvos, itens desmarcados, Diário):
-  // antes a busca inteira do ↻ ficava nessa fila e essas gravações saíam da tela nova.
+  // para vir DEPOIS do que a página mandou gravar (alvos, itens desmarcados, Diário).
   function trocarTela(aba) {
     const p = filaPonte.then(async () => {
       if (fechada) return;
@@ -1406,8 +1393,8 @@ async function executar(ctx) {
     fila.avisar = {};
     // DD-19: a página nova pede a chegada de novo.
     chegadaPedida = false;
-    prontosEm = 0;
     itensTela = itens;
+    naTela = novo;
     await carregar(html.gerar(novo, cfg), 8000);
     desistiu = false;
   }
@@ -1558,7 +1545,7 @@ async function executar(ctx) {
     return "O Rolimon's está em pausa até " + String(ate.getHours()).padStart(2, '0') + ':' + String(ate.getMinutes()).padStart(2, '0');
   }
 
-  // O que muda a tela do Perfil: item por item, disparos e fotos encontradas.
+  // O que muda a aba Itens: item por item, disparos e fotos encontradas.
   function assinatura(r) {
     return JSON.stringify([
       r.itens.map((i) => [i.uaid, i.rap, i.value, i.demanda, i.tendencia, i.projected, i.hold]),
@@ -1576,10 +1563,10 @@ async function executar(ctx) {
   // Depois da abertura rápida: busca tudo (o mesmo que a abertura fazia antes) com a
   // tela já aberta. Nada mudou = só a hora troca. Mudou e a pessoa ainda não tocou em
   // nada = a tela troca sozinha. Mudou com a tela em uso = botão "Dados novos".
-  // Falhou = fica a tela, com a hora dos dados, e um aviso curto.
-  async function atualizarPorTras(primeiro, segurarTela) {
+  // Falhou = fica a tela, com a hora dos dados, e um aviso curto (na volta ao app, sem aviso).
+  async function atualizarPorTras(primeiro, segurarTela, quieto) {
     recarregando = true;
-    porTras = true;
+    ultimaRecarga = Date.now();
     try {
       await naPagina(pgPreparar, true);
       const antes = assinatura(primeiro);
@@ -1597,76 +1584,35 @@ async function executar(ctx) {
       const falhou = !novo || og.jogador === 'cache-antigo' || og.values === 'cache-antigo';
       const mudou = !!novo && (assinatura(novo) !== antes || (catalogoVelho && og.values !== 'cache-antigo') ||
         perguntasDoDiario().some((id) => perguntas.indexOf(id) < 0));
-      if (!falhou) ultimaRecarga = Date.now();
       const est = String((await naPagina(pgEstado)) || '1|inv').split('|');
-      const pediu = abaPedidaNoMeio;
-      abaPedidaNoMeio = null;
-      if (falhou && !mudou) {
-        avisarRecarga(textoBloqueio() || 'sem resposta');
-      } else if (pediu || (mudou && est[0] === '0' && (est[1] === 'inv' || est[1] === 'inicio') && !segurarTela)) {
-        await trocarTela(pediu || est[1]);
+      if (mudou && est[0] === '0' && (est[1] === 'inv' || est[1] === 'inicio') && !segurarTela) {
+        await trocarTela(est[1]);
+        return;
+      }
+      await naPagina(pgPreparar, false);
+      if (mudou) {
+        await naPagina(pgDadosNovos, avaliador.PONTE);
+      } else if (falhou) {
+        if (!quieto) avisarRecarga(textoBloqueio() || 'sem resposta');
       } else {
-        await naPagina(pgPreparar, false);
-        if (mudou) {
-          prontosEm = Date.now();
-          await naPagina(pgDadosNovos, avaliador.PONTE);
-        } else {
-          await naPagina(pgHora, { hora: quando(og.dadosEm, Date.now()), skin: novo.avatar, diag: JSON.stringify(Object.assign({}, primeiro.diag, novo.diag), null, 2) });
-        }
+        await naPagina(pgHora, { hora: quando(og.dadosEm, Date.now()), diag: JSON.stringify(Object.assign({}, primeiro.diag, novo.diag), null, 2) });
       }
     } catch (e) {
-      abaPedidaNoMeio = null;
-      avisarRecarga(e.message || String(e));
+      if (!quieto) avisarRecarga(e.message || String(e));
     } finally {
-      const aba = abaPedidaNoMeio;
-      abaPedidaNoMeio = null;
-      porTras = false;
       recarregando = false;
-      // Tocou no ↻ bem no fim: não deixa o botão preso.
-      if (aba && prontosEm) trocarTela(aba).catch(() => avisarRecarga('erro'));
-      else if (aba) avisarRecarga('Espere um pouco');
     }
+  }
+  // A pessoa voltou para o app (PONTE + 'voltou', html-script.js): busca de novo, com pelo
+  // menos 5 min desde a última busca e nunca durante uma pausa do Rolimon's.
+  function atenderVoltou() {
+    if (recarregando || carregando || desistiu || !naTela || Date.now() - ultimaRecarga < 5 * 60000 || textoBloqueio()) return;
+    atualizarPorTras(naTela, false, true);
   }
 
   function avisarRecarga(erro) {
     naPagina(pgTirarNovos);
     wv.evaluateJavaScript('window.receberRecarga && window.receberRecarga(' + JSON.stringify({ erro }) + ')', false).catch(() => {});
-  }
-  function atenderRecarregar(url) {
-    const ma = /[?&]aba=([a-z]+)/.exec(url);
-    const aba = ma ? ma[1] : 'inv';
-    if (recarregando) {
-      if (porTras) abaPedidaNoMeio = aba;
-      avisarRecarga('Já está atualizando');
-      return;
-    }
-    // Dados novos baixados há pouco e ainda não mostrados: mostra, sem buscar de novo.
-    if (prontosEm && Date.now() - prontosEm < 10 * 60000) {
-      atenderVerNovos(url);
-      return;
-    }
-    // Pelo menos 60 s entre duas recargas forçadas (poupa o Rolimon's).
-    if (Date.now() - ultimaRecarga < 60000) {
-      avisarRecarga('Espere um pouco para atualizar de novo');
-      return;
-    }
-    recarregando = true;
-    (async () => {
-      let erro = null;
-      try {
-        const pausa = textoBloqueio();
-        if (pausa) throw new Error(pausa);
-        ultimaRecarga = Date.now();
-        // A busca corre fora da filaPonte: não segura os Anúncios, as fotos nem o que a
-        // página manda gravar. Só a troca da tela entra na fila.
-        await montarTudo({ forcar: true, soDados: true, inicio: { aba } });
-        await trocarTela(aba);
-      } catch (e) {
-        erro = e.message || String(e);
-      }
-      recarregando = false;
-      if (erro) avisarRecarga(erro);
-    })();
   }
 
   // Botão "Dados novos" (pgDadosNovos): PONTE + 'vernovos?aba=<aba>'. Os dados já estão aqui.
@@ -1693,8 +1639,8 @@ async function executar(ctx) {
       atenderTentar();
       return false;
     }
-    if (url.indexOf(avaliador.PONTE + 'recarregar') === 0) {
-      atenderRecarregar(url);
+    if (url.indexOf(avaliador.PONTE + 'voltou') === 0) {
+      atenderVoltou();
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'vernovos') === 0) {
@@ -1786,6 +1732,7 @@ async function executar(ctx) {
     itensTela = itens;
     pagina = html.gerar(resultado, cfg);
   }
+  naTela = resultado;
   abertura.kb = Math.round(pagina.length / 1024);
   anotar('página montada');
   // Primeiro carrega (no máximo 4 s), depois mostra: mostrar antes deixava a janela preta.
@@ -1808,7 +1755,6 @@ async function executar(ctx) {
     direto = !!(await naPagina(pgAbrirItem, {
       id: pedido.item,
       nome: (Array.isArray(linha) && linha[0]) || 'Item ' + pedido.item,
-      thumb: api.miniaturasEmCache(store)[pedido.item] || null,
     }));
   }
   if (rapida) atualizarPorTras(resultado, direto);

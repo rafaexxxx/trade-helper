@@ -1,4 +1,4 @@
-// Quando cada item chegou: serve para o selo "liberou" no Perfil e o aviso de saída do hold (o cartão não mostra texto de tempo).
+// Quando cada item chegou: serve para o tempo do hold (Itens e ficha) e o aviso de saída do hold.
 // A hora em que o item chegou na conta vem do campo `updated` do inventário do
 // Roblox (inventory.roblox.com/v2/users/{id}/inventory/{assetTypeId}, sem login).
 // A chegada não muda, então fica guardada para sempre por uaid em dados/chegadas.json:
@@ -265,16 +265,9 @@ async function agendarHold(cfg, itens, mapa, noWidget) {
 
 function css() {
   return `
-/* ===== v8.2: chegada do item no Perfil (lilás do G1) ===== */
-/* v8.9.0: o lugar (.vit-ch) já vem no cartão; o estilo fica em html-css.js (M1). */
 .s1.rap{background:var(--rap);color:var(--on-status)}
 /* v8.15 (K1): o hold tem cor própria (--hold, lilás); o RAP fica com --rap. */
 .s1.hold{background:var(--hold);color:var(--on-hold,var(--on-status))}
-/* v8.10 (protótipo L1): "liberou" no canto da foto por 24 h depois do hold, no
-   lugar do cadeado, no lilás do hold (o disparo é verde). */
-/* v8.29 (Mosaico P2): pílula cheia um pouco maior, traço do cadeado mais grosso. */
-.vit-lib{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px 0 6px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:12px;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 0 0 2px var(--card)}
-.vit-lib svg{width:13px;height:13px;flex:none;stroke-width:2.6}
 /* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). v8.29: bloco do mosaico com ponto rosa. */
 .an-velho{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:9px 12px;border-radius:14px;background:var(--card2);border:0;color:var(--fg);font-size:13px;font-weight:800;line-height:1.25;text-align:left}
 .an-velho::before{content:"";display:inline-block;flex:none;margin-right:2px;vertical-align:0;width:10px;height:10px;border-radius:50%;background:var(--neg)}
@@ -284,60 +277,12 @@ function css() {
 // Roda no WebView. INI = { uaid: ms } guardado; PONTE = endereço da ponte.
 function paginaChegada(PONTE, INI) {
   var MAP = INI || {};
-  var DIA = 86400000;
-  // v8.10 (L1): selo "liberou" (cadeado aberto) nas 24 h depois de sair do hold.
-  var LIB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 7.7-1.5"/></svg>liberou';
-  function selo(it, t) {
-    var agora = Date.now();
-    var libera = t + 2 * DIA;
-    var quer = !it.classList.contains('h') && agora >= libera && agora < libera + DIA;
-    var ft = it.querySelector('.vit-ft');
-    if (!ft) return;
-    var el = ft.querySelector('.vit-lib');
-    if (!quer) {
-      if (el) el.parentNode.removeChild(el);
-      return;
-    }
-    if (el) return;
-    var tags = ft.querySelector('.vit-tags');
-    if (!tags) {
-      tags = document.createElement('span');
-      tags.className = 'vit-tags';
-      ft.appendChild(tags);
-    }
-    el = document.createElement('span');
-    el.className = 'vit-lib';
-    el.innerHTML = LIB;
-    tags.insertBefore(el, tags.firstChild);
-  }
-  function aplicar() {
-    try {
-      var its = document.querySelectorAll('#inv-1 .item.vit[data-uaid]');
-      for (var k = 0; k < its.length; k++) {
-        var it = its[k];
-        var t = MAP[it.getAttribute('data-uaid')];
-        if (!t) continue;
-        // Sem texto de tempo no cartão (ele pediu para tirar o "chegou há N dias").
-        selo(it, t);
-      }
-    } catch (e) {}
-  }
+  // Quando o item chegou: o tempo do hold em Itens e na ficha (html-inventario.js, falta).
+  window.thChegada = function (uaid) { return MAP[uaid]; };
   window.receberChegadas = function (m) {
     for (var u in m || {}) MAP[u] = m[u];
-    aplicar();
+    if (window.thItensMudou) window.thItensMudou();
   };
-  var espera = null;
-  function depois() {
-    clearTimeout(espera);
-    espera = setTimeout(aplicar, 200);
-  }
-  try {
-    var alvo = document.getElementById('inv-1');
-    if (alvo && window.MutationObserver) new MutationObserver(depois).observe(alvo, { childList: true, subtree: true });
-  } catch (e) {}
-  aplicar();
-  // O selo "liberou" entra e sai na hora certa, mesmo com a tela aberta.
-  setInterval(aplicar, 60000);
   // Pede os itens que faltam um pouco depois da abertura (não atrapalha o painel).
   setTimeout(function () {
     try {

@@ -15,8 +15,9 @@
 // "Com alerta" e os chips de ordem.
 // v9: menu fixo embaixo com 5 abas (Início, Itens, Trades, Anúncios, Ajustes) e um
 // visual só. Por dentro as seções continuam inicio, inv, avaliar, plano, anuncios e
-// ajustes: Trades mostra "avaliar" ou "plano" (Ideias). O menu Mais acabou: Alvos (Metas)
-// abre no Itens, o Diário no Trades, Ajuda e Diagnóstico nos Ajustes.
+// ajustes: Trades mostra "avaliar" ou "plano" (Ideias). O menu Mais acabou: o Diário fica
+// no Trades; a conta, os Robux, a Ajuda e o Diagnóstico, nos Ajustes. Itens (Tenho, Metas e
+// Mudou) é a html-inventario.js; a ficha do item, a cartao.js.
 const avaliador = require('avaliador');
 const anuncios = require('anuncios');
 const ajuda = require('ajuda');
@@ -24,10 +25,9 @@ const diario = require('diario');
 const cartao = require('cartao');
 const spam = require('spam');
 const chegada = require('chegada');
-const resumo = require('resumo');
 const plano = require('plano');
 const { esc } = require('html-item');
-const { inventario } = require('html-inventario');
+const itens = require('html-inventario');
 const { CSS_BASE, CSS_G1 } = require('html-css');
 const { scriptPrincipal } = require('html-script');
 
@@ -53,9 +53,6 @@ function traco(d) {
 
 function gerar(r, cfg) {
   const av = r.avaliador || { erro: 'dados não preparados' };
-  const inv = inventario(r, cfg);
-  const menu = inv.menu;
-  const tituloMud = inv.titulo;
   const dia = r.diario && r.diario.dados ? r.diario : null;
   // O Diário deu erro ao montar: o botão continua no Trades e abre o Diagnóstico.
   const diaErro = !dia && !!(r.diario && r.diario.erro);
@@ -84,13 +81,13 @@ ${chegada.css()}
 ${ajuda.css()}
 ${diario.css()}
 ${cartao.css()}
-${resumo.css()}
+${itens.css()}
 ${CSS_G1}
 </style></head><body>
 <p id="th-abrindo" style="position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;pointer-events:none">Abrindo…</p>
 <div class="app">
 <header class="tit"><h1 id="tit">Início</h1>${av.erro ? '' : anuncios.topo()}</header>
-${av.erro ? '' : '<div class="linha oculto" data-sub="inv"><div class="seg"><button type="button" class="on">Tenho</button><button type="button" id="m-alvos">Metas</button></div></div>'}
+${av.erro ? '' : itens.abas()}
 <div class="linha oculto" data-sub="trades"><div class="seg"><button type="button" data-aba="avaliar">Avaliar</button><button type="button" data-aba="plano">Ideias</button>${dia || diaErro ? '<button type="button" id="m-diario">Diário</button>' : ''}</div></div>
 
 <div id="aba-inicio" class="aba">
@@ -98,17 +95,14 @@ ${dia ? diario.topo() : ''}
 <div class="meio"><span class="ic">${traco('M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z')}</span><b>Nada para fazer agora</b><small>Trade boa e aviso aparecem aqui.</small></div>
 </div>
 
-<div id="aba-inv" class="aba oculto">
-<div class="inv aba" id="inv-1">
-${inv.html}
-</div>
-</div>
+${itens.secao(av.erro)}
 
 ${avaliador.secao(cfg, av.base, av.erro)}
 ${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
 ${plano.secao(av.erro)}
 
 <div id="aba-ajustes" class="aba oculto">
+<div class="li"><span class="foto">${r.avatar ? '<img class="thumb" src="' + esc(r.avatar) + '" alt="">' : traco('M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8M4.500 20.500c0-4 3-6 7.500-6s7.500 2 7.500 6')}</span><span><b>${esc((r.usuario && r.usuario.nome) || 'Sem conta')}</b><small>Sua conta no Roblox</small></span></div>
 <button type="button" class="li" id="m-ajuda"><span class="foto">${traco('M6 3.5h12v17H6zM9.5 8h5M9.5 12h5M9.5 16h3')}</span><span><b>Ajuda</b><small>O que cada coisa quer dizer</small></span></button>
 <button type="button" class="li" id="m-diag"><span class="foto">${traco('M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18M12 7.5v5.500M12 16.5v.1')}</span><span><b>Diagnóstico</b><small>Versão ${esc(r.versao)}</small></span></button>
 </div>
@@ -116,7 +110,6 @@ ${plano.secao(av.erro)}
 </div>
 
 ${menuFixo()}
-${r.resumo ? resumo.html() : ''}
 ${dia ? diario.tela() : ''}
 ${cartao.tela()}
 ${spam.tela(cfg, av.erro)}
@@ -139,15 +132,15 @@ ${spam.tela(cfg, av.erro)}
   </div>
   <button type="button" class="op cancelar" id="d-fechar">Fechar</button>
 </div>
-${av.erro ? '' : avaliador.folhas() + anuncios.folha()}
+${av.erro ? '' : avaliador.folhas() + anuncios.folha() + itens.folha()}
 ${ajuda.secao(cfg, ABAS)}
 
-${scriptPrincipal(r, cfg, menu, tituloMud)}
+${scriptPrincipal(r, cfg)}
 ${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos, r.spam && r.spam.robux, r.fama) + plano.script(r.spam && r.spam.robux) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
 ${chegada.script(r.chegadas)}
-${resumo.script(r.resumo)}
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fecha]');if(b){var t=document.getElementById(b.getAttribute('data-fecha'));if(t)t.click();}});</script>
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
+${av.erro ? '' : itens.script(r)}
 ${ajuda.script()}
 ${dia ? diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {})) : ''}
 <script>

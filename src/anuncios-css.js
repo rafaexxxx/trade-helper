@@ -16,9 +16,9 @@ body[data-aba=anuncios] .an-cab{display:flex}
 #an-atualizar.vai{color:var(--claro)}
 #an-atualizar.vai .an-i{animation:anGira .8s linear infinite}
 #an-atualizar.vai span{color:transparent;background:linear-gradient(100deg,#a685ff 40%,#fff 50%,#a685ff 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;animation:anCorre 1.4s linear infinite}
-#an-filtrar{position:relative}
-#an-filtrar .an-i{width:21px;height:21px}
-#an-filtrar[data-n]::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:#7c4dee;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
+:is(#an-filtrar,#in-filtrar){position:relative}
+:is(#an-filtrar,#in-filtrar) .an-i{width:21px;height:21px}
+:is(#an-filtrar,#in-filtrar)[data-n]::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:#7c4dee;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
 @keyframes anGira{to{transform:rotate(360deg)}}
 @keyframes anCorre{0%{background-position:100% 0}100%{background-position:0 0}}
 /* ---------- Cartão da trade ---------- */
@@ -77,8 +77,8 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-rola s{display:block;text-decoration:none}
 @media(max-width:389px){#an-atualizar{font-size:15px}.an-vd>b{padding-right:8px;margin-right:8px;font-size:26px}.an-vd>b.dois{font-size:23px}.an-gan b{font-size:17px}}
 /* Já aberta: uma linha (.li, html-css.js) com a pessoa e a %. */
-.li>.foto:has(.an-i){border-radius:50%;overflow:hidden}
-.li>.foto .an-i{width:46px;height:46px}
+.li>.foto:has(>.an-i){border-radius:50%;overflow:hidden}
+.li>.foto>.an-i{width:46px;height:46px}
 .an-ab small{color:var(--claro)}
 .an-ab strong{flex:none;font-size:19px;font-weight:800}
 /* A luz que dá a volta na melhor trade. */
@@ -116,8 +116,8 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-pq li>u.n{background:#3d1518;color:var(--neg)}
 .an-pq .an-i{width:16px;height:16px}
 .an-pq div .an-i{display:inline-block;margin-right:3px;vertical-align:-2px}
-/* ---------- Janela (.folha, html-css.js): filtro, itens e trade aberta ---------- */
-#af-folha h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-size:15px;line-height:20px;color:#b9bec6}
+/* ---------- Janela (.folha, html-css.js): filtro, itens e trade aberta (e as de Itens) ---------- */
+:is(#af-folha,#in-folha,#ti-folha) h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-size:15px;line-height:20px;color:#b9bec6}
 #af-folha h3 span,#af-tot{display:flex;align-items:center;gap:4px}
 #af-folha h3 span{font-size:16px;color:var(--rap)}
 #af-tot:not(:empty){margin-left:4px;padding-left:10px;border-left:1px solid #fff6}
@@ -128,8 +128,6 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-sol [aria-pressed=true]{border-color:var(--roxo);background:var(--fundo-roxo);color:#fff}
 .an-ok{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#6a717d;color:#fff}
 .an-ok .an-i{width:12px;height:12px}
-.an-lk{display:flex;align-items:center;justify-content:space-between;width:100%;height:46px;margin-top:8px;padding:0;border:0;background:none;color:var(--sub);font-size:15px;font-weight:600}
-.an-lk span{color:var(--claro)}
 .an-grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;align-content:start;min-height:180px;max-height:min(370px,52vh);padding-bottom:26px;overflow-y:auto;overscroll-behavior:contain;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent)}
 .an-grade>p{grid-column:1/-1;margin:50px 0 0;text-align:center;color:var(--sub)}
 .an-cel{min-width:0;margin:0;padding:0;border:0;background:none;text-align:left}
@@ -137,63 +135,27 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-cel .an-ok{display:none;background:#7c4dee}
 .an-cel[aria-pressed=true] .an-ok{display:grid}
 .an-cel[aria-pressed=true] .an-q{background:var(--fundo-roxo);box-shadow:inset 0 0 0 2px var(--roxo)}
-.an-cel[data-dar][aria-pressed=false]{opacity:.45}
 .an-fim{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px}
 .an-fim.um{grid-template-columns:1fr}
 .an-grade+.an-fim{margin-top:8px}
-#af-folha .li{margin-bottom:8px}
-#af-folha div.li:active{opacity:1;transform:none}
-#af-folha .li .btn{flex:none;padding:0 14px}
+:is(#af-folha,#ti-folha) .li{margin-bottom:8px}
+:is(#af-folha,#ti-folha) div.li:active{opacity:1;transform:none}
+:is(#af-folha,#ti-folha) .li .btn{flex:none;padding:0 14px}
 #af-folha .li .mais .an-i{width:17px;height:17px}
 #af-folha .an-dn{width:100%;margin-top:10px}
 /* ---------- Mensagem acima do menu (Anúncios, Itens, Diário e painel usam a mesma) ---------- */
 .an-toast{position:fixed;left:16px;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px);z-index:60;width:calc(100% - 32px);max-width:412px;min-height:48px;margin:0 auto;padding:12px 16px;border:1px solid #4a3488;border-radius:16px;background:var(--fundo-roxo);color:var(--fg);font-size:16px;line-height:22px;font-weight:600;text-align:left;transform:translateY(8px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
 .an-toast.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){#an-atualizar.vai .an-i,#an-atualizar.vai span,.an-luz i,.an-busca span,.an-osso::after,.an-esq i{animation:none}.an-toast{transition:none}}
-/* ---------- Foto, vendas por dia e alvo (Alvos, busca e Ajuda) ---------- */
-.an-ft{position:relative;flex:none;display:block}
+/* ---------- Foto, vendas por dia e alvo (busca e Ajuda) ---------- */
 /* Item sem foto (ou foto que falhou): a inicial. */
 .thumb.an-ini{display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;color:var(--sub)}
 .an-gv{display:inline-block;font-size:12px;font-weight:700;line-height:1.35;white-space:nowrap}
-.an-gv.pos,.an-gt.pos{color:var(--pos)}.an-gv.neg,.an-gt.neg{color:var(--neg)}.an-gv.cin,.an-gt.cin{color:var(--fg)}
+.an-gv.pos{color:var(--pos)}.an-gv.neg{color:var(--neg)}.an-gv.cin{color:var(--fg)}
 .an-mira{flex:none;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--fg);color:var(--bg)}
 .an-mira .mira{width:13px;height:13px}
 .an-mira.na-foto{position:absolute;top:-5px;left:-5px;z-index:1;box-shadow:0 0 0 2px var(--card)}
 #diag-anuncios{white-space:pre-wrap;overflow-wrap:anywhere}
-/* ===== Tela "Alvos" (abaixo da tela do item, que abre por cima) e a busca =====
-   O 1º grande (linha inteira), os outros 2 por linha; o último sozinho ocupa a linha
-   inteira. Voltar e Adicionar juntos embaixo. */
-#al-tela{z-index:44}
-html.al-aberta,html.al-aberta body{overflow:hidden}
-.al-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.al-cab b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:26px;line-height:1.1}
-.al-cab span{font-size:13px;color:var(--sub)}
-.al-mo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.al-l{position:relative;min-width:0;border:1px solid var(--borda);border-radius:16px;background:var(--card)}
-.al-l.big,.al-l.lg{grid-column:span 2}
-.al-ci{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:44px;margin:0;padding:12px 8px 10px;border:0;background:none;color:inherit;font:inherit;text-align:center;-webkit-tap-highlight-color:transparent}
-.al-l.big .al-ci,.al-l.lg .al-ci{flex-direction:row;gap:12px;padding:10px 48px 10px 12px;text-align:left}
-.al-ci .thumb{display:block;width:70px;height:70px;border-radius:12px}
-.al-ci .thumb.an-ini{display:grid}
-.al-l.big .al-ci .thumb{width:84px;height:84px}
-.al-ci .t{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
-.al-l.big .al-ci .t,.al-l.lg .al-ci .t{align-items:flex-start}
-.al-ci .nm{max-width:100%;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.al-ci .n{display:flex;gap:10px}
-.al-ci .n>span{display:flex;flex-direction:column}
-.al-ci .n i{font-style:normal;font-size:10px;font-weight:700;color:var(--sub)}
-.al-ci .n b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
-.al-ci .n b.r{color:var(--rap)}
-.al-ci .n b.sem{color:var(--sub)}
-.al-ci small{font-size:11px;font-weight:700;color:var(--sub)}
-.al-x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;border-radius:50%;background:none;font:inherit;font-size:16px;color:var(--sub);-webkit-tap-highlight-color:transparent}
-.al-x:active{background:var(--card2)}
-.al-mo .vazio{grid-column:1/-1;margin:0;padding:16px}
-.al-pe{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;max-width:640px;margin:0 auto}
-.al-pe .ti-voltar,.al-pe .ti-acao{margin:0}
-#alb-fundo{z-index:46}
-#alb-folha{z-index:47}
-#alb-folha .an-ft .thumb{width:40px;height:40px;border-radius:10px}
 .fb-num .r{color:var(--rap)}
 `;
 }

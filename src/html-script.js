@@ -1,31 +1,21 @@
-// Painel: script principal da pagina (abas, Itens, Ajustes, Diagnostico). Parte de html.js (v8.3.6).
+// Painel: script principal da pagina (abas, linhas dos itens, Ajustes, Diagnostico). Parte de html.js (v8.3.6).
 // ATENCAO: a ordem das definicoes dentro do script importa; so mova o bloco inteiro.
 const avaliador = require('avaliador');
 const cartao = require('cartao');
 
-function scriptPrincipal(r, cfg, menu, tituloMud) {
+function scriptPrincipal(r, cfg) {
   return `<script>
-// v7.9: régua de giro (a mesma dos Anúncios) para pintar as vendas/dia do Perfil.
-${cartao.giroCor.toString()}
 // v8.13.0 (GL-1): o ícone do Robux, um só para todas as telas (no lugar de "R$").
 window.TH_RBX = ${avaliador.serializar(cartao.RBX)};
-var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
 (function(){
   var PONTE = ${avaliador.serializar(avaliador.PONTE)};
-  // v7.5.4–v7.5.6: campos da Ordem e o atributo de cada um no .item. O Value
-  // usa o data-v (o value real; vazio = sem value), e não o data-value (que tem
-  // o RAP no lugar), para o item sem value ir para o fim.
-  var ATRIB = { rap: 'data-rap', value: 'data-v' };
   function $(id){ return document.getElementById(id); }
-  function textoSeguro(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
-  }
 
   var abaAtual = 'inicio';
 
   // v9: seções da página. No menu, "Trades" vale para avaliar e plano (Ideias), e abre a
   // última das duas. Os ids inv, avaliar, anuncios e plano são os de sempre: as
-  // notificações e o ↻ usam esses nomes.
+  // notificações usam esses nomes.
   var TITULOS = { inicio: 'Início', inv: 'Itens', avaliar: 'Trades', plano: 'Trades', anuncios: 'Anúncios', ajustes: 'Ajustes' };
   var ultimaTrades = 'avaliar';
   function noMenu(x){ return x === 'avaliar' || x === 'plano' ? 'trades' : x; }
@@ -42,6 +32,9 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     // v7.0: a página sabe a aba atual (o Avaliar prende a barra do veredito embaixo).
     document.body.setAttribute('data-aba', x);
     marcarMenu();
+    if (x === 'inv' && window.thAbrirItens) window.thAbrirItens();
+    // Dados novos já baixados e ainda não vistos: o botão volta (pgDadosNovos, painel.js).
+    if (x === 'inv' && window.thNovos) window.thNovos();
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
     if (x === 'plano' && window.thAbrirPlano) window.thAbrirPlano();
@@ -67,187 +60,39 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   for (var k = 0; k < botoesAba.length; k++) {
     botoesAba[k].addEventListener('click', function(){ window.thAba(this.getAttribute('data-aba')); });
   }
-  // v9: abre sempre no Início; só o toque na notificação e o ↻ pedem outra aba.
+  // v9: abre sempre no Início; só o toque na notificação e a troca de dados pedem outra aba.
   aba(${avaliador.serializar(r.abaInicial || null)});
 
-  // v6.10: o toque no item abre a tela do item (cartao.js, usada pelas duas contas
-  // e pelo Avaliar), com os alertas e as mudanças do período no fim.
-
-  // Liga o bloco do Inventário.
-  // INV = menu de cada item (por uaid): a = alertas, m = mudanças em 24h.
-  // v7.0: saíram a busca, o "Com alerta" e os outros chips.
-  // v7.5.6: a Ordem são 2 botões no bloco, "Por RAP" e "Por value". Tocar no
-  // aceso inverte a seta (↓ maior primeiro, ↑ menor primeiro); tocar no outro
-  // troca para ele, em ↓. Sempre começa em Por RAP ↓ (a escolha não é salva).
-  // Item sem value vai SEMPRE para o fim na ordem por Value, nas duas direções;
-  // entre eles (e nos empates), pelo RAP, do maior para o menor.
-  function numOrdem(it, campo){
-    var s = it.getAttribute(ATRIB[campo]);
-    if (s == null || s === '') return null;
-    var n = Number(s);
-    return isFinite(n) ? n : null;
+  // Manda um pedido ao Scriptable (o endereço é barrado lá, a página não sai do lugar).
+  function pedir(caminho){
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = PONTE + caminho + '?t=' + Date.now();
+    document.body.appendChild(f);
+    setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
   }
-  function ligarInventario(raiz, INV, TITULO_MUD){
-    var lista = raiz.querySelector('.inv-lista');
-    var botoesOrdem = raiz.querySelectorAll('.inv-o');
-    raiz.thOrdem = 'rap';
-    raiz.thDir = 'desc';
-    raiz.thOrdenar = function(campo, dir, pisca){
-      if (!ATRIB[campo]) campo = 'rap';
-      if (dir !== 'asc') dir = 'desc';
-      raiz.thOrdem = campo;
-      raiz.thDir = dir;
-      var linhas = Array.prototype.slice.call(lista.querySelectorAll('.item.vit'));
-      linhas.sort(function(x, y){
-        var p = numOrdem(x, campo), q = numOrdem(y, campo);
-        if ((p === null) !== (q === null)) return p === null ? 1 : -1;
-        if (p === null || p === q) return Number(y.getAttribute('data-rap')) - Number(x.getAttribute('data-rap'));
-        return dir === 'desc' ? q - p : p - q;
-      });
-      // A grade de 3 colunas (CSS) segue a ordem dos cartões na lista.
-      linhas.forEach(function(l){ lista.appendChild(l); });
-      // Realce do campo em cada cartão (CSS .inv-lista[data-campo=...]).
-      lista.setAttribute('data-campo', campo);
-      // v7.5.7: a direção também (v7.5.9: a seta saiu do rótulo; o atributo fica).
-      lista.setAttribute('data-dir', dir);
-      // Piscadinha curta só quando a pessoa troca a ordem (o CSS respeita o
-      // "reduzir movimento"); sai logo, para os números que chegam depois não piscarem.
-      lista.classList.remove('pisca');
-      if (pisca) {
-        void lista.offsetWidth;
-        lista.classList.add('pisca');
-        clearTimeout(raiz.thPisca);
-        raiz.thPisca = setTimeout(function(){ lista.classList.remove('pisca'); }, 700);
-      }
-      // O botão do campo fica aceso e com a seta; o outro, sem seta.
-      for (var k = 0; k < botoesOrdem.length; k++) {
-        var on = botoesOrdem[k].getAttribute('data-campo') === campo;
-        botoesOrdem[k].classList.toggle('on', on);
-        botoesOrdem[k].setAttribute('aria-pressed', on ? 'true' : 'false');
-        var s = botoesOrdem[k].querySelector('.o-seta');
-        if (s) s.textContent = on ? (dir === 'desc' ? '↓' : '↑') : '';
-      }
-    };
-    raiz.thOrdenar('rap', 'desc');
-    for (var k = 0; k < botoesOrdem.length; k++) {
-      botoesOrdem[k].addEventListener('click', function(ev){
-        var campo = ev.currentTarget.getAttribute('data-campo');
-        var dir = campo === raiz.thOrdem ? (raiz.thDir === 'desc' ? 'asc' : 'desc') : 'desc';
-        raiz.thOrdenar(campo, dir, true);
-      });
-    }
 
-    // Avisos gerais: o "!" mostra ou esconde o texto.
-    var botaoAviso = raiz.querySelector('.f-alerta');
-    if (botaoAviso) botaoAviso.addEventListener('click', function(){
-      var txt = raiz.querySelector('.f-aviso');
-      var abre = txt.classList.contains('oculto');
-      txt.classList.toggle('oculto', !abre);
-      botaoAviso.setAttribute('aria-expanded', abre ? 'true' : 'false');
-    });
-
-    lista.addEventListener('click', function(ev){
-      var it = ev.target.closest('.item');
-      if (!it) return;
-      var info = INV[it.getAttribute('data-uaid')] || { a: [], m: [] };
-      var img = it.querySelector('img.thumb');
-      // v8.0: o conselho do item (anuncios.js, desenharConselhos) com o motivo
-      // vai em primeiro nos alertas da tela do item.
-      var cs = it.getAttribute('data-cs');
-      var alertas = cs ? [[cs, 'sub']].concat(info.a || []) : info.a;
-      // Os dados do item são buscados só agora, neste toque.
-      if (window.thItem) window.thItem.abrir({
-        id: it.getAttribute('data-asset'),
-        nome: it.getAttribute('data-titulo'),
-        thumb: img ? img.getAttribute('src') : null,
-        alertas: alertas,
-        mudancas: info.m,
-        tituloMud: TITULO_MUD
-      });
-    });
-  }
-  ligarInventario($('inv-1'), ${avaliador.serializar(menu)}, ${avaliador.serializar(tituloMud)});
-
-  // ---------- v6.11: vendas/dia e Best Price na linha ----------
-  // Pede a fila ao Scriptable uns segundos depois de a tela abrir.
-  // Cada item atualizado volta por receberLinhas.
-  function pedirLinhas(){
-    try {
-      var f = document.createElement('iframe');
-      f.style.display = 'none';
-      f.src = PONTE + 'linhas?t=' + Date.now();
-      document.body.appendChild(f);
-      setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
-    } catch (e) {}
-  }
-  // v7.5.7/v7.5.8: as vendas/dia e o Best chegam depois, pela fila, e preenchem
-  // as linhas do cartão (mesma regra do linhaItem/bestHtml no html.js). A
-  // linha cinza (.dt) fica só com "Demanda · extras" e não muda aqui.
-  function montarDt(it, ln){
-    var ev = it.querySelector('.li-vd .num');
-    if (ev && ln.tv) {
-      ev.textContent = ln.tv;
-      // v7.9: cor pela régua de giro (vendas × value base do item), como nos Anúncios.
-      var cg = typeof giroCor === 'function' && ln.v != null ? giroCor(ln.v, Number(it.getAttribute('data-value')) || 0, TH_GIRO) : null;
-      ev.className = 'num' + (cg === 'pos' || cg === 'neg' ? ' ' + cg : '');
-    }
-    var eb = it.querySelector('.li-b');
-    var nb = eb && eb.querySelector('.num');
-    if (nb && ln.tb && typeof ln.b === 'number') {
-      var acima = ln.b > Number(it.getAttribute('data-rap'));
-      nb.textContent = ln.tb + (acima ? '\\u00a0▲' : '');
-      nb.classList.remove('sem');
-      eb.classList.toggle('on', acima);
-    }
-  }
-  window.receberLinhas = function(mapa, diag, fim){
+  // ---------- v6.11: vendas/dia e Best Price dos itens ----------
+  // Pede a fila ao Scriptable uns segundos depois de a tela abrir. Cada item atualizado
+  // volta por receberLinhas e vai para o Avaliar e para os Anúncios (que avisam os Itens).
+  window.receberLinhas = function(mapa, diag){
     var dl = $('diag-linhas');
     if (dl && diag) dl.textContent = diag;
-    // v8.22 (GL-4): fim da fila = o que ainda está "…" não vem mais: vira "—".
-    if (fim) {
-      var pend = document.querySelectorAll('.inv-lista .li-vd .num, .inv-lista .li-b .num');
-      for (var z = 0; z < pend.length; z++) if (pend[z].textContent === '…') pend[z].textContent = '—';
-    }
-    for (var id in mapa || {}) {
-      if (!/^\\d+$/.test(id)) continue;
-      var ln = mapa[id];
-      if (!ln) continue;
-      var its = document.querySelectorAll('.inv-lista .item[data-asset="' + id + '"]');
-      for (var k = 0; k < its.length; k++) {
-        var it = its[k];
-        it.setAttribute('data-vendas', ln.v != null ? ln.v : -1);
-        if (ln.tv || ln.tb) montarDt(it, ln);
-        // v8.22 (GL-4): a resposta chegou sem esse dado: "—" (não tem), no lugar do "…" (buscando).
-        var ps = [['.li-vd .num', ln.tv], ['.li-b .num', ln.tb]];
-        for (var q = 0; q < ps.length; q++) {
-          var pe = it.querySelector(ps[q][0]);
-          if (pe && !ps[q][1] && pe.textContent === '…') pe.textContent = '—';
-        }
-      }
-    }
-    // v7.5.5: a Ordem é só por RAP ou Value, que não mudam aqui: nada a reordenar.
-    // v6.12: a linha dos itens da proposta (Avaliar) usa as mesmas respostas.
     if (window.thAoReceberLinhas) { try { window.thAoReceberLinhas(mapa || {}); } catch (e) {} }
-    // v6.13: e também o selo de giro e os itens do cartão aberto dos Anúncios.
     if (window.thAoReceberLinhasAn) { try { window.thAoReceberLinhasAn(mapa || {}); } catch (e) {} }
   };
-  setTimeout(function(){ pedirLinhas(); }, ${Number(cfg.CARTAO_LINHA_ESPERA_MS) || 2500});
+  setTimeout(function(){ pedir('linhas'); }, ${Number(cfg.CARTAO_LINHA_ESPERA_MS) || 2500});
 
-  // ---------- v8.7.1: ↻ do Perfil (busca tudo de novo) ----------
-  // Pede à ponte 'recarregar'; o Scriptable monta a tela de novo e troca a página
-  // inteira (loadHTML), voltando na mesma aba. Aqui o ↻ gira e não aceita
-  // toque duplo; se der erro, a tela antiga fica e sai um aviso curto.
-  var recarregando = false;
-  var recarregarTimer = null;
-  function marcarRecarga(on){
-    recarregando = on;
-    var bs = document.querySelectorAll('.pf-atualizar');
-    for (var q = 0; q < bs.length; q++) {
-      bs[q].disabled = on;
-      bs[q].classList.toggle('buscando', on);
-    }
-  }
-  // v8.29: um aviso só, flutuando embaixo (não empurra o Perfil nem se repete).
+  // ---------- Atualização por trás (painel.js, atualizarPorTras) ----------
+  // Voltou para o app: o Scriptable busca os itens de novo, se já faz uns minutos. Com a
+  // tela no topo e nada aberto, ela troca sozinha; em uso, sai o botão "Dados novos".
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) return;
+    var parada = !window.scrollY && !document.querySelector('.folha:not(.oculto),.folha-busca:not(.oculto),.ti:not(.oculto),.aj-tela:not(.oculto)');
+    if (parada && (!window.thItens || window.thItens.parada())) window.__thToque = 0;
+    pedir('voltou');
+  });
+  // v8.29: um aviso só, flutuando embaixo (não empurra a tela nem se repete).
   var avisoRecargaT = null;
   function avisoRecarga(txt){
     var t = $('pf-toast');
@@ -265,40 +110,17 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     avisoRecargaT = setTimeout(function(){ t.classList.remove('on'); }, 3500);
   }
   window.receberRecarga = function(res){
-    clearTimeout(recarregarTimer);
-    marcarRecarga(false);
     var m = res && res.erro ? String(res.erro) : '';
-    if (/Espere um pouco/.test(m)) avisoRecarga('Acabou de atualizar · espere 1 min');
-    else if (/Já está/.test(m)) { marcarRecarga(true); avisoRecarga('Já está atualizando…'); }
+    if (/Já está/.test(m)) avisoRecarga('Já está atualizando…');
     else if (/pausa até/.test(m)) avisoRecarga(m.slice(0, 48));
     else avisoRecarga('Não deu para atualizar agora');
   };
-  document.addEventListener('click', function(ev){
-    var b = ev.target.closest ? ev.target.closest('.pf-atualizar') : null;
-    if (!b || recarregando) return;
-    marcarRecarga(true);
-    var f = document.createElement('iframe');
-    f.style.display = 'none';
-    f.src = PONTE + 'recarregar?aba=' + encodeURIComponent(abaAtual) + '&t=' + Date.now();
-    document.body.appendChild(f);
-    setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
-    clearTimeout(recarregarTimer);
-    recarregarTimer = setTimeout(function(){
-      if (!recarregando) return;
-      marcarRecarga(false);
-      avisoRecarga('Sem resposta do Scriptable');
-    }, 300000);
-  });
 
-  // ---------- Metas, Diário, Ajuda e Diagnóstico ----------
+  // ---------- Diário, Ajuda e Diagnóstico ----------
   function fecharDiag(){
     $('d-fundo').classList.add('oculto');
     $('d-folha').classList.add('oculto');
   }
-  // Metas = a tela "Alvos" (desenhada pela aba Anúncios).
-  if ($('m-alvos')) $('m-alvos').addEventListener('click', function(){
-    if (window.thAbrirAlvos) window.thAbrirAlvos();
-  });
   $('m-diag').addEventListener('click', function(){
     $('d-fundo').classList.remove('oculto');
     $('d-folha').classList.remove('oculto');
@@ -330,11 +152,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   };
   $('diag-copiar').addEventListener('click', function(){
     try {
-      var f = document.createElement('iframe');
-      f.style.display = 'none';
-      f.src = PONTE + 'copiardiag?t=' + Date.now();
-      document.body.appendChild(f);
-      setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+      pedir('copiardiag');
     } catch (e) {
       window.receberCopiado(false);
     }
@@ -343,11 +161,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     var el = $('diag-hold');
     if (el) el.textContent = 'Teste de hold: rodando… (pode levar até 1 minuto)';
     try {
-      var f = document.createElement('iframe');
-      f.style.display = 'none';
-      f.src = PONTE + 'holdteste?t=' + Date.now();
-      document.body.appendChild(f);
-      setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+      pedir('holdteste');
     } catch (e) {
       if (el) el.textContent = 'Teste de hold: não consegui pedir ao Scriptable (' + e + ')';
     }

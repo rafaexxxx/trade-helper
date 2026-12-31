@@ -403,8 +403,18 @@ function apagar(store, id) {
 // Dados para a página: só da conta principal, com o value de HOJE de cada item
 // (o value da hora fica no arquivo, sem aparecer). Item fora do catálogo fica
 // com o value guardado.
-function paraPagina(store, rolimons, userId) {
+// v9: pegou = { uaid: value do dia da trade } dos itens de agora que vieram de uma trade
+// guardada (a ficha do item mostra "Desde que você pegou"). As trades antigas adicionadas à
+// mão ficam de fora: não têm o uaid do item.
+function paraPagina(store, rolimons, userId, itens) {
   const d = ler(store);
+  const pegou = {};
+  const meus = {};
+  for (const i of itens || []) meus[String(i.uaid)] = 1;
+  for (const t of d.trades) {
+    if (t.userId !== userId || t.manual) continue;
+    for (const x of t.entrou) if (meus[x.u] && Number(x.v) > 0) pegou[x.u] = Number(x.v);
+  }
   const hoje = (it) => {
     const c = doCatalogo(rolimons, it.a);
     const v = c && c.v != null ? c.v : it.v;
@@ -417,6 +427,7 @@ function paraPagina(store, rolimons, userId) {
   };
   const mesmaConta = d.userId === userId;
   return {
+    pegou,
     comecou: !!d.ref && mesmaConta,
     // Arquivo e cópia ilegíveis: a tela avisa (não pode parecer um Diário vazio).
     ilegivel: d.estado === 'corrompido',
@@ -940,8 +951,7 @@ function script(dadosJson, ponteJson, miniJson) {
   }
   function fecharTela(){
     $('tela-dia').classList.add('oculto');
-    var item = $('tela-item');
-    if (!item || item.classList.contains('oculto')) document.documentElement.classList.remove('ti-aberta');
+    document.documentElement.classList.remove('ti-aberta');
   }
   window.thAbrirDiario = abrirTela;
   window.thDiarioPendentes = function(){ return D.pendentes.length; };

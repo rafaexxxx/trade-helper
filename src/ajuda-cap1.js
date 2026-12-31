@@ -1,6 +1,5 @@
 // Ajuda: capitulos 1 a 3. Parte de ajuda.js (v8.3.5).
 const { IT, NIVEIS, esc, nivel, pct, pctS, num, dec, mini, linha, regua, ir, subir } = require('ajuda-base');
-const cartao = require('cartao');
 
 function capitulo1(cfg) {
   const taxa = Math.round(cfg.TAXA_ROBUX * 100);
@@ -219,10 +218,10 @@ function capitulo2(cfg) {
   <p class="aj-legenda">A cor da % segue o veredito, não o sinal: num upgrade, pagar um pouco a mais é normal. Toque na % para ver o porquê e num item para ver os números dele.</p>
 
   <h3 id="aj-conselho">O conselho de cada item seu</h3>
-  <p>Fica na <b>tela do item</b> (toque no item), logo embaixo do nome: um ícone, a palavra e o motivo. Funciona mesmo sem anúncio.</p>
+  <p>Fica na <b>ficha do item</b> (toque no item), em <b>Mais detalhes</b>: a palavra e o motivo. Funciona mesmo sem anúncio.</p>
   <ul class="aj-lista">
-    <li><b>Risco</b>, em laranja: projected, giro vermelho ou "pode cair" (value bem acima do RAP e do Best). Itens abaixo de 500 de value (ou de RAP, sem value) ficam sem esse aviso: eles sobem e descem o tempo todo.</li>
-    <li><b>Hold e chegada:</b> o item em hold fica com o cadeado lilás na foto, sem contagem de tempo (o hold dura 2 dias; se o item veio de compra no catálogo, são 7). Quando acaba, chega a notificação <b>"🔓 Nome saiu do hold: já dá pra trocar"</b>, mesmo com o app fechado, e por 24h a foto mostra <b>"liberou"</b>.</li>
+    <li><b>Risco</b>: projected, giro vermelho ou "pode cair" (value bem acima do RAP e do Best). Itens abaixo de 500 de value (ou de RAP, sem value) ficam sem esse aviso: eles sobem e descem o tempo todo.</li>
+    <li><b>Hold e chegada:</b> o item em hold fica com o relógio na foto e, quando o app sabe a hora da chegada, quanto falta (o hold dura 2 dias; se o item veio de compra no catálogo, são 7). Quando acaba, chega a notificação <b>"🔓 Nome saiu do hold: já dá pra trocar"</b>, mesmo com o app fechado.</li>
     <li><b>A ordem do conselho:</b> em hold, <b>Travado</b>. Best 15% ou mais acima do RAP (o RAP deve subir), <b>Segurar</b>. Giro vermelho, ou value bem acima do RAP e do Best, <b>Passar adiante</b>. Senão, vale a regra do inventário: com 1 item livre, <b>Descer</b> (trocar por 2 ou 3 médios); com 2, <b>Juntar</b> (os dois num maior); com 3 ou mais, o mais caro desce e o resto junta.</li>
   </ul>
   ${subir()}
@@ -237,8 +236,8 @@ function capitulo3(cfg) {
   <h3 id="aj-calma">Sem pressa: confira antes de aceitar</h3>
   <p>A pior trade é a aceita na correria. Uma proposta pode parecer ótima no número e esconder um item que ninguém quer. Antes de aceitar, olhe com calma o item que você vai <b>receber</b>:</p>
   <ol class="aj-check">
-    <li><b>Demanda.</b> Aparece embaixo do nome do item. Baixa ou Terrível: cuidado, vai ser difícil passar para a frente.</li>
-    <li><b>Quantas vendas ele tem.</b> Toque no item e abra "Ver no Rolimon's": veja quantas vezes ele foi vendido nos últimos dias. Item que quase não vende fica parado no seu inventário.</li>
+    <li><b>Demanda.</b> Aparece na ficha do item. Baixa ou Terrível: cuidado, vai ser difícil passar para a frente.</li>
+    <li><b>Quantas vendas ele tem.</b> Toque no item e, em Mais detalhes, abra "Ver no Rolimon's": veja quantas vezes ele foi vendido nos últimos dias. Item que quase não vende fica parado no seu inventário.</li>
     <li><b>Tendência e setas.</b> Caindo, ou ▼ grande em 24h? O value pode cair logo depois da troca.</li>
     <li><b>Etiquetas de alerta.</b> Projected e hyped são armadilhas comuns (explicadas abaixo).</li>
     <li><b>O veredito do app.</b> Se aparecer "Cuidado", toque em "Motivos ▴" e leia o alerta antes de tudo.</li>
@@ -259,9 +258,7 @@ function capitulo3(cfg) {
   <p>Mostra para onde o preço anda: <span class="pos">Subindo</span>, Estável, <span class="warn">Instável</span>, <span class="warn">Oscila</span> ou <span class="neg">Caindo</span>. Prefira receber itens subindo ou estáveis; itens caindo são melhores de dar. Não pague OP de upgrade num item grande que está caindo.</p>
 
   <h3 id="aj-armadilhas">As armadilhas</h3>
-  <span class="aj-exemplo">Exemplo · cartão da aba Itens com o selo "!"</span>
-  <div class="grupo aj-grupo" style="max-width:170px"><div class="item grupo vit"><span class="vit-ft"><span class="thumb aj-mini">?</span><span class="vit-tags">${cartao.ic('alerta', 'neg', 20, 'Projected')}</span></span><span class="vit-in"><span class="nome">Item de exemplo</span><span class="li-r vit-rap">5.800</span></span></div></div>
-  <p class="aj-legenda">O selo "!" na foto só aparece para Projected (vermelho) e "pode cair" (laranja: value ${pct(cfg.ANUNCIO_RISCO_VALUE_PCT)} ou mais acima do RAP e do Best). Demanda e tendência ruins ficam coloridas embaixo do nome. Toque no item para ver tudo.</p>
+  <p>A bolinha vermelha na foto só aparece para <b>projected</b> e para <b>"pode cair"</b> (value ${pct(cfg.ANUNCIO_RISCO_VALUE_PCT)} ou mais acima do RAP e do Best). Toque no item para ver tudo. ${ir('aj-sinais', 'Ver cores e sinais')}</p>
   <dl class="aj-armas">
     <div><dt><span class="tag neg">Projected</span></dt><dd>O RAP foi inflado de propósito (gente vendendo caro entre si). Nunca aceite pelo RAP. Anúncios que oferecem item projected nem aparecem.</dd></div>
     <div><dt><span class="tag warn">Hyped</span></dt><dd>Subida passageira por moda. O preço pode cair quando a moda passar.</dd></div>

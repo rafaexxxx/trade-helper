@@ -1397,8 +1397,8 @@ function paginaAvaliador(D, P) {
     $('fb-q').focus();
   };
 
-  // ---------- Item da proposta: tela do item (v6.10, cartao.js) ----------
-  // Os dados do item são buscados só neste toque. "Remover da proposta" fica no fim da tela.
+  // ---------- Item da proposta: ficha do item (cartao.js) ----------
+  // Os dados do item são buscados só neste toque. "Remover da proposta" fica no fim da ficha.
   function abrirMenu(lado, k) {
     var e = proposta[lado][k];
     var i = e && resolver(e);
@@ -1406,7 +1406,7 @@ function paginaAvaliador(D, P) {
     window.thItem.abrir({
       id: i.id,
       nome: i.nome,
-      thumb: THUMBS[i.id] || null,
+      uaid: e.u,
       remover: function () {
         var pos = proposta[lado].indexOf(e);
         if (pos >= 0) proposta[lado].splice(pos, 1);
@@ -1618,7 +1618,7 @@ function paginaAvaliador(D, P) {
   $('rb-dou').value = proposta.robuxDou || '';
   $('rb-recebo').value = proposta.robuxRecebo || '';
   atualizar();
-  // v6.12: painel aberto direto no Avaliar (aba pedida pelo ↻): pede as vendas/dia
+  // v6.12: painel aberto direto no Avaliar (aba pedida): pede as vendas/dia
   // depois da mesma espera do Inventário (nada na abertura).
   if (!$('aba-avaliar').classList.contains('oculto')) setTimeout(pedirVendas, P.esperaLinhas || 2500);
 }

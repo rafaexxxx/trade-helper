@@ -780,7 +780,7 @@ function paginaPlano(A, SALDO0) {
     h += l.length ? l.map(function (t, k) { return k ? linha(t, k) : bento(t, k); }).join('') + pg :
       pg + vazio(motivo(sec, porque(sec, d)));
     if (sec === 'up') {
-      if (!(d.saldo >= 10)) h += '<p class="pl-hold">Salve seus Robux em Itens para ver trocas com Robux</p>';
+      if (!(d.saldo >= 10)) h += '<p class="pl-hold">Salve seus Robux em Ajustes para ver trocas com Robux</p>';
       h += quaseHtml(d);
     }
     return h;
@@ -827,7 +827,7 @@ function paginaPlano(A, SALDO0) {
     if (!AN.meus.length) {
       $('pl-head').innerHTML = '';
       contar({ down: null, up: null, faixa: null });
-      $('pl-pane').innerHTML = linhaHold() + vazio(AN.todosOrdenados.length ? 'Todos os seus itens livres estão desmarcados em Anúncios › Filtro › Itens para dar' : 'Sem itens livres para dar agora');
+      $('pl-pane').innerHTML = linhaHold() + vazio(AN.todosOrdenados.length ? 'Nenhum item livre para dar: ligue "Usar nas trades" na ficha de um item' : 'Sem itens livres para dar agora');
       return;
     }
     buscar(est.sec, d);
@@ -887,7 +887,7 @@ function paginaPlano(A, SALDO0) {
     var bi = ev.target.closest('[data-item]');
     if (bi) A.abrirItem(bi);
   });
-  // Painel aberto direto nesta aba (aba pedida pelo ↻).
+  // Painel aberto direto nesta aba (aba pedida).
   if (!$('aba-plano').classList.contains('oculto')) abrir();
 }
 

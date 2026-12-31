@@ -9,8 +9,8 @@ function css() {
 .aj-barra{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
 .aj-barra h1{font-size:var(--fs-6)}
 .aj-fechar{border:0;background:none;padding:4px 0;font-size:16px;font-weight:600;color:var(--acc-t)}
-/* v7.9 (auditoria GL-6): tela cheia fecha com "‹ Voltar" fixo embaixo, como a
-   tela do item, os Alvos e o Diário (antes era "Fechar" no topo). */
+/* v7.9 (auditoria GL-6): tela cheia fecha com "‹ Voltar" fixo embaixo, como o
+   Diário (antes era "Fechar" no topo). */
 .aj-corpo{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:24px;padding:18px max(16px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 /* v7.9: legenda "Cores e sinais". */
 .aj-sl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra);overflow:hidden}
@@ -18,7 +18,6 @@ function css() {
 .aj-sl li+li{border-top:1px solid var(--borda)}
 .aj-sv{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13px;font-weight:700}
 .aj-rap{color:var(--rap);font-size:16px}
-.aj-best{color:var(--best);font-size:16px}
 /* v7.9 (AJ-1): "As telas num olhar": um cartão por tela, com o trecho da tela
    (números à esquerda de cada parte) e a legenda numerada embaixo. */
 .aj-tl{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra)}
@@ -40,8 +39,6 @@ function css() {
 .aj-mk-sp{flex:1}
 .aj-mk-ch{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--borda);border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
 .aj-mk-ch.on{border-color:var(--fg)}
-.aj-mk-ch .an-mira{width:16px;height:16px}
-.aj-mk-ch .an-mira .mira{width:12px;height:12px}
 .aj-mk-ref{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--borda);font-size:14px}
 .aj-mk-it{display:flex;align-items:center;gap:9px;width:100%;min-width:0}
 .aj-tl-mk .thumb{flex:none;width:30px;height:30px;border-radius:8px}
@@ -51,10 +48,6 @@ function css() {
 .aj-mk-lados small,.aj-mk-box small{font-size:11px;font-weight:700;color:var(--sub)}
 .aj-mk-x{flex:none;color:var(--sub);font-size:15px;font-weight:700}
 .aj-mk-bar{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-top:2px solid var(--pos);background:var(--folha)}
-.aj-mk-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
-.aj-mk-4>span{display:flex;flex-direction:column;gap:1px;min-width:0}
-.aj-mk-4 small{font-size:11px;font-weight:700;color:var(--sub)}
-.aj-mk-4 b{font-size:13.5px;font-weight:800;white-space:nowrap}
 .aj-mk-graf{display:block;width:100%;height:36px}
 .aj-mk-graf svg{display:block;width:100%;height:100%}
 .aj-mk-btn{flex:1;text-align:center;padding:7px 6px;border-radius:10px;border:1px solid var(--fg);font-size:12px;font-weight:700}

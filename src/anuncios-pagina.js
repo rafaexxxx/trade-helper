@@ -305,7 +305,7 @@ function paginaAnuncios(D, P, PA) {
     return (r.irmas || []).some(function (id) { return !!(estado.chaves[id] && ABERTOS[estado.chaves[id]]); });
   }
   function miraHtml(classe) {
-    return '<span class="an-mira' + (classe ? ' ' + classe : '') + '" aria-label="alvo">' + MIRA + '</span>';
+    return '<span class="an-mira' + (classe ? ' ' + classe : '') + '" aria-label="meta">' + MIRA + '</span>';
   }
   function gravarAlvos() {
     var f = document.createElement('iframe');
@@ -461,7 +461,7 @@ function paginaAnuncios(D, P, PA) {
     estado.pedido = String(id);
     // O que estiver aberto por cima sai da frente.
     fecharJan();
-    if (alvosAberta()) fecharAlvos();
+    if (window.thItens) window.thItens.fechar();
     if (window.thAba && $('aba-anuncios').classList.contains('oculto')) window.thAba('anuncios');
     if (estado.carregando || estado.analisando) return; // abre quando a lista ficar pronta
     if (estado.carregou) abrirPedido();
@@ -672,8 +672,8 @@ function paginaAnuncios(D, P, PA) {
   }
 
   function processar() {
-    // A análise em fatias (ou a janela do filtro, ao fechar) chama de novo no fim.
-    if (estado.analisando || estado.refazer) return;
+    // A análise em fatias chama de novo no fim.
+    if (estado.analisando) return;
     var t0 = Date.now();
     var brutos = (estado.res && estado.res.lista) || [];
     var un = unicosDe(brutos);
@@ -748,12 +748,8 @@ function paginaAnuncios(D, P, PA) {
     avisarPlano();
   }
 
-  // ---------- v8.0: conselho de cada item na linha do Perfil ----------
-  // A aba Plano saiu (v8.0, decidido em 02/12): as melhores trades e o alvo já
-  // estão nos Anúncios. O que era do Plano por item (o conselho, a variação de
-  // 24h, o risco e o hold) vai para o cartão de cada item no Perfil, com a mesma
-  // lógica da v7.10/v7.10.1 (não depende dos anúncios: só do inventário, do
-  // catálogo e das vendas/Best).
+  // ---------- Conselho de cada item dele (aparece na ficha do item) ----------
+  // Não depende dos anúncios: só do inventário, do catálogo e das vendas/Best.
   // v7.10.1: itens com value (ou RAP) abaixo disto ficam sem aviso de risco
   // (sobem e descem o tempo todo).
   var AVISO_MIN_VB = 500;
@@ -761,12 +757,6 @@ function paginaAnuncios(D, P, PA) {
   var SEGURAR_PCT = 15;
   function degrausDe(r) {
     return r.degraus && r.degraus.length ? r.degraus : [r];
-  }
-  // Variação de 24h do item. v8.10.2: sempre a do RAP (o value quase nunca
-  // muda e mostrava 0,0%); sem base de 24 h do RAP, null (o selo não aparece).
-  function mov24(i) {
-    var p = i.rap24;
-    return typeof p === 'number' && isFinite(p) ? p : null;
   }
   function bestDe(i) {
     var ln = LN[i.id];
@@ -790,15 +780,15 @@ function paginaAnuncios(D, P, PA) {
     if (maior) return { k: 'desc', t: 'Seu item livre mais caro: troque por 2 ou 3 médios que giram.' };
     return { k: 'junt', t: 'Junte com os outros itens livres num item maior.' };
   }
-  // Todos os itens do inventário (em hold também, e os desmarcados em "Itens
-  // para dar"), do maior value para o menor, cada um com o conselho.
+  // Todos os itens do inventário (em hold, sem uso nas trades e fora do Rolimon's também), do
+  // maior value para o menor, cada um com o conselho (cons) e os riscos (rk). A tela Itens e
+  // a ficha do item usam.
   function carteira() {
     var C = D.catalogo;
     var l = [];
     invAtual().forEach(function (x) {
-      var i = itemDoCatalogo(C, x[1]);
-      if (!i) return;
-      if (!(C[x[1]][2] >= 0)) i.rap = x[5] || 0;
+      var i = itemDoCatalogo(C, x[1]) || { id: String(x[1]), nome: x[4] || 'Item ' + x[1], rap: 0, value: null, dem: -1, fora: true };
+      if (i.fora || !(C[x[1]][2] >= 0)) i.rap = x[5] || 0;
       i.uaid = String(x[0]);
       i.serial = x[2];
       i.hold = !!x[3];
@@ -807,66 +797,21 @@ function paginaAnuncios(D, P, PA) {
       l.push(i);
     });
     l.sort(function (a, b) { return b.vb - a.vb; });
-    var livres = l.filter(function (i) { return !i.hold; });
-    l.forEach(function (i) { i.cons = conselho(i, livres.length, i === livres[0]); });
+    var livres = l.filter(function (i) { return !i.hold && !i.fora; });
+    l.forEach(function (i) {
+      // Sem dados no Rolimon's não há o que aconselhar.
+      i.cons = i.fora ? null : conselho(i, livres.length, i === livres[0]);
+      if (i.cons) i.cons.n = CONS[i.cons.k];
+      i.rk = [];
+      if (i.vb < AVISO_MIN_VB) return;
+      if (i.projected) i.rk.push('projected');
+      if (corGiro(i) === 'neg') i.rk.push('giro vermelho');
+      if (podeCair(i)) i.rk.push('pode cair');
+    });
     return l;
   }
-  // v8.0: no fim do cartão de cada item do Perfil, uma linha com o conselho GRIFADO na cor dele, a variação de
-  // 24h e, a partir de AVISO_MIN_VB, o risco (projected, giro vermelho, value
-  // acima do RAP e do Best). O hold é o "Travado" (e o cadeado na foto). O
-  // motivo do conselho fica no data-cs (a tela do item mostra, html.js).
-  function desenharConselhos() {
-    var raiz = document.getElementById('inv-1');
-    if (!raiz) return;
-    var l;
-    try { l = carteira(); } catch (e) { return; }
-    var por = {};
-    l.forEach(function (i) { por[i.uaid] = i; });
-    var its = raiz.querySelectorAll('.item.vit[data-uaid]');
-    for (var k = 0; k < its.length; k++) {
-      var it = its[k];
-      var i = por[it.getAttribute('data-uaid')];
-      var cs = it.querySelector('.vit-cs');
-      // v8.9.0 (M1): a variação de 24 h fica num selo na foto (.vit-24).
-      var v24 = it.querySelector('.vit-24');
-      if (!i) {
-        if (cs) cs.innerHTML = '';
-        if (v24) { v24.textContent = ''; v24.className = 'vit-24'; }
-        it.removeAttribute('data-cs');
-        continue;
-      }
-      var p = mov24(i);
-      var rk = [];
-      if (i.vb >= AVISO_MIN_VB) {
-        if (i.projected) rk.push('projected');
-        if (corGiro(i) === 'neg') rk.push('giro vermelho');
-        if (podeCair(i)) rk.push('pode cair');
-      }
-      if (!cs) {
-        cs = document.createElement('span');
-        cs.className = 'vit-cs';
-        (it.querySelector('.vit-in') || it).appendChild(cs);
-      }
-      // A classe do Segurar é "sg" ("seg" é a classe das abas, pintada pelos temas).
-      // v8.0.3: o conselho grifado (Descer, Juntar...) saiu da linha por enquanto
-      // ("ficou solto"); o motivo continua no data-cs, para a tela do item.
-      // v8.9.0: a variação vai para o selo da foto; na linha fica só o risco.
-      if (v24) {
-        v24.textContent = p != null ? movTxt(p) : '';
-        v24.className = 'vit-24' + (p != null && movCls(p) ? ' ' + movCls(p) : '');
-      }
-      cs.innerHTML = (p != null && movTxt(p) && !v24 && !it.classList.contains('up-rap') ?'<span class="cs-24 ' + movCls(p) + '">' + movTxt(p) + ' em 24h</span>' : '') +
-        (rk.length ? '<span class="cs-rk">' + esc(rk.join(' · ')) + '</span>' : '');
-      it.setAttribute('data-cs', CONS[i.cons.k] + ': ' + i.cons.t + (rk.length ? ' Risco: ' + rk.join(', ') + '.' : ''));
-    }
-  }
-  window.thPerfilConselhos = desenharConselhos;
 
   // ---------- Desenho ----------
-  // v7.9: Baixa e Terrível em vermelho (o laranja ficou só para risco e hold).
-  function corDem(d) {
-    return d === 0 || d === 1 ? 'neg' : d >= 3 ? 'pos' : '';
-  }
   // Sem foto (ainda não chegou, ou o link falhou): a inicial do item, nunca um quadro vazio.
   var FOTO_RUIM = {};
   function miniatura(id) {
@@ -889,7 +834,7 @@ function paginaAnuncios(D, P, PA) {
       if (THUMBS[id] && !FOTO_RUIM[id]) els[n].outerHTML = miniatura(id);
     }
   }
-  // ---------- v6.13: vendas/dia (balão do item, nota e Alvos) ----------
+  // ---------- v6.13: vendas/dia (balão do item, nota e ficha) ----------
   // As vendas vêm da mesma fila do Inventário e do Avaliar (PONTE + 'linhas?ids=',
   // que fura a fila; até 2 × MAX_ITENS_POR_LADO ids por pedido). LN = as linhas
   // guardadas no iPhone (D.linhas) mais as que chegam por window.thAoReceberLinhasAn.
@@ -917,7 +862,7 @@ function paginaAnuncios(D, P, PA) {
   // Cor do giro pela régua do Rafael (vendas/dia × value base): 'pos' verde,
   // 'neg' vermelho, 'cin' cinza; 'esp' = buscando; '' = sem vendas.
   // v7.9: a conta é a giroCor (cartao.js, injetada pelo avaliador), a mesma do
-  // Perfil, do Avaliar e da tela do item.
+  // Avaliar e da ficha do item.
   function corGiro(i) {
     var v = vendasDe(i);
     if (v == null) return vendasAn.pendentes[i.id] ? 'esp' : '';
@@ -1009,7 +954,6 @@ function paginaAnuncios(D, P, PA) {
       vendasAn.pendentes = {};
       vendasAn.ate = 0;
       if (estado.carregou) desenharListaFundo();
-      desenharConselhos();
       avisarPlano();
     }, vendasAn.ate - Date.now());
   }
@@ -1018,16 +962,12 @@ function paginaAnuncios(D, P, PA) {
     for (var id in mapa) {
       if (mapa[id]) { LN[id] = mapa[id]; mexeu = true; }
       if (vendasAn.pendentes[id]) { delete vendasAn.pendentes[id]; mexeu = true; }
-      // A fila também traz os itens do Perfil: a lista só redesenha se o item está nela.
+      // A fila também traz os itens dele: a lista só redesenha se o item está nela.
       if (estado.idsTela && estado.idsTela[id]) vendasAn.naLista = true;
     }
     if (!mexeu) return;
-    // v7.8: a tela Alvos usa as vendas mesmo sem os anúncios buscados.
     if (!estado.carregou) {
       avisarPlano();
-      if (alvosAberta()) desenharAlvos();
-      // v8.0: o conselho de cada item do Perfil também (não depende dos anúncios).
-      desenharConselhos();
       return;
     }
     // Várias respostas seguidas = um redesenho só.
@@ -1035,9 +975,7 @@ function paginaAnuncios(D, P, PA) {
     vendasAn.redesenho = setTimeout(function () {
       if (vendasAn.naLista) { desenharListaFundo(); desenharDiag(); }
       vendasAn.naLista = false;
-      desenharConselhos();
       avisarPlano();
-      if (alvosAberta()) desenharAlvos();
     }, 300);
   };
   // ---------- Animações (só quando algo muda; nada com "reduzir movimento") ----------
@@ -1187,7 +1125,7 @@ function paginaAnuncios(D, P, PA) {
     var n = L.rs.filter(jaAbri).length;
     var h = ic('face') + '<span class="q"><b>' + (L.grupo ? L.rs.length + ' pessoas' : esc(nomeDe(r.ad))) + '</b><small>' +
       (doAviso(L) ? 'Do aviso · ' : '') + haQuanto(L.quando) + (L.grupo && n ? ' · ' + n + (n > 1 ? ' abertas' : ' aberta') : '') +
-      (primeiro(r).rec.some(function (i) { return corGiro(i) === 'esp'; }) ? ' · conferindo vendas' : '') + '</small></span>' + (temAlvo(r) ? '<span class="an-selo-alvo">Alvo</span>' : '');
+      (primeiro(r).rec.some(function (i) { return corGiro(i) === 'esp'; }) ? ' · conferindo vendas' : '') + '</small></span>' + (temAlvo(r) ? '<span class="an-selo-alvo">Meta</span>' : '');
     return (L.grupo ? '<button type="button" class="an-gente" data-gente="1" aria-label="Ver as ' + L.rs.length + ' pessoas">' + h + '</button>' : '<div class="an-gente">' + h + '</div>') +
       (r.velho ? '<span class="an-velho">' + esc(r.velho) + '</span>' : '');
   }
@@ -1261,23 +1199,9 @@ function paginaAnuncios(D, P, PA) {
     }).join('') + '</ul>', true);
   }
 
-  // Mudanças de 24h que a lista já tem (sem busca extra), no fim da tela do item.
-  function mudancas24(i) {
-    var m = [];
-    if (i && i.rap24 && movTxt(i.rap24)) m.push(['RAP ' + movTxt(i.rap24) + ' em 24h', i.rap24 > 0 ? 'pos' : 'neg']);
-    if (i && i.val24 && movTxt(i.val24)) m.push(['Value ' + movTxt(i.val24) + ' em 24h', i.val24 > 0 ? 'pos' : 'neg']);
-    return m;
-  }
   function abrirItem(b) {
     var id = b.getAttribute('data-item');
-    if (!id || !window.thItem) return;
-    window.thItem.abrir({
-      id: id,
-      nome: b.getAttribute('data-nome'),
-      thumb: THUMBS[id] || null,
-      mudancas: mudancas24(itemDoCatalogo(D.catalogo, id)),
-      tituloMud: 'Mudanças em 24h',
-    });
+    if (id && window.thItem) window.thItem.abrir({ id: id, nome: b.getAttribute('data-nome') });
   }
   // O número no botão do filtro (itens escolhidos + a forma) e o "Ver N trades" da janela.
   // O "Ver" é refeito com a lista, porque a nota tira linhas quando as vendas chegam.
@@ -1290,18 +1214,7 @@ function paginaAnuncios(D, P, PA) {
     var ver = $('af-ver');
     if (!ver) return;
     var q = estado.linhas.filter(aparece).length;
-    ver.textContent = !estado.carregou || estado.trocou || estado.refazer ? 'Ver trades' : q ? 'Ver ' + q + (q === 1 ? ' trade' : ' trades') : 'Nenhuma trade';
-  }
-  // Variação de 24h com a seta (↗ sobe, ↘ cai) e a classe da cor (Perfil, v8.0).
-  function movTxt(p) {
-    // v8.8.0: o mesmo símbolo do topo do Perfil (▲/▼).
-    // v8.22 (GL-2): "▲ 2,1%" (seta + número sem sinal); abaixo de 0,05% fica vazio (sem selo).
-    var x = Math.abs(p);
-    if (!(x >= 0.05)) return '';
-    return (p > 0 ? '▲ ' : '▼ ') + x.toFixed(1).replace('.', ',') + '%';
-  }
-  function movCls(p) {
-    return !(Math.abs(p) >= 0.05) ? '' : p > 0 ? 'pos' : 'neg';
+    ver.textContent = !estado.carregou || estado.trocou ? 'Ver trades' : q ? 'Ver ' + q + (q === 1 ? ' trade' : ' trades') : 'Nenhuma trade';
   }
   // Nada para mostrar: diz o motivo e o que fazer (vale também no celular sem dados).
   function nadaHtml(titulo, texto, acao, botao) {
@@ -1314,7 +1227,7 @@ function paginaAnuncios(D, P, PA) {
     if (!(res.lista || []).length) return nadaHtml('Nenhum anúncio ainda', res.erro ? 'A busca não funcionou agora.' : 'Os anúncios mudam toda hora.', 'buscar', 'Atualizar');
     if (!(invAtual() || []).length) return nadaHtml('Nenhum item ainda', 'As trades saem do seu inventário. Veja a aba Itens.');
     if (!AN.todosOrdenados.length) return nadaHtml('Nenhum item livre', 'Seus itens estão em hold ou sem dados no Rolimon\'s.');
-    if (!AN.meusOrdenados.length) return nadaHtml('Nenhum item para dar', 'Marque pelo menos um.', 'dar', 'Escolher itens');
+    if (!AN.meusOrdenados.length) return nadaHtml('Nenhum item para dar', 'Toque num item e ligue "Usar nas trades".', 'itens', 'Ver itens');
     if (estado.item || estado.forma !== 'todos') return nadaHtml('Nenhuma trade com esse filtro', 'Os anúncios mudam toda hora.', 'limpar', 'Limpar filtro');
     return nadaHtml('Nenhuma trade agora', 'Os anúncios mudam toda hora.', 'buscar', 'Atualizar');
   }
@@ -1515,8 +1428,6 @@ function paginaAnuncios(D, P, PA) {
   function desenhar() {
     desenharStatus();
     desenharLista();
-    // v8.0: o conselho de cada item do Perfil (refeito se mudou a conta ou o inventário).
-    desenharConselhos();
     desenharDiag();
   }
 
@@ -1591,7 +1502,7 @@ function paginaAnuncios(D, P, PA) {
     else if (estado.carregou) desenharLista();
   };
   window.thAoReceberMiniaturas = function () {
-    // As fotos entram no lugar (lista, Alvos, folhas e Plano), sem redesenhar nada.
+    // As fotos entram no lugar (lista, janelas, Itens e Plano), sem redesenhar nada.
     trocarMiniaturas();
     avisarPlano();
   };
@@ -1599,8 +1510,10 @@ function paginaAnuncios(D, P, PA) {
   // ---------- v8.24: aba Plano (plano.js) ----------
   // O Plano mora noutro arquivo: daqui ele usa o analisador, as vendas/dia (a
   // mesma fila e o mesmo cache) e a análise dos anúncios, por window.thAN.
+  // v9: a tela Itens e a ficha do item também (html-inventario.js e cartao.js).
   function avisarPlano() {
     if (window.thPlanoMudou) window.thPlanoMudou();
+    if (window.thItensMudou) window.thItensMudou();
   }
   function pedirLinhas(ids) {
     var novos = ids.filter(function (id) { return !vendasAn.pedidosPor[id]; });
@@ -1632,23 +1545,29 @@ function paginaAnuncios(D, P, PA) {
     pedirLinhas: pedirLinhas, pedirMiniaturas: pedirMiniaturas, abrirItem: abrirItem,
   };
 
-  // ---------- v7.8: alvos (protótipo M3: botão na tela do item + tela "Alvos") ----------
-  // window.thAlvos é usado pela tela do item (cartao.js). Toda mudança grava no
-  // iPhone (ponte 'alvos') e redesenha a lista e a tela Alvos.
+  // ---------- Metas (os antigos alvos) ----------
+  // window.thAlvos é usado pela ficha do item (cartao.js) e por Itens > Metas
+  // (html-inventario.js). Toda mudança grava no iPhone (ponte 'alvos') e refaz a lista.
   function aoMudarAlvos() {
     gravarAlvos();
     // v8.24: alvo novo muda a análise (entra a conta do alvo), não só o desenho.
     if (estado.carregou) processar();
-    if (alvosAberta()) desenharAlvos();
+    else avisarPlano();
   }
-  // v8.24: Robux salvos no Perfil mudaram (o "faltam N Robux" da conta do alvo).
+  // v8.24: os Robux salvos mudaram (o "faltam N Robux" da conta da meta).
   window.thAnunciosSaldo = function () {
     if (estado.carregou) desenharListaFundo();
+    avisarPlano();
   };
   window.thAlvos = {
     tem: ehAlvo,
     qtd: function () { return ALVOS.length; },
     lista: function () { return ALVOS.slice(); },
+    definir: function (l) {
+      if (l.join() === ALVOS.join()) return;
+      ALVOS = l.slice();
+      aoMudarAlvos();
+    },
     alternar: function (id) {
       id = String(id);
       var k = ALVOS.indexOf(id);
@@ -1658,158 +1577,74 @@ function paginaAnuncios(D, P, PA) {
       return k < 0;
     },
   };
-  function alvosAberta() {
-    return !$('al-tela').classList.contains('oculto');
-  }
-  // Vendas/dia dos alvos (mesma ponte das linhas; até 2 × maxItens por pedido).
-  function pedirVendasAlvos() {
-    var ids = ALVOS.filter(function (id) {
-      var ln = LN[id];
-      return !(ln && ln.v != null) && !vendasAn.pedidosPor[id];
+  // Busca no catálogo (Metas): nome ou sigla, do maior value para o menor.
+  var indiceBusca = null;
+  function buscarCatalogo(q) {
+    if (!indiceBusca) {
+      var C = D.catalogo;
+      indiceBusca = Object.keys(C).map(function (id) {
+        var c = C[id];
+        return [id, String(c[0]).toLowerCase(), String(c[1] || '').toLowerCase(), valorCat(c)];
+      }).sort(function (x, y) { return y[3] - x[3]; });
+    }
+    var exatos = [];
+    var outros = [];
+    var max = P.maxBusca || 30;
+    indiceBusca.forEach(function (x) {
+      if (q && x[2] && x[2] === q) exatos.push(x[0]);
+      else if (outros.length < max && (x[1].indexOf(q) >= 0 || (x[2] && x[2].indexOf(q) === 0))) outros.push(x[0]);
     });
-    if (!ids.length) return;
-    ids.forEach(function (id) { vendasAn.pedidosPor[id] = 1; vendasAn.pendentes[id] = 1; });
-    var tam = Math.max(1, (P.maxItens || 4) * 2);
-    for (var k = 0; k < ids.length; k += tam) {
-      (function (p, n) {
-        setTimeout(function () {
-          var f = document.createElement('iframe');
-          f.style.display = 'none';
-          f.src = P.ponte + 'linhas?ids=' + p.join(',') + '&t=' + Date.now() + n;
-          document.body.appendChild(f);
-          setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
-        }, n * 400);
-      })(ids.slice(k, k + tam), k / tam);
-    }
-    // Sem resposta: tira os "…" depois de 4 min.
-    setTimeout(function () {
-      ids.forEach(function (id) { delete vendasAn.pendentes[id]; });
-      if (alvosAberta()) desenharAlvos();
-    }, 240000);
+    return exatos.concat(outros).slice(0, max);
   }
-  // Uma linha por alvo (como o cartão aberto): foto, nome, "vendas/dia ·
-  // demanda", RAP (lilás) e Value; o toque abre a tela do item; o ✕ tira.
-  function desenharAlvos() {
-    var itens = ALVOS.map(function (id) { return itemDoCatalogo(D.catalogo, id) || { id: id, nome: 'Item ' + id, rap: 0, value: null, dem: -1 }; });
-    var n = itens.length;
-    $('al-n').textContent = n ? n + (n === 1 ? ' item' : ' itens') : '';
-    // v8.30 (P2 "Mosaico"): o 1º alvo grande (linha inteira), os outros 2 por
-    // linha; sobrou 1 sozinho no fim, ele ocupa a linha inteira (sem buraco).
-    $('al-lista').innerHTML = n ? itens.map(function (i, k) {
-      var tam = k === 0 ? ' big' : (n - 1) % 2 === 1 && k === n - 1 ? ' lg' : '';
-      var s = [];
-      var ln = LN[i.id];
-      var c = corGiro(i);
-      if (ln && ln.v != null && ln.tv) s.push('<span class="an-gt ' + c + '">' + esc(ln.tv) + '</span>');
-      else if (c === 'esp') s.push('…/dia');
-      if (i.dem >= 0) s.push('<span class="' + corDem(i.dem) + '">' + esc(P.demandaCurta[i.dem]) + '</span>');
-      return '<div class="al-l' + tam + '"><button type="button" class="al-ci" data-item="' + esc(i.id) + '" data-nome="' + esc(i.nome) + '">' +
-        '<span class="an-ft">' + miniatura(i.id) + '</span>' +
-        '<span class="t"><span class="nm">' + esc(i.nome) + '</span>' +
-        '<span class="n"><span><i>RAP</i><b class="r">' + fmtNum(i.rap) + '</b></span>' +
-        '<span><i>Value</i>' + (i.value != null ? '<b>' + fmtNum(i.value) + '</b>' : '<b class="sem">—</b>') + '</span></span>' +
-        (s.length ? '<small>' + s.join(' · ') + '</small>' : '') + '</span></button>' +
-        '<button type="button" class="al-x" data-tirar="' + esc(i.id) + '" aria-label="Tirar ' + esc(i.nome) + ' dos alvos">✕</button></div>';
-    }).join('') : '<p class="vazio">Nenhum alvo ainda. Toque em "+ Adicionar" ou no botão "Marcar como alvo" na tela de um item.</p>';
+  // Quem pede o item nos anúncios já lidos, uma vez por pessoa (o anúncio mais recente).
+  // null = os anúncios ainda não foram lidos nesta abertura.
+  function quemPede(id) {
+    if (!estado.res) return null;
+    var por = {};
+    (estado.res.lista || []).forEach(function (ad) {
+      if ((AN.meuId && ad[2] === AN.meuId) || !(ad[6] || []).some(function (x) { return String(x) === String(id); })) return;
+      var p = pessoa(ad);
+      if (!por[p] || (ad[1] || 0) > (por[p][1] || 0)) por[p] = ad;
+    });
+    return Object.keys(por).map(function (p) {
+      var k = chaveAnuncio(por[p]);
+      return { nome: nomeDe(por[p]), u: por[p][2] || 0, em: por[p][1], chave: k, ja: !!ABERTOS[k] };
+    }).sort(function (a, b) { return (b.em || 0) - (a.em || 0); });
   }
-  window.thAbrirAlvos = function () {
-    desenharAlvos();
-    $('al-tela').classList.remove('oculto');
-    $('al-tela').scrollTop = 0;
-    document.documentElement.classList.add('al-aberta');
-    pedirMiniaturas(ALVOS.slice());
-    pedirVendasAlvos();
-  };
-  function fecharAlvos() {
-    fecharBuscaAlvos();
-    $('al-tela').classList.add('oculto');
-    document.documentElement.classList.remove('al-aberta');
+  // "Usar nas trades" (ficha do item): desligado, o item e as cópias dele ficam fora de
+  // Anúncios, Ideias e Início. Gravado no iPhone (ponte 'meusitens').
+  function alternarUso(id) {
+    if (estado.ocultos[id]) delete estado.ocultos[id];
+    else estado.ocultos[id] = 1;
+    gravarOcultos();
+    montarMeus(invAtual());
+    reanalisar();
+    return !estado.ocultos[id];
   }
-  // Busca no catálogo (como o "+ Adicionar" do Avaliar, sem "Meu inventário"):
-  // nome ou sigla, do maior value; RAP antes do Value.
-  var buscaAlvos = { indice: null, res: [], timer: null };
-  function listarBuscaAlvos() {
-    var q = $('alb-q').value.trim().toLowerCase();
-    var res = [];
-    var info = '';
-    if (q.length < 2) {
-      info = 'Digite pelo menos 2 letras do nome ou a sigla.';
-    } else {
-      if (!buscaAlvos.indice) {
-        var C = D.catalogo;
-        buscaAlvos.indice = Object.keys(C).map(function (id) {
-          var c = C[id];
-          return [id, String(c[0]).toLowerCase(), String(c[1] || '').toLowerCase(), c[3] > 0 ? c[3] : Math.max(c[2], 0)];
-        }).sort(function (x, y) { return y[3] - x[3]; });
-      }
-      var exatos = [];
-      var outros = [];
-      var max = P.maxBusca || 30;
-      buscaAlvos.indice.forEach(function (x) {
-        if (x[2] && x[2] === q) exatos.push(x[0]);
-        else if (outros.length < max && (x[1].indexOf(q) >= 0 || (x[2] && x[2].indexOf(q) === 0))) outros.push(x[0]);
-      });
-      res = exatos.concat(outros).slice(0, max).map(function (id) { return itemDoCatalogo(D.catalogo, id); });
-      if (!res.length) info = 'Nada encontrado no catálogo.';
-    }
-    buscaAlvos.res = res;
-    $('alb-info').textContent = info;
-    $('alb-lista').innerHTML = res.map(function (i, k) {
-      var d = [];
-      if (i.sigla) d.push(esc(i.sigla));
-      if (i.dem >= 0) d.push(esc(P.demandaCurta[i.dem]));
-      if (ehAlvo(i.id)) d.push('já é alvo');
-      return '<button type="button" class="fb-item" data-k="' + k + '"><span class="an-ft">' + miniatura(i.id) + (ehAlvo(i.id) ? miraHtml('na-foto') : '') + '</span>' +
-        '<span class="fb-txt"><span class="nome">' + esc(i.nome) + '</span><span class="det">' + d.join(' · ') + '</span></span>' +
-        '<span class="fb-num"><span class="fb-rot">RAP</span><span class="r">' + fmtNum(i.rap) + '</span></span>' +
-        '<span class="fb-num"><span class="fb-rot">Value</span>' + (i.value != null ? fmtNum(i.value) : '—') + '</span></button>';
-    }).join('');
-    pedirMiniaturas(res.map(function (i) { return i.id; }));
-  }
-  function abrirBuscaAlvos() {
-    $('alb-q').value = '';
-    $('alb-fundo').classList.remove('oculto');
-    $('alb-folha').classList.remove('oculto');
-    listarBuscaAlvos();
-    $('alb-q').focus();
-  }
-  function fecharBuscaAlvos() {
-    $('alb-q').blur();
-    $('alb-fundo').classList.add('oculto');
-    $('alb-folha').classList.add('oculto');
-  }
-  $('al-voltar').addEventListener('click', fecharAlvos);
-  $('al-add').addEventListener('click', abrirBuscaAlvos);
-  $('al-lista').addEventListener('click', function (ev) {
-    var x = ev.target.closest('[data-tirar]');
-    if (x) {
-      window.thAlvos.alternar(x.getAttribute('data-tirar'));
-      return;
-    }
-    var bi = ev.target.closest('[data-item]');
-    if (bi) abrirItem(bi);
+  Object.assign(window.thAN, {
+    ic: ic, curto: curto, sinal: sinal, anima: anima, umAum: umAum, rola: rola, toast: toastAn, haQuanto: haQuanto, celula: celula,
+    calmo: function () { return calmo.matches; },
+    noFundo: noFundo, fecharJan: fecharJan,
+    podeCair: podeCair, best: bestDe, corGiro: corGiro, carteira: carteira, saldo: saldoAn, fama: famaDe,
+    buscar: buscarCatalogo, quemPede: quemPede, abrirTrade: abrirTrade,
+    // Lê os anúncios (a mesma busca e o mesmo cache da aba) se ainda não leu.
+    lerAnuncios: function () { if (!estado.carregou) pedir(false); },
+    buscandoAnuncios: function () { return estado.carregando || !!estado.analisando; },
+    usa: function (id) { return !estado.ocultos[id]; },
+    alternarUso: alternarUso,
+    // Anúncios só com as trades em que ele dá este item.
+    verTrades: function (uaid) {
+      estado.forma = 'todos';
+      estado.linhas = estado.grupos.todos;
+      estado.dou = [String(uaid)];
+      valerItens();
+      window.thAba('anuncios');
+    },
   });
-  $('alb-q').addEventListener('input', function () {
-    clearTimeout(buscaAlvos.timer);
-    buscaAlvos.timer = setTimeout(listarBuscaAlvos, 150);
-  });
-  // O toque num resultado vira alvo e fecha a busca (como no Avaliar).
-  $('alb-lista').addEventListener('click', function (ev) {
-    var b = ev.target.closest('.fb-item');
-    if (!b) return;
-    var i = buscaAlvos.res[Number(b.getAttribute('data-k'))];
-    fecharBuscaAlvos();
-    if (i && !ehAlvo(i.id)) {
-      window.thAlvos.alternar(i.id);
-      pedirVendasAlvos();
-    }
-  });
-  $('alb-fechar').addEventListener('click', fecharBuscaAlvos);
-  $('alb-fundo').addEventListener('click', fecharBuscaAlvos);
 
-  // ---------- Janela do meio (#af-folha): uma só, com 4 vistas ----------
-  // estado.jan = { v: 'filtro' | 'pega' (escolher até 4 itens) | 'dar' ("Itens para dar") |
-  // 'trade' (a trade já aberta ou as pessoas de um grupo), L: linha, volta: veio do filtro }.
+  // ---------- Janela do meio (#af-folha): uma só, com 3 vistas ----------
+  // estado.jan = { v: 'filtro' | 'pega' (escolher até 4 itens) | 'trade' (a trade já aberta
+  // ou as pessoas de um grupo), L: linha, volta: veio do filtro }.
   function distintos(l) {
     var vistos = {};
     return l.filter(function (i) {
@@ -1840,10 +1675,8 @@ function paginaAnuncios(D, P, PA) {
       v += dou[n] ? '<button type="button" class="an-q" data-tira="' + esc(dou[n].uaid) + '" aria-label="Tirar ' + esc(dou[n].nome) + '">' + miniatura(dou[n].id) + '<i class="an-ok">' + ic('xis') + '</i></button>'
         : '<button type="button" class="an-q livre" data-vista="pega" aria-label="Escolher item">' + ic('mais') + '</button>';
     }
-    var todos = distintos(AN.todosOrdenados).length;
     return '<div class="fo-topo"><b>Filtro</b></div><h3>Mostrar</h3>' + opcoes(FORMAS, 'forma') + '<h3>Ordenar</h3>' + opcoes(ORDENS, 'ordem') +
       '<h3>Eu dou estes itens<span>' + totalDou() + '</span></h3><div class="an-q4">' + v + '</div>' +
-      (todos ? '<button type="button" class="an-lk" data-vista="dar">Itens para dar<span>' + distintos(AN.meusOrdenados).length + ' de ' + todos + '</span></button>' : '') +
       '<div class="an-fim"><button type="button" class="btn sec" data-limpar="1">Limpar</button><button type="button" class="btn" id="af-ver" data-sai="1"></button></div>';
   }
   function janPega() {
@@ -1851,12 +1684,6 @@ function paginaAnuncios(D, P, PA) {
       return celula(i, 'data-pega="' + esc(i.uaid) + '"', estado.dou.indexOf(String(i.uaid)) >= 0);
     }).join('') || '<p>Nenhum item livre agora.</p>') + '</div><div class="an-fim"><button type="button" class="btn sec" data-zera="1">Limpar</button>' +
       '<button type="button" class="btn" data-pronto="1">Pronto<span id="af-tot">' + totalDou() + '</span></button></div>';
-  }
-  // v6.20: os desmarcados ficam fora de todas as trades (gravado no iPhone).
-  function janDar() {
-    return '<div class="fo-topo"><b>Itens para dar</b></div><div class="an-grade">' + distintos(AN.todosOrdenados).map(function (i) {
-      return celula(i, 'data-dar="' + esc(i.id) + '"', !estado.ocultos[i.id]);
-    }).join('') + '</div><div class="an-fim um"><button type="button" class="btn" data-pronto="1">Pronto</button></div>';
   }
   // Uma linha por pessoa (abrir, abrir de novo, desmarcar); com todas abertas, a trade também.
   function janTrade(L) {
@@ -1877,7 +1704,7 @@ function paginaAnuncios(D, P, PA) {
   function desenharJan() {
     var j = estado.jan;
     fecharBalao();
-    $('af-folha').innerHTML = j.v === 'filtro' ? janFiltro() : j.v === 'pega' ? janPega() : j.v === 'dar' ? janDar() : janTrade(j.L);
+    $('af-folha').innerHTML = j.v === 'filtro' ? janFiltro() : j.v === 'pega' ? janPega() : janTrade(j.L);
     desenharFiltro();
   }
   function abrirJan(v, L) {
@@ -1900,9 +1727,7 @@ function paginaAnuncios(D, P, PA) {
   function valerItens() {
     var antes = estado.item;
     lerDou();
-    if (!estado.refazer && antes === estado.item) return;
-    estado.refazer = false;
-    reanalisar();
+    if (antes !== estado.item) reanalisar();
   }
   function fecharJan() {
     if (!estado.jan) return;
@@ -1924,7 +1749,7 @@ function paginaAnuncios(D, P, PA) {
     estado.linhas = estado.grupos.todos;
     estado.extra = 0;
     estado.dou = [];
-    if (estado.item || estado.refazer) valerItens();
+    if (estado.item) valerItens();
     else desenhar();
   }
 
@@ -1963,7 +1788,7 @@ function paginaAnuncios(D, P, PA) {
     if (bn) {
       var a = bn.getAttribute('data-nada');
       if (a === 'buscar') pedir(true);
-      else if (a === 'dar') abrirJan('dar');
+      else if (a === 'itens') window.thAba('inv');
       else limparFiltro();
       return;
     }
@@ -2029,13 +1854,6 @@ function paginaAnuncios(D, P, PA) {
       else estado.dou.splice(n, 1);
       b.setAttribute('aria-pressed', n < 0);
       $('af-tot').innerHTML = totalDou();
-    } else if ((x = tem('dar'))) {
-      if (estado.ocultos[x]) delete estado.ocultos[x];
-      else estado.ocultos[x] = 1;
-      gravarOcultos();
-      estado.refazer = true;
-      montarMeus(invAtual());
-      b.setAttribute('aria-pressed', !estado.ocultos[x]);
     } else if ((x = tem('desm'))) {
       chavesDe(j.L.rs[Number(x)]).forEach(function (k) { delete estado.ficou[k]; desmarcarTrade(k); });
       desenharLista();
@@ -2059,7 +1877,7 @@ function paginaAnuncios(D, P, PA) {
 
   // ---------- Início ----------
   desenhar();
-  // Se o painel abriu direto nesta aba (aba pedida pelo ↻), já busca.
+  // Se o painel abriu direto nesta aba (aba pedida), já busca.
   if (!$('aba-anuncios').classList.contains('oculto')) pedir(false);
 }
 

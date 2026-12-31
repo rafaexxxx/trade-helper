@@ -12,9 +12,9 @@ const CSS_TEMAS = `
   --fs-1:12px;--fs-2:13.5px;--fs-3:15px;--fs-4:17px;--fs-5:20px;--fs-6:28px}
 :root{
   --acc:var(--roxo);--acc-t:var(--claro);--acc-fundo:var(--botao);--on-acc:#fff;
-  --rap:#b79bff;--hold:var(--claro);--on-hold:#14102a;--best:#c084fc;--on-status:#000;
-  --c-up:#b794ff;--c-down:#ff9f5a;--realce:rgba(255,255,255,.09);
-  --heroi:var(--card);--on-heroi:var(--fg);--heroi-borda:var(--borda);--card-borda:var(--borda);--folha:var(--card2);
+  --rap:#b79bff;--hold:var(--claro);--on-hold:#14102a;--on-status:#000;
+  --c-up:#b794ff;--c-down:#ff9f5a;
+  --card-borda:var(--borda);--folha:var(--card2);
   --dou-bg:#1b1828;--rec-bg:#12211a;--sombra:none;
   --r-grifo:3px;--r-peca:12px;--r-card:12px;--r-pilula:23px;
   --f-grifo:var(--f-ui);--f-titulo:var(--f-ui);--t-estilo:normal;--t-peso:800}

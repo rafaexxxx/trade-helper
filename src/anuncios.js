@@ -35,6 +35,13 @@ const DESENHOS = {
   cai: [14, '<path stroke-width="2" d="M7 2.500v9M3.200 7.700 7 11.500l3.800-3.800"/>'],
   troca: [18, '<path stroke-width="1.8" d="M5.500 15V3.500M2.900 6.100l2.600-2.600 2.600 2.600M12.500 3v11.500M9.900 11.900l2.600 2.600 2.600-2.600"/>'],
   abre: [20, '<path stroke-width="1.8" d="M5 1.500 18.500 5 15 18.500 1.500 15zM8.600 7.600l-1 3.800 3.800 1 1-3.800z"/>'],
+  // Itens e a ficha do item (html-inventario.js, cartao.js).
+  lupa: [24, '<path stroke-width="2.2" d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14M16 16l4.500 4.500"/>'],
+  relogio: [24, '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path stroke="#23262b" stroke-width="2.4" d="M12 6.500V12l3.500 2.500"/>'],
+  erro: [24, '<path stroke-width="3.4" d="M12 4.500V13M12 19v.1"/>'],
+  alvo: [24, '<g stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/></g><circle cx="12" cy="12" r="1.500" fill="currentColor" stroke="none"/>'],
+  caixas: [24, '<g fill="currentColor" stroke="none"><rect x="3" y="3" width="8" height="8" rx="2.200"/><rect x="13" y="3" width="8" height="8" rx="2.200"/><rect x="3" y="13" width="8" height="8" rx="2.200"/><rect x="13" y="13" width="8" height="8" rx="2.200"/></g>'],
+  vai: [24, '<path stroke-width="2.6" d="m9.500 5 7 7-7 7"/>'],
   face: [40, '<g stroke="none"><rect x="6" y="30" width="28" height="14" rx="5" fill="#4a7bd0"/><rect x="11" y="10" width="18" height="19" rx="6" fill="#f1c79b"/>' +
     '<path fill="#6b4632" d="M9 17c0-8 4-11 11-11s11 3 11 11l-4-4H13z"/><circle cx="16.500" cy="19" r="1.300" fill="#23262b"/><circle cx="23.500" cy="19" r="1.300" fill="#23262b"/></g>' +
     '<path stroke="#23262b" stroke-width="1.500" d="M16 23.500q4 3 8 0"/>'],
@@ -64,30 +71,9 @@ function secao(cfg, erro) {
 }
 
 // A janela dos Anúncios (filtro, escolher itens, trade aberta e pessoas): uma só, desenhada
-// na página (abrirJan). E a tela Alvos.
+// na página (abrirJan).
 function folha() {
-  return (
-    '<div id="af-fundo" class="fundo oculto"></div>' +
-    '<div id="af-folha" class="folha oculto" role="dialog" aria-modal="true"></div>' +
-    // v7.8 (protótipo M2): tela "Alvos" (aberta em Itens > Metas), no estilo da tela do
-    // item, e a busca no catálogo, no estilo da do Avaliar.
-    '<div id="al-tela" class="ti oculto" role="dialog" aria-modal="true" aria-labelledby="al-titulo">' +
-    '<div class="ti-corpo">' +
-    '<div class="al-cab"><b id="al-titulo">Alvos</b><span id="al-n"></span></div>' +
-    // v8.30 (P2 "Mosaico"): alvos em mosaico; "‹ Voltar" e "+ Adicionar" juntos embaixo.
-    '<div class="al-mo" id="al-lista"></div>' +
-    '</div>' +
-    '<div class="ti-pe"><div class="al-pe"><button type="button" class="ti-voltar" id="al-voltar">‹ Voltar</button>' +
-    '<button type="button" class="btn ti-acao" id="al-add">+ Adicionar</button></div></div>' +
-    '</div>' +
-    '<div id="alb-fundo" class="fundo oculto"></div>' +
-    '<div id="alb-folha" class="folha-busca oculto">' +
-    '<div class="fb-topo"><b>Adicionar alvo</b><button type="button" id="alb-fechar" aria-label="Fechar">✕</button></div>' +
-    '<input id="alb-q" type="search" placeholder="Nome ou sigla do item" autocomplete="off">' +
-    '<p class="fb-info" id="alb-info"></p>' +
-    '<div class="fb-lista" id="alb-lista"></div>' +
-    '</div>'
-  );
+  return '<div id="af-fundo" class="fundo oculto"></div><div id="af-folha" class="folha oculto" role="dialog" aria-modal="true"></div>';
 }
 
 // <script> da aba. Vem depois do script do avaliador (usa TH_D, TH_P e as funções dele).

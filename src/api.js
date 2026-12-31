@@ -418,17 +418,13 @@ async function garantirId(conta) {
 }
 
 // opcoes.widget = true quando roda no widget (v6.13.1: widget mais leve).
-// v8.7.1: opcoes.forcar = true (↻ do Perfil) ignora os caches (minutos 0): busca
-// de novo o inventário, o do Roblox e os values; se a rede falhar, o comCache
-// ainda cai no salvo, com aviso. O bloqueio do Rolimon's continua valendo.
 // opcoes.ritmo = true (atualização por trás da tela): os pedidos ao Rolimon's entram
 // no ritmo global, para não somar com a fila das linhas que já está rodando.
 async function carregarTudo(store, ajustes, opcoes) {
   const noWidget = !!(opcoes && opcoes.widget);
-  const forcar = !!(opcoes && opcoes.forcar);
-  const comRitmo = forcar || !!(opcoes && opcoes.ritmo);
-  const minInv = forcar ? 0 : cfg.CACHE_INVENTARIO_MIN;
-  const minRol = forcar ? 0 : cfg.CACHE_ROLIMONS_MIN;
+  const comRitmo = !!(opcoes && opcoes.ritmo);
+  const minInv = cfg.CACHE_INVENTARIO_MIN;
+  const minRol = cfg.CACHE_ROLIMONS_MIN;
   const avisos = [];
 
   if (await garantirId(ajustes)) store.gravar('ajustes', ajustes);
@@ -453,7 +449,6 @@ async function carregarTudo(store, ajustes, opcoes) {
     jogador = await comCache(
       store, chaveJogador, minInv,
       async () => {
-        // v8.7.1: recarga forçada segue o ritmo global do Rolimon's.
         if (comRitmo) await pausarRede('rolimons');
         return buscarJogadorRolimons(usuario.id);
       }, avisos, "o inventário no Rolimon's"
@@ -552,7 +547,7 @@ function empacotar(store, usuario, jogador, roblox, rol, avisos) {
 
   // DD-14: itens ou values de cache antigo não entram no histórico por hora, no
   // retrato da "última consulta" nem na série de 7 dias (dados com a data errada).
-  // A trava fica no store (historico.js) e vale até a próxima carga (o ↻ recarrega).
+  // A trava fica no store (historico.js) e vale até a próxima carga.
   const deCacheAntigo = fonteItens.origem === 'cache-antigo' || rol.origem === 'cache-antigo';
   const pausados = deCacheAntigo ? ['historico_horario', 'snapshot', 'resumo_total'] : [];
   if (typeof store.segurar === 'function') store.segurar(pausados);
