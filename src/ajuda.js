@@ -15,7 +15,7 @@ function secao(r) {
   const av = r.ligados || {};
   return '<div id="aba-ajustes" class="aba oculto">' +
     '<div class="li"><span class="foto">' + (r.avatar ? '<img class="aj-cara" src="' + esc(r.avatar) + '" alt="">' : ic('face')) + '</span><span class="q"><b>' + esc(nome || 'Nenhuma conta') + '</b><small>Conta do Roblox</small></span>' +
-    '<button type="button" class="btn sec" id="aj-conta">' + (nome ? 'Trocar' : 'Escolher') + '</button></div>' +
+    '<button type="button" class="btn" id="aj-conta">' + (nome ? 'Trocar' : 'Escolher') + '</button></div>' +
     '<h2 class="sec-t">Robux para trade</h2><label class="num">' + ic('x') + '<input id="rb-in" inputmode="numeric" placeholder="Quantos Robux você tem" aria-label="Quantos Robux você tem" autocomplete="off"></label>' +
     '<h2 class="sec-t">Avisos no iPhone</h2><div class="aj-l">' + AVISOS.map((a) => {
       const on = av[a[0]] !== false;
@@ -29,16 +29,16 @@ function css() {
 /* ===== Ajustes e Ajuda ===== */
 #aba-ajustes{display:block}
 .li.so{padding-left:14px}
-.li .btn.sec{flex:none;padding:0 14px}
+.li .btn{flex:none;padding:0 14px}
 .aj-l{display:grid;gap:8px}
 .aj-cara{width:46px;height:46px;border-radius:50%;object-fit:cover}
 .li>.foto:has(>.aj-cara){border-radius:50%;overflow:hidden}
 .aj-k{flex:none;height:46px;padding:0 15px;border:0;border-radius:23px;background:none;box-shadow:inset 0 0 0 1.5px var(--fio);color:#b9bec6;font-size:16px;font-weight:700;white-space:nowrap}
-.aj-k[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--roxo);color:#fff}
-.aj-nota{display:block;margin:8px 0 0 14px;font-size:14px;color:var(--sub)}
+.aj-k[aria-pressed=true]{background:var(--fundo-roxo);box-shadow:inset 0 0 0 1.5px var(--roxo);color:#fff}
+.aj-nota{display:block;margin:8px 0 0 14px;color:var(--sub)}
 #aj-lista{min-height:246px;margin-top:12px;align-content:start}
 #aj-lista .foto{position:relative;border-radius:12px;overflow:visible}
-#aj-lista .foto>.an-i{width:24px;height:24px}
+#aj-lista .foto>.an-i{width:17px;height:17px}
 #aj-lista .foto .thumb{width:38px;height:38px;border-radius:0;background:none;object-fit:contain}
 #aj-lista .an-cai{position:absolute;top:-5px;right:-5px}
 #aj-lista .an-cai .an-i{width:13px;height:13px}

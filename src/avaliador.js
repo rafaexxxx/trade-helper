@@ -279,13 +279,13 @@ body[data-aba=avaliar] #av-limpa,body[data-aba=diario] #dia-mais{display:grid}
 :is(#av-limpa,#dia-mais) .an-i{width:21px;height:21px}
 #jan .in-busca{margin-bottom:12px}
 .btn.apaga{background:#c93035;box-shadow:none;padding:0 16px}
-.btn.apaga .an-i{width:19px;height:19px}
+.btn.apaga .an-i{width:19px!important;height:19px!important}
 /* Botão que vira ✓ (thVira) e os pontinhos quando ele guarda uma coisa boa (thFesta). */
 .vira{display:grid!important;place-items:center;justify-self:center;min-width:0;padding:0!important;overflow:hidden}
 .vira>*{grid-area:1/1;transition:opacity .16s}
 .vira>span{display:flex;align-items:center;gap:7px}
 .vira>i{width:22px;height:22px;border:3px solid #ffffff50;border-top-color:#fff;border-radius:50%;animation:anGira .6s linear infinite}
-.vira>svg{width:26px;height:26px}
+.vira>svg{width:26px!important;height:26px!important}
 .vira>span,.vira>svg,.vira.foi>i{opacity:0}
 .vira.foi>svg{opacity:1}
 .vira.foi{background:#128a45;box-shadow:none}

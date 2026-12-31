@@ -54,14 +54,13 @@ function css() {
 /* Grade de 3 colunas. */
 .in-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .in-it{min-width:0;margin:0;padding:7px 7px 9px;border:1px solid var(--borda);border-radius:12px;background:var(--card);text-align:left}
-.in-it:active{opacity:.7}
 .in-it .an-q{border-radius:9px}
 .in-it.fora .an-q{opacity:.4}
 .in-it b{display:block;margin:7px 2px 2px;overflow:hidden;font-size:14px;line-height:19px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
 .in-it .n{display:flex;justify-content:space-between;margin:0 2px;font-size:14px;line-height:20px;font-weight:700}
 .in-it .n i{font-style:normal;font-weight:400;font-size:13px;color:var(--sub)}
 .in-it .n .v{color:var(--rap)}
-@media(max-width:389px){.in-it .n{font-size:13px}.in-it .n i{font-size:12px}}
+@media(max-width:389px){.in-it .n,.in-it b{font-size:13px}}
 .in-g>.meio{grid-column:1/-1;padding:24px 0}
 /* Em cima da foto: hold (com o tempo, se o app souber) e quantos iguais. */
 .in-re,.in-vz{position:absolute;display:flex;align-items:center;gap:4px;height:24px;border-radius:12px;background:#0b0c0ee6;color:#fff;font-size:13px;font-weight:700}
@@ -77,7 +76,7 @@ function css() {
 .in-l .li strong.v{color:var(--rap)}
 .in-l .foto .thumb,#in-folha .foto .thumb{width:38px;height:38px;border-radius:0;background:none;object-fit:contain}
 .in-l .foto{position:relative}
-.in-l .foto .an-cai{position:absolute;top:-4px;right:-4px}
+.in-l .foto .an-cai{position:absolute;top:-5px;right:-5px}
 .in-l small.pos{color:var(--pos)}
 .in-ba{display:block;height:8px;margin-top:8px;border-radius:4px;background:#0008;overflow:hidden}
 .in-ba i{display:block;height:100%;border-radius:4px;background:var(--botao);transform-origin:0 50%}
@@ -320,7 +319,8 @@ function paginaItens(D, P, I) {
       for (var n = 0; n < its.length && n < 9; n++) A.anima(its[n], [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], n * 35);
       return;
     }
-    A.umAum($('in-corpo').querySelectorAll('.li'));
+    var ls = $('in-corpo').querySelectorAll('.li,.meio');
+    for (var j = 0; j < ls.length; j++) A.anima(ls[j], [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], Math.min(j, 8) * 35);
     var ba = $('in-corpo').querySelectorAll('.in-ba i');
     for (var k = 0; k < ba.length; k++) A.anima(ba[k], [{ transform: 'scaleX(0)' }, { transform: 'none' }], k * 60, 700);
   }
@@ -433,7 +433,7 @@ function paginaItens(D, P, I) {
   document.querySelector('[data-sub="inv"]').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-in]');
     if (!b) return;
-    abrirParte(Number(b.getAttribute('data-in')));
+    window.thPil(b.parentNode, function () { abrirParte(Number(b.getAttribute('data-in'))); });
     window.scrollTo(0, 0);
   });
   document.addEventListener('input', function (ev) {

@@ -25,7 +25,7 @@ body[data-aba=anuncios] .an-cab{display:flex}
 #an-lista{display:flex;flex-direction:column;gap:8px}
 .an-c{position:relative;padding:10px;border:1px solid var(--borda);border-radius:12px;background:var(--card)}
 .an-gente{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 8px;padding:0;border:0;background:none;text-align:left}
-.an-gente>.an-i{width:42px;height:42px;border-radius:50%;background:#30343b}
+.an-gente>.an-i{width:46px;height:46px;border-radius:50%;background:#30343b}
 .an-gente .q,.li>.q{flex:1;min-width:0}
 .an-gente b,.an-gente small,.li>.q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-gente b{font-size:17px;line-height:21px}
@@ -36,7 +36,8 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-ld span{display:flex;align-items:center;gap:4px}
 .an-ld span+span{margin-left:10px}
 .an-ld i{font-size:13px;font-style:normal;color:var(--sub)}
-.an-ld .an-i,.an-mr .an-i{width:16px;height:16px}
+.an-ld .an-i{width:16px;height:16px}
+.an-mr .an-i{width:15px;height:15px}
 .an-ld .v{color:var(--rap)}
 .an-q4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .an-q{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:14px;background:linear-gradient(#3a3f47,#2f333a);box-shadow:inset 0 1px #505660}
@@ -70,7 +71,7 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-rola{display:inline-flex;overflow:hidden}
 .an-rola i{display:block;font-style:normal}
 .an-rola s{display:block;text-decoration:none}
-@media(max-width:389px){#an-atualizar{font-size:15px}.an-vd>b{padding-right:8px;margin-right:8px;font-size:26px}.an-vd>b.dois{font-size:23px}.an-gan b{font-size:17px}}
+@media(max-width:389px){.an-gente b{font-size:16px}#an-atualizar{font-size:15px}.an-vd>b{padding-right:8px;margin-right:8px;font-size:26px}.an-vd>b.dois{font-size:23px}.an-gan b{font-size:17px}}
 /* Já aberta: uma linha (.li, html-css.js) com a pessoa e a %. */
 .li>.foto:has(>.an-i){border-radius:50%;overflow:hidden}
 .li>.foto>.an-i{width:46px;height:46px}
@@ -80,10 +81,11 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-luz{position:absolute;z-index:1;top:-1px;right:-1px;bottom:-1px;left:-1px;padding:2px;border-radius:13px;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .an-luz i{position:absolute;left:50%;top:50%;width:1000px;height:1000px;margin:-500px;background:conic-gradient(transparent 0 62%,#8b5cf6 82%,#e6dbff 94%,transparent 95%);animation:anGira 4.5s linear infinite}
 /* ---------- Buscando, lista vazia e "Ver mais" ---------- */
-.an-busca{padding:20px 0 12px;text-align:center}
+.an-busca{padding:4px 0 16px;text-align:center}
 .an-busca span{font-size:20px;font-weight:700;color:transparent;background:linear-gradient(100deg,#777d87 40%,#fff 50%,#777d87 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;animation:anCorre 1.9s linear infinite}
-.an-osso{display:block;position:relative;flex:none;height:16px;border-radius:8px;overflow:hidden;background:#444a54}
-.an-osso:first-child{width:46px;height:46px;border-radius:50%}
+.an-osso{display:block;position:relative;flex:none;height:14px;border-radius:7px;overflow:hidden;background:#2b2f35}
+.li>.an-osso{background:#444a54}
+.li>.an-osso:first-child{width:46px;height:46px;border-radius:12px}
 .an-osso::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,transparent,#ffffff24,transparent);animation:anPassa 1.5s ease-in-out infinite}
 @keyframes anPassa{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 /* ---------- Balão (item e motivos) ---------- */
@@ -113,22 +115,22 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-sol [aria-pressed=true]{border-color:var(--roxo);background:var(--fundo-roxo);color:#fff}
 .an-ok{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#6a717d;color:#fff}
 .an-ok .an-i{width:12px;height:12px}
-.an-grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;align-content:start;min-height:180px;max-height:min(370px,52vh);padding-bottom:26px;overflow-y:auto;overscroll-behavior:contain;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent)}
+.an-grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;align-content:start;min-height:180px;max-height:min(370px,52vh);padding-bottom:26px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent)}
+.an-grade::-webkit-scrollbar{display:none}
 .an-grade>p{grid-column:1/-1;margin:50px 0 0;text-align:center;color:var(--sub)}
 .an-cel{min-width:0;margin:0;padding:0;border:0;background:none;text-align:left}
 .an-cel small{display:block;margin-top:4px;font-size:14px;line-height:18px;font-weight:700;color:var(--rap)}
 .an-cel .an-ok{display:none;background:#7c4dee}
 .an-cel[aria-pressed=true] .an-ok{display:grid}
 .an-cel[aria-pressed=true] .an-q{background:var(--fundo-roxo);box-shadow:inset 0 0 0 2px var(--roxo)}
-.an-fim{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px}
+.an-fim{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:20px}
 .an-fim.um{grid-template-columns:1fr}
 .an-grade+.an-fim{margin-top:8px}
 :is(#af-folha,#ti-folha) .li{margin-bottom:8px}
 :is(#af-folha,#ti-folha) div.li:active{opacity:1;transform:none}
 :is(#af-folha,#ti-folha) .li .btn{flex:none;padding:0 14px}
-.fo-topo .mais .an-i{width:17px;height:17px}
-.fo-topo small{font-size:15px;color:var(--sub)}
-.an-cel:disabled{opacity:.35}
+.fo-topo .mais .an-i{width:21px;height:21px}
+.fo-topo small{font-size:16px;font-weight:700;color:var(--sub)}
 @media (prefers-reduced-motion:reduce){#an-atualizar.vai .an-i,#an-atualizar.vai span,.an-luz i,.an-busca span,.an-osso::after,.vira>i{animation:none}}
 /* Item sem foto (ou foto que falhou): a inicial. */
 .thumb.an-ini{display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;color:var(--sub)}

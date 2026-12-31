@@ -16,8 +16,7 @@ function css() {
 .pl-sol{margin-bottom:-4px}
 .pl-topo{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}
 .pl-topo b{flex:1;font-size:17px;line-height:21px}
-.pl-topo .mais{width:44px;height:44px}
-.pl-topo .mais .an-i{width:20px;height:20px}
+.pl-topo .mais .an-i{width:21px;height:21px}
 `;
 }
 

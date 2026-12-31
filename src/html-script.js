@@ -28,7 +28,8 @@ function scriptPrincipal(r, cfg) {
     }
     // A página sabe a aba atual (os botões ao lado do título mudam com ela).
     document.body.setAttribute('data-aba', x);
-    marcarMenu();
+    // O escolhido escorrega no menu (e nas abas do Trades, sem sair dele).
+    window.thPil($('menu'), function(){ window.thPil(document.querySelector('[data-sub="trades"] .seg'), marcarMenu); });
     if (x === 'inicio' && window.thAbrirInicio) window.thAbrirInicio();
     if (x === 'inv' && window.thAbrirItens) window.thAbrirItens();
     // A aba Anúncios só busca os anúncios quando é aberta.
@@ -51,7 +52,50 @@ function scriptPrincipal(r, cfg) {
     }
   }
   // Trocar de aba começa do topo. As outras telas usam window.thAba('avaliar').
-  window.thAba = function(x){ window.thMsg.some(); aba(x); window.scrollTo(0, 0); };
+  window.thAba = function(x){
+    var era = abaAtual;
+    window.thMsg.some();
+    aba(x);
+    window.scrollTo(0, 0);
+    if (era === abaAtual) return;
+    if (noMenu(era) !== noMenu(abaAtual)) {
+      var ic = document.querySelector('#menu [aria-current] svg');
+      if (ic && ic.animate && !calmo()) ic.animate([{ transform: 'scale(.7)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    }
+    // Estas três não têm entrada própria: as peças da tela crescem uma a uma.
+    if (!/^(avaliar|anuncios|ajustes)$/.test(abaAtual) || calmo()) return;
+    var es = $(abaAtual === 'anuncios' ? 'an-lista' : 'aba-' + abaAtual).children;
+    for (var n = 0, i = 0; n < es.length && i < 9; n++) {
+      var r = es[n].getBoundingClientRect();
+      if (!r.height || r.top > window.innerHeight || !es[n].animate || es[n].getAnimations().length) continue;
+      es[n].animate([{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 35 * i++, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    }
+  };
+  // O fundo roxo do escolhido escorrega de onde estava até o lugar novo. muda() troca o escolhido.
+  function escolhido(caixa){
+    var e = caixa && caixa.querySelector('[aria-current],[aria-pressed=true]');
+    return e && e.offsetWidth ? { e: e, x: e.offsetLeft, w: e.offsetWidth } : null;
+  }
+  window.thPil = function(caixa, muda){
+    var v = escolhido(caixa);
+    // Toque no meio da animação: a anterior acaba na hora.
+    var velho = caixa && caixa.querySelector('.pil');
+    if (velho) velho.remove();
+    if (v) v.e.classList.remove('leve');
+    muda();
+    var n = escolhido(caixa);
+    if (!v || !n || v.x === n.x || calmo() || !n.e.animate) return;
+    var c = getComputedStyle(n.e);
+    var g = document.createElement('i');
+    g.className = 'pil';
+    g.style.cssText = 'left:' + n.x + 'px;top:' + n.e.offsetTop + 'px;width:' + n.w + 'px;height:' + n.e.offsetHeight + 'px;border-radius:' + c.borderRadius + ';background:' + c.backgroundImage + ';box-shadow:' + c.boxShadow;
+    caixa.insertBefore(g, caixa.firstChild);
+    n.e.classList.add('leve');
+    g.animate([{ transform: 'translateX(' + (v.x - n.x) + 'px)', width: v.w + 'px' }, { transform: 'none', width: n.w + 'px' }], { duration: 340, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }).onfinish = function(){
+      g.remove();
+      n.e.classList.remove('leve');
+    };
+  };
 
   // ---------- Mensagem rápida, acima do menu: 5 segundos, com "Desfazer" se der ----------
   // A nova entra na frente e as antigas ficam empilhadas atrás. window.thMsg(texto, desfazer,

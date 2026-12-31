@@ -435,7 +435,7 @@ function css() {
 .ic-t strong{flex:1;min-width:0;font-size:22px;line-height:27px;font-weight:800;overflow-wrap:anywhere}
 .ic-t strong small{display:block;font-size:15px;line-height:19px;font-weight:500;color:var(--sub)}
 .ic-t .mais{align-self:flex-start}
-#ti-folha .mais .an-i{width:17px;height:17px}
+#ti-folha .mais .an-i{width:21px;height:21px}
 .ic-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:31px;margin:0;padding:0;border:0;background:none;color:#b9bec6;text-align:left}
 .ic-lin>span{display:flex;align-items:center;gap:5px;font-weight:700;color:var(--fg);text-align:right}
 .ic-lin i{font-style:normal}
