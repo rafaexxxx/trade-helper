@@ -487,14 +487,11 @@ html.sp-aberta,html.sp-aberta body{overflow:hidden}
 .sp-img{flex:none;width:84px;height:84px;box-sizing:border-box;padding:6px;border-radius:16px;background:var(--card2);object-fit:contain;display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--sub)}
 .sp-it{display:flex;align-items:center;gap:12px;padding:12px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
 .sp-it .sp-tit2{font-size:20px}
-/* v8.8.0: o visual vem da classe .btn (e .btn.sec); aqui a altura e o canto do mosaico. */
-.sp-btn{min-height:52px;width:100%;border-radius:14px}
-/* Presos logo acima do "‹ Voltar" fixo (.ti-pe: 65px + a folga do iPhone): nunca ficam
+/* O visual vem da classe .btn (e .btn.sec). */
+.sp-btn{width:100%}
+/* Presos logo acima do "‹ Voltar" fixo (.ti-pe: 57px + a folga do iPhone): nunca ficam
    cobertos, por mais alto que seja o cartão da trade. */
-.sp-botoes{position:sticky;bottom:calc(65px + max(12px,env(safe-area-inset-bottom)));z-index:2;display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:0 -16px;padding:8px 16px;background:var(--bg)}
-/* OLED: o .btn do tema é só contorno; o "Abrir trade" é o botão principal, cheio. */
-[data-tema=oled] #sp-tela .sp-btn[data-sp=abrir]{background:var(--acc-fundo);color:var(--on-acc)}
-[data-tema=oled] #sp-tela .sp-btn[data-sp=abrir]:active{background:var(--acc-press)}
+.sp-botoes{position:sticky;bottom:calc(57px + max(12px,env(safe-area-inset-bottom)));z-index:2;display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:0 -16px;padding:8px 16px;background:var(--bg)}
 .sp-prog{display:flex;gap:4px}
 .sp-prog span{flex:1;min-width:2px;height:8px;border-radius:4px;background:var(--card2)}
 .sp-prog span.f{background:var(--sub);opacity:.55}
@@ -567,7 +564,8 @@ span.sp-ft{background:var(--card)}
 .rb-card .rb-t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .rb-card .rb-n{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:22px;line-height:1.05;margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rb-card .sp-k{font-size:12px;white-space:nowrap}
-.rb-card input{width:100%;min-width:80px;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid var(--borda);background:var(--bg);color:var(--fg);font:700 16px/1.2 var(--f-ui);padding:0 12px}
+.rb-card input{width:100%;min-width:80px;box-sizing:border-box;height:46px;border-radius:23px;border:1.5px solid var(--fio);background:none;color:var(--fg);font:700 16px/1.2 var(--f-ui);padding:0 14px}
+.rb-card input:focus{outline:0;border-color:var(--roxo)}
 .rb-card button{flex:none;position:relative;min-height:36px;height:36px;padding:0 13px;white-space:nowrap;border-radius:999px;font-size:12.5px;font-weight:800}
 .rb-card button svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .rb-card button::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}

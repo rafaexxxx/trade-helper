@@ -18,21 +18,23 @@ function capitulo4(cfg) {
   <div class="aj-cab"><span class="aj-eb">Capítulo 4</span><h2>Como usar o app</h2></div>
   <div class="aj-dica"><b>O app só lê.</b> Ele não faz login, não envia trades e não mexe na sua conta. Os botões "Abrir trade" e "Ver no Rolimon's" só abrem o site.</div>
 
-  <h3 id="aj-nav">Barra de baixo e "Mais"</h3>
+  <h3 id="aj-nav">Menu de baixo</h3>
   <ul class="aj-lista">
-    <li><b>Barra de baixo:</b> Mais, Avaliar, Anúncios, Plano e Perfil. Com o teclado aberto, ela se esconde.</li>
-    <li><b>Mais:</b> o Diário de trades (o bloco grande, com quantas perguntas esperam), a Ajuda, os Alvos e o tema. O Diagnóstico é a linha pequena no fim.</li>
-    <li><b>Tema:</b> <b>Dark Aero</b> (preto com brilho e anéis verdes) ou <b>OLED</b> (preto liso). Troca na hora e fica salvo neste iPhone.</li>
+    <li><b>Início:</b> o que espera a sua resposta, como a pergunta do Diário.</li>
+    <li><b>Itens:</b> <b>Tenho</b> e <b>Metas</b> (os alvos, itens que você quer).</li>
+    <li><b>Trades:</b> <b>Avaliar</b>, <b>Ideias</b> e <b>Diário</b>.</li>
+    <li><b>Anúncios:</b> trades que outros jogadores postaram.</li>
+    <li><b>Ajustes:</b> esta Ajuda e o Diagnóstico. Com o teclado aberto, o menu se esconde.</li>
     <li><b>Abertura rápida:</b> o app abre na hora com os últimos dados guardados (de até 24h) e busca os novos por trás; o ↻ gira enquanto isso. Se algo mudou, a tela troca sozinha ou, se você já estiver usando, aparece o botão <b>Dados novos · tocar para ver</b>.</li>
-    <li><b>Fechar:</b> telas cheias (item, Diário, Ajuda) fecham no <b>‹ Voltar</b> embaixo; as folhas (Mais, Filtrar, Resumo, busca) fecham no <b>✕</b> ou tocando fora.</li>
+    <li><b>Fechar:</b> telas cheias (item, Diário, Ajuda) fecham no <b>‹ Voltar</b> embaixo; as janelas (Filtrar, Resumo, busca) fecham no <b>✕</b> ou tocando fora.</li>
   </ul>
 
-  <h3 id="aj-inv">Perfil</h3>
-  <p>A primeira tela do app: em cima, o seu total; embaixo, os seus itens, 3 por linha.</p>
+  <h3 id="aj-inv">Itens</h3>
+  <p>Em cima, o seu total; embaixo, os seus itens, 3 por linha.</p>
   <ul class="aj-lista">
     <li><b>Topo:</b> a hora dos dados, o seu nome e o <b>↻</b>, que busca tudo de novo. Hora em vermelho com "!" = dados antigos (não deu para atualizar). Embaixo, a sua skin e três blocos: o <b>RAP</b> total, com quanto mudou em 24h; o <b>Value</b> total (item sem value entra pelo RAP); e quantos itens você tem e quantos estão em hold.</li>
     <li><b>Resumo:</b> toque para ver, em 5 segundos, se você ganhou ou perdeu: a <b>frase</b> ("Seu inventário subiu 1.234 em 24h · 1 alerta"), <b>Quanto vale</b>, <b>Atenção</b> (projected, disparado ou Best abaixo do RAP, com o que fazer), <b>Em hold</b> e <b>o que mudou</b> desde a última vez que você abriu. A bolinha no botão avisa que algo mudou. O que não tem dado não aparece.</li>
-    <li><b>Robux para trade:</b> quanto você quer usar em trades. Toque no lápis para mudar. O Plano, os Alvos e o Caçar donos usam esse número.</li>
+    <li><b>Robux para trade:</b> quanto você quer usar em trades. Toque no lápis para mudar. As Ideias, os Alvos e o Caçar donos usam esse número.</li>
     <li><b>Cartão do item:</b> foto, nome, demanda, <b>RAP</b> (o número grande), <b>Vendas</b> por dia, <b>Best</b> e, quando tem, <b>Value</b>. "…" = buscando; "—" = sem dado.</li>
     <li><b>Selo na foto:</b> quanto o RAP mudou em 24h (▲ ou ▼). Item disparando mostra o selo verde no lugar (ex.: ▲ 52% RAP).</li>
     <li><b>Sinais na foto:</b> cadeado lilás = em hold (a foto fica apagada); "!" = alerta, que você lê tocando no item. ${ir('aj-sinais', 'Ver cores e sinais')}</li>
@@ -50,7 +52,7 @@ function capitulo4(cfg) {
     <li><b>Item que você não tem:</b> <b>Bom de pegar</b> (gira bem e tem demanda), <b>Dá para pegar</b> (no meio: só com a conta boa) ou <b>Evitar</b> (projected, vende pouco ou value bem acima do RAP e do Best). Sem dado de vendas, não há palpite.</li>
     <li><b>Gráfico:</b> o RAP dos últimos ${cfg.CARTAO_DIAS} dias, com 1 ponto por dia. Embaixo: o maior, o menor, o de hoje e quanto mudou.</li>
     <li><b>OP para dar:</b> quanto pagar a mais para <b>pegar</b> este item (o seu upgrade): ${opDar}.</li>
-    <li><b>OP para pedir:</b> quanto pedir a mais quando você <b>dá</b> este item (o seu downgrade): ${opPedir}. São as mesmas faixas do Plano.</li>
+    <li><b>OP para pedir:</b> quanto pedir a mais quando você <b>dá</b> este item (o seu downgrade): ${opPedir}. São as mesmas faixas das Ideias.</li>
     <li><b>Ajuste pela demanda:</b> item disputado pede OP maior; item parado, menor. Terrível ×0,6, Baixa ×0,8, Normal ×1, Alta ×1,2 e Incrível ×1,4. O OP para dar nunca fica abaixo de ${pct(cfg.ALVOS_UP_OP_MIN_PCT || 1)}. A conta usa o value (sem value, o RAP).</li>
     <li><b>RAP se vender no Best:</b> o RAP se alguém comprar pelo menor preço de agora. O Roblox move o RAP 1/10 do caminho até o preço da venda.</li>
     <li><b>Demanda:</b> a do Rolimon's. Item sem value não tem demanda lá; nesse caso, ela é <b>estimada pelas vendas</b>: ${dec(cfg.CARTAO_DEMANDA_VENDAS[3])} ou mais por dia = Incrível, ${dec(cfg.CARTAO_DEMANDA_VENDAS[2])} ou mais = Alta, ${dec(cfg.CARTAO_DEMANDA_VENDAS[1])} ou mais = Normal, ${dec(cfg.CARTAO_DEMANDA_VENDAS[0])} ou mais = Baixa, menos = Terrível.</li>
@@ -68,7 +70,7 @@ function capitulo4(cfg) {
     <li><b>Para valer a pena:</b> quando a trade não chega a "Vale a pena", aparecem saídas prontas: pedir Robux, pedir mais um item, pôr menos Robux ou tirar um item seu. O toque já faz a mudança (em "mais um item", abre a busca no valor certo). No "Cuidado" elas não aparecem: resolva o alerta antes.</li>
     <li><b>Régua da forma:</b> no upgrade (você dá mais itens e recebe menos, porém maiores), pagar até ${pct(-cfg.VEREDITO_UPGRADE_PCT[3])} a mais é ótimo e acima de ${pct(-cfg.VEREDITO_UPGRADE_PCT[1])} não vale. No downgrade, o normal é receber a mais: abaixo de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[1])} não compensa e a partir de +${pct(cfg.VEREDITO_DOWNGRADE_PCT[2])} vale a pena. Item + Robux por 1 item maior também conta como upgrade.</li>
     <li><b>De olho:</b> "☆ Salvar" guarda a trade (até 20) na faixa do topo, com o ganho de agora e o de quando salvou. Toque no cartão para abrir a trade e em "★ Salva" para tirar. "item saiu" = você não tem mais um item do Dou.</li>
-    <li><b>Tirar um item:</b> o <b>✕</b> tira na hora; por 6 segundos aparece <b>Desfazer</b>. "Limpar proposta" pede dois toques.</li>
+    <li><b>Tirar um item:</b> o <b>✕</b> tira na hora; por 5 segundos aparece <b>Desfazer</b>. "Limpar proposta" pede dois toques.</li>
     <li><b>Toque num item:</b> abre a tela dele, com o OP para dar e para pedir. ${ir('aj-cartao', 'Ver a tela do item')}</li>
   </ul>
 
@@ -78,25 +80,25 @@ function capitulo4(cfg) {
     <li><b>O que fica de fora:</b> ofertas com item projected, com demanda terrível ou com o RAP subindo mais de ${pct(cfg.ALERTA_RAP_24H_PCT)} em 24h, e anúncio só de Robux. Seus itens em hold não entram.</li>
     <li><b>Topo:</b> a forma da trade (Todos, Upgrade, Downgrade, do seu lado); a ordem (maior ganho, mais recentes ou maior value recebido), o <b>Filtrar</b> e o <b>↻</b>; embaixo, a hora da busca e quantos anúncios entraram. Sempre abre em Todos, Maior ganho e sem item.</li>
     <li><b>Filtrar por item:</b> só os anúncios em que aquele item seu vai no Dou. O ✕ tira o filtro.</li>
-    <li><b>Itens para dar:</b> desmarque o que não quer dar (um ovo de 200 Robux, por exemplo). Ele some das sugestões, do Plano e das notificações de anúncio. A escolha fica salva.</li>
+    <li><b>Itens para dar:</b> desmarque o que não quer dar (um ovo de 200 Robux, por exemplo). Ele some das sugestões, das Ideias e das notificações de anúncio. A escolha fica salva.</li>
     <li><b>Partes da lista:</b> <b>Do aviso</b> (o anúncio da notificação que você tocou), <b>Alvos</b>, <b>Pedem seus itens</b>, <b>Boas para você</b>, <b>Conferindo vendas</b> (ainda sem as vendas de um item; esvazia sozinha) e <b>Outros</b>, fechada, com item de giro vermelho no Recebo. Item vermelho no Dou não conta: dar um item parado é bom para você.</li>
-    <li><b>Linha fechada:</b> o jogador, a forma e há quanto tempo; <b>Dou</b> e <b>Recebo</b> com o value total, as fotos e as <b>vendas por dia</b>; e o bloco da %, na cor do veredito: verde vale a pena, neutro é justa, laranja pede cuidado e rosa não vale. Dou tracejado = montado pelo app.</li>
+    <li><b>Linha fechada:</b> o jogador, a forma e há quanto tempo; <b>Dou</b> e <b>Recebo</b> com o value total, as fotos e as <b>vendas por dia</b>; e o bloco da %, na cor do veredito: verde vale a pena, neutro é justa, laranja pede cuidado e vermelho não vale. Dou tracejado = montado pelo app.</li>
     <li><b>Cartão aberto:</b> embaixo da trade, <b>Abrir trade</b>, <b>Fechar</b> e <b>Próximo anúncio</b> (abre o seguinte ainda não aberto); depois, RAP, Value e Best de cada item (toque para abrir a tela dele). O toque no nome, em cima, também fecha.</li>
     <li><b>Abrir trade:</b> copia a colinha (o que dar e o que receber), abre o Roblox e marca o anúncio por ${cfg.ANUNCIO_JA_ABRI_DIAS || 4} dias. Ao fechar o cartão, ele fica <b>compacto</b>, com "✓ Aberta", e desce para o fim da parte dele. O app só sabe que você abriu, não se mandou. Abriu por engano? No cartão, toque em <b>✓ Aberta</b> e em <b>Desmarcar</b>.</li>
     <li><b>Sem repetidos:</b> a mesma pessoa repostando o mesmo anúncio aparece uma vez só. Pessoas diferentes com a mesma trade viram um cartão ("3 pessoas"). Aberto, ele mostra a <b>pessoa da vez</b>: cada <b>Abrir trade</b> passa sozinho para a próxima, sem mover a tela. Toque num nome para escolher outra.</li>
     <li><b>Cores das vendas por dia (giro):</b> a régua junta as vendas com o value do item (ou o RAP, sem value). <span class="pos">Verde</span> = gira bem: até ${num(gv[0])} de value com ${vv[0]} ou mais por dia; de ${num(gv[0])} a ${num(gv[1])}, ${vv[1]} ou mais; acima de ${num(gv[1])}, ${vv[2]} ou mais. <span class="neg">Vermelho</span> = trava: abaixo de ${num(gr)} com menos de ${dec(rv[0])} por dia; de ${num(gr)} para cima com menos de ${dec(rv[1])}. Cinza = o meio. Enquanto as vendas não chegam ("…"), demanda ${dvTxt} já conta como vermelho.</li>
     <li><b>Sinais de risco (bolinha laranja na foto):</b> <b>↑</b> num item que você dá = o Best está acima do RAP; você daria um item que vai valorizar. <b>↓</b> num item que você recebe = o value está ${pct(rp)} ou mais acima do RAP e do Best; ele pode cair.</li>
-    <li><b>Alvos:</b> itens que você quer. Marque na tela do item ou em Mais &gt; <b>Alvos</b>, no <b>+ Adicionar</b>. Todo anúncio que oferece um alvo aparece, mesmo com giro vermelho.</li>
-    <li><b>Alvo com Robux:</b> quando os seus itens não bastam, o app diz quantos <b>Robux colocar</b> (no máximo metade do value dos itens; quem recebe fica com ${fica}%) e quantos <b>faltam</b> no saldo do Perfil. Se nem assim dá, a linha diz <b>Ainda não alcança</b>.</li>
+    <li><b>Alvos:</b> itens que você quer. Marque na tela do item ou em Itens &gt; <b>Metas</b>, no <b>+ Adicionar</b>. Todo anúncio que oferece um alvo aparece, mesmo com giro vermelho.</li>
+    <li><b>Alvo com Robux:</b> quando os seus itens não bastam, o app diz quantos <b>Robux colocar</b> (no máximo metade do value dos itens; quem recebe fica com ${fica}%) e quantos <b>faltam</b> no saldo salvo em Itens. Se nem assim dá, a linha diz <b>Ainda não alcança</b>.</li>
     <li><b>Atualizar:</b> os anúncios são buscados ao abrir a aba (no máximo a cada ${cfg.ANUNCIOS_CACHE_MIN} min) e no ↻ (a cada 30 s), que diz quantos novos chegaram. Ficam guardados por ${cfg.ANUNCIOS_GUARDAR_HORAS}h e podem já ter sido fechados. A lista mostra ${cfg.ANUNCIOS_MAX_NA_LISTA || 40} por vez; <b>Ver mais</b> traz os próximos.</li>
   </ul>
 
-  <h3 id="aj-plano">Plano</h3>
-  <p>Trocas para o inventário crescer, em 3 abas: <b>Downgrade</b>, <b>Upgrade</b> e <b>Na faixa</b>. Em cima, o value dos seus itens livres (sem hold e marcados em Itens para dar) e os Robux salvos no Perfil. O número grande de cada aba é quantas trocas ela tem agora.</p>
+  <h3 id="aj-plano">Ideias</h3>
+  <p>Ficam em Trades &gt; <b>Ideias</b>. Trocas para o inventário crescer, em 3 abas: <b>Downgrade</b>, <b>Upgrade</b> e <b>Na faixa</b>. Em cima, o value dos seus itens livres (sem hold e marcados em Itens para dar) e os Robux salvos em Itens. O número grande de cada aba é quantas trocas ela tem agora.</p>
   <ul class="aj-lista">
     <li><b>O que entra:</b> só troca que o Avaliar aprova ("Troca justa" ou melhor), recebendo itens com demanda ${(cfg.PLANO_DEMANDA_MIN != null ? cfg.PLANO_DEMANDA_MIN : 2) >= 3 ? 'Alta ou Incrível' : 'Normal para cima'}, giro verde ou médio, sem projected, sem hyped e sem value muito acima do RAP. No Upgrade, item com value caindo também fica de fora. Sem demanda no Rolimon's, ela é <b>estimada pelas vendas</b>, e o app avisa.</li>
     <li><b>Downgrade:</b> você dá 1 item e recebe 2 ou 3, ganhando de ${opPedir}.</li>
-    <li><b>Upgrade:</b> você paga de ${opDar} para subir: <b>vários por 1</b>, <b>itens + Robux por 1</b> ou <b>1 por 1</b> (com Robux, se precisar). Os Robux vão até o saldo do Perfil e até metade do value dos seus itens; quem recebe fica com ${fica}%. Sem Robux salvos, o 1 por 1 é por um item parecido.</li>
+    <li><b>Upgrade:</b> você paga de ${opDar} para subir: <b>vários por 1</b>, <b>itens + Robux por 1</b> ou <b>1 por 1</b> (com Robux, se precisar). Os Robux vão até o saldo salvo em Itens e até metade do value dos seus itens; quem recebe fica com ${fica}%. Sem Robux salvos, o 1 por 1 é por um item parecido.</li>
     <li><b>Quase dá:</b> embaixo do Upgrade, as trocas que fechariam com um pouco mais de Robux, e quanto falta.</li>
     <li><b>Na faixa:</b> itens bons com value de 80% a 125% do seu maior item livre.</li>
     <li><b>Avaliar:</b> leva a troca para o Avaliar, já montada. Toque num item para abrir a tela dele.</li>
@@ -105,7 +107,7 @@ function capitulo4(cfg) {
   </ul>
 
   <h3 id="aj-diario">Diário de trades</h3>
-  <p>Abre por Mais &gt; <b>Diário de trades</b>. A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no topo do Perfil: <b>"Você fez esta trade?"</b>.</p>
+  <p>Abre por Trades &gt; <b>Diário</b>. A cada consulta (painel e widget), o app compara os seus itens com os da vez anterior. Quando itens saem e outros entram, ele pergunta no Início: <b>"Você fez esta trade?"</b>.</p>
   <ul class="aj-lista">
     <li><b>A pergunta:</b> o que saiu → o que entrou e a diferença pelo value de hoje. Responda "Sim, fiz" ou "Não foi trade". Toque na faixa para ver os itens e, se quiser, pôr os Robux que você deu ou recebeu.</li>
     <li><b>Período:</b> <b>7d</b>, <b>30d</b> ou <b>Tudo</b> muda a tela toda: lucro, gráfico, números e lista. O app lembra a escolha.</li>
@@ -123,7 +125,7 @@ function capitulo4(cfg) {
     <li><b>Anúncio que pede item seu:</b> no "Vale muito" ou com overpay a partir de ${cfg.NOTIF_OVERPAY_MIN_PCT}% e ${cfg.NOTIF_OVERPAY_MIN_VALUE} de value (vale também no 1 por 1), quando o item principal que você recebe gira (1 venda por dia ou mais; sem esse dado, demanda Normal ou melhor). Não avisa item hyped, value muito acima do RAP nem item desmarcado em Itens para dar.</li>
     <li><b>Item seu dispara ou cai:</b> RAP +${cfg.DISPARO_RAP_ALTA_PCT}% ou −${cfg.DISPARO_RAP_QUEDA_PCT}% em 24h, value ou demanda mudou, ou virou projected.</li>
     <li><b>Saiu do hold:</b> na hora em que o item já pode ser trocado.</li>
-    <li><b>Alvo:</b> o value dele subiu ou caiu, ou um anúncio oferece o alvo numa trade que fecha com os seus itens livres (mais Robux, até o saldo do Perfil).</li>
+    <li><b>Alvo:</b> o value dele subiu ou caiu, ou um anúncio oferece o alvo numa trade que fecha com os seus itens livres (mais Robux, até o saldo salvo em Itens).</li>
     <li><b>Limite:</b> no máximo ${cfg.NOTIF_MAX_DIA} avisos de anúncio e de alvo por dia, até ${cfg.NOTIF_OVERPAY_MAX_DIA} deles só de overpay. A mesma pessoa ou trade igual espera ${cfg.NOTIF_REPETIR_H}h.</li>
   </ul>
 
@@ -131,7 +133,7 @@ function capitulo4(cfg) {
   <p>Três tamanhos, sempre em preto: o <b>RAP</b> grande no topo, com quanto mudou em 24h, e a lista dos seus maiores itens com <b>RAP</b>, <b>Value</b> e <b>24h</b>. O pequeno e o médio mostram 3 itens (o pequeno, só RAP e 24h); o grande, até ${cfg.WIDGET_MAX_ITENS_GRANDE}. A coluna Value só aparece quando algum item tem value. Item em hold leva a etiqueta lilás. O widget pede para atualizar a cada ${cfg.WIDGET_ATUALIZAR_MIN} min, mas quem decide a hora é o iOS.</p>
 
   <h3 id="aj-diag">Diagnóstico</h3>
-  <p>Em Mais &gt; Diagnóstico (com a versão do app). Se algo der errado, abra, toque em <b>Copiar diagnóstico</b> e mande para quem cuida do app.</p>
+  <p>Em Ajustes &gt; Diagnóstico (com a versão do app). Se algo der errado, abra, toque em <b>Copiar diagnóstico</b> e mande para quem cuida do app.</p>
   ${subir()}
 </section>`;
 }
@@ -225,7 +227,7 @@ function perguntas(cfg) {
     ['O que quer dizer "W or L?"', 'É "essa trade é boa?". W = ganhou, F = justa, L = perdeu. O Avaliar mostra a letra ao lado do veredito.', 'aj-girias', 'Ver as gírias'],
     ['Pediram para eu mandar primeiro ou entrar num site para "verificar". E agora?', 'Não faça. Isso é golpe. Trade só pela janela oficial do Roblox, e login só no roblox.com.', 'aj-cap5', 'Ver os golpes comuns'],
     ['Item raro sempre vale a pena?', 'Não. Raridade sem procura também trava. Olhe a demanda e se as pessoas trocam esse item.', 'aj-liquidez', 'Ver o que gira e o que trava'],
-    ['Para que serve o botão Caçar donos?', 'Ele fica na tela do item e abre uma fila de donos, um por vez, já com a trade pronta: um downgrade seu (você dá 1 e recebe 2 ou 3 peças dele, ganhando de 9,5% a 12%) ou, se não fechar, um upgrade (você paga de 1% a 5%). Os Robux sugeridos saem do saldo salvo no Perfil.', null, null],
+    ['Para que serve o botão Caçar donos?', 'Ele fica na tela do item e abre uma fila de donos, um por vez, já com a trade pronta: um downgrade seu (você dá 1 e recebe 2 ou 3 peças dele, ganhando de 9,5% a 12%) ou, se não fechar, um upgrade (você paga de 1% a 5%). Os Robux sugeridos saem do saldo salvo em Itens.', null, null],
     ['Quais donos entram na fila do Caçar donos?', 'Só Premium que pegaram o item há até 90 dias e estão ativos: mexeram nele há até 30 dias ou anunciam no Rolimon\'s. Quem oferece o item num anúncio vem primeiro. Ficam de fora quem está em hold e quem você já abriu (por ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias). A busca segue sozinha até 30 trades boas; se o Rolimon\'s pedir uma pausa, ela continua depois sem perder a fila.', null, null],
     ['Abri a trade no Caçar donos, mas não mandei. E agora?', 'Toque em Não mandei: a marca sai e a pessoa continua na fila. O app não manda nada por você; ele só sabe que você abriu a trade.', null, null],
     ['O app garante lucro?', 'Não. Ele dá uma segunda opinião com regras práticas da comunidade. A decisão é sempre sua.', null, null],

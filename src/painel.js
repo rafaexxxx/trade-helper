@@ -6,7 +6,7 @@ const widget = require('widget');
 
 // O resto só é carregado em executar(), DEPOIS de o widget decidir se roda no modo
 // leve (que não usa nada disto): carregar tudo pesa e o iOS corta o widget por isso.
-let api, avaliador, anuncios, diario, notificacoes, disparos, cartao, chegada, temas, velho;
+let api, avaliador, anuncios, diario, notificacoes, disparos, cartao, chegada, velho;
 let html, spam, resumo, quando; // só o app
 function carregarModulos(noWidget) {
   api = require('api');
@@ -17,7 +17,6 @@ function carregarModulos(noWidget) {
   disparos = require('disparos');
   cartao = require('cartao');
   chegada = require('chegada');
-  temas = require('temas');
   velho = require('velho');
   if (noWidget) return;
   html = require('html');
@@ -190,12 +189,10 @@ function textoAbertura(a) {
   return t;
 }
 
-// v8.14.0: tira dos ajustes a conta 2 e o tema salvos (as duas coisas saíram) e
-// limpa o que a conta 2 deixou (chegadas2.json e avisos pendentes "hold2-").
-// v8.15: o tema voltou com 2 opções (Dark Aero e OLED): só some se for outro valor.
-function limparContaETema(store, ajustes) {
+// v8.14.0: tira dos ajustes a conta 2 e limpa o que ela deixou (chegadas2.json e
+// avisos pendentes "hold2-").
+function limparConta2(store, ajustes) {
   delete ajustes.conta2;
-  if (!temas.valido(ajustes.tema)) delete ajustes.tema;
   try {
     store.gravar('ajustes', ajustes);
   } catch (e) {
@@ -409,12 +406,11 @@ async function executar(ctx) {
 
   // v8.27.4: o app é só da conta do Rafael, em qualquer iPhone. A conta salva
   // no celular (de outra pessoa, ou um username pedido antes) é trocada pela
-  // dele, sem perguntar nada. O tema escolhido fica.
+  // dele, sem perguntar nada.
   if (ajustes.userId !== CONTA_FIXA.userId || ajustes.username !== CONTA_FIXA.username) {
-    const temaAntes = ajustes.tema;
     // DD-7: havia OUTRA conta salva: apaga o que era dela (retratos, resumo, disparos,
     // avisos, Sniper, Robux, Alvos, "já abri", chegadas...), para não comparar o
-    // inventário do Rafael com o dela. O Diário (já é por userId) e o tema ficam.
+    // inventário do Rafael com o dela. O Diário (já é por userId) fica.
     if (ajustes.userId && String(ajustes.userId) !== String(CONTA_FIXA.userId)) {
       const daContaAntiga = ['snapshot', 'historico_horario', 'resumo_visto', 'resumo_total', 'disparos', 'notificacoes', 'spam', 'robux', 'alvos', 'abertos', 'meusitens', 'chegadas', 'avatares'];
       for (const nome of daContaAntiga) {
@@ -426,16 +422,14 @@ async function executar(ctx) {
       }
     }
     ajustes = Object.assign({}, CONTA_FIXA);
-    if (temaAntes) ajustes.tema = temaAntes;
     try {
       store.gravar('ajustes', ajustes);
     } catch (e) {
       // sem gravar: troca de novo na próxima abertura
     }
   }
-  // v8.14.0: a conta 2 e a escolha de tema saíram. Quem tinha as duas salvas nos
-  // ajustes é limpo aqui (sem erro se não houver nada).
-  if (ajustes.conta2 || (ajustes.tema && !temas.valido(ajustes.tema))) limparContaETema(store, ajustes);
+  // v8.14.0: a conta 2 saiu. Quem a tinha salva é limpo aqui.
+  if (ajustes.conta2) limparConta2(store, ajustes);
 
   // v8.7.1: a carga de dados virou montarTudo(), para o ↻ do Perfil rodar tudo de
   // novo (ponte 'recarregar'). dados/itens/guardados/baseCatalogo ficam aqui fora
@@ -516,8 +510,6 @@ async function executar(ctx) {
     agora,
     versao: ctx.versao,
     sha: ctx.sha,
-    // v8.15: tema salvo (darkaero ou oled; o html.js cai no Dark Aero sem ele).
-    tema: ajustes.tema || null,
     diag: {
       versao: ctx.versao,
       commit: String(ctx.sha || '').slice(0, 7),
@@ -1604,7 +1596,7 @@ async function executar(ctx) {
       abaPedidaNoMeio = null;
       if (falhou && !mudou) {
         avisarRecarga(textoBloqueio() || 'sem resposta');
-      } else if (pediu || (mudou && est[0] === '0' && est[1] === 'inv' && !segurarTela)) {
+      } else if (pediu || (mudou && est[0] === '0' && (est[1] === 'inv' || est[1] === 'inicio') && !segurarTela)) {
         await trocarTela(pediu || est[1]);
       } else {
         await naPagina(pgPreparar, false);
@@ -1764,19 +1756,6 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'anuncios') === 0) {
       atenderAnuncios(url);
-      return false;
-    }
-    // v8.15: ponte do tema: PONTE + 'tema?t=<id>' grava ajustes.tema (darkaero ou oled).
-    if (url.indexOf(avaliador.PONTE + 'tema?') === 0) {
-      const m = /[?&]t=([a-z]+)/.exec(url);
-      if (m && temas.valido(m[1])) {
-        ajustes.tema = m[1];
-        try {
-          store.gravar('ajustes', ajustes);
-        } catch (e) {
-          // sem gravar: a página já trocou; volta ao salvo na próxima abertura
-        }
-      }
       return false;
     }
     if (url.indexOf(avaliador.PONTE) === 0) {

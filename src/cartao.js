@@ -534,7 +534,7 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-barra{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 0}
 .ti-titulo{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
 .ti-pe{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--borda)}
-.ti-voltar{display:block;width:100%;max-width:640px;margin:0 auto;padding:14px 16px;border-radius:var(--r-card);border:1px solid var(--card-borda);background:var(--card2);font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--acc-t);-webkit-tap-highlight-color:transparent}
+.ti-voltar{display:block;width:100%;max-width:640px;height:46px;margin:0 auto;padding:0 18px;border:0;border-radius:23px;background:none;box-shadow:inset 0 0 0 1.5px var(--fio);font-size:16px;font-weight:700;-webkit-tap-highlight-color:transparent}
 .ti-voltar:active{opacity:.7}
 .ti-titulo .thumb{flex:none;width:34px;height:34px;border-radius:var(--r-peca)}
 .ti-titulo b{min-width:0;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -586,11 +586,6 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 #tela-item .ti-leg{gap:6px;padding-top:0;border-top:0}
 #tela-item .ti-leg span{padding:7px 9px;border-radius:11px;background:var(--card2)}
 #tela-item .ti-leg b{font-family:var(--f-grifo,inherit);font-stretch:112%;font-size:15px;font-weight:800}
-#tela-item #ti-cacar{min-height:52px;padding:0 16px;border:0;border-radius:16px;background:var(--fg);box-shadow:none;color:var(--bg);font-size:16px;font-weight:900}
-#tela-item #ti-cacar::after{display:none}
-#tela-item .ti-links .ti-acao{border-radius:16px;background:var(--card2);border:1px solid var(--borda);color:var(--fg);font-weight:800}
-#tela-item #ti-remover{border-radius:16px;background:none;border:1.5px solid var(--neg);color:var(--neg);font-weight:800}
-#tela-item .ti-voltar{border-radius:16px;font-weight:800}
 .ti-graf{display:flex;flex-direction:column;gap:6px;padding:12px 12px 8px;border-radius:var(--r-card);background:var(--card);border:1px solid var(--card-borda)}
 .ti-graf small{font-size:12.5px;font-weight:700;color:var(--sub)}
 .ti-graf svg{display:block;width:100%;height:auto;overflow:visible}
@@ -618,8 +613,8 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 .ti-bloco h3{margin:0;font-size:12.5px;font-weight:700;color:var(--sub)}
 .ti-links{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* v8.8.0: o visual dos botões vem da classe .btn (um estilo só em todos os temas);
-   aqui só o tamanho (44 px) e o encaixe. */
-.ti-acao{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;padding-top:0;padding-bottom:0;line-height:1.2;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+   aqui só o encaixe. */
+.ti-acao{display:flex;width:100%;line-height:1.2;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .ti-acao.btn.sec.ti-perigo{color:var(--neg)}
 /* v7.8: botão de alvo (cheio quando o item é alvo). v7.9 (IT-3): compacto,
    embaixo do nome, mira + palavra curta. */

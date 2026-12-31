@@ -4,7 +4,7 @@ function css() {
   return `
 /* ===== Aba Anúncios (protótipo anuncios-v2, 28/12) =====
    Cor com um sentido só: verde bom, rosa ruim, laranja risco, lilás hold/alvo, azul RAP.
-   Cantos 22 (cartão), 16 (bloco) e 10 (foto). Só variáveis do tema (OLED e Dark Aero).
+   Cantos 22 (cartão), 16 (bloco) e 10 (foto). Só variáveis de temas-base.js.
    As classes da linha (.an-lx, .an-mo, .an-gan, .an-etq...) a Ajuda também usa. */
 .an-tr{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* Toque: sem o zoom de toque duplo do iPhone. */
@@ -34,9 +34,7 @@ function css() {
 .an-parte h2{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-size:17px;line-height:1.2}
 .an-parte span{font-size:13px;font-weight:600;color:var(--sub)}
 .an-r4{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;border:1px solid var(--borda);border-radius:16px;background:var(--card);font-size:15px;font-weight:700}
-.an-grupo{display:flex;flex-direction:column;padding:7px;border:1px solid var(--borda);border-radius:22px;background:var(--card);box-shadow:var(--sombra);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
-/* O degrau de 4px do G1 (PECAS em html-css.js, com !important) não vale no mosaico. */
-#aba-anuncios .an-grupo{border-bottom-width:1px!important}
+.an-grupo{display:flex;flex-direction:column;padding:7px;border:1px solid var(--borda);border-radius:22px;background:var(--card);box-shadow:var(--sombra)}
 .an-lx{display:flex;flex-direction:column;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .an-lx-top{display:flex;align-items:center;gap:8px;min-width:0;min-height:50px;padding:0 4px 6px 7px}
 .an-av{flex:none;display:flex;padding-left:8px}
@@ -114,10 +112,7 @@ function css() {
 .an-vez small{display:block;font-size:11px;font-weight:600;color:var(--sub);white-space:nowrap}
 .an-vez .c{flex:none;font-size:13px;font-weight:600;color:var(--sub)}
 .an-vez strong{font-size:20px;font-weight:800;color:var(--fg)}
-#aba-anuncios .an-pri{display:flex;width:100%;height:52px;border-radius:16px;font-size:17px;font-weight:800;text-decoration:none}
-/* OLED: o .btn do tema é só contorno; aqui é o botão principal, cheio. */
-[data-tema=oled] #aba-anuncios .an-pri{border:0;background:var(--acc-fundo);color:var(--on-acc)}
-[data-tema=oled] #aba-anuncios .an-pri:active{background:var(--acc-press)}
+#aba-anuncios .an-pri{display:flex;width:100%;text-decoration:none}
 .an-secs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:8px}
 .an-sec{width:100%;height:44px;padding:0 8px;border:0;border-radius:16px;background:color-mix(in srgb,var(--fg) 9%,var(--card2));color:var(--fg);font-size:15px;font-weight:700;white-space:nowrap}
 .an-sec:active,.an-sp:active{background:color-mix(in srgb,var(--fg) 16%,var(--card2))}
@@ -181,15 +176,16 @@ function css() {
 .an-vermais{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}
 .an-vermais p{margin:0;font-size:13px;color:var(--sub)}
 /* ---------- Avisos, volta do Roblox e mini-menu ---------- */
-/* FX-2 (16/12): toast "Colinha copiada" (Perfil, Diário e painel usam o mesmo). */
-.an-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);transform:translate(-50%,8px);padding:9px 16px;border-radius:18px;background:var(--card2);border:1px solid var(--borda);color:var(--fg);font-size:13px;font-weight:700;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
-.an-toast.on{opacity:1;transform:translate(-50%,0)}
+/* Mensagem acima do menu (Anúncios, Itens, Diário e painel usam a mesma). */
+.an-toast{position:fixed;left:16px;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px);z-index:60;width:calc(100% - 32px);max-width:412px;min-height:48px;margin:0 auto;padding:12px 16px;border:1px solid #4a3488;border-radius:16px;background:var(--fundo-roxo);color:var(--fg);font-size:16px;line-height:22px;font-weight:600;text-align:left;transform:translateY(8px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.an-toast.on{opacity:1;transform:none}
 /* Volta do Roblox: destaque leve no cartão ou, no grupo, na linha da pessoa. */
 .an-volta{animation:anVolta 2.4s ease-out}
 @keyframes anVolta{0%,35%{box-shadow:0 0 0 2px var(--acc)}100%{box-shadow:0 0 0 2px transparent}}
 .an-sp.an-volta{animation-name:anVoltaSp}
 @keyframes anVoltaSp{0%,35%{box-shadow:inset 0 0 0 2px var(--acc)}100%{box-shadow:inset 0 0 0 2px transparent}}
-.an-mn{position:fixed;z-index:70;width:190px;padding:4px;border:1px solid var(--borda);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+/* Balão. */
+.an-mn{position:fixed;z-index:70;width:190px;padding:4px;border:1px solid var(--fio);border-radius:18px;background:#000;box-shadow:0 12px 32px #000c}
 .an-mn button{display:block;width:100%;min-height:46px;margin:0;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--fg);font:inherit;font-size:15px;font-weight:600;text-align:left}
 .an-mn button:active{background:var(--card2)}
 @media (prefers-reduced-motion: reduce){#an-atualizar.buscando svg,.an-esq i{animation:none}.an-toast,.an-chev svg{transition:none}.an-volta{animation:none;outline:2px solid var(--acc)}.an-sp.an-volta{outline-offset:-2px}}
@@ -201,11 +197,8 @@ function css() {
 .an-mo .an-mira.na-foto{background:var(--hold);color:var(--on-hold,var(--on-status));box-shadow:0 0 0 2px var(--card2)}
 #diag-anuncios{white-space:pre-wrap;overflow-wrap:anywhere}
 /* ===== Folhas Filtrar e Ordem ===== */
-.folha .op.on{font-weight:700}
-.folha .op.on::after{content:"  ✓"}
-.an-fl{position:fixed;left:0;right:0;bottom:0;max-height:75vh;display:flex;flex-direction:column}
-.an-fl-info{margin:0 16px 10px;font-size:13px;color:var(--sub)}
-.an-fl-lista{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 14px}
+.an-fl-info{margin:0 0 10px;font-size:13px;color:var(--sub)}
+.an-fl-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #af-p-item,#af-p-dar{flex:1;min-height:0;display:flex;flex-direction:column}
 /* v8.30: os itens em grade de 2 (foto grande); marcado = borda verde e ✓. */
 #an-fl-lista,#am-lista{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
@@ -223,12 +216,8 @@ function css() {
 #am-lista .an-fl-op:not(.on) .an-fl-txt{color:var(--sub)}
 .am-ck{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:22px;height:22px;border:2px solid var(--borda);border-radius:50%;font-size:12px;font-weight:700;color:transparent}
 #am-lista .an-fl-op.on .am-ck{background:var(--pos);border-color:var(--pos);color:var(--on-status)}
-#af-modo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 14px 10px;padding:0;background:none!important;border:0!important;box-shadow:none!important}
-#af-modo button{min-height:46px;border:1px solid var(--borda)!important;border-radius:12px!important;background:var(--card)!important;color:var(--sub)!important;font-size:13.5px;font-weight:800}
-#af-modo button.on{background:var(--pos)!important;border-color:var(--pos)!important;color:var(--on-status)!important}
-/* Folha Ordem: 3 blocos; o escolhido com borda verde. */
-#ao-folha .op{min-height:52px;margin-bottom:6px;padding:0 14px;border:1px solid var(--borda);border-radius:14px;background:var(--card);text-align:left;font-size:15px;font-weight:700}
-#ao-folha .op.on{border-color:var(--pos);color:var(--pos);font-weight:800}
+#af-modo{margin-bottom:10px}
+#ao-folha .op+.op{margin-top:8px}
 /* ===== Tela "Alvos" (abaixo da tela do item, que abre por cima) e a busca =====
    O 1º grande (linha inteira), os outros 2 por linha; o último sozinho ocupa a linha
    inteira. Voltar e Adicionar juntos embaixo. */
@@ -259,7 +248,7 @@ html.al-aberta,html.al-aberta body{overflow:hidden}
 .al-x:active{background:var(--card2)}
 .al-mo .vazio{grid-column:1/-1;margin:0;padding:16px}
 .al-pe{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;max-width:640px;margin:0 auto}
-.al-pe .ti-voltar,.al-pe .ti-acao{margin:0;min-height:52px}
+.al-pe .ti-voltar,.al-pe .ti-acao{margin:0}
 #alb-fundo{z-index:46}
 #alb-folha{z-index:47}
 #alb-folha .an-ft .thumb{width:40px;height:40px;border-radius:10px}

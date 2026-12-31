@@ -192,14 +192,11 @@ function css() {
 .rs-pill.pos{background:var(--pos);color:var(--on-status)}
 .rs-pill.neg{background:var(--neg);color:var(--on-status)}
 .rs-pill.mut{background:var(--card2);color:var(--sub)}
-#rs-fundo{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.4)}
-#rs-folha{position:fixed;left:0;right:0;bottom:0;height:auto;max-height:88%;box-sizing:border-box;z-index:70;background:var(--folha);border-top:1px solid var(--heroi-borda,var(--borda));border-radius:var(--r-folha,22px) var(--r-folha,22px) 0 0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 20px);overflow:auto;overscroll-behavior:contain;transform:translateY(105%);transition:transform .3s;color:var(--fg)}
-#rs-folha.v{transform:none}
-#rs-fundo.oculto{display:none}
+/* A janela e o véu são os de html-css.js. */
+#rs-fundo{z-index:69}
+#rs-folha{z-index:70}
+#rs-folha:not(.v){display:none}
 /* v8.23 (protótipo R-A): frase no topo, blocos empilhados, ritmo de 12px. */
-.rs-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.rs-topo h4{margin:0;padding-top:0;font-family:var(--f-grifo);font-weight:800;font-size:var(--fs-5);color:var(--fg)}
-.rs-x{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font-size:18px;font-weight:500;cursor:pointer}
 #rs-corpo{display:flex;flex-direction:column;gap:12px}
 .rs-fr{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;font-size:27px;line-height:1.12;letter-spacing:-.01em}
 .rs-fr em{font-style:normal;color:var(--pos)}
@@ -241,7 +238,7 @@ function css() {
 
 // A linha entra pelo script (logo depois do cartão do avatar), então o html fixo só traz a folha.
 function html() {
-  return '<div id="rs-fundo" class="oculto"></div><div id="rs-folha"><div class="rs-topo"><h4 id="rs-sub">Resumo</h4><button type="button" class="rs-x" id="rs-x" aria-label="Fechar">✕</button></div><div id="rs-corpo"></div></div>';
+  return '<div id="rs-fundo" class="oculto"></div><div id="rs-folha"><div class="rs-topo"><h4 id="rs-sub">Resumo</h4><button type="button" id="rs-x" aria-label="Fechar">✕</button></div><div id="rs-corpo"></div></div>';
 }
 
 function script(res) {

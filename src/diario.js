@@ -451,7 +451,7 @@ function idsDaPagina(pag) {
 // numa tela cheia própria, aberta pelo menu ⋯ > Diário de trades (só na conta
 // principal), no mesmo molde da tela do item.
 
-// Lugar no topo do Inventário: o aviso de "salvo" e as perguntas.
+// Lugar no topo do Início (v9): o aviso de "salvo" e as perguntas.
 function topo() {
   return '<div id="dia-ok" class="dia-ok oculto" role="status"></div><div id="dia-pend" class="dia-pend"></div>';
 }
@@ -500,7 +500,7 @@ function css() {
 .dia-pend:empty{display:none}
 .dia-ok{padding:12px 14px;border-radius:14px;background:var(--pos);color:var(--on-status);font-size:14px;font-weight:800}
 /* Pergunta (as duas formas): moldura com contorno azul. */
-.dia-q{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1.5px solid var(--rap);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.dia-q{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1.5px solid var(--rap)}
 .dia-lado{padding:8px 10px;border-radius:14px;background:var(--card2)}
 .dia-lado.rec{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
 .dia-rot{display:flex;justify-content:space-between;gap:10px;padding-bottom:4px;font-size:12px;font-weight:800;color:var(--sub)}
@@ -512,15 +512,12 @@ function css() {
 .dia-rbx label{grid-column:1/-1;padding:4px 6px 0;font-size:13px;font-weight:800}
 .dia-rbx label small{font-size:12px;font-weight:600;color:var(--sub)}
 .dia-rbx-lin{display:contents}
-.dia-rbx .seg{flex:none;margin:0}
-.dia-rbx .seg button{flex:none;min-height:44px;padding:0 12px;font-size:13px;font-weight:800}
-.dia-rbx input{box-sizing:border-box;width:100%;min-width:0;min-height:50px;margin:0;padding:0 12px;border:1px solid var(--borda);border-radius:12px;background:var(--card2);color:var(--fg);font:inherit;font-size:17px;font-weight:800;-webkit-appearance:none}
-.dia-rbx input:focus{outline:0;border-color:var(--rap)}
+.dia-rbx .seg button{padding:0 12px}
+.dia-rbx input{width:100%;min-width:0;height:46px;margin:0;padding:0 14px;border:1.5px solid var(--fio);border-radius:23px;background:none;color:var(--fg);font:inherit;font-weight:700;-webkit-appearance:none}
+.dia-rbx input:focus{outline:0;border-color:var(--roxo)}
 .dia-bts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dia-q .dia-bts .btn{min-height:50px;margin:0;padding:0 8px;border:0;border-radius:14px;background:var(--fg);color:var(--bg);box-shadow:none;font-size:15px;font-weight:800;text-transform:none;letter-spacing:0}
-.dia-q .dia-bts .btn.sec{background:var(--card2);color:var(--fg)}
-.dia-q .dia-bts .btn:active{opacity:.8}
-/* Pergunta curta (topo do Perfil): abre no toque. */
+.dia-bts .btn{padding:0 8px}
+/* Pergunta curta (Início): abre no toque. */
 .dq-lin{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:8px;min-height:64px;padding:4px 4px 4px 8px}
 .dq-txt{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dq-txt>b{font-size:15px;font-weight:800;line-height:1.2}
@@ -584,7 +581,7 @@ function css() {
 .dia-ic.g{background:var(--pos)}.dia-ic.p{background:var(--neg)}.dia-ic.b{background:var(--rap)}.dia-ic.l{background:var(--hold)}
 /* Cada trade: Dou | Recebo em cima, data e resultado embaixo. */
 .dia-trs{display:flex;flex-direction:column;gap:12px}
-.dt-tr{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1px solid var(--borda);-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
+.dt-tr{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
 .dt-mos{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 58px;gap:6px}
 .dt-l{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:26px 8px 10px;border-radius:14px;background:var(--card2);text-align:center}
 .dt-l.r{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
@@ -614,7 +611,6 @@ function css() {
 .dm-mais:active,.dm-val:active{opacity:.7}
 .dm-pe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:640px;margin:0 auto}
 .dm-pe .ti-voltar{margin:0}
-.dm-pe .dm-salvar{min-height:50px;border:0;border-radius:14px;background:var(--fg);color:var(--bg);box-shadow:none;font-size:15px;font-weight:800;text-transform:none;letter-spacing:0}
 #dm-corpo{gap:12px}
 .dm-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 8px 0 14px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
 .dm-lin label{font-size:15px;font-weight:800}
@@ -737,7 +733,7 @@ function script(dadosJson, ponteJson, miniJson) {
   // como no Perfil), para o dedo acostumado não errar.
   function robuxCampo(pref, p, r){
     return '<div class="dia-rbx"><label for="' + pref + p.id + '">Robux <small>(opcional: o que caiu ou saiu da conta)</small></label>' +
-      '<div class="dia-rbx-lin"><div class="seg peq"><button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Dou</button>' +
+      '<div class="dia-rbx-lin"><div class="seg"><button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Dou</button>' +
       '<button type="button" data-modo="rec" class="' + (r.modo === 'rec' ? 'on' : '') + '">Recebo</button></div>' +
       '<input id="' + pref + p.id + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(r.txt) + '"></div></div>';
   }
@@ -833,7 +829,7 @@ function script(dadosJson, ponteJson, miniJson) {
   function desenharSecao(){
     if (D.ilegivel) {
       $('dia-secao').innerHTML = '<div class="dia-vazio erro"><b>O Diário não abriu</b><span>O arquivo das trades está ilegível, e a cópia também. Nada foi apagado, e o app não grava nada por cima enquanto estiver assim.</span>' +
-        '<span>Feche e abra o app. Se continuar, toque em Mais > Diagnóstico > Copiar diagnóstico.</span></div>';
+        '<span>Feche e abra o app. Se continuar, toque em Ajustes > Diagnóstico > Copiar diagnóstico.</span></div>';
       return;
     }
     var l = D.trades;
@@ -895,8 +891,8 @@ function script(dadosJson, ponteJson, miniJson) {
       h += '<p class="nota">Lucro = value de hoje do que entrou − do que saiu + Robux que caiu ou saiu da conta. Toque numa trade para ver os itens. Mais detalhes na Ajuda.</p>';
     } else {
       h += '<div class="dia-vazio"><b>Nenhuma trade ainda</b><span>' + (D.comecou
-        ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade. Para registrar uma trade antiga, toque no + lá em cima.'
-        : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no topo do Perfil se foi uma trade.') + '</span></div>';
+        ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no Início se foi uma trade. Para registrar uma trade antiga, toque no + lá em cima.'
+        : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no Início se foi uma trade.') + '</span></div>';
     }
     $('dia-secao').innerHTML = h;
   }
@@ -906,7 +902,6 @@ function script(dadosJson, ponteJson, miniJson) {
     if (mais) mais.classList.toggle('oculto', !D.comecou);
     desenharPerguntas();
     desenharSecao();
-    if (window.thAoMudarDiario) { try { window.thAoMudarDiario(D.pendentes.length, D.ilegivel); } catch (e) {} }
   }
   // O último estado confirmado pelo arquivo: se a ponte recusar, a tela volta para ele.
   var certo = { trades: D.trades.slice(), pendentes: D.pendentes.slice() };
@@ -983,7 +978,7 @@ function script(dadosJson, ponteJson, miniJson) {
       var r = robuxDe(id);
       D.trades.unshift({ id: p.id, data: p.data, saiu: p.saiu, entrou: p.entrou, robux: r });
       ponte('acao=sim&id=' + id + '&r=' + r);
-      avisoOk('Trade salva no Diário (Mais > Diário de trades).');
+      avisoOk('Trade salva no Diário (Trades > Diário).');
     } else {
       ponte('acao=nao&id=' + id);
     }

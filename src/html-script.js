@@ -1,5 +1,4 @@
-// Painel: script principal da pagina (abas, Perfil, Mais, Diagnostico). Parte de html.js (v8.3.6).
-// v8.14.0: sem a conta 2 e sem o menu de temas.
+// Painel: script principal da pagina (abas, Itens, Ajustes, Diagnostico). Parte de html.js (v8.3.6).
 // ATENCAO: a ordem das definicoes dentro do script importa; so mova o bloco inteiro.
 const avaliador = require('avaliador');
 const cartao = require('cartao');
@@ -22,24 +21,27 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
 
-  var abaAtual = 'inv';
+  var abaAtual = 'inicio';
 
-  // Abas (Perfil / Avaliar trade / Anúncios).
-  // v7.5: a aba 'inv' se chama "Perfil" (o id continua 'inv').
-  // v8.4: a aba Sniper saiu (uma aba "spam" lembrada volta para o Perfil).
-  // v8.24: a aba Plano voltou (plano.js).
-  var TITULOS = { inv: 'Perfil', avaliar: 'Avaliar trade', anuncios: 'Anúncios', plano: 'Plano' };
+  // v9: seções da página. No menu, "Trades" vale para avaliar e plano (Ideias), e abre a
+  // última das duas. Os ids inv, avaliar, anuncios e plano são os de sempre: as
+  // notificações, o ↻ e a aba lembrada usam esses nomes.
+  var TITULOS = { inicio: 'Início', inv: 'Itens', avaliar: 'Trades', plano: 'Trades', anuncios: 'Anúncios', ajustes: 'Ajustes' };
+  var ultimaTrades = 'avaliar';
+  function noMenu(x){ return x === 'avaliar' || x === 'plano' ? 'trades' : x; }
   function aba(x){
-    if (!TITULOS[x]) x = 'inv';
+    if (x === 'trades') x = ultimaTrades;
+    if (!TITULOS[x]) x = 'inicio';
+    if (noMenu(x) === 'trades') ultimaTrades = x;
     abaAtual = x;
+    $('tit').textContent = TITULOS[x];
     for (var nome in TITULOS) {
       var el = $('aba-' + nome);
       if (el) el.classList.toggle('oculto', nome !== x);
     }
     // v7.0: a página sabe a aba atual (o Avaliar prende a barra do veredito embaixo).
     document.body.setAttribute('data-aba', x);
-    marcarBarra();
-    metaHora();
+    marcarMenu();
     try { localStorage.setItem('aba', x); } catch (e) {}
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
@@ -47,36 +49,29 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     // v6.12: o Avaliar pede as vendas/dia dos itens da proposta quando é aberto.
     if (x === 'avaliar' && window.thAbrirAvaliar) { try { window.thAbrirAvaliar(); } catch (e) {} }
   }
-  // v7.2: embaixo do título, nos Anúncios, a hora da busca dos anúncios
-  // ("busca 14:05", que anuncios.js põe em window.thHoraAnuncios); nas outras
-  // abas, "Atualizado HH:MM".
-  // v7.9 (AN-1): nos Anúncios o título fica sem hora; a única hora da tela é a
-  // "Busca das HH:MM", colada no ↻ (anuncios.js).
-  // v8.26 (BC-1): sem o título grande nem a linha "Atualizado": a hora do Perfil
-  // fica no cartão (.pf-hora). A função continua porque os Anúncios a chamam.
-  function metaHora(){}
-  window.thMetaHora = metaHora;
-  // v7.0: barra de baixo. A tela atual fica marcada; com o "Mais" aberto, só ele.
-  var menuAberto = false;
-  function marcarBarra(){
-    var bs = document.querySelectorAll('#abas button[data-aba]');
-    for (var k = 0; k < bs.length; k++) {
+  // Acende a aba no menu e nas abas de dentro (.linha[data-sub], só as da aba atual).
+  function marcarMenu(){
+    var m = noMenu(abaAtual);
+    var ls = document.querySelectorAll('.linha[data-sub]');
+    for (var k = 0; k < ls.length; k++) ls[k].classList.toggle('oculto', ls[k].getAttribute('data-sub') !== m);
+    var bs = document.querySelectorAll('button[data-aba]');
+    for (k = 0; k < bs.length; k++) {
       var b = bs[k].getAttribute('data-aba');
-      var ativa = !menuAberto && b === abaAtual;
+      var ativa = b === m || b === abaAtual;
       bs[k].classList.toggle('on', ativa);
       if (ativa) bs[k].setAttribute('aria-current', 'page'); else bs[k].removeAttribute('aria-current');
     }
-    var m = $('mais');
-    if (m) m.classList.toggle('on', menuAberto);
   }
-  var botoesAba = document.querySelectorAll('#abas button[data-aba]');
+  // Trocar de aba começa do topo. As outras telas usam window.thAba('avaliar').
+  window.thAba = function(x){ aba(x); window.scrollTo(0, 0); };
+  var botoesAba = document.querySelectorAll('button[data-aba]');
   for (var k = 0; k < botoesAba.length; k++) {
-    botoesAba[k].addEventListener('click', function(){ aba(this.getAttribute('data-aba')); window.scrollTo(0, 0); });
+    botoesAba[k].addEventListener('click', function(){ window.thAba(this.getAttribute('data-aba')); });
   }
   // v6.2: aberto pelo toque na notificação -> começa na aba pedida (vale mais que a lembrada).
   var abaInicial = ${avaliador.serializar(r.abaInicial || null)};
-  if (abaInicial && TITULOS[abaInicial]) aba(abaInicial);
-  else try { var abaSalva = localStorage.getItem('aba'); if (abaSalva && abaSalva !== 'inv' && TITULOS[abaSalva]) aba(abaSalva); } catch (e) {}
+  if (!abaInicial || !TITULOS[abaInicial]) try { abaInicial = localStorage.getItem('aba'); } catch (e) {}
+  aba(abaInicial);
 
   // v6.10: o toque no item abre a tela do item (cartao.js, usada pelas duas contas
   // e pelo Avaliar), com os alertas e as mudanças do período no fim.
@@ -298,39 +293,16 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     }, 300000);
   });
 
-  // ---------- Menu "Mais" (v7.0: blocos) ----------
-  // v7.8: o bloco "Alvos" mostra quantos itens há.
-  function subtituloAlvos(){
-    var el = $('m-alvos-sub');
-    if (!el || !window.thAlvos) return;
-    var n = window.thAlvos.qtd();
-    el.textContent = n ? n + (n === 1 ? ' item que você quer' : ' itens que você quer') : 'Itens que você quer';
-  }
-  function abrirMenu(){
-    subtituloAlvos();
-    menuAberto = true;
-    marcarBarra();
-    $('m-fundo').classList.remove('oculto');
-    $('m-folha').classList.remove('oculto');
-  }
-  function fecharMenu(){
-    $('m-fundo').classList.add('oculto');
-    $('m-folha').classList.add('oculto');
-    menuAberto = false;
-    marcarBarra();
-  }
-  // Diagnóstico (v7.0: saiu do fim da página e fica no Mais).
+  // ---------- Metas, Diário, Ajuda e Diagnóstico ----------
   function fecharDiag(){
     $('d-fundo').classList.add('oculto');
     $('d-folha').classList.add('oculto');
   }
-  // v7.8: tela "Alvos" (desenhada pela aba Anúncios).
+  // Metas = a tela "Alvos" (desenhada pela aba Anúncios).
   if ($('m-alvos')) $('m-alvos').addEventListener('click', function(){
-    fecharMenu();
     if (window.thAbrirAlvos) window.thAbrirAlvos();
   });
   $('m-diag').addEventListener('click', function(){
-    fecharMenu();
     $('d-fundo').classList.remove('oculto');
     $('d-folha').classList.remove('oculto');
   });
@@ -385,26 +357,11 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   });
   $('d-fundo').addEventListener('click', fecharDiag);
   $('d-fechar').addEventListener('click', fecharDiag);
-  $('mais').addEventListener('click', abrirMenu);
-  $('m-fundo').addEventListener('click', fecharMenu);
-  $('m-cancelar').addEventListener('click', fecharMenu);
-  // ---------- Diário (v6.13: tela própria pelo menu ⋯) ----------
-  // O número de perguntas aparece no bloco ("1 pergunta esperando"); diario.js avisa quando muda.
-  window.thAoMudarDiario = function(n, ilegivel){
-    // v8.30 (Mosaico): o número fica grande no bloco (#m-dia-q) e o texto embaixo dele.
-    var el = $('m-dia-n');
-    if (el) el.textContent = ilegivel ? 'O arquivo não abriu' : n ? (n === 1 ? 'pergunta esperando' : 'perguntas esperando') + ' · lucro e trades' : 'Lucro e trades';
-    var q = $('m-dia-q');
-    if (q) q.textContent = n ? String(n) : '';
-  };
   if ($('m-diario')) $('m-diario').addEventListener('click', function(){
-    fecharMenu();
     if (window.thAbrirDiario) window.thAbrirDiario();
     else $('m-diag').click(); // o Diário não montou: o motivo está no Diagnóstico
   });
-  // ---------- Ajuda (v5.4) ----------
   $('m-ajuda').addEventListener('click', function(){
-    fecharMenu();
     if (window.thAbrirAjuda) window.thAbrirAjuda();
   });
 

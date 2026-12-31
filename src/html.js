@@ -13,9 +13,10 @@
 // "Mais" em blocos, com o Diagnóstico dentro; o Inventário virou uma Vitrine de
 // 2 colunas com um botão "Ordem" (Value, RAP, Vendas). Saíram a busca, o filtro
 // "Com alerta" e os chips de ordem.
-// v8.14.0: só o tema Dark Aero; sem a conta 2 e sem o menu de temas.
-// v8.15: voltam 2 temas (Dark Aero e OLED), escolhidos no menu Mais.
-const temas = require('temas');
+// v9: menu fixo embaixo com 5 abas (Início, Itens, Trades, Anúncios, Ajustes) e um
+// visual só. Por dentro as seções continuam inicio, inv, avaliar, plano, anuncios e
+// ajustes: Trades mostra "avaliar" ou "plano" (Ideias). O menu Mais acabou: Alvos (Metas)
+// abre no Itens, o Diário no Trades, Ajuda e Diagnóstico nos Ajustes.
 const avaliador = require('avaliador');
 const anuncios = require('anuncios');
 const ajuda = require('ajuda');
@@ -30,39 +31,24 @@ const { inventario } = require('html-inventario');
 const { CSS_BASE, CSS_G1 } = require('html-css');
 const { scriptPrincipal } = require('html-script');
 
-// v7.0: ícones da barra de baixo (os mesmos dos protótipos).
-const ICONES = {
-  // v7.5: o Inventário virou "Perfil" (ícone de pessoa).
-  inv: 'M12 3a4.5 4.5 0 110 9 4.5 4.5 0 010-9zM3.5 21c.6-4.6 4.2-7.5 8.5-7.5s7.9 2.9 8.5 7.5z',
-  avaliar: 'M11 3h2v2l7 1.5v2L23 14h-8l3-5.5-5-1V19h4v2H7v-2h4V7.5l-5 1L9 14H1l3-5.5v-2L11 5z',
-  anuncios: 'M4 9v6h4l9 5V4L8 9zM19 8.5a5 5 0 010 7z',
-  // v8.24: alvo (anéis; o miolo vazado sai do fill-rule evenodd).
-  plano: 'M12 3a9 9 0 110 18 9 9 0 010-18zM12 5a7 7 0 100 14 7 7 0 000-14zM12 8a4 4 0 110 8 4 4 0 010-8zM12 10a2 2 0 100 4 2 2 0 000-4z',
-  mais: 'M5 10a2 2 0 110 4 2 2 0 010-4zM12 10a2 2 0 110 4 2 2 0 010-4zM19 10a2 2 0 110 4 2 2 0 010-4z'
+// As 5 abas do menu: [nome, miolo do desenho 24x24]. A Ajuda usa os mesmos desenhos.
+const ABAS = {
+  inicio: ['Início', '<path d="M3.5 11 12 3.5 20.5 11v9.500H14.5V14.5h-5v6H3.500z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'],
+  inv: ['Itens', '<g fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></g>'],
+  trades: ['Trades', '<path d="M3.5 8.5H20M15.5 4 20 8.5 15.5 13M20.5 16H4M8.5 11.5 4 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'],
+  anuncios: ['Anúncios', '<path d="M3 9.500A1.500 1.500 0 0 1 4.5 8H8l8.500-4.500v16L8 15H4.500A1.500 1.500 0 0 1 3 13.500zM6 16h3.200l1.200 5H7.200z" fill="currentColor"/><path d="M19.500 8.500q2 3 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'],
+  ajustes: ['Ajustes', '<path d="M4 7h7M17 7h3M4 17h3M13 17h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="14" cy="7" r="2.7" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="17" r="2.7" fill="none" stroke="currentColor" stroke-width="2.2"/>'],
 };
 
-// v7.9 (auditoria MA-1): os blocos do Mais usavam letras (✎ ⇄ ◐ ? i), cada uma
-// com um peso; agora são desenhos da mesma família S1 (traço na cor do bloco).
-function icBloco(nome) {
-  const d = cartao.ICONES[nome];
-  return d ? '<svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' : '';
+function menuFixo() {
+  return '<nav id="menu">' + Object.keys(ABAS).map((id) =>
+    '<button type="button" data-aba="' + id + '"' + (id === 'inicio' ? ' aria-current="page"' : '') + '>' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' + ABAS[id][1] + '</svg>' + ABAS[id][0] + '</button>').join('') + '</nav>';
 }
 
-function botaoBarra(id, nome, aba) {
-  return '<button type="button"' + (aba ? ' data-aba="' + id + '"' : ' id="mais"') + (id === 'inv' ? ' class="on"' : '') + '>' +
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + ICONES[id] + '"/></svg><span class="lb">' + nome + '</span></button>';
-}
-
-function barra() {
-  // v7.1: ordem escolhida pelo Rafael (da direita para a esquerda, com o Inventário na ponta).
-  // v8.0: o Plano saiu (4 abas). v8.4: a aba Sniper saiu; o "Caçar donos" é um botão
-  // em cada item e a fila abre por cima de tudo, sem aba própria.
-  // v8.24: o Plano volta como aba própria (5 abas).
-  return '<div class="barra" id="barra"><nav class="seg abas" id="abas">' +
-    botaoBarra('mais', 'Mais', false) +
-    botaoBarra('avaliar', 'Avaliar', true) +
-    botaoBarra('anuncios', 'Anúncios', true) + botaoBarra('plano', 'Plano', true) + botaoBarra('inv', 'Perfil', true) +
-    '</nav></div>';
+// Ícone de traço (lista dos Ajustes e tela vazia).
+function traco(d) {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
 }
 
 function gerar(r, cfg) {
@@ -71,15 +57,15 @@ function gerar(r, cfg) {
   const menu = inv.menu;
   const tituloMud = inv.titulo;
   const dia = r.diario && r.diario.dados ? r.diario : null;
-  // O Diário deu erro ao montar: o bloco do Mais continua lá e avisa.
+  // O Diário deu erro ao montar: o botão continua no Trades e abre o Diagnóstico.
   const diaErro = !dia && !!(r.diario && r.diario.erro);
 
   return `<!doctype html>
-<html lang="pt-BR" data-tema="${temas.atual(r.tema)}"><head>
+<html lang="pt-BR"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Perfil</title>
+<title>Trade Helper</title>
 <script>
 // Sinal de vida (painel.js, vigiar): pronta | pintou | aba | estado | 1º erro.
 window.thErro = '';
@@ -88,10 +74,6 @@ window.thVida = function(){
   return (window.thPronta ? 1 : 0) + '|' + (window.thPintou ? 1 : 0) + '|' + ((document.body && document.body.getAttribute('data-aba')) || '') + '|' + document.readyState + '|' + window.thErro;
 };
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<!-- media=print: as fontes não seguram a tela (com internet fraca ela ficava preta). -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Montserrat:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,700&display=swap">
 <style>
 ${CSS_BASE}
 ${avaliador.css()}
@@ -106,12 +88,18 @@ ${resumo.css()}
 ${CSS_G1}
 </style></head><body>
 <p id="th-abrindo" style="position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;pointer-events:none">Abrindo…</p>
-${temas.ceu()}
 <div class="app">
+<header class="tit"><h1 id="tit">Início</h1></header>
+${av.erro ? '' : '<div class="linha oculto" data-sub="inv"><div class="seg"><button type="button" class="on">Tenho</button><button type="button" id="m-alvos">Metas</button></div></div>'}
+<div class="linha oculto" data-sub="trades"><div class="seg"><button type="button" data-aba="avaliar">Avaliar</button><button type="button" data-aba="plano">Ideias</button>${dia || diaErro ? '<button type="button" id="m-diario">Diário</button>' : ''}</div></div>
 
-<div id="aba-inv" class="aba">
-<div class="inv aba" id="inv-1">
+<div id="aba-inicio" class="aba">
 ${dia ? diario.topo() : ''}
+<div class="meio"><span class="ic">${traco('M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z')}</span><b>Nada para fazer agora</b><small>Trade boa e aviso aparecem aqui.</small></div>
+</div>
+
+<div id="aba-inv" class="aba oculto">
+<div class="inv aba" id="inv-1">
 ${inv.html}
 </div>
 </div>
@@ -120,28 +108,20 @@ ${avaliador.secao(cfg, av.base, av.erro)}
 ${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
 ${plano.secao(av.erro)}
 
+<div id="aba-ajustes" class="aba oculto">
+<button type="button" class="li" id="m-ajuda"><span class="foto">${traco('M6 3.5h12v17H6zM9.5 8h5M9.5 12h5M9.5 16h3')}</span><span><b>Ajuda</b><small>O que cada coisa quer dizer</small></span></button>
+<button type="button" class="li" id="m-diag"><span class="foto">${traco('M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18M12 7.5v5.500M12 16.5v.1')}</span><span><b>Diagnóstico</b><small>Versão ${esc(r.versao)}</small></span></button>
 </div>
 
-${barra()}
+</div>
+
+${menuFixo()}
 ${r.resumo ? resumo.html() : ''}
 ${dia ? diario.tela() : ''}
 ${cartao.tela()}
 ${spam.tela(cfg, av.erro)}
-<div id="m-fundo" class="fundo oculto"></div>
-<div id="m-folha" class="folha oculto">
-  <div class="fo-topo"><b>Mais</b><button type="button" class="fo-x" data-fecha="m-cancelar" aria-label="Fechar">✕</button></div>
-  <div class="blocos">
-    ${dia || diaErro ? '<button type="button" id="m-diario" class="m-dia"><span class="ic">' + icBloco('lapis') + '</span><span class="m-txt"><b class="m-q" id="m-dia-q"></b><b>Diário de trades</b><small id="m-dia-n">' + (dia ? 'Lucro e trades' : 'Não abriu · toque para ver o motivo') + '</small></span></button>' : ''}
-    <button type="button" id="m-ajuda" class="m-aj"><b>Ajuda</b><span class="ic">${icBloco('ajuda')}</span><small>Guia e perguntas rápidas</small></button>
-    ${av.erro ? '' : '<button type="button" class="m-al" id="m-alvos"><b>Alvos</b><span class="ic">' + cartao.MIRA + '</span><small id="m-alvos-sub">Itens que você quer</small></button>'}
-  </div>
-  <div class="m-tema"><p class="t-rot">Tema</p>
-  ${temas.escolha(r.tema)}</div>
-  <button type="button" class="op dg-op" id="m-diag">Diagnóstico · v${esc(r.versao)}</button>
-  <button type="button" class="op cancelar" id="m-cancelar">Fechar</button>
-</div>
 <div id="d-fundo" class="fundo oculto"></div>
-<div id="d-folha" class="folha dg oculto">
+<div id="d-folha" class="folha oculto">
   <div class="fo-topo"><b>Diagnóstico</b><button type="button" class="fo-x" data-fecha="d-fechar" aria-label="Fechar">✕</button></div>
   <p>Diagnóstico · v${esc(r.versao)} · ${esc(String(r.sha || '').slice(0, 7))} · dados: Rolimon's e Roblox · somente leitura</p>
   <button type="button" class="op" id="diag-copiar">Copiar diagnóstico</button>
@@ -160,7 +140,7 @@ ${spam.tela(cfg, av.erro)}
   <button type="button" class="op cancelar" id="d-fechar">Fechar</button>
 </div>
 ${av.erro ? '' : avaliador.folhas() + anuncios.folha()}
-${ajuda.secao(cfg, ICONES)}
+${ajuda.secao(cfg, ABAS)}
 
 ${scriptPrincipal(r, cfg, menu, tituloMud)}
 ${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos, r.spam && r.spam.robux) + plano.script(r.spam && r.spam.robux) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
@@ -169,7 +149,6 @@ ${resumo.script(r.resumo)}
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fecha]');if(b){var t=document.getElementById(b.getAttribute('data-fecha'));if(t)t.click();}});</script>
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${ajuda.script()}
-${temas.script(avaliador.PONTE)}
 ${dia ? diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {})) : ''}
 <script>
 // Fim da página: tudo acima já rodou.

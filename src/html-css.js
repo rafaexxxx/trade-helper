@@ -1,21 +1,18 @@
 // Painel: CSS base e CSS G1. Parte de html.js (v8.3.6).
 const temas = require('temas');
 
-// v7.1: seletor do tema escuro (as cores de upgrade/downgrade ficam mais claras nele).
-// v8.14.0: só existe o Dark Aero.
-const temasEscuros = '[data-tema=darkaero],[data-tema=oled]';
-
-// Paleta v4 (aprovada no protótipo L), agora em temas. Os nomes antigos (--cab,
-// --linha, --link, --rotulo) ficam como apelidos para nada sem cor escapar.
+// v9: as peças da base (título, abas, botões, campos, lista, menu) têm as medidas do
+// desenho guia-trade/prototipos/app-completo.html. As cores ficam em temas-base.js.
 const CSS_BASE = `
 ${temas.css()}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;color:var(--fg);font:16px/1.4 var(--f-ui);font-variant-numeric:tabular-nums;
-  background:var(--body-fundo);
-  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body{margin:0;min-height:100vh;color:var(--fg);font:17px/1.35 var(--f-ui);font-variant-numeric:tabular-nums;
+  background:var(--bg);padding:max(16px,env(safe-area-inset-top)) 16px 120px}
 button{font:inherit;color:inherit}
-.app{display:flex;flex-direction:column;gap:22px}
+.app{max-width:420px;margin:0 auto}
+.tit{display:flex;align-items:center;justify-content:space-between;gap:10px;height:48px;margin-bottom:8px}
+.linha{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .aba{display:flex;flex-direction:column;gap:12px}
 .oculto{display:none!important}
 .pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:var(--warn)}.sub{color:var(--sub)}.acc{color:var(--acc-t)}
@@ -30,24 +27,43 @@ button{font:inherit;color:inherit}
 .s1.pos{background:var(--pos)}.s1.neg{background:var(--neg)}.s1.warn{background:var(--warn)}.s1.cin{background:var(--sub)}
 .s1.pos,.s1.neg,.s1.warn,.s1.cin{color:var(--on-status)}
 
-h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:var(--t-largura,100%);font-size:var(--t-tam);font-weight:var(--t-peso);line-height:1.1;letter-spacing:-.02em;text-shadow:var(--t-sombra)}
+h1{margin:0;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.4px}
 /* v7.9: aviso de erro na cor do texto (o laranja ficou só para risco e hold). */
 .aviso{margin:0;color:var(--fg);font-size:14px;font-weight:600;line-height:1.4}
 
-.seg{display:flex;padding:3px;border-radius:var(--r-peca);background:var(--card2)}
-.seg button{flex:1;min-height:44px;padding:9px 4px;border:0;border-radius:calc(var(--r-peca) - 3px);background:none;color:var(--sub);font-size:var(--fs-3);font-weight:600}
-.seg button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.seg.abas button{font-size:var(--fs-2)}
-.seg.abas button.on{background:var(--acc-fundo);color:var(--on-acc);box-shadow:none}
-.seg.peq button,.seg.mini button{font-size:var(--fs-2);padding:7px 4px}
-.seg.mini button{min-height:44px}
+/* Abas de dentro da tela (.on ou aria-pressed = a aberta). */
+.seg{flex:none;display:flex;height:46px;padding:3px;border:1.5px solid var(--fio);border-radius:23px;background:#1a1c20}
+.linha .seg{flex:1}
+.seg button{flex:1 1 auto;min-width:0;padding:0 6px;border:0;border-radius:20px;background:none;color:var(--sub);font-size:16px;font-weight:600;white-space:nowrap}
+.seg button.on,.seg [aria-pressed=true]{background:var(--botao);box-shadow:var(--luz);color:#fff}
+@media(max-width:389px){h1{font-size:29px}.seg button{font-size:14px}}
 
-.chip{padding:7px 13px;border:1px solid var(--borda);border-radius:var(--r-pilula);background:var(--card);color:var(--fg);font-size:var(--fs-2);font-weight:500;-webkit-user-select:none;user-select:none}
-.chip.on{color:var(--on-acc);background:var(--acc-fundo);border-color:var(--acc)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:var(--r-pilula);border:0;background:var(--acc-fundo);color:var(--on-acc);font-size:var(--fs-3);font-weight:700}
-.btn.sec{background:var(--card);color:var(--acc-t);border:1px solid var(--borda)}
-.btn:active,.chip:active{background:var(--acc-press);color:var(--on-acc)}
+/* Opção solta (.chip), botão principal (.btn) e secundário (.btn.sec). */
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:46px;padding:0 12px;border:1.5px solid var(--fio);border-radius:23px;background:none;color:#b9bec6;font-size:16px;font-weight:600;white-space:nowrap}
+.chip.on{border-color:var(--roxo);background:var(--fundo-roxo);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border:0;border-radius:23px;background:var(--botao);box-shadow:var(--luz);color:#fff;font-size:16px;font-weight:700}
+.btn.sec{background:none;box-shadow:inset 0 0 0 1.5px var(--fio);color:var(--fg)}
 .btn:disabled{opacity:.45}
+.btn,.chip,.seg button,.mais,.li,#menu button{-webkit-tap-highlight-color:transparent;transition:opacity .16s,transform .16s}
+:is(.btn,.chip,.seg button,.mais,.li,#menu button):active{opacity:.6;transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){.btn,.chip,.seg button,.mais,.li,#menu button{transition:none}}
+
+/* Linha de lista com ícone, e a tela sem nada para mostrar. */
+.li{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 14px 8px 9px;border:1px solid var(--borda);border-top-color:#5d646f;border-radius:16px;background:linear-gradient(#2d3138,#23262b);text-align:left}
+.li .foto,.meio .ic{display:grid;place-items:center;flex:none;color:var(--claro)}
+.li .foto{width:46px;height:46px;border-radius:12px;background:linear-gradient(#3a3f47,#2f333a);box-shadow:inset 0 1px #505660}
+.li svg,.meio svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.li svg{width:24px;height:24px}
+.li b,.li small{display:block}
+.li b{line-height:21px}
+.li small{font-size:14px;line-height:18px;color:var(--sub)}
+.meio{display:grid;justify-items:center;gap:6px;padding:64px 16px;text-align:center;color:var(--sub)}
+.meio b{color:var(--fg)}
+.meio small{font-size:15px;line-height:20px}
+.meio .ic{width:64px;height:64px;margin-bottom:8px;border-radius:50%;background:var(--fundo-roxo)}
+.meio svg{width:30px;height:30px}
+/* Com pergunta do Diário na tela, o Início não está vazio. */
+#dia-pend:not(:empty)~.meio{display:none}
 
 .faixa{padding:14px 16px 12px;border-radius:18px;background:var(--heroi);color:var(--on-heroi);border:1px solid var(--heroi-borda);box-shadow:var(--sombra);display:flex;flex-direction:column;gap:12px}
 .f-rot{font-size:12px;font-weight:600;opacity:.8}
@@ -66,8 +82,9 @@ h1{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-stretch:
 p.vazio{margin:0;padding:14px 16px;border-radius:var(--r-card);background:var(--card);color:var(--sub);font-size:var(--fs-3)}
 .nota{margin:0;font-size:var(--fs-2);color:var(--sub)}
 
-input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--borda);border-radius:var(--r-peca);background:var(--card);color:var(--fg);-webkit-appearance:none}
-input[type=search]::placeholder{color:var(--sub)}
+input[type=search]{flex:none;width:100%;height:46px;padding:0 15px;border:1.5px solid var(--fio);border-radius:23px;background:none;color:var(--fg);font:inherit;outline:0;-webkit-appearance:none}
+input[type=search]:focus{border-color:var(--roxo)}
+input[type=search]::placeholder{color:var(--sub);opacity:1}
 
 .item{display:flex;align-items:center;gap:12px;padding:12px 16px;-webkit-tap-highlight-color:transparent}
 .item:active{background:var(--card2)}
@@ -99,14 +116,10 @@ input[type=search]::placeholder{color:var(--sub)}
   background:radial-gradient(closest-side,rgba(255,255,255,.16),transparent)}
 /* Sem skin: a inicial no meio do mesmo quadro. */
 .pf-sem{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;opacity:.45}
-/* v8.7.1: o ↻ (Perfil e Anúncios, classe .mais) é um quadrado/círculo fixo com o
-   símbolo bem no centro em TODOS os temas. O visual (borda, fundo, cantos) é só um
-   ponto de partida que cada tema troca; a geometria usa !important para vencer o
-   padding/line-height/fonte que alguns temas e o botão padrão do iPhone põem. */
 /* v8.13.0 (GL-1): ícone do Robux (hexágono) no lugar de "R$"; acompanha a cor e o tamanho do texto. */
 .rbx{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
-.mais{border:1px solid var(--borda);border-radius:50%;background:var(--card);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important;padding:0!important;font-family:inherit!important;font-size:20px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important;-webkit-appearance:none;appearance:none}
+/* Botão redondo (o ↻ do Itens). */
+.mais{display:grid;place-items:center;flex:none;width:46px;height:46px;margin:0;padding:0;border:1.5px solid var(--fio);border-radius:50%;background:none;font-size:20px;font-weight:600;line-height:1}
 .mais:disabled{opacity:.6}
 .mais.buscando{animation:maisGira .9s linear infinite}
 @keyframes maisGira{to{transform:rotate(360deg)}}
@@ -165,92 +178,60 @@ button.mais,.pf-linha button.mais{display:inline-flex!important;align-items:cent
 .vit-ft .vit-up{position:absolute;right:4px;bottom:4px;z-index:1;max-width:calc(100% - 8px);margin:0}
 /* Realce da Ordem (V2): o número do campo ativo (RAP ou Value) ganha um fundo
    leve neutro. v7.5.9: a seta da direção fica só nos botões "Por RAP ↓". */
-:root{--realce:rgba(0,0,0,.06)}
-${temasEscuros}{--realce:rgba(255,255,255,.09)}
 .inv-lista[data-campo=rap] .li-r,.inv-lista[data-campo=value] .li-v{background:var(--realce)}
 @media (prefers-reduced-motion: no-preference){
   .inv-lista.pisca[data-campo=rap] .li-r,.inv-lista.pisca[data-campo=value] .li-v{animation:thRealce .6s ease-out}
 }
 @keyframes thRealce{0%{filter:brightness(1.6)}100%{filter:none}}
-${temasEscuros}{--best:#c084fc}
 
-/* v7.0: barra de navegação presa embaixo. O .seg.abas de dentro é o mesmo de
-   antes, então cada tema continua pintando o botão da tela atual. */
-:root{--barra-h:68px}
-.barra{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background-color:var(--bg);background-image:linear-gradient(var(--folha),var(--folha));border-top:1px solid var(--borda);box-shadow:0 -4px 18px rgba(0,0,0,.12)}
-.barra .seg.abas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px}
-.barra .seg.abas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 2px 6px;font-size:12px;font-weight:700;line-height:1.1;letter-spacing:0;color:var(--sub);-webkit-tap-highlight-color:transparent}
-.barra .seg.abas button svg{display:block;width:24px;height:24px;fill:currentColor}
-.barra .seg.abas button.on{color:var(--on-acc)}
-.fundo{z-index:30}
-.folha,.an-fl,.folha-busca{z-index:31}
+/* Menu fixo embaixo, com o degradê que apaga a tela atrás dele. O Avaliar prende a
+   barra do veredito (z 19) logo acima; com o teclado aberto, tudo some. */
+#menu{position:fixed;z-index:20;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr 1.18fr 1fr;max-width:420px;height:64px;margin:auto;padding:4px;border:1px solid #4b515b;border-top-color:#727985;border-radius:32px;background:linear-gradient(#353a42,#25282e);box-shadow:0 10px 30px #000d}
+#menu button{display:grid;align-content:center;justify-items:center;gap:2px;min-width:0;padding:0;border:0;border-radius:28px;background:none;color:#b9bec6;font-size:11.5px;line-height:15px;font-weight:600}
+#menu svg{display:block;width:24px;height:24px}
+#menu [aria-current]{background:var(--botao);box-shadow:var(--luz);color:#fff}
+body::after{content:"";position:fixed;z-index:18;left:0;right:0;bottom:0;height:110px;background:linear-gradient(transparent,#000 75%);pointer-events:none}
+body.digitando #menu,body.digitando::after{display:none}
 
-/* v7.1 (protótipo de ajustes, opção A): as fotos dos itens ficam soltas, só com
-   uma sombra leve. Os temas põem moldura, recorte e animação na miniatura
-   pequena (.thumb); nas fotos grandes das telas novas isso sai. */
+/* As fotos dos itens ficam soltas, só com uma sombra leve. */
 :is(.vit-ft,.av-tile,.dd-fts,.dt-l,.ti-topo) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
-${temasEscuros}{--c-up:#b794ff;--c-down:#ff9f5a}
 .f-up{color:var(--c-up)}.f-down{color:var(--c-down)}
 
-/* v7.0: menu "Mais" em blocos grandes + Diagnóstico. */
-.blocos{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
-.folha .blocos button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:auto;min-height:104px;padding:14px 13px;border:0;border-radius:var(--r-card,16px);background:var(--card2);color:var(--fg);text-align:left;font-size:15px;-webkit-tap-highlight-color:transparent}
-.folha .blocos button:active{background:var(--borda)}
-.blocos .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc-fundo);color:var(--on-acc);font-size:18px;font-weight:700;box-shadow:var(--btn-sombra,none)}
-.blocos .ic .ic-s{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-/* v7.9 (MA-1): o Diagnóstico é uma linha pequena no fim (ferramenta de suporte). */
-.folha .op.dg-op{padding:12px 16px;font-size:14px;font-weight:600;color:var(--sub)}
-.blocos b{font-size:16px;font-weight:800;line-height:1.2}
-.blocos small{font-size:12.5px;font-weight:500;color:var(--sub);line-height:1.25}
-.folha.dg{top:max(12px,env(safe-area-inset-top))}
-.dg-in{padding:12px 16px;font-size:var(--fs-2);color:var(--sub);text-align:left}
-.folha .dg-in p{margin:0 0 8px;padding:0;border:0;text-align:left;font-size:var(--fs-2);overflow-wrap:anywhere}
+/* Janela no meio da tela: .folha (cresce com o conteúdo), .an-fl e .folha-busca (altura
+   fixa, a lista rola por dentro) e a do Resumo. Atrás, o véu escuro desfocado. */
+.fundo,#rs-fundo{position:fixed;z-index:30;top:0;left:0;right:0;bottom:0;background:#0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.folha,.an-fl,.folha-busca,#rs-folha{position:fixed;z-index:31;left:12px;right:12px;top:50%;max-width:372px;max-height:88vh;margin:0 auto;padding:16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:translateY(-50%);border:1px solid #525862;border-top-color:#727985;border-radius:20px;background:var(--card2);color:var(--fg)}
+.an-fl,.folha-busca{display:flex;flex-direction:column;height:88vh;overflow:hidden}
+.fo-topo,.an-fl-topo,.fb-topo,.rs-topo{display:flex;flex:none;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+:is(.fo-topo,.an-fl-topo,.fb-topo) b,.rs-topo h4{margin:0;font-size:20px;line-height:26px;font-weight:800}
+:is(.fo-topo,.an-fl-topo,.fb-topo,.rs-topo) button{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:1.5px solid var(--fio);border-radius:50%;background:none;font-size:18px;font-weight:500}
+.folha .op{display:block;width:100%;height:46px;padding:0 18px;border:0;border-radius:23px;background:none;box-shadow:inset 0 0 0 1.5px var(--fio);font-size:16px;font-weight:700}
+.folha .op.on{background:var(--fundo-roxo);box-shadow:inset 0 0 0 1.5px var(--roxo);color:#fff}
+.folha .cancelar{display:none}
 
+/* Diagnóstico. */
+#d-folha p{margin:0;padding:10px 0;font-size:var(--fs-2);line-height:1.4;overflow-wrap:anywhere}
+#d-folha>p{padding-top:0;color:var(--sub)}
+#d-folha .dg-in p{border-bottom:1px solid var(--borda)}
+#d-folha .dg-in p:empty{display:none}
+#diag-hold{white-space:pre-wrap}
+#diag-hold-btn{margin:12px 0}
 textarea{width:100%;height:240px;margin-top:8px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--card);color:var(--fg);border:1px solid var(--borda);border-radius:var(--r-peca);padding:10px}
-.fundo{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4)}
-.folha{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));background:var(--folha);border:1px solid var(--card-borda);border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}
-.folha p{margin:0;padding:14px 16px;text-align:center;font-size:var(--fs-2);color:var(--sub);border-bottom:1px solid var(--borda)}
-.folha a,.folha button{display:block;width:100%;padding:16px;text-align:center;font:inherit;font-size:var(--fs-4);font-weight:500;color:var(--acc-t);text-decoration:none;background:none;border:0;border-bottom:1px solid var(--borda)}
-.folha .cancelar{font-weight:700;border-bottom:0}
-.folha{max-height:85vh;overflow-y:auto}
 .motivo{display:flex;gap:10px;align-items:center;font-size:var(--fs-3)}
-
-.folha .op{display:block;width:100%;padding:16px;text-align:center;font:inherit;font-size:var(--fs-4);font-weight:500;color:var(--acc-t);background:none;border:0;border-bottom:1px solid var(--borda)}
-.folha .op.perigo{color:var(--neg)}
-.folha .op:disabled{color:var(--sub)}
-.folha .op small{font-size:var(--fs-2);font-weight:500}
-#diag-hold{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 
-// v8.0 (redesign G1, escolhido em 02/12): a letra larga do Grifo (Archivo a 125%),
-// linhas finas, o número decisivo grifado e, sem rótulos cinza em CAIXA ALTA,
-// cada anúncio, item e seção numa peça com vão e um degrau neutro embaixo.
-// Vem DEPOIS de todo o CSS dos módulos. Só usa as variáveis dos temas: cada um
-// dos 21 continua pintando as peças do seu jeito (cor, cantos, moldura); o G1
-// acrescenta o degrau, a tipografia e o grifo.
-const PECAS = '.grupo,.an-grupo,.faixa,.veredito,p.vazio,.folha .blocos button,.ti-graf,.ti-bloco';
+// Vem DEPOIS de todo o CSS dos módulos: letras do G1 e o Perfil em mosaico (a tela Itens
+// ainda usa este miolo).
 const CSS_G1 = `
-/* Degrau: a cor da borda do tema (neutra em todos); no OLED, o cinza do G1. */
-:root,[data-tema]{--degrau:var(--borda)}
-:is(${PECAS}){border-bottom-width:4px!important;border-bottom-style:solid!important;border-bottom-color:var(--degrau)!important}
-/* Grifo: .gx = letra larga. */
-.gx{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
-/* Títulos de parte na letra do título do tema (Archivo larga nos temas sem fonte própria). */
-.an-parte h2,.al-cab b{font-stretch:var(--t-largura,100%);font-weight:var(--t-peso)}
+.gx{font-weight:800;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
+.an-parte h2,.al-cab b{font-weight:var(--t-peso)}
 /* Rótulos: sem CAIXA ALTA nem espaçamento; cinza pequeno, em letra comum. */
 .f-rot,.tf .rp,
 .av-tile .n i,.ti-graf small,.ct-c small,.ti-leg small,.ti-bloco h3,.dia-rot,
 .aj-eb,.aj-exemplo,.aj-pas{text-transform:none!important;letter-spacing:0!important;font-weight:500}
 .f-rot,.tf .rp{font-size:12.5px}
-/* Números grandes na letra larga. */
-.f-num,.av-barra>b{font-family:var(--f-grifo);font-stretch:125%;font-weight:800;letter-spacing:-.01em}
-/* Barra de baixo (G1): linha fina em cima, sem sombra; o nome da tela na letra
-   do Grifo. Cada tema continua pintando a tela atual; no OLED (o tema do G1) o
-   nome da tela atual fica grifado em lilás. */
-.barra{box-shadow:none}
-.barra .seg.abas button{font-family:var(--f-grifo);font-weight:600;letter-spacing:0}
-.barra .seg.abas button .lb{padding:1px 5px;border-radius:var(--r-grifo)}
+.f-num,.av-barra>b{font-weight:800;letter-spacing:-.01em}
 /* ===== Perfil (G1) ===== */
 .vit-ft{background:none}
 .cs-24{color:var(--sub);white-space:nowrap}
@@ -259,37 +240,15 @@ const CSS_G1 = `
 /* ===== Avaliar (G1) ===== */
 /* A diferença na barra presa embaixo fica grifada na cor do veredito. */
 .av-barra>b{padding:0 6px;border-radius:3px;background:var(--c);color:var(--on-status);font-size:26px;line-height:1.1}
-/* ===== Mais, Ajuda e Diagnóstico (G1) ===== */
-#m-folha>p{padding:16px 16px 10px;text-align:left;border-bottom:0;color:var(--fg);font-family:var(--f-grifo);font-stretch:125%;font-weight:800;font-size:20px}
-/* v8.22 (GL-1): um modelo de folha: colada embaixo, raio 22 em cima, título à esquerda e ✕ redondo de 44px. */
-.folha,.an-fl,.folha-busca{left:0;right:0;bottom:0;border:0;border-top:1px solid var(--heroi-borda,var(--borda));border-radius:var(--r-folha) var(--r-folha) 0 0;background:var(--folha);box-shadow:none;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-.folha-busca{padding:12px 12px 0}
-.an-fl-topo,.fb-topo,.fo-topo{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 4px}
-.fb-topo{padding:0 0 4px}
-.an-fl-topo b,.fb-topo b,.fo-topo b{font-family:var(--f-grifo,inherit);font-weight:800;font-size:var(--fs-5);color:var(--fg)}
-.an-fl-topo button,.fb-topo button,.folha .fo-x{display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid var(--borda);background:var(--card2);color:var(--fg);font-size:18px;font-weight:500}
-.folha .cancelar{display:none}
-.folha .blocos{gap:12px}
-.folha .blocos b{font-family:var(--f-grifo);font-stretch:112%;font-weight:800}
-#d-folha>p{text-align:left;font-size:12.5px}
-/* v8.26.4 (MA-R1): Diagnóstico com linhas separadas. */
-#d-folha .dg-in p{margin:0;padding:10px 0;border-bottom:1px solid var(--borda);color:var(--fg);font-size:var(--fs-2);line-height:1.4}
-#d-folha .dg-in p:empty{display:none}
-#diag-hold-btn{margin:12px 0;min-height:44px;border:1px solid var(--borda);border-radius:var(--r-pilula);font-size:var(--fs-3)}
-#diag-copiar{font-weight:700}
-.aj-cab h2,.aj-tl-h b{font-stretch:var(--t-largura,100%)}
 
-/* ===== v8.30: Perfil, barra e menu Mais em Mosaico (protótipo MP/MM, família do Plano P2) ===== */
-/* Bloco "ligado" (aba aberta, ordem ativa, Diário): verde cheio no OLED, gradiente verde no Dark Aero. */
-:root,[data-tema=oled]{--bloco-on:var(--pos);--on-bloco:var(--on-status);--bloco-ic:var(--pos)}
-[data-tema=darkaero]{--bloco-on:var(--acc-fundo);--on-bloco:var(--on-acc);--bloco-ic:var(--acc)}
+/* ===== v8.30: Perfil em Mosaico (protótipo MP) ===== */
 /* Perfil: grade de 2 colunas; tudo na largura toda, menos Resumo e Robux (lado a lado). */
 #inv-1.inv.aba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 #inv-1.inv.aba>*{grid-column:1/-1}
 #inv-1.inv.aba>.rs-linha,#inv-1.inv.aba>.rb-card{grid-column:auto}
 #inv-1.inv.aba>.rs-linha:not(:has(+.rb-card)),#inv-1.inv.aba>:not(.rs-linha)+.rb-card{grid-column:1/-1}
 /* Topo: mosaico (skin com o mesmo tamanho: coluna de 150px e a altura toda do corpo). */
-#aba-inv .faixa.pf{gap:6px;padding:7px;border-radius:22px;border-bottom-width:1px!important}
+#aba-inv .faixa.pf{gap:6px;padding:7px;border-radius:22px}
 #aba-inv .pf-topo{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:0 0 0 8px}
 #aba-inv .pf-hora{flex:none;font-size:12px;font-weight:600;color:var(--sub)}
 #aba-inv .pf-topo .pf-atualizar{background:var(--card2)}
@@ -334,16 +293,12 @@ const CSS_G1 = `
    na meia largura não cabe. Lado a lado sem o ícone; editando, Resumo e Robux na linha toda. */
 #inv-1>.rs-linha+.rb-card:not(:has(input))>.sp-ic{display:none}
 #inv-1.inv.aba>.rb-card:has(input),#inv-1.inv.aba>.rs-linha:has(+.rb-card input){grid-column:1/-1}
-/* Ordem em blocos (o ativo inteiro verde) e o botão dos avisos. */
+/* Ordem e o botão dos avisos. */
 #aba-inv .inv-barra{display:flex;align-items:center;gap:8px}
 #aba-inv .inv-ord{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
-#aba-inv .chip.inv-o{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:44px;padding:0 12px!important;border:1px solid var(--borda)!important;border-radius:14px!important;background:var(--card)!important;box-shadow:none!important;clip-path:none!important;animation:none!important;color:var(--sub);font-size:14px;font-weight:800;white-space:nowrap;text-shadow:none}
-#aba-inv .chip.inv-o::before,#aba-inv .chip.inv-o::after{content:none!important}
-#aba-inv .chip.inv-o.on{background:var(--bloco-on)!important;border-color:transparent!important;color:var(--on-bloco)}
-#aba-inv .f-alerta{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 8px;border:1px solid var(--borda);border-radius:14px;background:var(--card);color:var(--fg);font-size:14px;font-weight:800;line-height:1.2}
+#aba-inv .f-alerta{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 13px 0 10px;border:1.5px solid var(--fio);border-radius:23px;background:none;font-size:14px;font-weight:700;line-height:1.2}
 /* Cartões dos itens: bloco com a foto num quadro grande e os números em mini-blocos. */
-#aba-inv .inv-lista .item.vit{gap:4px;padding:4px;border-radius:16px;border-bottom-width:1px!important}
-[data-tema=oled] #aba-inv .inv-lista .item.vit{background:var(--card)}
+#aba-inv .inv-lista .item.vit{gap:4px;padding:4px;border-radius:16px}
 #aba-inv .inv-lista .item.vit.up{background-color:var(--card);border-color:var(--pos);box-shadow:inset 0 0 0 1px var(--pos)}
 #aba-inv .vit-ft{border-radius:12px;background:radial-gradient(70% 65% at 50% 45%,rgba(255,255,255,.12),transparent 72%),var(--card2)}
 #aba-inv .vit-tags .s1{box-shadow:0 0 0 2px var(--card2)}
@@ -362,38 +317,6 @@ const CSS_G1 = `
 #aba-inv .vit-in .tf .num{font-size:11.5px;font-weight:900}
 #aba-inv .vit-in>.vit-ch:not(:empty),#aba-inv .vit-in>.vit-cs:not(:empty){padding:3px 4px 0;border-top:0;font-size:10.5px;font-weight:800}
 #aba-inv .cs-rk{color:var(--neg)}
-/* Barra de baixo: a tela aberta é um bloco cheio. */
-#barra .seg.abas{gap:4px;padding:0;border:0;border-radius:0;background:none}
-#barra .seg.abas button{min-height:52px;border-radius:14px;font-size:11.5px;font-weight:800}
-[data-tema] #barra .seg.abas button.on{background:var(--bloco-on);color:var(--on-bloco)}
-[data-tema] #barra .seg.abas button.on .lb{padding:0;background:none;box-shadow:none}
-/* Menu Mais: Diário grande (2 linhas) à esquerda; Ajuda e Alvos à direita. */
-#m-folha .blocos{grid-template-columns:1.15fr 1fr;grid-auto-rows:76px;gap:6px;padding:4px 12px 0}
-#m-folha .blocos button{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:space-between;gap:4px;min-height:0;margin:0;padding:12px;border:1px solid var(--borda);border-bottom-width:1px!important;border-radius:18px;background:var(--card);color:var(--fg);text-align:left}
-#m-folha .blocos button>b{grid-column:1;grid-row:1;align-self:center;font-size:15px;font-weight:900}
-#m-folha .blocos button>.ic{grid-column:2;grid-row:1;width:30px;height:30px;box-shadow:none}
-#m-folha .blocos button>small{grid-column:1/-1;grid-row:2;font-size:11.5px;font-weight:700}
-#m-folha .blocos .m-aj .ic{background:var(--rap);color:var(--on-status)}
-#m-folha .blocos .m-al .ic{background:var(--neg);color:var(--on-status)}
-#m-folha .blocos .ic .ic-s{width:18px;height:18px;stroke-width:2.8}
-#m-folha .blocos .ic .mira{width:20px;height:20px}
-#m-folha .blocos>button:first-child{grid-row:span 2}
-#m-folha .blocos>button:nth-child(2):last-child{grid-row:span 2}
-#m-folha .blocos>button:only-child{grid-column:1/-1;grid-row:auto}
-#m-folha .blocos .m-dia{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;background:var(--bloco-on);color:var(--on-bloco);border-color:transparent}
-#m-folha .blocos .m-dia .ic{background:var(--on-bloco);color:var(--bloco-ic)}
-#m-folha .m-txt{display:flex;flex-direction:column;gap:1px}
-#m-folha .m-dia b{font-size:15px;font-weight:900}
-#m-folha .m-dia .m-q{font-size:40px;line-height:1}
-#m-folha .m-dia .m-q:empty{display:none}
-#m-folha .m-dia small{color:inherit;opacity:.75;font-size:11.5px;font-weight:700}
-#m-folha .m-tema{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;padding:12px 12px 0}
-#m-folha .m-tema .t-rot{margin:0;padding:0 6px 0 4px;border:0;text-align:left;font-family:var(--f-ui);font-size:12.5px;font-weight:700;color:var(--sub)}
-#m-folha .t-esc{margin:0;padding:0;gap:6px}
-#m-folha .t-esc button{min-height:44px;padding:0;border:1px solid var(--borda);border-radius:14px;background:var(--card);color:var(--sub);font-size:14px;font-weight:800;text-align:center}
-#m-folha .t-esc button.on{background:var(--fg);color:var(--bg);border-color:transparent;box-shadow:none}
-#m-folha .op.dg-op{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:6px;padding:0 18px;border:0;text-align:left}
-#m-folha .op.dg-op::after{content:"\\203A";font-size:20px}
 /* ===== Correções dos prints (17/12) ===== */
 /* Robux para trade ao lado do Resumo: rótulo em cima, número embaixo e, à direita, um
    lápis de 44px no lugar da palavra "Editar" (que cortava o número). */

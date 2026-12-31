@@ -780,7 +780,7 @@ function paginaPlano(A, SALDO0) {
     h += l.length ? l.map(function (t, k) { return k ? linha(t, k) : bento(t, k); }).join('') + pg :
       pg + vazio(motivo(sec, porque(sec, d)));
     if (sec === 'up') {
-      if (!(d.saldo >= 10)) h += '<p class="pl-hold">Salve seus Robux no Perfil para ver trocas com Robux</p>';
+      if (!(d.saldo >= 10)) h += '<p class="pl-hold">Salve seus Robux em Itens para ver trocas com Robux</p>';
       h += quaseHtml(d);
     }
     return h;
@@ -864,8 +864,7 @@ function paginaPlano(A, SALDO0) {
       robuxDou: t.robuxDou || 0,
       robuxRecebo: 0,
     });
-    var b = document.querySelector('#abas button[data-aba="avaliar"]');
-    if (b) b.click();
+    if (window.thAba) window.thAba('avaliar');
   }
 
   var ics = document.querySelectorAll('#aba-plano [data-ic]');

@@ -391,7 +391,7 @@ function bloco(lado, titulo, rotuloRobux) {
 // os alertas. O painel começa fechado e não fica salvo.
 function secao(cfg, baseData, erro) {
   if (erro) {
-    return '<div id="aba-avaliar" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar o Avaliar. Feche e abra o app de novo; se repetir, copie o Diagnóstico no menu Mais.</p></div>';
+    return '<div id="aba-avaliar" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar o Avaliar. Feche e abra o app de novo; se repetir, copie o Diagnóstico nos Ajustes.</p></div>';
   }
   return (
     '<div id="aba-avaliar" class="aba oculto">' +
@@ -407,8 +407,8 @@ function secao(cfg, baseData, erro) {
     '<div class="av-pe">' + ajuda.link('aj-regua', 'Como o veredito funciona?') +
     '<button class="av-limpar" id="av-limpar">Limpar proposta</button></div>' +
     '<div class="av-fixo" id="av-veredito" data-cor="vazio">' +
-    // v7.9 (AV-1): depois do ✕ da linha, uma faixa com "Desfazer" por 6 s.
-    '<div class="av-desf oculto" id="av-desf" role="status"><span id="av-desf-t"></span>' +
+    // Mensagem com "Desfazer" por 5 s (depois do ✕ da linha).
+    '<div class="av-desf oculto" id="av-desf" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="av-desf-t"></span>' +
     '<button type="button" id="av-desf-b">Desfazer</button></div>' +
     '<div class="av-painel oculto" id="av-painel">' +
     '<ul class="av-mot" id="av-ver-motivos"></ul>' +
@@ -434,7 +434,7 @@ function folhas() {
     '<div class="seg" id="fb-seg"><button data-f="inv" class="on">Meu inventário</button><button data-f="cat">Catálogo</button></div>' +
     '<input id="fb-q" type="search" placeholder="Nome ou sigla" autocomplete="off">' +
     // v7.9 (AV-2): RAP primeiro, como no resto do app; sempre começa em Por RAP.
-    '<div class="seg mini" id="fb-ordem"><button data-o="rap" class="on">Por RAP</button><button data-o="value">Por value</button></div>' +
+    '<div class="seg" id="fb-ordem"><button data-o="rap" class="on">Por RAP</button><button data-o="value">Por value</button></div>' +
     '<p class="fb-info" id="fb-info"></p>' +
     '<div class="fb-lista" id="fb-lista"></div>' +
     '</div>'
@@ -444,7 +444,6 @@ function folhas() {
 
 function css() {
   return `
-.veredito{-webkit-backdrop-filter:var(--vidro);backdrop-filter:var(--vidro)}
 /* v8.30 (protótipo "Mosaico", mosaico-avaliar.html): Dou | Recebo lado a lado
    num mosaico só (mesmo desenho da aba Plano). As colunas têm a mesma altura:
    os blocos dos itens esticam (o lado com menos itens fica com a foto maior). */
@@ -478,18 +477,19 @@ function css() {
 /* v7.9 (AV-1): ✕ no canto do bloco tira o item; o resto do bloco abre a tela do item. */
 .av-tile .av-x{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--sub);font:inherit;font-size:14px;font-weight:800;line-height:1;-webkit-tap-highlight-color:transparent}
 .av-tile .av-x:active{background:var(--card);color:var(--fg)}
-.av-desf{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--borda);box-shadow:var(--sombra);font-size:13.5px;font-weight:600;color:var(--fg)}
-.av-desf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.av-desf button{flex:none;min-height:44px;margin:-10px 0;padding:0 4px;border:0;background:none;color:var(--acc-t);font:inherit;font-size:13.5px;font-weight:800}
+.av-desf{display:flex;align-items:center;gap:10px;height:48px;margin:0 0 8px;padding:0 6px 0 16px;border:1px solid #4a3488;border-radius:16px;background:var(--fundo-roxo);font-weight:600;white-space:nowrap}
+.av-desf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.av-desf svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--roxo);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.av-desf button{flex:none;height:44px;padding:0 10px;border:0;background:none;color:var(--claro);font-weight:700}
 .av-add{min-height:44px;margin:0;padding:0 4px;border-radius:14px;border:1.5px dashed var(--borda);background:none;box-shadow:none;color:var(--fg);font:inherit;font-size:14px;font-weight:800;text-align:center;-webkit-tap-highlight-color:transparent}
 .av-add:disabled{display:none}
 /* Campo de Robux: vazio = contorno; com valor = moeda lilás. */
-.av-rb{display:flex;align-items:center;gap:6px;box-sizing:border-box;min-width:0;min-height:44px;padding:0 10px;border-radius:14px;border:1px solid var(--borda);background:var(--bg);color:var(--sub)}
+.av-rb{display:flex;align-items:center;gap:6px;box-sizing:border-box;min-width:0;height:46px;padding:0 12px;border-radius:23px;border:1.5px solid var(--fio);background:none;color:var(--sub)}
 .av-rb .rbx{flex:none;width:18px;height:18px;fill:currentColor}
 .av-rb .av-rbx{flex:1;width:100%;min-width:0;min-height:42px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--fg);font-size:17px;-webkit-appearance:none;outline:0}
 .av-rb .av-rbx::placeholder{color:var(--sub);font-family:inherit;font-size:14px;font-weight:700;font-stretch:normal}
 .av-rb small{flex:none;font-size:10.5px;font-weight:700;line-height:1.15;text-align:right;color:inherit;opacity:.75}
-.av-rb:focus-within{border-color:var(--fg)}
+.av-rb:focus-within{border-color:var(--roxo)}
 .av-rb.cheio{background:var(--hold);border-color:var(--hold);color:var(--on-hold,var(--on-status))}
 .av-rb.cheio .av-rbx{color:var(--on-hold,var(--on-status))}
 /* Milhões: número menor para caber inteiro no bloco. */
@@ -514,7 +514,8 @@ function css() {
 /* v8.30 (Mosaico): o veredito é um bloco cheio na cor dele (verde = ganho,
    rosa = perde), com o "☆ Salvar" em bloco ao lado; o painel dos Motivos é um
    cartão logo acima. */
-.av-fixo{position:fixed;left:0;right:0;bottom:calc(var(--barra-h,68px) + max(8px,env(safe-area-inset-bottom)));z-index:19;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));--vb:var(--card);--vt:var(--fg)}
+/* 72px = o menu (64) + 8 de folga. */
+.av-fixo{position:fixed;left:12px;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 72px);z-index:19;max-width:420px;margin:0 auto;--vb:var(--card);--vt:var(--fg)}
 .av-fixo[data-cor=muito],.av-fixo[data-cor=pos]{--vb:var(--pos);--vt:var(--on-status)}
 .av-fixo[data-cor=neg],.av-fixo[data-cor=nenhum]{--vb:var(--neg);--vt:var(--on-status)}
 .av-fixo[data-cor=cuidado]{--vb:var(--warn);--vt:var(--on-status)}
@@ -568,8 +569,8 @@ function css() {
 .av-fixo.aberto .av-mbt i{transform:rotate(180deg)}
 @media (prefers-reduced-motion: reduce){.av-mbt i{transition:none}}
 [data-cor=vazio]{--c:var(--sub)}
-body[data-aba=avaliar]{padding-bottom:calc(172px + env(safe-area-inset-bottom))}
-body.digitando .barra,body.digitando .av-fixo{display:none}
+body[data-aba=avaliar]{padding-bottom:192px}
+body.digitando .av-fixo{display:none}
 
 [data-cor]{--c:var(--sub);--sf:var(--card2);--cf:var(--fg)}
 [data-cor=muito]{--c:var(--pos);--sf:var(--pos);--cf:var(--on-status)}
@@ -586,16 +587,14 @@ body.digitando .barra,body.digitando .av-fixo{display:none}
 .motivos{margin:18px 0 12px;padding:0;list-style:none;text-align:left;border-top:1px solid var(--borda)}
 .motivos li{padding:11px 0;border-bottom:1px solid var(--borda);font-size:15px}
 
-.folha-busca{position:fixed;left:0;right:0;bottom:0;top:max(44px,calc(env(safe-area-inset-top) + 28px));background:var(--bg);border-radius:18px 18px 0 0;display:flex;flex-direction:column;gap:10px;padding:14px 16px 0;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
-.fb-topo{display:flex;justify-content:space-between;align-items:center}
-.fb-topo b{font-size:19px;font-weight:700}
-.fb-topo button{font:inherit;font-size:16px;font-weight:600;color:var(--acc-t);background:none;border:0;min-width:44px;min-height:44px;padding:4px 0}
+.folha-busca{gap:10px}
+.folha-busca .fb-topo{margin-bottom:4px}
 .fb-info{color:var(--sub);font-size:14px;margin:0}
 .fb-info:empty{display:none}
 .fb-info{padding:24px 8px;text-align:center;font-size:var(--fs-2)}
 .fb-info.fb-dica{padding:0 4px;text-align:left}
 .fb-lista:empty{background:none}
-.fb-lista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px 16px 0 0;background:var(--card);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.fb-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:12px;background:var(--card)}
 .fb-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--borda);background:none;color:var(--fg);font:inherit;font-size:15px;text-align:left;-webkit-tap-highlight-color:transparent}
 .fb-item:active{background:var(--card2)}
 .fb-item .nome{font-size:14px;font-weight:700}
@@ -604,7 +603,6 @@ body.digitando .barra,body.digitando .av-fixo{display:none}
 .fb-num{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:52px;font-size:15px;font-weight:800;white-space:nowrap}
 .fb-num .sem{color:var(--sub)}
 .fb-rot{font-size:var(--fs-1);font-weight:500;color:var(--sub)}
-.folha .remover{color:var(--neg)}
 `;
 }
 
@@ -1431,7 +1429,7 @@ function paginaAvaliador(D, P) {
     $('av-desf-t').textContent = txt;
     $('av-desf').classList.remove('oculto');
     clearTimeout(desf.timer);
-    desf.timer = setTimeout(fecharDesfazer, 6000);
+    desf.timer = setTimeout(fecharDesfazer, 5000);
   }
   function tirarItem(lado, k) {
     var e = proposta[lado][k];

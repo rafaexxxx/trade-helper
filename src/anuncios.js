@@ -33,7 +33,7 @@ function traco(d) {
 }
 function secao(cfg, erro) {
   if (erro) {
-    return '<div id="aba-anuncios" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar a aba Anúncios. Feche e abra o app de novo; se repetir, copie o Diagnóstico no menu Mais.</p></div>';
+    return '<div id="aba-anuncios" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar a aba Anúncios. Feche e abra o app de novo; se repetir, copie o Diagnóstico nos Ajustes.</p></div>';
   }
   return (
     '<div id="aba-anuncios" class="aba oculto">' +
@@ -67,7 +67,7 @@ function folha() {
     '<div id="af-folha" class="an-fl oculto">' +
     '<div class="an-fl-topo"><b>Filtrar</b><button type="button" id="af-fechar" aria-label="Fechar">✕</button></div>' +
     // v8.26 (AN-3): uma folha só, com dois painéis trocados pelo seletor.
-    '<div class="seg peq" id="af-modo"><button type="button" data-m="item" class="on">Só com um item</button>' +
+    '<div class="seg" id="af-modo"><button type="button" data-m="item" class="on">Só com um item</button>' +
     '<button type="button" data-m="dar">Itens para dar</button></div>' +
     '<div id="af-p-item">' +
     '<p class="an-fl-info">Mostra só os anúncios com esse item no seu Dou.</p>' +
@@ -86,7 +86,7 @@ function folha() {
     '<button type="button" class="op" data-o="value">Maior value</button>' +
     '<button type="button" class="op cancelar" id="ao-cancelar">Fechar</button>' +
     '</div>' +
-    // v7.8 (protótipo M2): tela "Alvos" (aberta pelo Mais), no estilo da tela do
+    // v7.8 (protótipo M2): tela "Alvos" (aberta em Itens > Metas), no estilo da tela do
     // item, e a busca no catálogo, no estilo da do Avaliar.
     '<div id="al-tela" class="ti oculto" role="dialog" aria-modal="true" aria-labelledby="al-titulo">' +
     '<div class="ti-corpo">' +

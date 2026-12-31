@@ -24,7 +24,7 @@ function capitulo1(cfg) {
 
   <h3>Por que o app confia no value</h3>
   <p>O RAP só muda quando alguém compra o item, e um grupo pode vender caro entre si para inflar o número. O value é revisado por quem acompanha o mercado. Por isso o app faz todas as contas pelo value, e o RAP aparece só como informação.</p>
-  <div class="aj-dica"><b>Value base.</b> Alguns itens ainda não têm value. Nesse caso o app usa o RAP no lugar nas contas, e o Value do item aparece como "—", para você saber que é uma conta menos segura. O <b>Value</b> do Perfil e do widget segue a mesma regra: soma o value dos itens que têm e o RAP dos que não têm.</div>
+  <div class="aj-dica"><b>Value base.</b> Alguns itens ainda não têm value. Nesse caso o app usa o RAP no lugar nas contas, e o Value do item aparece como "—", para você saber que é uma conta menos segura. O <b>Value</b> da aba Itens e do widget segue a mesma regra: soma o value dos itens que têm e o RAP dos que não têm.</div>
 
   <span class="aj-exemplo">Exemplo · item sem value no Avaliar trade</span>
   <div class="grupo aj-grupo"><div class="item"><span class="thumb aj-mini">?</span><div class="item-txt"><span class="nome">Item recém-lançado</span></div><div class="item-num"><span class="r"><small>RAP</small>8.900</span><span class="v"><small>Value</small>—</span></div></div></div>
@@ -224,7 +224,7 @@ function capitulo2(cfg) {
   </div>
   <p class="aj-legenda">A cor do bloco segue o veredito, não o sinal da %: num upgrade, pagar um pouco a mais é normal. Toque na linha para abrir o cartão. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Boas para você". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
 
-  <h3 id="aj-conselho">O conselho de cada item (Perfil)</h3>
+  <h3 id="aj-conselho">O conselho de cada item seu</h3>
   <p>Fica na <b>tela do item</b> (toque no item), logo embaixo do nome: um ícone, a palavra e o motivo. Funciona mesmo sem anúncio.</p>
   <ul class="aj-lista">
     <li><b>Risco</b>, em laranja: projected, giro vermelho ou "pode cair" (value bem acima do RAP e do Best). Itens abaixo de 500 de value (ou de RAP, sem value) ficam sem esse aviso: eles sobem e descem o tempo todo.</li>
@@ -265,7 +265,7 @@ function capitulo3(cfg) {
   <p>Mostra para onde o preço anda: <span class="pos">Subindo</span>, Estável, <span class="warn">Instável</span>, <span class="warn">Oscila</span> ou <span class="neg">Caindo</span>. Prefira receber itens subindo ou estáveis; itens caindo são melhores de dar. Não pague OP de upgrade num item grande que está caindo.</p>
 
   <h3 id="aj-armadilhas">As armadilhas</h3>
-  <span class="aj-exemplo">Exemplo · cartão do Perfil com o selo "!"</span>
+  <span class="aj-exemplo">Exemplo · cartão da aba Itens com o selo "!"</span>
   <div class="grupo aj-grupo" style="max-width:170px"><div class="item grupo vit"><span class="vit-ft"><span class="thumb aj-mini">?</span><span class="vit-tags">${cartao.ic('alerta', 'neg', 20, 'Projected')}</span></span><span class="vit-in"><span class="nome">Item de exemplo</span><span class="li-r vit-rap">5.800</span></span></div></div>
   <p class="aj-legenda">O selo "!" na foto só aparece para Projected (vermelho) e "pode cair" (laranja: value ${pct(cfg.ANUNCIO_RISCO_VALUE_PCT)} ou mais acima do RAP e do Best). Demanda e tendência ruins ficam coloridas embaixo do nome. Toque no item para ver tudo.</p>
   <dl class="aj-armas">
@@ -273,7 +273,7 @@ function capitulo3(cfg) {
     <div><dt><span class="tag warn">Hyped</span></dt><dd>Subida passageira por moda. O preço pode cair quando a moda passar.</dd></div>
     <div><dt><span class="tag neg">RAP disparando</span></dt><dd>RAP subindo mais de ${pct(cfg.ALERTA_RAP_24H_PCT)} em 24h pode ser manipulação. No Avaliar, vira "Cuidado".</dd></div>
     <div><dt><span class="tag warn">Hold</span></dt><dd>Item recém-chegado fica travado e não pode ser trocado: 2 dias depois de uma trade, 7 dias depois de comprar no catálogo do Roblox. Seus itens em hold não entram nas sugestões dos Anúncios.</dd></div>
-    <div><dt><span class="tag sub">Sem value</span></dt><dd>O app usa o RAP no lugar, que é uma conta menos segura. No Perfil, no Avaliar e no widget o value aparece como "—".</dd></div>
+    <div><dt><span class="tag sub">Sem value</span></dt><dd>O app usa o RAP no lugar, que é uma conta menos segura. Em Itens, no Avaliar e no widget o value aparece como "—".</dd></div>
     <div><dt><span class="tag sub">Rare</span></dt><dd>Para o Rolimon's, item com até 100 cópias existentes. Raridade sozinha não garante valor: sem procura, um item raro também fica parado.</dd></div>
   </dl>
 

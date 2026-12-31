@@ -16,14 +16,14 @@ function sinais(cfg) {
   <p>A cor diz se é <b>bom</b> ou <b>ruim para você</b>; a seta diz para onde o número vai. O laranja é só para <b>risco</b>; o <b>hold</b> é sempre lilás.</p>
   <ul class="aj-sl">
     ${lin(giro('pos', '3,8/d') + giro('cin', '1,2/d') + giro('neg', '0,4/d'), '<b>Vendas por dia</b>, em todas as telas: verde gira bem, cinza é o meio, vermelho trava. A régua junta as vendas com o value: até ' + num(gv[0]) + ' pede ' + vv[0] + '/dia; até ' + num(gv[1]) + ', ' + vv[1] + '/dia; acima, ' + vv[2] + '/dia.')}
-    ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre azul-lilás e sempre antes do Value. "—" no Value = item sem value.')}
+    ${lin('<b class="aj-rap">11.800</b>', '<b>RAP</b>, sempre roxo claro e sempre antes do Value. "—" no Value = item sem value.')}
     ${lin('<b class="aj-best">12.400 ▲</b>', '<b>Best acima do RAP</b>: o item está sendo vendido mais caro; o RAP deve subir.')}
     ${lin('<span class="pos">Alta</span> · Normal · <span class="neg">Baixa</span>', '<b>Demanda</b>: Baixa e Terrível ficam vermelhas.')}
     ${lin(cartao.ic('cadeado', 'hold', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Você recebe um aviso quando ele sair do hold.')}
     ${lin('<span class="vit-lib">liberou</span>', '<b>Liberou</b>: o item saiu do hold há menos de 24 h e já dá pra trocar. Na hora de liberar chega a notificação "🔓 … saiu do hold".')}
     ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected ou "pode cair": value bem acima do RAP e do Best). Toque no item para ler.')}
     ${lin('<span class="an-ft aj-rkx"><i class="an-rk">↑</i></span><span class="an-ft aj-rkx"><i class="an-rk">↓</i></span>', '<b>Risco</b> nos Anúncios: ↑ no Dou = você daria um item que vai <b>valorizar</b>; ↓ no Recebo = o value <b>pode cair</b>.')}
-    ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (Mais › Alvos).')}
+    ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (Itens › Metas).')}
     ${lin(cartao.ic('up', '', 20) + cartao.ic('down', '', 20), '<b>Seu upgrade</b> (você dá vários e recebe 1) e <b>seu downgrade</b> (você dá 1 e recebe vários).')}
     ${lin('<span class="an-j2-ok">✓ Aberta há 5 min</span>', 'Você tocou em <b>Abrir trade</b> nesse anúncio (a marca some em ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias).')}
     ${lin('<span class="an-velho" style="display:inline-block;margin:0">Trocou o item</span>', '<b>Trocou o item</b>: quem anunciou já não tem o item que oferecia (o app confere os primeiros anúncios, sem login). Se o inventário dele tem uma trade boa para você, o cartão mostra essa trade no lugar; se não tem, o anúncio some.')}
@@ -36,12 +36,12 @@ function sinais(cfg) {
 // v7.9 (etapa 1.5, auditoria AJ-1): "As telas num olhar". Para cada tela, um
 // trecho dela com as partes numeradas e uma linha curta por número (quadrinho,
 // não livro); o texto longo fica no capítulo 4, para consulta. O ícone do
-// título é o mesmo da barra de baixo (icBarra vem do html.js). Números e
+// título é o mesmo do menu fixo (icBarra vem do html.js). Números e
 // nomes são de exemplo.
 function telas(cfg, icBarra) {
   const pt = (n) => '<i class="aj-pt">' + n + '</i>';
   const ib = (id) => icBarra && icBarra[id]
-    ? '<span class="aj-tl-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + icBarra[id] + '"/></svg></span>'
+    ? '<span class="aj-tl-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + icBarra[id][1] + '</svg></span>'
     : '';
   const r = (n, html) => '<div class="aj-mk-r">' + pt(n) + '<div class="aj-mk-c">' + html + '</div></div>';
   const ch = (txt, on) => '<span class="aj-mk-ch' + (on ? ' on' : '') + '">' + txt + '</span>';
@@ -52,7 +52,7 @@ function telas(cfg, icBarra) {
     ir(topico, linkTxt) + '</article>';
   const dias = cfg.CARTAO_DIAS || 30;
 
-  const perfil = card(ib('inv'), 'Perfil', 'Seus itens e o seu total',
+  const perfil = card(ib('inv'), 'Itens', 'Seus itens e o seu total',
     r(1, '<span class="aj-mk-r0"><small class="sub">14:30</small><span class="aj-mk-sp"></span><b>Seu nome</b><span class="aj-mk-sp"></span><span class="aj-mk-ref">↻</span></span>' +
       '<span class="aj-mk-l"><span class="aj-mk-n aj-rap">52.300 <small class="pos">▲ 2,1%</small></span><small class="sub">Value 48.900 · 31 itens · 2 em hold</small></span>') +
     r(2, ch('Resumo › <b class="pos">▲ 2,1%</b>') + ch('Robux para trade ' + cartao.ic('lapis', '', 16, ''))) +
@@ -63,7 +63,7 @@ function telas(cfg, icBarra) {
       '<b>Resumo</b>: ganhei ou perdi, e o que pede atenção. <b>Robux para trade</b>: toque no lápis para mudar o saldo.',
       '<b>Por RAP</b> ou <b>Por value</b>: tocar de novo inverte (↓ maior primeiro).',
       'Cada item: RAP, vendas por dia (cor do giro), Best e Value. O toque abre a tela do item, com o conselho.'],
-    'aj-inv', 'Ver tudo sobre o Perfil');
+    'aj-inv', 'Ver tudo sobre os Itens');
 
   const anuncios = card(ib('anuncios'), 'Anúncios', 'Trades que outros jogadores postaram',
     r(1, '<span class="aj-mk-sp"></span><b>Busca das 14:30</b> <small class="sub">· 54 anúncios</small><span class="aj-mk-ref">↻</span>') +
@@ -74,10 +74,10 @@ function telas(cfg, icBarra) {
     ['A hora da busca com quantos anúncios entraram e o <b>↻</b>, que busca de novo.',
       'A forma da trade do seu lado, com quantos anúncios cada uma tem.',
       'A <b>Ordem</b> muda a ordem. <b>Filtrar</b> junta <b>Filtrar por item</b> (só os anúncios com um item seu) e <b>Itens para dar</b> (o que pode ir no seu Dou; fica salvo) e mostra o que está ativo.',
-      'Cada linha: Dou, Recebo e a % na cor do veredito (verde vale a pena, rosa não vale). O toque abre o cartão, com <b>Abrir trade</b> e <b>Próximo ›</b>. Dou tracejado = sugerido pelo app.'],
+      'Cada linha: Dou, Recebo e a % na cor do veredito (verde vale a pena, vermelho não vale). O toque abre o cartão, com <b>Abrir trade</b> e <b>Próximo ›</b>. Dou tracejado = sugerido pelo app.'],
     'aj-anuncios', 'Ver tudo sobre os Anúncios');
 
-  const avaliar = card(ib('avaliar'), 'Avaliar', 'Monte uma trade e veja se vale',
+  const avaliar = card(ib('trades'), 'Avaliar', 'Monte uma trade e veja se vale',
     r(1, '<span class="aj-mk-lados" style="width:100%"><span><small>Dou</small><b class="aj-mk-n">12.000</b></span><span><small>Recebo</small><b class="aj-mk-n">13.100</b></span></span>') +
     r(2, '<span class="aj-mk-it">' + mini('sf') + '<span class="aj-mk-l"><b>Sparkle Time Fedora</b><small class="sub">RAP 11.800 · Value 12.000</small></span><span class="aj-mk-x">✕</span></span>') +
     r(3, ch('+ Adicionar') + ch('Robux')) +
@@ -98,7 +98,7 @@ function telas(cfg, icBarra) {
       'O RAP dos últimos ' + dias + ' dias; embaixo, o OP para dar e para pedir, a demanda e os alertas. Fecha no <b>‹ Voltar</b>.'],
     'aj-cartao', 'Ver tudo sobre a tela do item');
 
-  const diario = card('<span class="aj-tl-ic">' + cartao.ic('lapis', '', 24, '') + '</span>', 'Diário de trades', 'Pergunta no Perfil e lista em Mais › Diário',
+  const diario = card('<span class="aj-tl-ic">' + cartao.ic('lapis', '', 24, '') + '</span>', 'Diário de trades', 'Pergunta no Início e lista em Trades › Diário',
     r(1, '<span class="aj-mk-box"><b>Você fez esta trade?</b><span class="aj-mk-r0"><small>Dou</small>' + mini('bh') + '<span class="sub">→</span><small>Recebo</small>' + mini('dc') +
       '<span class="aj-mk-sp"></span><b class="pos">+350</b></span></span>') +
     r(2, '<span class="aj-mk-btn">Sim, fiz</span><span class="aj-mk-btn sec">Não foi trade</span>') +

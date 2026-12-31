@@ -607,8 +607,7 @@ function paginaAnuncios(D, P, PA) {
     fecharFiltrar();
     fecharOrdem();
     if (alvosAberta()) fecharAlvos();
-    var bt = document.querySelector('#abas button[data-aba="anuncios"]');
-    if (bt && $('aba-anuncios').classList.contains('oculto')) bt.click();
+    if (window.thAba && $('aba-anuncios').classList.contains('oculto')) window.thAba('anuncios');
     if (estado.carregando || estado.analisando) return; // abre quando a lista ficar pronta
     if (estado.carregou) abrirPedido();
     else pedir(false);
@@ -672,9 +671,8 @@ function paginaAnuncios(D, P, PA) {
     var rc = bt.getBoundingClientRect();
     var top = rc.top - m.offsetHeight - 6;
     if (top < 8) {
-      // Sem espaço em cima: abre abaixo, sem passar da barra de abas.
-      var barra = document.getElementById('barra');
-      top = Math.min(rc.bottom + 6, window.innerHeight - m.offsetHeight - (barra ? barra.offsetHeight : 0) - 8);
+      // Sem espaço em cima: abre abaixo, sem passar do menu fixo.
+      top = Math.min(rc.bottom + 6, document.getElementById('menu').getBoundingClientRect().top - m.offsetHeight - 8);
     }
     m.style.top = top + 'px';
     m.style.left = Math.max(8, Math.min(rc.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 8)) + 'px';
@@ -1596,7 +1594,7 @@ function paginaAnuncios(D, P, PA) {
       return res.erro ? nadaHtml('Nenhum anúncio guardado', 'Quando a busca funcionar, eles aparecem aqui.') :
         buscarHtml('Ninguém postou nas últimas ' + PA.horas + 'h.');
     }
-    if (!(invAtual() || []).length) return nadaHtml('Seus itens não carregaram', 'As sugestões saem do seu inventário. Confira a aba Perfil.');
+    if (!(invAtual() || []).length) return nadaHtml('Seus itens não carregaram', 'As sugestões saem do seu inventário. Confira a aba Itens.');
     if (!AN.todosOrdenados.length) return nadaHtml('Nenhum item livre para trade', 'Seus itens estão em hold ou sem dados no Rolimon\'s.');
     if (!AN.meusOrdenados.length) return nadaHtml('Nenhum item marcado para dar', 'Marque pelo menos um para ver sugestões.', 'dar', 'Escolher itens');
     if (estado.item || estado.forma !== 'todos') {

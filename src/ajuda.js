@@ -1,12 +1,11 @@
 // Tela de Ajuda (v5.4): guia para quem é novo em trade.
-// Abre por cima do painel pelo Mais > Ajuda (v7.0; antes, menu ⋯) e pelos links "Ver na Ajuda" das
+// Abre por cima do painel por Ajustes > Ajuda (v9) e pelos links "Ver na Ajuda" das
 // abas (qualquer elemento com data-ajuda="<tópico>" abre direto no tópico).
 // Os exemplos usam os componentes do próprio painel (linha de item, veredito,
 // cartão de anúncio) e seguem o tema escolhido. Os números dos exemplos são
 // fixos e inventados; os vereditos deles são calculados com as réguas do config.js.
 // As miniaturas reais vêm pela ponte de miniaturas do avaliador (quando existe);
 // sem ela, ficam as iniciais do item.
-const temas = require('temas');
 const { esc } = require('ajuda-base');
 const { sinais, telas } = require('ajuda-telas');
 const { capitulo1, capitulo2, capitulo3 } = require('ajuda-cap1');
@@ -15,7 +14,7 @@ const { css } = require('ajuda-css');
 const { script } = require('ajuda-script');
 
 // A tela inteira (fica escondida até abrir).
-// v7.9: icBarra = os desenhos da barra de baixo (html.js), para os títulos das telas.
+// icBarra = as abas do menu fixo (ABAS em html.js), para o desenho no título das telas.
 function secao(cfg, icBarra) {
   const ind = [
     // v7.9: a legenda visual vem primeiro (é a consulta mais rápida).
@@ -30,7 +29,6 @@ function secao(cfg, icBarra) {
     ['aj-faq', '?', 'Perguntas rápidas', 'Toque para abrir a resposta'],
   ];
   return `<div id="aj-tela" class="aj-tela oculto" role="dialog" aria-modal="true" aria-label="Ajuda">
-${temas.ceu()}
 <div class="aj-barra"><h1>Ajuda</h1></div>
 <div class="aj-corpo">
   <p class="aj-lead" id="aj-indice">Um guia para quem nunca fez trade. Leia na ordem da primeira vez; depois use as perguntas rápidas no fim.</p>
