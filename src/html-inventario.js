@@ -370,12 +370,14 @@ function paginaItens(D, P, I) {
     $('in-fundo').classList.remove('oculto');
     $('in-folha').classList.remove('oculto');
     $('in-folha').scrollTop = 0;
+    if (v === 'filtro' && window.thCasca($('in-folha'), $('in-fundo'), $('in-filtrar'), true)) return;
     A.anima($('in-folha'), [{ opacity: 0, transform: 'translateY(-50%) scale(.9)' }, { opacity: 1, transform: 'translateY(-50%)' }]);
   }
   function fecharJan() {
     if (!S.jan) return;
     var era = S.jan;
     S.jan = null;
+    if (era === 'filtro') window.thCasca($('in-folha'), $('in-fundo'), $('in-filtrar'), false);
     $('in-fundo').classList.add('oculto');
     $('in-folha').classList.add('oculto');
     // As metas gravam uma vez só, com tudo o que foi escolhido.

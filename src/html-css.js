@@ -95,6 +95,9 @@ body.digitando #menu,body.digitando::after{display:none}
 /* Janela no meio da tela (.folha, cresce com o conteúdo). Atrás, o véu escuro desfocado. */
 .fundo{position:fixed;z-index:30;top:0;left:0;right:0;bottom:0;background:#0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .folha{position:fixed;z-index:31;left:12px;right:12px;top:50%;max-width:372px;max-height:88vh;margin:0 auto;padding:16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:translateY(-50%);border:1px solid #525862;border-top-color:#727985;border-radius:20px;background:var(--card2);color:var(--fg)}
+/* A janela do filtro nascendo do botão (thCasca, html-script.js). */
+.casca{position:fixed;z-index:30;pointer-events:none;border:1px solid #525862;background:var(--card2)}
+.fundo.saindo{z-index:32;pointer-events:none}
 .fo-topo{display:flex;flex:none;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 .fo-topo b{margin:0;font-size:20px;line-height:26px;font-weight:700}
 #in-n{font-size:16px;color:var(--sub)}

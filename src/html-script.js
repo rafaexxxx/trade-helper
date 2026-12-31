@@ -97,6 +97,39 @@ function scriptPrincipal(r, cfg) {
     };
   };
 
+  // A janela do filtro nasce do botão e volta para ele. Ao fechar, chamar antes de esconder a
+  // janela. false = não animou (sem movimento, ou o botão fora da tela).
+  window.thCasca = function(folha, fundo, botao, abrindo){
+    var b = botao && botao.getBoundingClientRect();
+    if (!b || !b.height || b.bottom < 0 || b.top > window.innerHeight || calmo() || !folha.animate) return false;
+    var lento = 'cubic-bezier(.2,.8,.2,1)';
+    var ponto = function(r, canto){ return { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: canto }; };
+    var l = [ponto(b, '23px'), ponto(folha.getBoundingClientRect(), '20px')];
+    var g = document.createElement('div');
+    g.className = 'casca';
+    if (abrindo) {
+      document.body.appendChild(g);
+      fundo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease', fill: 'backwards' });
+      var nada = { backgroundColor: 'transparent', borderColor: 'transparent' , backgroundImage: 'none' };
+      folha.animate([nada, nada], { duration: 420 });
+      for (var n = 0; n < folha.children.length; n++) folha.children[n].animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 140 + n * 40, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+      g.animate(l, { duration: 420, easing: lento, fill: 'both' }).onfinish = function(){ g.remove(); };
+      return true;
+    }
+    // Fechando: uma cópia do véu e da janela some por cima, e a tela já responde ao toque.
+    var veu = document.createElement('div');
+    var copia = folha.cloneNode(true);
+    veu.className = 'fundo saindo';
+    veu.setAttribute('aria-hidden', 'true');
+    veu.appendChild(g);
+    veu.appendChild(copia);
+    document.body.appendChild(veu);
+    copia.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+    g.animate(l.reverse(), { duration: 340, easing: lento, fill: 'both' });
+    veu.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 340, easing: 'ease', fill: 'forwards' }).onfinish = function(){ veu.remove(); };
+    return true;
+  };
+
   // ---------- Mensagem rápida, acima do menu: 5 segundos, com "Desfazer" se der ----------
   // A nova entra na frente e as antigas ficam empilhadas atrás. window.thMsg(texto, desfazer,
   // ruim); window.thMsg.some() tira todas.

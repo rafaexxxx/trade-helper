@@ -1520,12 +1520,9 @@ function paginaAnuncios(D, P, PA) {
     $('af-fundo').classList.remove('oculto');
     $('af-folha').classList.remove('oculto');
     $('af-folha').scrollTop = 0;
-    // O translateY(-50%) é o que centraliza a .folha. O filtro cresce do botão dele.
-    var j = $('af-folha').getBoundingClientRect();
-    var b = $('an-filtrar').getBoundingClientRect();
-    var de = v !== 'filtro' ? 'translateY(-50%) scale(.9)' : 'translate(' + (b.left + b.width / 2 - j.left - j.width / 2) + 'px,' +
-      (b.top + b.height / 2 - j.top - j.height) + 'px) scale(.12)';
-    anima($('af-folha'), [{ opacity: 0, transform: de }, { opacity: 1, transform: 'translateY(-50%)' }]);
+    // O filtro nasce do botão dele. O translateY(-50%) é o que centraliza a .folha.
+    if (v === 'filtro' && window.thCasca($('af-folha'), $('af-fundo'), $('an-filtrar'), true)) return;
+    anima($('af-folha'), [{ opacity: 0, transform: 'translateY(-50%) scale(.9)' }, { opacity: 1, transform: 'translateY(-50%)' }]);
   }
   // Saiu de uma vista de itens: a análise roda uma vez só, com tudo que mudou.
   function valerItens() {
@@ -1535,6 +1532,7 @@ function paginaAnuncios(D, P, PA) {
   }
   function fecharJan() {
     if (!estado.jan) return;
+    if (estado.jan.v === 'filtro') window.thCasca($('af-folha'), $('af-fundo'), $('an-filtrar'), false);
     estado.jan = null;
     fecharBalao();
     $('af-fundo').classList.add('oculto');
