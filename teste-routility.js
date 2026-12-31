@@ -2,7 +2,7 @@
 // Senha, cookie e token nunca são lidos nem guardados. Só há código injetado em páginas de routility.io.
 // No máximo 1 anúncio por toque, sem repetir sozinho.
 
-const VERSAO = 'rodada 1, versão 1';
+const VERSAO = 'rodada 1, versão 2';
 const HOST = 'routility.io';
 const SITE = 'https://' + HOST;
 const PONTE = 'https://teste-routility.invalid/';
@@ -86,7 +86,8 @@ function pausar(grupo, motivo, segundos) {
 async function pedir(url, corpo) {
   const r = new Request(url);
   r.timeoutInterval = 25;
-  r.headers = { Accept: 'application/json', 'User-Agent': 'TradeHelper-teste/1 (uso pessoal)' };
+  r.headers = { Accept: 'application/json' }; // no Rolimon's, igual ao app
+  if (url.indexOf('rolimons.com') < 0) r.headers = { Accept: 'application/json', 'User-Agent': 'TradeHelper-teste/1 (uso pessoal)' };
   if (corpo) {
     r.method = 'POST';
     r.headers = Object.assign({}, r.headers, { 'Content-Type': 'application/json' });
@@ -120,9 +121,31 @@ async function buscarUsuario(nome) {
   return { id: String(u.id), nome: u.name };
 }
 
+// Cópias que o Rolimon's lista e quais delas estão em hold.
+async function lerRolimons() {
+  const pausa = verPausa('rolimons');
+  if (pausa) throw new Error("a conferência no Rolimon's falhou. " + pausa);
+  const r = await pedir('https://api.rolimons.com/players/v1/playerassets/' + st.user.id);
+  if (r.s === 403 || r.s === 429 || r.s === 503) {
+    throw new Error("a conferência no Rolimon's falhou. " + pausar('rolimons', "Rolimon's, erro " + r.s, r.depois || 300));
+  }
+  const j = r.j;
+  if (r.s !== 200 || !j || !j.success || !j.playerAssets || j.playerPrivacyEnabled) {
+    throw new Error("a conferência dos seus itens no Rolimon's falhou (" + (r.s || 'sem resposta') + '). Tente de novo.');
+  }
+  const copias = new Set();
+  for (const id of Object.keys(j.playerAssets)) {
+    for (const u of Array.isArray(j.playerAssets[id]) ? j.playerAssets[id] : []) copias.add(String(u));
+  }
+  return { copias, holds: new Set((Array.isArray(j.holds) ? j.holds : []).map(String)) };
+}
+
+// O Roblox lista itens "fantasma" que a conta não tem mais. Cópia que só ele lista entra apenas se estiver em hold.
 async function lerInventario() {
+  const rol = await lerRolimons();
   const vistos = {};
-  let presos = 0;
+  const lidas = new Set();
+  const conta = { t: Date.now(), roblox: 0, rolimons: rol.copias.size, fantasmas: 0, hold: 0, soRolimons: 0 };
   let cursor = '';
   let n = 0;
   do {
@@ -132,13 +155,29 @@ async function lerInventario() {
     if (r.s === 403) throw new Error('Seu inventário não está público no Roblox');
     if (r.s !== 200 || !r.j || !Array.isArray(r.j.data)) throw new Error('O Roblox não respondeu (' + r.s + ')');
     for (const i of r.j.data) {
-      if (i.isOnHold) presos++;
-      else vistos[i.assetId] = { id: String(i.assetId), nome: String(i.name), rap: Number(i.recentAveragePrice) || 0 };
+      const copia = String(i.userAssetId);
+      if (lidas.has(copia)) continue;
+      lidas.add(copia);
+      const hold = !!i.isOnHold || rol.holds.has(copia);
+      if (!rol.copias.has(copia) && !i.isOnHold) {
+        conta.fantasmas++;
+        continue;
+      }
+      if (hold) conta.hold++;
+      // Com mais de uma cópia do item, basta uma livre para ele não ser "em hold".
+      const antes = vistos[i.assetId];
+      vistos[i.assetId] = { id: String(i.assetId), nome: String(i.name), rap: Number(i.recentAveragePrice) || 0, hold: hold && (!antes || antes.hold) };
     }
     cursor = r.j.nextPageCursor;
     n++;
   } while (cursor && n < 10);
-  INV = { presos, itens: Object.keys(vistos).map((k) => vistos[k]).sort((a, b) => b.rap - a.rap) };
+  conta.roblox = lidas.size;
+  conta.soRolimons = Array.from(rol.copias).filter((c) => !lidas.has(c)).length;
+  INV = { itens: Object.keys(vistos).map((k) => vistos[k]).sort((a, b) => b.rap - a.rap) };
+  st.res.inv = conta;
+  // Anúncio guardado com item que não passa na regra é descartado.
+  if (st.anuncio && !st.anuncio.itens.every((a) => vistos[a.id])) delete st.anuncio;
+  salvar();
 }
 
 // ----- Teste 1 -----
@@ -443,10 +482,12 @@ function guardarAnuncio(p) {
 }
 
 async function publicar(teste) {
-  const ad = st.anuncio;
-  if (!ad) return 'Primeiro monte o anúncio no teste 4.';
+  if (!st.anuncio) return 'Primeiro monte o anúncio no teste 4.';
   const pausa = verPausa('conta');
   if (pausa) return pausa;
+  if (!INV) await lerInventario(); // confere o anúncio guardado antes de publicar
+  const ad = st.anuncio;
+  if (!ad) return 'O anúncio guardado tinha item que você não tem. Monte outro no teste 4.';
   if (st.enviando && Date.now() - st.enviando < 15 * MIN) {
     return 'O último envio ficou sem resposta. Veja no site antes; aqui libera às ' + hora(st.enviando + 15 * MIN) + '.';
   }
@@ -472,7 +513,8 @@ async function enviar(wv, ad, teste) {
   if (a.livre && a.livre > Date.now()) return 'Ainda não liberou. Tente depois das ' + hora(a.livre + MIN) + '.';
   if (a.limite !== null && a.feitos !== null && a.feitos >= a.limite) return 'Você já chegou ao limite de hoje.';
 
-  const reg = { t: Date.now(), teste, itens: ad.itens.length, tags: ad.tags.join(', '), antes: a.feitos };
+  const emHold = ad.itens.filter((a) => INV.itens.some((i) => i.id === a.id && i.hold)).length;
+  const reg = { t: Date.now(), teste, itens: ad.itens.length, hold: emHold, tags: ad.tags.join(', '), antes: a.feitos };
   st.posts.push(reg);
   st.posts = st.posts.slice(-4);
   delete st.votos[teste];
@@ -545,11 +587,18 @@ function textoRelatorio() {
   }
   L.push('- bate com o site (voto): ' + voto(3));
 
+  const v = R.inv;
+  L.push('', 'ITENS' + (v ? ' (' + diaHora(v.t) + ')' : ': não lidos'));
+  if (v) {
+    L.push("- Roblox listou " + v.roblox + ", Rolimon's listou " + v.rolimons + ', fantasmas fora: ' + v.fantasmas +
+      ", só no Rolimon's (fora): " + v.soRolimons + ', em hold: ' + v.hold);
+  }
+
   for (const n of [4, 5]) {
     const posts = st.posts.filter((p) => p.teste === n);
     L.push('', n + (n === 4 ? '. PUBLICAR PELO APP' : '. PUBLICAR SEM A PÁGINA') + (posts.length ? '' : ': não enviado'));
     for (const p of posts) {
-      L.push('- ' + diaHora(p.t) + ': resposta ' + num(p.s) + ', ' + num(p.ms) + ' ms, ' + p.itens + ' itens, tags ' + p.tags);
+      L.push('- ' + diaHora(p.t) + ': resposta ' + num(p.s) + ', ' + num(p.ms) + ' ms, ' + p.itens + ' itens (' + num(p.hold) + ' em hold), tags ' + p.tags);
       L.push('  código do site: ' + num(p.csrf) + ', página: ' + num(p.visivel) + ', hoje ' + num(p.antes) + ' > ' + num(p.depois) +
         ', apareceu: ' + (p.apareceu ? 'sim' : p.apareceu === false ? 'não' : 'não sei'));
       if (p.msg && p.msg.trim()) L.push('  mensagem: ' + p.msg.trim());
@@ -586,6 +635,7 @@ const ACOES = {
     if (!/^[A-Za-z0-9_]{3,20}$/.test(nome)) return 'Confira o usuário e tente de novo.';
     st.user = await buscarUsuario(nome);
     INV = null;
+    delete st.res.inv;
     delete st.anuncio;
     salvar();
     return 'Usuário salvo';
@@ -774,11 +824,11 @@ function pagina(PONTE, S) {
     h += '<section><h2>O que você quer (' + tags.length + ' de 4)</h2><div class="tags">' + S.tags.map(function (t) {
       return botao('tag', t, tags.indexOf(t) >= 0 ? 'on' : '', ' data-id="' + t + '" aria-pressed="' + (tags.indexOf(t) >= 0) + '"');
     }).join('') + '</div></section>';
-    h += '<section><h2>O que você dá (' + dou.length + ' de 4)</h2>' + (S.inv.presos ? '<p class="cinza">' + S.inv.presos + ' em espera no Roblox ficaram de fora.</p>' : '') +
+    h += '<section><h2>O que você dá (' + dou.length + ' de 4)</h2>' + (S.inv.itens.some(function (i) { return i.hold; }) ? '<p class="cinza">Item em hold: o site pode recusar.</p>' : '') +
       (S.inv.itens.length ? '' : '<p>Nenhum item para mostrar.</p>') +
       S.inv.itens.map(function (i) {
         var on = dou.indexOf(i.id) >= 0;
-        return '<button type="button" class="item' + (on ? ' on' : '') + '" data-a="item" data-id="' + e(i.id) + '" aria-pressed="' + on + '"><span>' + e(i.nome) +
+        return '<button type="button" class="item' + (on ? ' on' : '') + '" data-a="item" data-id="' + e(i.id) + '" aria-pressed="' + on + '"><span>' + e(i.nome) + (i.hold ? ' · em hold' : '') +
           '</span><span>' + String(i.rap).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '</span></button>';
       }).join('') + '</section>';
     return h + (dou.length && tags.length ? botao('revisar', 'Ver anúncio', 'cor') : '<p class="cinza">Escolha pelo menos 1 item e 1 tag.</p>');
