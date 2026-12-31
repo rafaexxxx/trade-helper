@@ -145,11 +145,34 @@ module.exports = {
   // cima com menos de 0,3 por dia. CINZA = o meio.
   ANUNCIO_GIRO_VERMELHO_VALUE: 20000,
   ANUNCIO_GIRO_VERMELHO_VENDAS: [1, 0.3],
-  // Trade com item VERMELHO no Recebo vai para "Outros" (o Dou não conta).
-  // Enquanto as vendas de um item do Recebo não chegam, demanda do Rolimon's até
-  // este nível (0 Terrível, 1 Baixa) já conta como vermelho; quando as vendas
-  // chegam, elas decidem.
+  // v9: esta régua só pinta as vendas; quem esconde trade é a NOTA_ITEM (abaixo).
+  // Só no Caçar donos ela ainda decide: item vermelho não é pedido ao dono e, sem as
+  // vendas, demanda até este nível (0 Terrível, 1 Baixa) conta como vermelho.
   ANUNCIO_GIRO_DEMANDA_VERMELHA: 1,
+  // v9: NOTA DO ITEM (aprovada em 31/12/2026; conta em cartao.js, notaItem). Soma de
+  // pontos de cada item que ele RECEBE; negativa = a trade não aparece em Anúncios e
+  // Ideias. −3 ou menos ruim demais; −2/−1 ruim; 0/+1 ok; +2 ou mais bom.
+  NOTA_ITEM: {
+    // Preço = value; sem value, RAP. Faixas: até 5.000; entre os dois; 20.000 ou mais.
+    PRECO: [5000, 20000],
+    // Por faixa de preço: abaixo de cada corte de vendas por dia = o ponto da mesma
+    // posição; do último corte para cima = o último ponto.
+    VENDAS: [
+      { CORTES: [1, 2.5, 5], PONTOS: [-3, -2, 1, 2] },
+      { CORTES: [0.5, 1, 2], PONTOS: [-2, -1, 0, 2] },
+      { CORTES: [0.3, 1], PONTOS: [-1, 0, 2] },
+    ],
+    // Baixa, Normal, Alta, Incrível (sem dado = 0; Terrível nunca aparece).
+    DEMANDA: { 1: -2, 2: 0, 3: 2, 4: 3 },
+    // Fama: quantas pessoas pedem o item nos anúncios guardados (ANUNCIOS_GUARDAR_HORAS).
+    // PROVISÓRIO: "alguns" e "muita gente"; o Diagnóstico mostra a contagem para acertar.
+    FAMA_CORTES: [5, 20],
+    FAMA_PONTOS: [1, 2],
+    SUBINDO: 1,
+    CAINDO: -1,
+    // Value ANUNCIO_RISCO_VALUE_PCT % ou mais acima do maior entre RAP e Best.
+    INFLADO: -1,
+  },
   // Sinal de risco ↓ na foto de um item do Recebo: value X% ou mais acima do
   // maior entre RAP e Best (o value pode cair). O ↑ do Dou é Best acima do RAP.
   ANUNCIO_RISCO_VALUE_PCT: 15,

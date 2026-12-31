@@ -607,6 +607,13 @@ async function executar(ctx) {
     resultado.abertos = {};
     resultado.diag.alvos = 'erro: ' + (e.message || String(e));
   }
+  // v9: fama da última busca de anúncios (dados/fama.json), para a nota do item nas Ideias
+  // antes de a aba Anúncios ser aberta.
+  try {
+    resultado.fama = anuncios.lerFama(store, cfg);
+  } catch (e) {
+    resultado.fama = null;
+  }
 
   // v8.7.0: itens seus disparando (faixa verde e selos no Perfil; o aviso na
   // notificação sai pelo widget). O painel também detecta ao abrir.

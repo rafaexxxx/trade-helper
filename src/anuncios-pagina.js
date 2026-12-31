@@ -21,8 +21,7 @@ function paginaAnuncios(D, P, PA) {
     // aberto dentro do Plano ("Serve agora", desenho da v7).
     // v7.7 (decisão do Rafael): os filtros SEMPRE começam no padrão (Todos,
     // Maior ganho, sem item); nada disso fica mais guardado no iPhone.
-    // outros = a parte "Outros" da lista aberta (começa fechada).
-    item: '', ordem: 'ganho', aberto: null, degrau: 0, forma: 'todos', outros: false,
+    item: '', ordem: 'ganho', aberto: null, degrau: 0, forma: 'todos',
     // v7.9 (AN-8): linhas a mais que o "Ver mais" mostrou (volta a 0 ao trocar filtro).
     extra: 0,
     // v7.8: sem repetidos (chaves = { adId: chave }, vezes = { adId: N }, unicos =
@@ -91,7 +90,7 @@ function paginaAnuncios(D, P, PA) {
 
   // ---------- v7.8: alvos, "já abri" e anúncios repetidos ----------
   // ALVOS = assetIds que o Rafael quer (dados/alvos.json). Trade com alvo no
-  // RECEBO vai para a parte "Alvos", no topo, e ganha da régua de giro.
+  // RECEBO vai para a parte "Alvos", no topo, e aparece mesmo com a nota ruim.
   // ABERTOS = { chaveDoAnuncio: ms } dos toques em "Abrir trade" (dados/abertos.json).
   var MIRA = PA.mira || '';
   var ALVOS = (PA.alvos || []).map(String);
@@ -163,7 +162,8 @@ function paginaAnuncios(D, P, PA) {
       var pares = [];
       var vistos = {};
       // v8.16: primeiro as linhas "Pedem seus itens", depois a ordem exibida.
-      var ordemL = (estado.linhas || []).filter(pedeMeuL).concat((estado.linhas || []).filter(function (L) { return !pedeMeuL(L); }));
+      var visiveis = (estado.linhas || []).filter(aparece);
+      var ordemL = visiveis.filter(pedeMeuL).concat(visiveis.filter(function (L) { return !pedeMeuL(L); }));
       ordemL.forEach(function (L) {
         L.rs.forEach(function (r) {
           if (pares.length >= resta || r.velho) return;
@@ -483,7 +483,7 @@ function paginaAnuncios(D, P, PA) {
     var pos = -1;
     ordem.forEach(function (L, n) { if (L.id === estado.aberto) pos = n; });
     var prox = ordem.slice(pos + 1).filter(function (L) { return !jaAbriLinha(L); })[0];
-    if (!prox && estado.linhas.length > estado.linhasMostradas.length) {
+    if (!prox && estado.linhas.filter(aparece).length > estado.linhasMostradas.length) {
       // Acabou o lote da tela: mostra mais um e pega o primeiro que ainda não aparecia.
       var antes = {};
       ordem.forEach(function (L) { antes[L.id] = 1; });
@@ -1152,19 +1152,20 @@ function paginaAnuncios(D, P, PA) {
     if (ln && ln.v != null && ln.tv) return String(ln.tv);
     return vendasAn.pendentes[i.id] ? '…' : '—';
   }
-  // Item do Recebo: 'neg' (vermelho), 'ok' (verde ou cinza) ou 'sem' (sem vendas).
-  // Enquanto as vendas não chegam, demanda Baixa/Terrível do Rolimon's já conta
-  // como vermelho (decisão do Rafael); quando chegam, as vendas decidem.
-  function giroRec(i) {
-    var c = corGiro(i);
-    if (c === 'neg') return 'neg';
-    if (c === 'pos' || c === 'cin') return 'ok';
-    if (i.dem >= 0 && i.dem <= PA.giro.demVermelha) return 'neg';
-    return 'sem';
+  // v9: fama = quantas pessoas pedem o item nos anúncios guardados (anuncios-dados,
+  // contarFama): a da busca desta abertura ou, antes dela, a última guardada. null = sem dado.
+  function famaDe(id) {
+    var f = (estado.res && estado.res.fama) || PA.fama;
+    return f ? f[id] || 0 : null;
   }
-  // Parte da lista: 'outros' = algum item do RECEBO vermelho (em qualquer
-  // degrau; o Dou não conta); 'busca' = algum item do Recebo ainda sem vendas;
-  // 'bons' = o resto.
+  // Nota do item (cartao.js, notaItem): negativa = não receber; null = vendas não chegaram.
+  function notaDe(i) {
+    var ln = LN[i.id];
+    return notaItem(i, vendasDe(i), ln && ln.b, famaDe(i.id), PA.nota);
+  }
+  // Parte da lista: 'ruim' = algum item do RECEBO com nota negativa (em qualquer degrau;
+  // o Dou não conta), não aparece; 'busca' = algum item do Recebo ainda sem vendas (não é
+  // julgado antes do dado); 'bons' = o resto.
   function parteDe(r) {
     var sem = false;
     var vistos = [];
@@ -1174,12 +1175,17 @@ function paginaAnuncios(D, P, PA) {
         var i = ds[k].rec[j];
         if (vistos.indexOf(i) >= 0) continue;
         vistos.push(i);
-        var e = giroRec(i);
-        if (e === 'neg') return 'outros';
-        if (e === 'sem') sem = true;
+        var n = notaDe(i);
+        if (n < 0) return 'ruim';
+        if (n == null) sem = true;
       }
     }
     return sem ? 'busca' : 'bons';
+  }
+  // A linha entra na lista? Alvo, anúncio do aviso e cartão aberto entram sempre (o que
+  // ele está lendo não some quando as vendas chegam).
+  function aparece(L) {
+    return L.id === estado.doAviso || L.id === estado.aberto || temAlvo(L.rs[0]) || parteDe(L.rs[0]) !== 'ruim';
   }
   // Sinal de risco (precisa do Best guardado; sem Best, sem sinal).
   // Dou: Best acima do RAP (o RAP deve subir: você daria um item que valoriza).
@@ -1278,7 +1284,7 @@ function paginaAnuncios(D, P, PA) {
     // Várias respostas seguidas = um redesenho só.
     clearTimeout(vendasAn.redesenho);
     vendasAn.redesenho = setTimeout(function () {
-      if (vendasAn.naLista) desenharListaFundo();
+      if (vendasAn.naLista) { desenharListaFundo(); desenharDiag(); }
       vendasAn.naLista = false;
       desenharConselhos();
       avisarPlano();
@@ -1558,13 +1564,17 @@ function paginaAnuncios(D, P, PA) {
     bf.classList.toggle('on', !!ativos.length);
     bf.setAttribute('aria-label', 'Filtrar' + (ativos.length ? ': ' + ativos.join(', ') : ''));
     bf.innerHTML = traco('M4 6h16M7 12h10M10 18h4') + '<span>' + (ativos.length ? esc(ativos.join(' · ')) : 'Filtrar') + '</span>';
-    // v6.8: forma, com quantos anúncios cada uma tem (já com o filtro do item).
+    contarFormas();
+  }
+  // v6.8: forma, com quantos anúncios cada uma tem (já com o filtro do item). v9: refeita
+  // com a lista, porque a nota tira linhas quando as vendas chegam.
+  function contarFormas() {
     var fs = document.querySelectorAll('#an-forma button');
     for (var k = 0; k < fs.length; k++) {
       var f = fs[k].getAttribute('data-f');
       fs[k].classList.toggle('on', f === estado.forma);
       // v7.8: conta as linhas (sem repetidos e com as trades iguais juntas).
-      fs[k].querySelector('b').textContent = estado.carregou && !estado.trocou ? estado.grupos[f].length : '';
+      fs[k].querySelector('b').textContent = estado.carregou && !estado.trocou ? estado.grupos[f].filter(aparece).length : '';
     }
   }
   // Variação de 24h com a seta (↗ sobe, ↘ cai) e a classe da cor (Perfil, v8.0).
@@ -1609,7 +1619,9 @@ function paginaAnuncios(D, P, PA) {
     if (anc === undefined) anc = ancoraDe();
     fecharMenuAberta();
     // v7.8: a lista vem em linhas (sem repetidos e com as trades iguais juntas).
-    var lista = estado.linhas;
+    // v9: sem as trades em que ele recebe item de nota negativa (antes do corte da lista).
+    var lista = estado.linhas.filter(aparece);
+    contarFormas();
     estado.mostrados = [];
     estado.linhasMostradas = [];
     estado.ordemTela = [];
@@ -1646,27 +1658,26 @@ function paginaAnuncios(D, P, PA) {
     pedirMiniaturas(Object.keys(estado.idsTela));
     // v6.13: antes de desenhar, pede as vendas que faltam (já saem com "…").
     pedirVendasAn();
-    // v7.7 (protótipo R4): três partes, cada uma na ordem do chip Ordem.
-    // "Itens bons" em cima; "Buscando…" (item do Recebo ainda sem vendas; esvazia
-    // sozinha quando elas chegam); "Outros" (item vermelho no Recebo), fechado.
+    // v7.7 (protótipo R4): partes, cada uma na ordem do chip Ordem. "Boas para você"
+    // e "Conferindo vendas" (item do Recebo ainda sem vendas; esvazia sozinha quando
+    // elas chegam). v9: a parte "Outros" saiu; nota negativa no Recebo não aparece.
     // v7.8 (T1): a parte "Alvos" vem antes de todas, com as trades que têm um alvo
-    // no Recebo; o alvo ganha da régua (não vai para Outros nem fica em Buscando…).
+    // no Recebo; o alvo ganha da nota (não some nem fica em "Conferindo vendas").
     // (A2): dentro de cada parte, as linhas "já abri" descem para o fim.
     // v8.16: "Pedem seus itens" (o anúncio pede item seu e a trade exata passou) vem
-    // logo depois dos Alvos e antes de "Itens bons"; se houver item vermelho no
-    // Recebo, segue a régua de giro e vai para "Outros".
+    // logo depois dos Alvos e antes de "Boas para você".
     // "Do aviso": o anúncio da notificação que ele tocou, antes de tudo (thAbrirAnuncio).
-    var partes = { doaviso: [], alvos: [], pedem: [], bons: [], busca: [], outros: [] };
-    var ja = { doaviso: [], alvos: [], pedem: [], bons: [], busca: [], outros: [] };
+    var partes = { doaviso: [], alvos: [], pedem: [], bons: [], busca: [] };
+    var ja = { doaviso: [], alvos: [], pedem: [], bons: [], busca: [] };
     estado.linhasMostradas.forEach(function (L, k) {
       var p = L.id === estado.doAviso ? 'doaviso' : temAlvo(L.rs[0]) ? 'alvos' : parteDe(L.rs[0]);
-      if (pedeMeuL(L) && p !== 'doaviso' && p !== 'alvos' && p !== 'outros') p = 'pedem';
-      // O cartão aberto não muda de parte enquanto ele lê (as vendas que chegam o
-      // mandariam para "Outros", que começa fechado, e ele sumiria).
+      if (pedeMeuL(L) && p !== 'doaviso' && p !== 'alvos') p = 'pedem';
+      // Só o cartão aberto chega aqui com a nota ruim (ver aparece): fica com os outros.
+      if (p === 'ruim') p = 'bons';
+      // O cartão aberto não muda de parte enquanto ele lê.
       if (L.id === estado.aberto) {
         if (estado.parteAb && estado.parteAb.id === L.id) p = estado.parteAb.p;
         else estado.parteAb = { id: L.id, p: p };
-        if (p === 'outros') estado.outros = true;
       }
       // v7.9.7: a linha em que você tocou "Abrir trade" fica no lugar enquanto o
       // cartão estiver aberto; desce só quando você fecha (ou abre outro cartão).
@@ -1677,8 +1688,8 @@ function paginaAnuncios(D, P, PA) {
     });
     Object.keys(partes).forEach(function (p) {
       partes[p] = partes[p].concat(ja[p]);
-      // A ordem que está na tela (o "Próximo anúncio" segue por ela; "Outros", só se aberto).
-      if (p !== 'outros' || estado.outros) partes[p].forEach(function (x) { estado.ordemTela.push(x.L); });
+      // A ordem que está na tela (o "Próximo anúncio" segue por ela).
+      partes[p].forEach(function (x) { estado.ordemTela.push(x.L); });
     });
     function cab(titulo, info) {
       return '<div class="an-parte"><h2>' + titulo + '</h2><span>' + info + '</span></div>';
@@ -1692,12 +1703,6 @@ function paginaAnuncios(D, P, PA) {
       var l = partes[p[0]];
       if (l.length) h += cab(p[1], p[0] === 'doaviso' ? '' : l.length) + soltos(l);
     });
-    if (partes.outros.length) {
-      h += cab('Outros', partes.outros.length + ' com giro vermelho') +
-        '<button type="button" class="an-r4" id="an-outros" aria-expanded="' + estado.outros + '">' +
-        '<span>' + (estado.outros ? 'Esconder' : 'Mostrar') + '</span><span class="an-chev">' + traco(ABAIXO) + '</span></button>' +
-        (estado.outros ? soltos(partes.outros) : '');
-    }
     // v7.9 (AN-8): o corte ganhou "Ver mais" (mais um lote do mesmo tamanho).
     if (lista.length > estado.linhasMostradas.length) {
       h += '<div class="an-vermais"><p>Mostrando ' + estado.linhasMostradas.length + ' de ' + lista.length + '</p>' +
@@ -1774,6 +1779,18 @@ function paginaAnuncios(D, P, PA) {
         ' grupos de trades iguais) · ' + ALVOS.length + ' alvos · ' + Object.keys(ABERTOS).length + ' "já abri"');
       var ds = Object.keys(dg.descartes).sort(function (x, y) { return dg.descartes[y] - dg.descartes[x]; });
       if (ds.length) L.push('Fora da lista: ' + ds.map(function (d) { return d + ' ' + dg.descartes[d]; }).join(' · '));
+      L.push('Nota do item: ' + estado.grupos.todos.filter(function (x) { return !aparece(x); }).length + ' linhas de Todos escondidas');
+    }
+    // v9: a contagem que acerta os cortes de "alguns" e "muita gente" (NOTA_ITEM.FAMA_CORTES).
+    var fm = (estado.res && estado.res.fama) || PA.fama;
+    if (fm) {
+      var fo = Object.keys(fm).sort(function (x, y) { return fm[y] - fm[x]; });
+      var fc = PA.nota.FAMA_CORTES;
+      L.push('Fama (pessoas que pedem o item): ' + fc.map(function (c) {
+        return fo.filter(function (id) { return fm[id] >= c; }).length + ' itens com ' + c + ' ou mais';
+      }).join(' · ') + ' · mais pedidos: ' + (fo.slice(0, 20).map(function (id) {
+        return (D.catalogo[id] ? D.catalogo[id][0] : id) + ' ' + fm[id];
+      }).join(' · ') || 'nenhum'));
     }
     if (lt && lt.amostra) L.push('Amostra bruta: ' + lt.amostra);
     el.textContent = L.join('\n');
@@ -1910,7 +1927,7 @@ function paginaAnuncios(D, P, PA) {
     }, 240000 + novos.length * 3000);
   }
   window.thAN = {
-    AN: AN, P: P, PA: PA, estado: estado, esc: esc, miniatura: miniatura, vendas: vendasDe,
+    AN: AN, P: P, PA: PA, estado: estado, esc: esc, miniatura: miniatura, vendas: vendasDe, nota: notaDe,
     linha: function (id) { return LN[id]; },
     pendente: function (id) { return !!vendasAn.pendentes[id]; },
     jaPedido: function (id) { return !!vendasAn.pedidosPor[id]; },
@@ -2324,17 +2341,6 @@ function paginaAnuncios(D, P, PA) {
       fecharCartao();
       return;
     }
-    // v7.7: "Mostrar"/"Esconder" da parte Outros.
-    if (ev.target.closest('#an-outros')) {
-      estado.outros = !estado.outros;
-      // Esconder também fecha o cartão aberto que está lá dentro.
-      if (!estado.outros && estado.aberto && estado.parteAb && estado.parteAb.p === 'outros') {
-        estado.aberto = null;
-        estado.parteAb = null;
-      }
-      desenharLista();
-      return;
-    }
     // v7.4: o toque na linha abre e fecha o cartão (v7.7: linha .an-lx).
     var l = ev.target.closest('.an-lx');
     if (!l) return;
@@ -2392,7 +2398,7 @@ function paginaAnuncios(D, P, PA) {
 
   // ---------- Início ----------
   desenhar();
-  // Se o painel abriu direto nesta aba (aba lembrada), já busca.
+  // Se o painel abriu direto nesta aba (aba pedida pelo ↻), já busca.
   if (!$('aba-anuncios').classList.contains('oculto')) pedir(false);
 }
 

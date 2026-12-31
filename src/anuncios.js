@@ -10,7 +10,7 @@ const dados = require('anuncios-dados');
 const { css } = require('anuncios-css');
 const { criarAnalisador } = require('anuncios-regras');
 const { paginaAnuncios } = require('anuncios-pagina');
-const { TAGS, lerAnuncio, carregar, parametros, lerMeusItens, gravarMeusItens, ocultosDe, lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto } = dados;
+const { TAGS, lerAnuncio, carregar, lerFama, parametros, lerMeusItens, gravarMeusItens, ocultosDe, lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto } = dados;
 
 function esc(s) {
   const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -111,8 +111,10 @@ function folha() {
 // v6.2: criarAnalisador vai junto (é o mesmo código que o widget usa nas notificações).
 // v6.21: meusItens = { userId: [assetIds desmarcados em "Meus itens"] }.
 // v7.8: alvos = [assetIds]; abertos = { chaveDoAnuncio: ms } (lerAbertos).
-function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux) {
+// v9: fama = { assetId: pessoas } da última busca guardada (lerFama) ou null.
+function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux, fama) {
   const PA = parametros(cfg, meuId);
+  PA.fama = fama || null;
   // v8.24: Robux salvos no Perfil (a conta do alvo avisa quanto falta).
   PA.robux = Math.floor(Number(saldoRobux)) || 0;
   PA.meusItens = meusItens || {};
@@ -129,7 +131,7 @@ function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux) {
 }
 
 module.exports = {
-  TAGS, lerAnuncio, carregar, parametros, criarAnalisador, secao, folha, css, script,
+  TAGS, lerAnuncio, carregar, lerFama, parametros, criarAnalisador, secao, folha, css, script,
   lerMeusItens, gravarMeusItens, ocultosDe,
   lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto,
 };

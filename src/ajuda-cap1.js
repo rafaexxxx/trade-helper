@@ -42,7 +42,7 @@ function capitulo1(cfg) {
   <ul class="aj-lista">
     <li><b>Roblox Plus:</b> desde 2026, os <b>dois</b> jogadores precisam de Roblox Plus (ou do Premium antigo) e da verificação de idade para fazer trade.</li>
     <li><b>Só itens feitos pelo Roblox:</b> Limited e Limited U criados pelo próprio Roblox entram na trade. Os <b>UGC</b> (feitos por criadores da comunidade) só podem ser <b>revendidos</b> no Marketplace, não trocados.</li>
-    <li><b>Até ${cfg.MAX_ITENS_POR_LADO} itens por lado</b>, mais Robux (no máximo metade do valor dos itens oferecidos).</li>
+    <li><b>Até ${cfg.MAX_ITENS_POR_LADO} itens por lado</b>, mais Robux (no máximo metade do RAP dos itens daquele lado: o Roblox não vê o value).</li>
     <li><b>Hold:</b> o item que você recebe numa <b>trade</b> fica travado por <b>2 dias</b>; um item que você <b>compra no catálogo do Roblox</b> fica travado por <b>7 dias</b>.</li>
     <li><b>Validade:</b> uma proposta enviada expira em cerca de 4 dias se ninguém responder.</li>
   </ul>

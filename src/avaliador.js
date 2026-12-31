@@ -1046,9 +1046,9 @@ function paginaAvaliador(D, P) {
         var fica = Math.floor((rD - (td.value - tr.value / k)) / 10) * 10;
         if (fica >= 0 && fica < rD && vale(dou, rec, fica, rR)) c.menos = fica;
       }
-      // Robux que chega, até o limite do Roblox (metade do value dos itens dele).
+      // Robux que chega, até o limite do Roblox (metade do RAP dos itens dele).
       var chega = dezena(td.value * k - tr.value);
-      if (!rD && !c.robux && chega > 0 && (rR + chega) / (1 - P.taxaRobux) <= (tr.value - rR) * 0.5 && vale(dou, rec, rD, rR + chega)) c.robux = chega;
+      if (!rD && !c.robux && chega > 0 && (rR + chega) / (1 - P.taxaRobux) <= (tr.rap - rR) * 0.5 && vale(dou, rec, rD, rR + chega)) c.robux = chega;
     });
     // Mais um item dele (value mínimo).
     if (rec.length < P.maxItens) {
@@ -1618,7 +1618,7 @@ function paginaAvaliador(D, P) {
   $('rb-dou').value = proposta.robuxDou || '';
   $('rb-recebo').value = proposta.robuxRecebo || '';
   atualizar();
-  // v6.12: painel aberto direto no Avaliar (aba lembrada): pede as vendas/dia
+  // v6.12: painel aberto direto no Avaliar (aba pedida pelo ↻): pede as vendas/dia
   // depois da mesma espera do Inventário (nada na abertura).
   if (!$('aba-avaliar').classList.contains('oculto')) setTimeout(pedirVendas, P.esperaLinhas || 2500);
 }
@@ -1643,6 +1643,7 @@ function script(json, cfg) {
     tituloWFL.toString() + '\n' +
     cartao.opFaixas.toString() + '\n' +
     cartao.giroCor.toString() + '\n' +
+    cartao.notaItem.toString() + '\n' +
     'var TH_D = ' + json + ';\n' +
     'var TH_P = ' + serializar(parametros(cfg)) + ';\n' +
     '(' + paginaAvaliador.toString() + ')(TH_D, TH_P);\n' +

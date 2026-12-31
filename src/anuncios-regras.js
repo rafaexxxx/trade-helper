@@ -83,6 +83,20 @@ function criarAnalisador(D, P, PA) {
     return r;
   }
 
+  // v9: o Roblox deixa pôr Robux até metade da soma do RAP dos itens do lado (ele não vê
+  // o value). limiteRobux = esse máximo, em dezenas; robuxPara = os Robux (em dezenas)
+  // que fazem chegar "falta" do outro lado, já com a taxa.
+  function limiteRobux(itens) {
+    return Math.floor(itens.reduce(function (s, x) { return s + (x.rap > 0 ? x.rap : 0); }, 0) * 0.5 / 10) * 10;
+  }
+  function robuxPara(falta) {
+    return Math.ceil(falta / (1 - P.taxaRobux) / 10 - 1e-9) * 10;
+  }
+  // O máximo de Robux que cabe com os seus itens livres (os maxItens de maior RAP).
+  A.tetoRobux = function () {
+    return limiteRobux(A.meus.slice().sort(function (x, y) { return (y.rap || 0) - (x.rap || 0); }).slice(0, P.maxItens));
+  };
+
   // Melhor combinação dos seus itens para receber T (value base da oferta):
   // de minQ a maxQ itens, ganho entre lo% e hi%, o mais perto de alvo%.
   // Empate: a com menos itens. proibidos = assetIds que você recebe: v6.6, nunca
@@ -92,9 +106,11 @@ function criarAnalisador(D, P, PA) {
   // v6.17 (Plano para o inventário), op opcional:
   //   op.excluir = { uaid: 1 } cópias suas que não podem entrar (já vão no downgrade);
   //   op.mais = true: prefere usar MAIS itens (depois, o mais perto de alvo).
+  // v9: op.robux = true (contaRobux): só vale a combinação em que os Robux que faltam
+  // para T cabem no limite do Roblox (limiteRobux).
   function chaveOp(op) {
     if (!op) return '';
-    return (op.mais ? 'm' : '') + '~' + Object.keys(op.excluir || {}).sort().join('.');
+    return (op.mais ? 'm' : '') + (op.robux ? 'r' : '') + '~' + Object.keys(op.excluir || {}).sort().join('.');
   }
   function melhorCombinacao(T, minQ, maxQ, lo, hi, alvo, proibidos, fixo, op) {
     var chave = [Math.round(T), minQ, maxQ, lo, hi, alvo, Object.keys(proibidos).sort().join(','), fixo || '', chaveOp(op)].join('|');
@@ -128,6 +144,7 @@ function criarAnalisador(D, P, PA) {
     var melhor = null;
     function testar(soma) {
       if (escolha.length < minQ || soma < sMin) return;
+      if (op && op.robux && robuxPara(T - soma) > limiteRobux(escolha)) return;
       var p = ((T - soma) / soma) * 100;
       var nota = Math.abs(p - alvo);
       var n = escolha.length;
@@ -308,22 +325,22 @@ function criarAnalisador(D, P, PA) {
   // Robux cobrindo a diferença: você dá de 2 a maxItens itens livres (1 se só tiver
   // 1) + Robux pelo alvo. A oferta = itens + os Robux que chegam (o Roblox tira a
   // taxa) e fica em value do alvo + opPct% (positivo = paga um pouco; negativo =
-  // desconto pedido). Os itens somam menos que o alvo e os Robux não passam de 50%
-  // deles. Usa o menor add possível. Volta { dou, robux, chega, pct } ou null.
+  // desconto pedido). Os itens somam menos que o alvo e os Robux não passam de
+  // metade do RAP deles (limiteRobux). Usa o menor add possível. Volta { dou, robux, chega, pct } ou null.
   A.contaRobux = function (alvo, saldo, opPct) {
     var fica = 1 - P.taxaRobux;
     var meta = alvo.vb * (1 + opPct / 100);
-    var sMin = Math.max(meta - fica * saldo, meta / (1 + fica * 0.5));
+    var sMin = Math.max(meta - fica * Math.min(saldo, A.tetoRobux()), 1);
     var sMax = Math.min(meta, alvo.vb) - fica * 10;
     if (!(saldo >= 10) || !(sMin > 0) || sMax < sMin) return null;
     var proibidos = {};
     proibidos[alvo.id] = true;
     var lo = (meta / sMax - 1) * 100;
-    var c = melhorCombinacao(meta, A.meus.length > 1 ? 2 : 1, P.maxItens, lo, (meta / sMin - 1) * 100, lo, proibidos, '');
+    var c = melhorCombinacao(meta, A.meus.length > 1 ? 2 : 1, P.maxItens, lo, (meta / sMin - 1) * 100, lo, proibidos, '', { robux: true });
     if (!c) return null;
     var soma = c.itens.reduce(function (s, x) { return s + x.vb; }, 0);
-    var robux = Math.ceil((meta - soma) / fica / 10 - 1e-9) * 10;
-    if (robux < 10 || robux > saldo || robux > soma * 0.5) return null;
+    var robux = robuxPara(meta - soma);
+    if (robux < 10 || robux > saldo) return null;
     var chega = soma + fica * robux;
     // RG-2 (16/12): a % é do seu lado, com o Robux CHEIO (o que sai do seu saldo).
     // "chega" (70%) só decide se ele aceita.
@@ -332,7 +349,7 @@ function criarAnalisador(D, P, PA) {
   };
 
   // v8.24: alvo (item marcado em "É alvo") que um anúncio oferece: a sua melhor
-  // combinação de até maxItens itens livres, completada com Robux (o Roblox tira a taxa do que chega; Robux até 50% do value dos itens
+  // combinação de até maxItens itens livres, completada com Robux (o Roblox tira a taxa do que chega; Robux até metade do RAP dos itens
   // que você dá). Chega o mais perto possível de value + upMin%; no empate, a que
   // gasta menos. fixo = item que tem que ir (filtro). Volta
   // { dou, robux, chega, falta, pct } ou null; falta = value que ainda não cobre.
@@ -351,7 +368,7 @@ function criarAnalisador(D, P, PA) {
       if (!escolha.length) return;
       if (fixo && !escolha.some(function (x) { return x.id === fixo; })) return;
       var robux = 0;
-      if (soma < meta) robux = Math.min(Math.ceil((meta - soma) / fica / 10 - 1e-9) * 10, Math.floor(soma * 0.5 / 10) * 10);
+      if (soma < meta) robux = Math.min(robuxPara(meta - soma), limiteRobux(escolha));
       var chega = soma + fica * robux;
       var dif = soma > teto ? soma - meta : Math.max(0, meta - chega);
       if (dif < 0.5) dif = 0;

@@ -240,7 +240,7 @@ function paginaPlano(A, SALDO0) {
     var vs = AN.meus.map(function (x) { return x.vb; }).sort(function (x, y) { return x - y; });
     var piso = vs.length > 1 ? vs[0] + vs[1] : vs[0] || 0;
     if (s >= 10 && topo > 0) {
-      var maxR0 = Math.min(s, topo * 0.5);
+      var maxR0 = Math.min(s, AN.tetoRobux());
       var teto = (topo + fica * maxR0) / (1 + PA.rec.upMin / 100);
       // Os mais perto do meio do que os Robux alcançam são testados primeiro.
       var comR = porAlvo(AN.candidatos(teto).filter(function (x) { return x.vb > piso && !caindo(x); }), topo + fica * maxR0 / 2);
@@ -289,7 +289,7 @@ function paginaPlano(A, SALDO0) {
     function nota(i) { return Math.abs(i.vb - alvo) / alvo - 0.05 * (demDe(i, true) || 0); }
     return l.slice().sort(function (a, b) { return nota(a) - nota(b); });
   }
-  // 1 por 1: você dá o seu item + Robux (até o saldo e até metade do value do
+  // 1 por 1: você dá o seu item + Robux (até o saldo e até metade do RAP do
   // item) por 1 item. O outro recebe (1 − taxa) dos Robux: o que chega a ele fica
   // de upMin a upMax % acima do value (a régua do upgrade), com os Robux mínimos.
   // A taxa sai do seu lado (a % do cartão conta os Robux cheios). Sem Robux
@@ -298,7 +298,7 @@ function paginaPlano(A, SALDO0) {
   function umPorUm(x, s) {
     var r = [];
     if (!(x.vb > 0)) return r;
-    var maxR = s >= 10 ? Math.floor(Math.min(s, x.vb * 0.5) / 10) * 10 : 0;
+    var maxR = s >= 10 ? Math.floor(Math.min(s, x.rap * 0.5) / 10) * 10 : 0;
     var fica = 1 - A.P.taxaRobux;
     var lo = 1 - PA.rec.upMin / 100;
     var hi = 1 - PA.rec.upMax / 100;
@@ -325,8 +325,8 @@ function paginaPlano(A, SALDO0) {
     var r = [];
     var fica = 1 - A.P.taxaRobux;
     if (d.topo > 0) {
-      // Acima disso nem metade do value em Robux cobre.
-      var l = AN.candidatos(d.topo * (1 + 0.5 * fica)).filter(function (i) { return i.vb > d.piso && !caindo(i); });
+      // Acima disso nem o máximo de Robux (metade do RAP dos seus itens) cobre.
+      var l = AN.candidatos(d.topo + fica * AN.tetoRobux()).filter(function (i) { return i.vb > d.piso && !caindo(i); });
       l.sort(function (a, b) { return a.vb - b.vb; });
       for (var k = 0; k < l.length && k < 60; k++) {
         var a = AN.contaRobux(l[k], 1e9, PA.rec.upMin);
@@ -367,18 +367,18 @@ function paginaPlano(A, SALDO0) {
   }
   function verde(i) {
     var v = A.vendas(i);
-    return v != null && !fraco(i) && giroCor(v, valorEfetivo(i), PA.giro) === 'pos';
+    return v != null && !vermelho(i) && giroCor(v, valorEfetivo(i), PA.giro) === 'pos';
   }
   // Ainda pode ser verde: verde, ou sem vendas e ainda não buscado (ou buscando).
   function pode(i) {
     if (A.vendas(i) != null) return verde(i);
     return est.pedidos[i.id] || A.jaPedido(i.id) ? A.pendente(i.id) : true;
   }
+  // v9: sai da lista = nota do item negativa (a mesma dos Anúncios); null = ainda sem vendas.
   function vermelho(i) {
-    var v = A.vendas(i);
-    return v != null && (fraco(i) || giroCor(v, valorEfetivo(i), PA.giro) === 'neg');
+    return fraco(i) || A.nota(i) < 0;
   }
-  // Giro já visto e não vermelho (verde ou cinza).
+  // Vendas já vistas e item aprovado na nota.
   function visto(i) { return A.vendas(i) != null && !vermelho(i); }
   // Ainda pode ser não vermelho: visto, ou ainda sem vendas.
   function podeMedio(i) { return A.vendas(i) != null ? !vermelho(i) : pode(i); }
@@ -588,14 +588,14 @@ function paginaPlano(A, SALDO0) {
   // Por que a aba está sem nada, em 1 linha (depois da busca).
   function porque(sec, d) {
     if (sec === 'faixa') {
-      return d.faixa.length ? 'Os itens perto do seu giram pouco agora' : 'Nenhum item bom do catálogo perto do seu maior item livre';
+      return d.faixa.length ? 'Os itens perto do seu estão ruins de receber agora' : 'Nenhum item bom do catálogo perto do seu maior item livre';
     }
     if (sec === 'down') {
       var min = 2 * PA.addMax / (1 + PA.rec.downMax / 100);
       if (d.maior <= min) return 'Downgrade precisa de um item livre acima de ' + fmtNum(min) + '; o seu maior vale ' + fmtNum(d.maior);
-      return d.down.length ? 'Os itens que fechariam a conta giram pouco agora' : 'Nenhum par de itens soma ' + pctTxt(PA.rec.downMin) + ' a ' + pctTxt(PA.rec.downMax) + ' a mais que o seu';
+      return d.down.length ? 'Os itens que fechariam a conta estão ruins de receber agora' : 'Nenhum par de itens soma ' + pctTxt(PA.rec.downMin) + ' a ' + pctTxt(PA.rec.downMax) + ' a mais que o seu';
     }
-    if (d.up.length || d.robA.length || d.um.length) return 'Os itens que fechariam a conta giram pouco agora';
+    if (d.up.length || d.robA.length || d.um.length) return 'Os itens que fechariam a conta estão ruins de receber agora';
     if (AN.meus.length < 2 && !(d.saldo >= 10)) return 'Com 1 item livre e sem Robux não dá para subir agora';
     return 'Nenhum item fecha pagando ' + pctTxt(PA.rec.upMin) + ' a ' + pctTxt(PA.rec.upMax) + ' com o que você tem';
   }
@@ -887,7 +887,7 @@ function paginaPlano(A, SALDO0) {
     var bi = ev.target.closest('[data-item]');
     if (bi) A.abrirItem(bi);
   });
-  // Painel aberto direto nesta aba (aba lembrada).
+  // Painel aberto direto nesta aba (aba pedida pelo ↻).
   if (!$('aba-plano').classList.contains('oculto')) abrir();
 }
 

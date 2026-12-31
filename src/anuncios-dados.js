@@ -131,6 +131,13 @@ async function carregar(store, cfg, manual) {
     .filter((a) => Array.isArray(a) && a.length >= 8 && a[1] >= limite)
     .sort((x, y) => y[1] - x[1])
     .slice(0, cfg.ANUNCIOS_MAX_GUARDADOS);
+  const fama = contarFama(lista);
+  try {
+    // Arquivo pequeno à parte: a abertura lê só ele, não a lista inteira.
+    store.gravar(ARQ_FAMA, { em: buscadoEm, n: fama });
+  } catch (e) {
+    // segue sem guardar
+  }
   try {
     store.gravar('anuncios', { buscadoEm, tentouEm: erro ? agora : tentouEm, falhou, lista, leitura });
   } catch (e) {
@@ -146,7 +153,31 @@ async function carregar(store, cfg, manual) {
     // Rolimon's bloqueado: até quando (ms), para a página dizer a hora da volta.
     pausaAte: (api.estadoBloqueio() || {}).ate || 0,
     leitura,
+    fama,
   };
+}
+
+// ---------- v9: fama (quanta gente pede cada item nos anúncios) ----------
+// { assetId: pessoas }: cada pessoa conta uma vez por item, mesmo repostando. Só com 2 ou
+// mais (o resto não muda a nota). null = nenhum anúncio (sem dado).
+const ARQ_FAMA = 'fama';
+
+function contarFama(lista) {
+  if (!lista.length) return null;
+  const quem = {};
+  for (const ad of lista) {
+    const p = ad[2] || String(ad[3] || ad[0]).toLowerCase();
+    for (const id of ad[6]) (quem[id] = quem[id] || new Set()).add(p);
+  }
+  const n = {};
+  for (const id of Object.keys(quem)) if (quem[id].size > 1) n[id] = quem[id].size;
+  return n;
+}
+
+// A última contagem guardada, enquanto os anúncios dela ainda valem; senão null.
+function lerFama(store, cfg) {
+  const f = store.ler(ARQ_FAMA);
+  return f && f.n && Date.now() - f.em < cfg.ANUNCIOS_GUARDAR_HORAS * 3600000 ? f.n : null;
 }
 
 function parametros(cfg, meuId) {
@@ -169,6 +200,8 @@ function parametros(cfg, meuId) {
     // risco ↓. Padrões se o config.js for antigo.
     // v7.9: a régua mora no cartao.js (vale para todas as telas); mesmos campos.
     giro: cartao.parametrosGiro(cfg),
+    // v9: pontos da nota do item (cartao.notaItem).
+    nota: cartao.parametrosNota(cfg),
     // v7.8: dias da marca "já abri".
     jaAbriDias: cfg.ANUNCIO_JA_ABRI_DIAS > 0 ? cfg.ANUNCIO_JA_ABRI_DIAS : 4,
     // v8.23/8.24: aba Plano (OP que você paga no upgrade, ganho no downgrade, demanda
@@ -274,7 +307,7 @@ function ocultosDe(store, userId) {
 }
 
 module.exports = {
-  TAGS, lerAnuncio, carregar, parametros,
+  TAGS, lerAnuncio, carregar, lerFama, parametros,
   lerMeusItens, gravarMeusItens, ocultosDe,
   lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto,
 };

@@ -439,6 +439,32 @@ function classeGiro(v, base, G) {
   return c === 'pos' || c === 'neg' ? c : '';
 }
 
+// ---------- v9: nota do item (config NOTA_ITEM) ----------
+// Uma função só para Anúncios, Ideias e notificações. i = item do catálogo
+// (avaliador.itemDoCatalogo); vendas = por dia; best = Best Price; fama = quantas pessoas
+// pedem o item nos anúncios (null = sem dado, 0 ponto). Volta os pontos (negativo = não
+// receber) ou null enquanto as vendas não chegam (não julga antes do dado).
+// Projected e demanda Terrível: −9 sempre.
+// ATENÇÃO: é injetada na página (toString): não usa nada de fora dela.
+function notaItem(i, vendas, best, fama, N) {
+  if (i.projected || i.dem === 0) return -9;
+  if (vendas == null) return null;
+  var preco = i.value > 0 ? i.value : i.rap;
+  var V = N.VENDAS[preco <= N.PRECO[0] ? 0 : preco < N.PRECO[1] ? 1 : 2];
+  var k = 0;
+  while (k < V.CORTES.length && vendas >= V.CORTES[k]) k++;
+  var n = V.PONTOS[k] + (N.DEMANDA[i.dem] || 0);
+  if (fama >= N.FAMA_CORTES[1]) n += N.FAMA_PONTOS[1];
+  else if (fama >= N.FAMA_CORTES[0]) n += N.FAMA_PONTOS[0];
+  if (i.tend === 3) n += N.SUBINDO;
+  else if (i.tend === 0) n += N.CAINDO;
+  if (i.value > 0 && i.value >= (1 + N.riscoPct / 100) * Math.max(i.rap || 0, best || 0)) n += N.INFLADO;
+  return n;
+}
+function parametrosNota(c) {
+  return Object.assign({ riscoPct: parametrosGiro(c).riscoPct }, (c || cfg).NOTA_ITEM);
+}
+
 // ---------- v7.9: ícones S1 (bolinha cheia com o desenho por cima) ----------
 // Regra da etapa 1.5: ícone sozinho só nas ações universais e nos selos que a
 // mesma tela explica com palavra; ícone + palavra curta em títulos, chips,
@@ -996,5 +1022,5 @@ module.exports = {
   carregar, lerPagina, tela, css, script, extrairVar, serieDoHistorico, porDia, demandaPorVendas,
   lerGuardados, gravarGuardados, entrada, guardarPagina, marcarFalhaPagina, CARTAO_FALHA_H, guardarBest, paginaGuardada, linha, linhas, MIRA, RBX,
   opFaixas, reguaOp,
-  giroCor, classeGiro, parametrosGiro, ICONES, ic,
+  giroCor, classeGiro, parametrosGiro, notaItem, parametrosNota, ICONES, ic,
 };

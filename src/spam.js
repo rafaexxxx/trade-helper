@@ -693,7 +693,7 @@ function paginaSpam(D, P, PS) {
       if (!c) continue;
       var v = vv(c);
       if (v <= 0) continue;
-      r.push({ id: String(x[1]), uaid: String(x[0]), v: v });
+      r.push({ id: String(x[1]), uaid: String(x[0]), v: v, rap: c[2] >= 0 ? c[2] : x[5] || 0 });
     }
     return r;
   }
@@ -701,17 +701,17 @@ function paginaSpam(D, P, PS) {
   // No upgrade, "paga" é sempre sobre a base do que ELE dá (tr), então 1% nunca vira 0,99%.
   function pagaDe(td, tr) { return tr > 0 ? ((td - tr) / tr) * 100 : 0; }
 
-  // Robux sugerido: sai do saldo, o dono fica com 70%, no máximo 50% do valor que
-  // eu dou, e a trade já fecha sem ele. Aproxima a vantagem do meio entre a atual
+  // Robux sugerido: sai do saldo, o dono fica com 70%, no máximo metade do RAP
+  // dos itens que eu dou (rap; limite do Roblox), e a trade já fecha sem ele. Aproxima a vantagem do meio entre a atual
   // e o mínimo (+9,5% no downgrade, 5% de OP no upgrade).
   // RG-2 (16/12): a SUA vantagem conta o Robux CHEIO (o que sai do seu saldo); os
   // 70% são só o que ele recebe (ele).
-  function sugerirRobux(tipo, td, tr, pct) {
+  function sugerirRobux(tipo, td, tr, pct, rap) {
     if (ROBUX < 50) return null;
     var r;
     if (tipo === 'down') r = tr / (1 + ((pct + 9.5) / 2) / 100) - td;
     else r = tr * (1 + ((pagaDe(td, tr) + 5) / 2) / 100) - td;
-    r = Math.min(r, ROBUX, td * 0.5);
+    r = Math.min(r, ROBUX, rap * 0.5);
     r = Math.floor(r / 50) * 50;
     while (r >= 50) {
       if (tipo === 'down') {
@@ -756,7 +756,7 @@ function paginaSpam(D, P, PS) {
     return {
       tipo: 'up', td: melhor.td, tr: vL, pct: pct, paga: melhor.paga, lead: L,
       dou: melhor.set.map(function (s) { return { id: s.id, v: s.v }; }), rec: [{ id: L, v: vL }],
-      rbx: sugerirRobux('up', melhor.td, vL, pct)
+      rbx: sugerirRobux('up', melhor.td, vL, pct, melhor.set.reduce(function (t, s) { return t + s.rap; }, 0))
     };
   }
 
@@ -824,7 +824,7 @@ function paginaSpam(D, P, PS) {
       tipo: 'down', td: melhorM.v, tr: tr, pct: pct, lead: L,
       dou: [{ id: melhorM.id, v: melhorM.v }],
       rec: [{ id: L, v: vL }].concat(melhor.map(function (s) { return { id: s.id, v: s.v }; })),
-      rbx: sugerirRobux('down', melhorM.v, tr, pct)
+      rbx: sugerirRobux('down', melhorM.v, tr, pct, melhorM.rap)
     };
   }
   // Downgrade com o que ele tem; se não fechar, o upgrade; senão { vazio }. Sem value no item: { livre }.

@@ -143,7 +143,7 @@ ${av.erro ? '' : avaliador.folhas() + anuncios.folha()}
 ${ajuda.secao(cfg, ABAS)}
 
 ${scriptPrincipal(r, cfg, menu, tituloMud)}
-${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos, r.spam && r.spam.robux) + plano.script(r.spam && r.spam.robux) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
+${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos, r.spam && r.spam.robux, r.fama) + plano.script(r.spam && r.spam.robux) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
 ${chegada.script(r.chegadas)}
 ${resumo.script(r.resumo)}
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fecha]');if(b){var t=document.getElementById(b.getAttribute('data-fecha'));if(t)t.click();}});</script>

@@ -33,7 +33,6 @@ function css() {
 .an-parte{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 4px -4px}
 .an-parte h2{margin:0;font-family:var(--f-titulo);font-style:var(--t-estilo);font-size:17px;line-height:1.2}
 .an-parte span{font-size:13px;font-weight:600;color:var(--sub)}
-.an-r4{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 14px;border:1px solid var(--borda);border-radius:16px;background:var(--card);font-size:15px;font-weight:700}
 .an-grupo{display:flex;flex-direction:column;padding:7px;border:1px solid var(--borda);border-radius:22px;background:var(--card);box-shadow:var(--sombra)}
 .an-lx{display:flex;flex-direction:column;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .an-lx-top{display:flex;align-items:center;gap:8px;min-width:0;min-height:50px;padding:0 4px 6px 7px}
@@ -48,7 +47,7 @@ function css() {
 .an-etq svg{width:14px;height:14px;margin-left:-2px}
 .an-chev{flex:none;display:grid;place-items:center;width:20px;height:20px;color:var(--sub);font-size:20px;line-height:1}
 .an-chev svg{width:20px;height:20px;transition:transform .15s}
-.an-it.aberto .an-chev svg,.an-r4[aria-expanded="true"] .an-chev svg{transform:rotate(180deg)}
+.an-it.aberto .an-chev svg{transform:rotate(180deg)}
 .an-selo-alvo{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:11px;font-weight:800;white-space:nowrap}
 .an-alvo-nota{display:block;margin:8px 6px 2px;font-size:13px;font-weight:700;line-height:1.35;color:var(--hold)}
 /* "Trocou o item" (o visual fica em chegada.js). */

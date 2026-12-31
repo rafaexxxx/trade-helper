@@ -168,7 +168,8 @@ function alvoQueFecha(ad, A, D, alvos, saldo) {
 // Analisa os anúncios novos (os mais recentes primeiro) até o limite de tempo.
 // Retorna os que passam na régua e giram, e quantos ficaram para a próxima atualização.
 // v8.28 (LC-2): e os que oferecem um alvo com trade que fecha (comAlvo).
-function analisarNovos(pendentes, o, limite) {
+// v9: fama = { assetId: pessoas } desta busca (anuncios.carregar), para a nota do item.
+function analisarNovos(pendentes, o, limite, fama) {
   const cfg = o.cfg;
   const bons = [];
   const comAlvo = [];
@@ -217,6 +218,7 @@ function analisarNovos(pendentes, o, limite) {
   }
   A.montarMeus(D.inventario, ocultos);
   const saldo = saldoRobux(o.store);
+  const nota = cartao.parametrosNota(cfg);
   chances.sort((x, y) => y[1] - x[1]);
   for (const ad of chances) {
     if (Date.now() > limite) {
@@ -263,6 +265,15 @@ function analisarNovos(pendentes, o, limite) {
     const inflado = precoInflado(r.rec, guardados, cfg);
     if (inflado) {
       cortar(inflado);
+      continue;
+    }
+    // v9: item de nota negativa no Recebo: a aba esconde a trade, então não avisa.
+    const ruim = r.rec.some((i) => {
+      const ln = guardados ? cartao.linha(guardados, i.id) : null;
+      return cartao.notaItem(i, ln && ln.v, ln && ln.b, fama ? fama[i.id] || 0 : null, nota) < 0;
+    });
+    if (ruim) {
+      cortar('recebe item de nota ruim');
       continue;
     }
     // O item principal tem que girar.
@@ -461,7 +472,7 @@ async function verificar(o) {
     pendentes.length = 0;
   }
   if (pendentes.length) {
-    const r = analisarNovos(pendentes, o, t0 + cfg.NOTIF_TEMPO_MAX_S * 1000);
+    const r = analisarNovos(pendentes, o, t0 + cfg.NOTIF_TEMPO_MAX_S * 1000, res.fama);
     r.vistos.forEach((ad) => { est.anuncios[ad[0]] = ad[1]; });
     bons = r.bons;
     comAlvo = r.comAlvo;
