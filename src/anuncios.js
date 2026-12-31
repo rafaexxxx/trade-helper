@@ -19,17 +19,35 @@ function esc(s) {
 
 
 // ---------- HTML ----------
-// v5.0: status + filtros (um item seu, ordem) + uma lista única de linhas curtas.
-// A explicação das regras foi para a tela de Ajuda.
-// v6.13 (Etapa 5, protótipo Q2): o topo virou três linhas curtas: a forma (com os
-// números), os chips "Item ▾" e "Ordem ▾" (abrem folhas) e o status miúdo com ↻.
-// O título "Anúncios N" saiu (o número já está na barra da forma).
-// v7.4: a aba Anúncios VOLTOU ao desenho da v6.21 (pedido do Rafael: o desenho
-// da v7 ficou ruim). Topo em três linhas, lista de cartões e o chip "Um item".
-// Protótipo anuncios-v2 (28/12): as 3 formas; Ordem, Filtrar e ↻ numa linha; e a frase
-// da busca. O número de cada forma e os textos são desenhados na página.
-function traco(d) {
-  return '<svg class="an-tr" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+// v9 (desenho guia-trade/prototipos/app-completo.html): a hora com o atualizar e o filtro
+// ficam ao lado do título (topo), a lista é uma só e o filtro é uma janela no meio.
+// Desenhos usados várias vezes por cartão: ficam uma vez na página e a tela aponta para
+// eles (<use href="#an-i-nome">, função ic em anuncios-pagina.js). [lado do viewBox, miolo]
+const DESENHOS = {
+  x: [24, '<path stroke-width="2" d="M12 2.8 20.2 7.4v9.2L12 21.2 3.8 16.6V7.4zM12 8.2l3.2 1.8v4L12 15.8 8.8 14v-4z"/>'],
+  gira: [24, '<path stroke-width="2.4" d="M19.4 9a8 8 0 1 0 0 6M20 4.3V9h-4.7"/>'],
+  filtro: [24, '<path stroke-width="2.4" d="M4 7h16M7 12h10M10 17h4"/>'],
+  mais: [24, '<path stroke-width="2.6" d="M12 5v14M5 12h14"/>'],
+  menos: [24, '<path stroke-width="2.6" d="M5 12h14"/>'],
+  xis: [24, '<path stroke-width="3" d="M6 6l12 12M18 6 6 18"/>'],
+  ok: [24, '<path stroke-width="3" d="m5 12.5 4.500 4.500L19 7.500"/>'],
+  anuncio: [24, '<path stroke-width="2.2" d="M4 10v4h3l9 5V5l-9 5zM19.500 9.500v5M8 14l1.500 5"/>'],
+  cai: [14, '<path stroke-width="2" d="M7 2.500v9M3.200 7.700 7 11.500l3.800-3.800"/>'],
+  troca: [18, '<path stroke-width="1.8" d="M5.500 15V3.500M2.900 6.100l2.600-2.600 2.600 2.600M12.500 3v11.500M9.900 11.900l2.600 2.600 2.600-2.600"/>'],
+  abre: [20, '<path stroke-width="1.8" d="M5 1.500 18.500 5 15 18.500 1.500 15zM8.600 7.600l-1 3.800 3.800 1 1-3.800z"/>'],
+  face: [40, '<g stroke="none"><rect x="6" y="30" width="28" height="14" rx="5" fill="#4a7bd0"/><rect x="11" y="10" width="18" height="19" rx="6" fill="#f1c79b"/>' +
+    '<path fill="#6b4632" d="M9 17c0-8 4-11 11-11s11 3 11 11l-4-4H13z"/><circle cx="16.500" cy="19" r="1.300" fill="#23262b"/><circle cx="23.500" cy="19" r="1.300" fill="#23262b"/></g>' +
+    '<path stroke="#23262b" stroke-width="1.500" d="M16 23.500q4 3 8 0"/>'],
+};
+function ic(nome) {
+  return '<svg class="an-i" aria-hidden="true"><use href="#an-i-' + nome + '"/></svg>';
+}
+// Ao lado do título (html.js), só na aba Anúncios (anuncios-css.js).
+function topo() {
+  return '<svg class="an-des" aria-hidden="true">' + Object.keys(DESENHOS).map((n) =>
+    '<symbol id="an-i-' + n + '" viewBox="0 0 ' + DESENHOS[n][0] + ' ' + DESENHOS[n][0] + '">' + DESENHOS[n][1] + '</symbol>').join('') + '</svg>' +
+    '<div class="an-cab"><button type="button" id="an-atualizar" aria-label="Atualizar"><span id="an-hora"></span>' + ic('gira') + '</button>' +
+    '<button type="button" class="mais" id="an-filtrar" aria-label="Filtro">' + ic('filtro') + '</button></div>';
 }
 function secao(cfg, erro) {
   if (erro) {
@@ -37,19 +55,6 @@ function secao(cfg, erro) {
   }
   return (
     '<div id="aba-anuncios" class="aba oculto">' +
-    '<div class="an-topo" id="an-topo">' +
-    // v6.8: forma da trade do SEU ponto de vista.
-    '<div id="an-forma">' +
-    '<button type="button" data-f="todos"><b></b><span>Todos</span></button>' +
-    '<button type="button" data-f="upgrade"><b></b><span>' + traco('M12 20V5M5.5 11.5 12 5l6.5 6.5') + 'Upgrade</span></button>' +
-    '<button type="button" data-f="downgrade"><b></b><span>' + traco('M12 4v15M5.5 12.5 12 19l6.5-6.5') + 'Downgrade</span></button>' +
-    '</div>' +
-    // v8.0.2 (H3): a Ordem fica à vista; "Filtrar por item" e "Itens para dar"
-    // ficam juntos no botão Filtrar (folha #af-folha), que mostra o que está ativo.
-    '<div class="an-sel"><button type="button" id="an-ordem"></button><button type="button" id="an-filtrar"></button>' +
-    '<button type="button" id="an-atualizar" aria-label="Buscar anúncios de novo">' + traco('M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5') + '</button></div>' +
-    '<p class="an-info" id="an-info"></p>' +
-    '</div>' +
     '<p class="aviso oculto" id="an-erro"></p>' +
     '<div id="an-lista"></div>' +
     // v5.4: as regras desta aba ficam na Ajuda (a tag é do dono do anúncio etc.).
@@ -58,34 +63,12 @@ function secao(cfg, erro) {
   );
 }
 
-// Folhas "Um item seu" (escolhe o item do filtro) e, v6.13, a da ordem.
-// (v7.4: de volta ao desenho da v6.21.)
+// A janela dos Anúncios (filtro, escolher itens, trade aberta e pessoas): uma só, desenhada
+// na página (abrirJan). E a tela Alvos.
 function folha() {
   return (
-    // v8.0.2 (H3): folha "Filtrar" com os dois filtros de antes (mesmos botões).
     '<div id="af-fundo" class="fundo oculto"></div>' +
-    '<div id="af-folha" class="an-fl oculto">' +
-    '<div class="an-fl-topo"><b>Filtrar</b><button type="button" id="af-fechar" aria-label="Fechar">✕</button></div>' +
-    // v8.26 (AN-3): uma folha só, com dois painéis trocados pelo seletor.
-    '<div class="seg" id="af-modo"><button type="button" data-m="item" class="on">Só com um item</button>' +
-    '<button type="button" data-m="dar">Itens para dar</button></div>' +
-    '<div id="af-p-item">' +
-    '<p class="an-fl-info">Mostra só os anúncios com esse item no seu Dou.</p>' +
-    '<div class="an-fl-lista" id="an-fl-lista"></div>' +
-    '</div>' +
-    '<div id="af-p-dar" class="oculto">' +
-    '<p class="an-fl-info">Marque os itens que podem ir no seu Dou. Vale aqui e nos avisos.</p>' +
-    '<div class="an-fl-lista" id="am-lista"></div>' +
-    '</div>' +
-    '</div>' +
-    '<div id="ao-fundo" class="fundo oculto"></div>' +
-    '<div id="ao-folha" class="folha oculto">' +
-    '<div class="fo-topo"><b>Ordem dos anúncios</b><button type="button" class="fo-x" data-fecha="ao-cancelar" aria-label="Fechar">✕</button></div>' +
-    '<button type="button" class="op" data-o="ganho">Maior ganho</button>' +
-    '<button type="button" class="op" data-o="recentes">Recentes</button>' +
-    '<button type="button" class="op" data-o="value">Maior value</button>' +
-    '<button type="button" class="op cancelar" id="ao-cancelar">Fechar</button>' +
-    '</div>' +
+    '<div id="af-folha" class="folha oculto" role="dialog" aria-modal="true"></div>' +
     // v7.8 (protótipo M2): tela "Alvos" (aberta em Itens > Metas), no estilo da tela do
     // item, e a busca no catálogo, no estilo da do Avaliar.
     '<div id="al-tela" class="ti oculto" role="dialog" aria-modal="true" aria-labelledby="al-titulo">' +
@@ -131,7 +114,7 @@ function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux, fama) {
 }
 
 module.exports = {
-  TAGS, lerAnuncio, carregar, lerFama, parametros, criarAnalisador, secao, folha, css, script,
+  TAGS, lerAnuncio, carregar, lerFama, parametros, criarAnalisador, topo, secao, folha, css, script,
   lerMeusItens, gravarMeusItens, ocultosDe,
   lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto,
 };

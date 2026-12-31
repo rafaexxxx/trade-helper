@@ -97,11 +97,22 @@ function criarAnalisador(D, P, PA) {
     return limiteRobux(A.meus.slice().sort(function (x, y) { return (y.rap || 0) - (x.rap || 0); }).slice(0, P.maxItens));
   };
 
+  // v9: fixo = assetIds separados por vírgula (o repetido conta como 2 cópias); '' = sem
+  // filtro. A lista ids tem todos eles?
+  function temFixos(ids, fixo) {
+    var sobra = ids.slice();
+    return fixo.split(',').every(function (id) {
+      var k = sobra.indexOf(id);
+      if (k >= 0) sobra.splice(k, 1);
+      return k >= 0;
+    });
+  }
+
   // Melhor combinação dos seus itens para receber T (value base da oferta):
   // de minQ a maxQ itens, ganho entre lo% e hi%, o mais perto de alvo%.
   // Empate: a com menos itens. proibidos = assetIds que você recebe: v6.6, nunca
   // entram no seu lado (o mesmo item dos dois lados não é sugerido).
-  // fixo = assetId que entra sempre (filtro "Um item seu").
+  // fixo = os itens que entram sempre (filtro "Eu dou estes itens", ver temFixos).
   // Resultados guardados (ofertas repetidas são comuns).
   // v6.17 (Plano para o inventário), op opcional:
   //   op.excluir = { uaid: 1 } cópias suas que não podem entrar (já vão no downgrade);
@@ -127,18 +138,19 @@ function criarAnalisador(D, P, PA) {
     var sMax = T / (1 + lo / 100);
     var escolha = [];
     var soma0 = 0;
-    var f = null;
-    if (fixo) {
-      f = (A.porAsset[fixo] || []).filter(function (c) { return !excluir[c.uaid]; })[0];
-      if (!f || !(f.vb > 0) || f.vb > sMax || proibidos[f.id]) return null;
+    var fixos = fixo ? fixo.split(',') : [];
+    for (var q = 0; q < fixos.length; q++) {
+      var f = (A.porAsset[fixos[q]] || []).filter(function (c) { return !excluir[c.uaid] && escolha.indexOf(c) < 0; })[0];
+      if (!f || !(f.vb > 0) || proibidos[f.id]) return null;
       escolha.push(f);
-      soma0 = f.vb;
+      soma0 += f.vb;
     }
+    if (escolha.length > maxQ || soma0 > sMax) return null;
     var pool = [];
     var ordenados = A.meusOrdenados;
     for (var k = 0; k < ordenados.length && pool.length < PA.pool; k++) {
       var x = ordenados[k];
-      if (x === f || proibidos[x.id] || excluir[x.uaid]) continue;
+      if (escolha.indexOf(x) >= 0 || proibidos[x.id] || excluir[x.uaid]) continue;
       if (x.vb > 0 && soma0 + x.vb <= sMax) pool.push(x);
     }
     var melhor = null;
@@ -178,7 +190,7 @@ function criarAnalisador(D, P, PA) {
   // PA.degrauDist pontos abaixo da abertura). Empate: menos itens.
   // RG-4 (16/12): mínimo e teto = ALVOS_DOWN_* do config.js (os mesmos do
   // Sniper e do Plano, +9,5% a +12%).
-  // fixo = o item que você dá. Volta { dou, rec, segundo: { dou, rec } | null }.
+  // fixo = o item que você dá (com 2 ou mais não há downgrade: porAsset não acha). Volta { dou, rec, segundo: { dou, rec } | null }.
   function melhorDowngrade(rec, fixo) {
     var ofertas = [];
     var n = Math.min(rec.length, 8);
@@ -351,7 +363,7 @@ function criarAnalisador(D, P, PA) {
   // v8.24: alvo (item marcado em "É alvo") que um anúncio oferece: a sua melhor
   // combinação de até maxItens itens livres, completada com Robux (o Roblox tira a taxa do que chega; Robux até metade do RAP dos itens
   // que você dá). Chega o mais perto possível de value + upMin%; no empate, a que
-  // gasta menos. fixo = item que tem que ir (filtro). Volta
+  // gasta menos. fixo = os itens que têm que ir (filtro). Volta
   // { dou, robux, chega, falta, pct } ou null; falta = value que ainda não cobre.
   A.contaAlvo = function (alvo, fixo) {
     var V = valorEfetivo(alvo);
@@ -366,7 +378,7 @@ function criarAnalisador(D, P, PA) {
     var escolha = [];
     function testar(soma) {
       if (!escolha.length) return;
-      if (fixo && !escolha.some(function (x) { return x.id === fixo; })) return;
+      if (fixo && !temFixos(escolha.map(function (x) { return x.id; }), fixo)) return;
       var robux = 0;
       if (soma < meta) robux = Math.min(robuxPara(meta - soma), limiteRobux(escolha));
       var chega = soma + fica * robux;
@@ -472,7 +484,7 @@ function criarAnalisador(D, P, PA) {
 
   // ---------- Análise de um anúncio ----------
   // ad = [id, criadoMs, userId, username, oferta[], robux, pedido[], tags[]]
-  // fixo = assetId do filtro "Um item seu" ('' = sem filtro).
+  // fixo = os itens do filtro "Eu dou estes itens" (ver temFixos; '' = sem filtro).
   // forma (v6.8, opcional) = 'upgrade' ou 'downgrade' do SEU ponto de vista
   // (filtro da página): a sugestão é montada só nessa forma e o anúncio que pede
   // seus itens só passa se a trade tiver essa forma. Sem forma = como antes.
@@ -516,7 +528,7 @@ function criarAnalisador(D, P, PA) {
     // anúncio (v8.16: pedeMeu, vai para o topo). Não tem / hold / desmarcado / a
     // trade não passa: cai na sugestão (passo 2) em vez de descartar.
     function tentarPedido() {
-      if (fixo && ad[6].indexOf(fixo) < 0) return { descarte: 'não pede o item do filtro', filtro: true };
+      if (fixo && !temFixos(ad[6].map(String), fixo)) return { descarte: 'não pede os itens do filtro', filtro: true };
       var usados = {};
       var dou = [];
       var j;
@@ -626,7 +638,7 @@ function criarAnalisador(D, P, PA) {
     if (!melhor) {
       return {
         descarte: abaixo ? 'sugestão abaixo de "Vale a pena"' :
-          (fixo ? 'nenhuma combinação com o item do filtro' : 'nenhuma combinação sua na faixa') +
+          (fixo ? 'nenhuma combinação com os itens do filtro' : 'nenhuma combinação sua na faixa') +
           ' (' + opcoes.map(function (o) { return o.tag; }).join('/') + ')',
       };
     }

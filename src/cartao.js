@@ -427,7 +427,6 @@ function parametrosGiro(c) {
     verdeVendas: c.ANUNCIO_GIRO_VERDE_VENDAS || [3, 2, 1],
     vermelhoValue: c.ANUNCIO_GIRO_VERMELHO_VALUE != null ? c.ANUNCIO_GIRO_VERMELHO_VALUE : 20000,
     vermelhoVendas: c.ANUNCIO_GIRO_VERMELHO_VENDAS || [1, 0.3],
-    demVermelha: c.ANUNCIO_GIRO_DEMANDA_VERMELHA != null ? c.ANUNCIO_GIRO_DEMANDA_VERMELHA : 1,
     riscoPct: c.ANUNCIO_RISCO_VALUE_PCT != null ? c.ANUNCIO_RISCO_VALUE_PCT : 15,
   };
 }
@@ -440,7 +439,7 @@ function classeGiro(v, base, G) {
 }
 
 // ---------- v9: nota do item (config NOTA_ITEM) ----------
-// Uma função só para Anúncios, Ideias e notificações. i = item do catálogo
+// Uma função só para Anúncios, Ideias, Caçar donos e notificações. i = item do catálogo
 // (avaliador.itemDoCatalogo); vendas = por dia; best = Best Price; fama = quantas pessoas
 // pedem o item nos anúncios (null = sem dado, 0 ponto). Volta os pontos (negativo = não
 // receber) ou null enquanto as vendas não chegam (não julga antes do dado).

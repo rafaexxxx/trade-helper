@@ -145,13 +145,10 @@ module.exports = {
   // cima com menos de 0,3 por dia. CINZA = o meio.
   ANUNCIO_GIRO_VERMELHO_VALUE: 20000,
   ANUNCIO_GIRO_VERMELHO_VENDAS: [1, 0.3],
-  // v9: esta régua só pinta as vendas; quem esconde trade é a NOTA_ITEM (abaixo).
-  // Só no Caçar donos ela ainda decide: item vermelho não é pedido ao dono e, sem as
-  // vendas, demanda até este nível (0 Terrível, 1 Baixa) conta como vermelho.
-  ANUNCIO_GIRO_DEMANDA_VERMELHA: 1,
+  // v9: esta régua só pinta as vendas; quem esconde item e trade é a NOTA_ITEM (abaixo).
   // v9: NOTA DO ITEM (aprovada em 31/12/2026; conta em cartao.js, notaItem). Soma de
-  // pontos de cada item que ele RECEBE; negativa = a trade não aparece em Anúncios e
-  // Ideias. −3 ou menos ruim demais; −2/−1 ruim; 0/+1 ok; +2 ou mais bom.
+  // pontos de cada item que ele RECEBE; negativa = não aparece em Anúncios, Ideias e
+  // Caçar donos. −3 ou menos ruim demais; −2/−1 ruim; 0/+1 ok; +2 ou mais bom.
   NOTA_ITEM: {
     // Preço = value; sem value, RAP. Faixas: até 5.000; entre os dois; 20.000 ou mais.
     PRECO: [5000, 20000],

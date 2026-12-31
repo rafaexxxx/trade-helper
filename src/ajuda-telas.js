@@ -22,12 +22,11 @@ function sinais(cfg) {
     ${lin(cartao.ic('cadeado', 'hold', 20), '<b>Em hold</b>: o item não pode ser trocado agora (a foto fica apagada). Você recebe um aviso quando ele sair do hold.')}
     ${lin('<span class="vit-lib">liberou</span>', '<b>Liberou</b>: o item saiu do hold há menos de 24 h e já dá pra trocar. Na hora de liberar chega a notificação "🔓 … saiu do hold".')}
     ${lin(cartao.ic('alerta', 'neg', 20), '<b>Alerta</b> no item (projected ou "pode cair": value bem acima do RAP e do Best). Toque no item para ler.')}
-    ${lin('<span class="an-ft aj-rkx"><i class="an-rk">↑</i></span><span class="an-ft aj-rkx"><i class="an-rk">↓</i></span>', '<b>Risco</b> nos Anúncios: ↑ no Dou = você daria um item que vai <b>valorizar</b>; ↓ no Recebo = o value <b>pode cair</b>.')}
+    ${lin('<i class="an-cai"><svg class="an-i" aria-hidden="true"><use href="#an-i-cai"/></svg></i>', '<b>Pode cair</b>, nos Anúncios: o value do item está bem acima do RAP e do Best.')}
     ${lin('<span class="an-mira">' + cartao.MIRA + '</span>', '<b>Alvo</b>: item que você quer (Itens › Metas).')}
     ${lin(cartao.ic('up', '', 20) + cartao.ic('down', '', 20), '<b>Seu upgrade</b> (você dá vários e recebe 1) e <b>seu downgrade</b> (você dá 1 e recebe vários).')}
-    ${lin('<span class="an-j2-ok">✓ Aberta há 5 min</span>', 'Você tocou em <b>Abrir trade</b> nesse anúncio (a marca some em ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias).')}
+    ${lin('<span class="acc">✓ Aberta</span>', 'Você tocou em <b>Abrir trade</b> nesse anúncio (a marca some em ' + (cfg.ANUNCIO_JA_ABRI_DIAS || 4) + ' dias).')}
     ${lin('<span class="an-velho" style="display:inline-block;margin:0">Trocou o item</span>', '<b>Trocou o item</b>: quem anunciou já não tem o item que oferecia (o app confere os primeiros anúncios, sem login). Se o inventário dele tem uma trade boa para você, o cartão mostra essa trade no lugar; se não tem, o anúncio some.')}
-    ${lin('<span class="aj-trac">Dou</span>', '<b>Dou tracejado</b>: a combinação foi montada pelo app com os seus itens.')}
     ${lin('<span class="pos">Vale a pena</span> · Troca justa · <span class="neg">Não vale</span>', '<b>Veredito</b>: verde bom, cor normal justa, vermelho ruim.')}
   </ul>
 </section>`;
@@ -66,15 +65,15 @@ function telas(cfg, icBarra) {
     'aj-inv', 'Ver tudo sobre os Itens');
 
   const anuncios = card(ib('anuncios'), 'Anúncios', 'Trades que outros jogadores postaram',
-    r(1, '<span class="aj-mk-sp"></span><b>Busca das 14:30</b> <small class="sub">· 54 anúncios</small><span class="aj-mk-ref">↻</span>') +
-    r(2, '<span class="aj-mk-seg"><span class="on">Todos 8</span><span>Upgrade 6</span><span>Downgrade 2</span></span>') +
-    r(3, '<span>Ordem: <b>Maior ganho ▾</b></span><span class="aj-mk-sp"></span>' + ch(cartao.ic('cubo', '', 16, '') + 'Filtrar ▾')) +
-    r(4, '<span class="aj-mk-box"><span class="aj-mk-r0"><b>luhzinx</b><span class="aj-mk-sp"></span><b class="pos">−3%</b></span>' +
-      '<span class="aj-mk-lados"><span class="trac"><small>Dou</small>' + mini('vh') + mini('ch') + '</span><span><small>Recebo</small>' + mini('dc') + '</span></span></span>'),
-    ['A hora da busca com quantos anúncios entraram e o <b>↻</b>, que busca de novo.',
-      'A forma da trade do seu lado, com quantos anúncios cada uma tem.',
-      'A <b>Ordem</b> muda a ordem. <b>Filtrar</b> junta <b>Filtrar por item</b> (só os anúncios com um item seu) e <b>Itens para dar</b> (o que pode ir no seu Dou; fica salvo) e mostra o que está ativo.',
-      'Cada linha: Dou, Recebo e a % na cor do veredito (verde vale a pena, vermelho não vale). O toque abre o cartão, com <b>Abrir trade</b> e <b>Próximo ›</b>. Dou tracejado = sugerido pelo app.'],
+    r(1, '<b class="aj-mk-n">Anúncios</b><span class="aj-mk-sp"></span><span class="sub">há 1 min</span><span class="aj-mk-ref">↻</span>') +
+    r(2, ch('Todos', true) + ch('Upgrade') + ch('Downgrade') + ch('Match')) +
+    r(3, '<span class="aj-mk-box"><span class="aj-mk-r0"><small>Você recebe</small>' + mini('dc') + '</span>' +
+      '<span class="aj-mk-r0"><small>Você dá</small>' + mini('vh') + mini('ch') + '</span></span>') +
+    r(4, '<b class="aj-mk-n pos">−3%</b><span class="aj-mk-sp"></span><span class="aj-mk-ch on">Abrir trade</span>'),
+    ['Há quanto tempo os anúncios foram buscados; o toque busca de novo.',
+      'O botão ao lado abre o <b>Filtro</b>: o que mostrar, a ordem, os itens que você quer dar e os <b>Itens para dar</b> (fica salvo).',
+      'Cada cartão: em cima o que você <b>recebe</b>, embaixo o que você <b>dá</b>. O toque num item mostra os números dele.',
+      'A % na cor do veredito: o toque diz o <b>porquê</b>. <b>Abrir trade</b> abre o Roblox.'],
     'aj-anuncios', 'Ver tudo sobre os Anúncios');
 
   const avaliar = card(ib('trades'), 'Avaliar', 'Monte uma trade e veja se vale',

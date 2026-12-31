@@ -827,7 +827,7 @@ function paginaPlano(A, SALDO0) {
     if (!AN.meus.length) {
       $('pl-head').innerHTML = '';
       contar({ down: null, up: null, faixa: null });
-      $('pl-pane').innerHTML = linhaHold() + vazio(AN.todosOrdenados.length ? 'Todos os seus itens livres estão desmarcados em Anúncios › Filtrar › Itens para dar' : 'Sem itens livres para dar agora');
+      $('pl-pane').innerHTML = linhaHold() + vazio(AN.todosOrdenados.length ? 'Todos os seus itens livres estão desmarcados em Anúncios › Filtro › Itens para dar' : 'Sem itens livres para dar agora');
       return;
     }
     buscar(est.sec, d);

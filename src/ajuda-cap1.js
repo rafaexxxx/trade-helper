@@ -94,11 +94,10 @@ function capitulo2(cfg) {
   const linhaDou = (k, dem, v) =>
     '<div class="item">' + mini(k) + '<div class="item-txt"><span class="nome">' + esc(IT[k].nome) + '</span><span class="det">' + dem +
     '</span></div><div class="item-num"><span class="v">' + num(v) + '</span></div></div>';
-  // Exemplo no desenho da linha fechada dos Anúncios (ladoMo, em anuncios-pagina.js).
-  // rk = sinal de risco ('↑' ou '↓'); cor = cor do giro.
-  const moIt = (k, cor, txt, rk) =>
-    '<span class="an-mo-it"><span class="an-ft">' + mini(k) + (rk ? '<i class="an-rk">' + rk + '</i>' : '') + '</span>' +
-    '<span class="an-gv ' + cor + '">' + txt + '</span></span>';
+  // Exemplo no desenho do cartão dos Anúncios (ladoHtml, em anuncios-pagina.js).
+  const icA = (n) => '<svg class="an-i" aria-hidden="true"><use href="#an-i-' + n + '"/></svg>';
+  const ladoA = (rot, v, rap, ks) => '<div class="an-ld"><h2>' + rot + '</h2><span class="v">' + icA('x') + v + '</span><span class="r"><i>RAP</i>' + icA('x') + rap + '</span></div>' +
+    '<div class="an-q4">' + [0, 1, 2, 3].map((n) => (ks[n] ? '<span class="an-q">' + mini(ks[n]) + '</span>' : '<i class="an-q vz"></i>')).join('') + '</div>';
   const alta = '<span class="pos">Alta</span>';
   const normal = '<span>Normal</span>';
 
@@ -200,7 +199,7 @@ function capitulo2(cfg) {
     <div class="aj-meio">→</div>
     <div class="aj-bx"><small>Para você é</small><b class="pos">seu downgrade</b><span>Você recebe a mais</span></div>
   </div>
-  <p>Por isso a etiqueta das linhas na aba Anúncios já vem traduzida para o seu lado: "Upgrade", "Downgrade" ou "Sidegrade". Se o anúncio não pede item seu (ou pede e a trade não serve), o app ignora a tag e monta uma sugestão (o lado Dou fica tracejado) no formato que costuma ser aceito, e pode pedir <b>só uma parte</b> do que ele oferece:</p>
+  <p>Por isso o filtro da aba Anúncios já fala do seu lado: "Upgrade" e "Downgrade" são a trade para você. Se o anúncio não pede item seu (ou pede e a trade não serve), o app ignora a tag e monta uma sugestão no formato que costuma ser aceito, e pode pedir <b>só uma parte</b> do que ele oferece:</p>
   <ul class="aj-lista">
     <li><b>Seu downgrade</b>: você dá <b>1 item só</b> e pede pelo menos ${minMedios} itens médios dele.</li>
     <li><b>Seu upgrade</b>: você dá vários itens (de 2 a ${max}) por <b>1 item só</b> dele.</li>
@@ -209,20 +208,15 @@ function capitulo2(cfg) {
     <li><b>Sidegrade</b> (tag any): o app não sugere, porque quase ninguém aceita. Mas o anúncio com essa tag (ou sem tag) recebe a sugestão de upgrade ou de downgrade como os outros.</li>
     <li>A sugestão nunca põe o mesmo item dos dois lados.</li>
   </ul>
-  <span class="aj-exemplo">Exemplo · o mesmo upgrade, na lista dos Anúncios (vendas inventadas)</span>
-  <div class="an-grupo aj-grupo">
-    <div class="an-it">
-      <div class="an-lx">
-        <span class="an-lx-top"><span class="an-lx-q"><span class="an-lx-n"><b>jogador</b></span><span class="an-lx-s"><span class="an-etq">Upgrade</span><span class="an-tempo">há 12 min</span></span></span><span class="an-chev">›</span></span>
-        <span class="an-mo">
-          <span class="an-mo-l dou n3 sug"><span class="an-mo-q">Dou · sugerido</span><b class="an-mo-t">28.500</b><span class="an-mo-f">${moIt('sf', 'pos', '2,4/d', '↑')}${moIt('ch', 'cin', '1,5/d')}${moIt('bh', 'neg', '0,6/d')}</span></span>
-          <span class="an-mo-l rec n1"><span class="an-mo-q">Recebo</span><b class="an-mo-t">27.500</b><span class="an-mo-f">${moIt('vh', 'pos', '1,2/d')}</span><span class="an-mo-nm">${esc(IT.vh.nome)}</span></span>
-          <span class="an-gan${nUp >= 3 ? '' : nUp === 2 ? ' zero' : ' pago'}"><b class="an-gan-n gx">${pctS(pUp)}</b><span class="an-gan-v">${vUp[0]}<small>−1.000 value</small></span></span>
-        </span>
-      </div>
-    </div>
-  </div>
-  <p class="aj-legenda">A cor do bloco segue o veredito, não o sinal da %: num upgrade, pagar um pouco a mais é normal. Toque na linha para abrir o cartão. O Bighead está vermelho (0,6 venda/dia), mas fica no Dou: dar um item parado não conta, e o anúncio continua em "Boas para você". O ↑ no Sparkle Time Fedora avisa que o Best dele está acima do RAP.</p>
+  <span class="aj-exemplo">Exemplo · o mesmo upgrade, na lista dos Anúncios (RAP inventado)</span>
+  <article class="an-c">
+    <div class="an-gente">${icA('face')}<span class="q"><b>jogador</b><small>há 12 min</small></span></div>
+    ${ladoA('Você recebe', '27,5K', '26,9K', ['vh'])}
+    <div class="an-vs">${icA('troca')}</div>
+    ${ladoA('Você dá', '28,5K', '27,1K', ['sf', 'ch', 'bh'])}
+    <div class="an-pe"><span class="an-vd ${nUp >= 3 ? 'pos' : nUp === 2 ? '' : 'neg'}"><b class="dois">−${Math.round(-pUp)}%</b><span class="an-gan">${icA('x')}<b>−1.000</b><span class="cz">${icA('x')}</span><small><b>−200</b> RAP</small></span></span><span class="btn">${icA('abre')}Abrir trade</span></div>
+  </article>
+  <p class="aj-legenda">A cor da % segue o veredito, não o sinal: num upgrade, pagar um pouco a mais é normal. Toque na % para ver o porquê e num item para ver os números dele.</p>
 
   <h3 id="aj-conselho">O conselho de cada item seu</h3>
   <p>Fica na <b>tela do item</b> (toque no item), logo embaixo do nome: um ícone, a palavra e o motivo. Funciona mesmo sem anúncio.</p>

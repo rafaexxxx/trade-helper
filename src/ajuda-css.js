@@ -19,9 +19,6 @@ function css() {
 .aj-sv{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13px;font-weight:700}
 .aj-rap{color:var(--rap);font-size:16px}
 .aj-best{color:var(--best);font-size:16px}
-.aj-rkx{position:relative;display:inline-block;width:15px;height:15px}
-.aj-rkx .an-rk{top:0;right:0}
-.aj-trac{padding:3px 10px;border-radius:8px;outline:1.5px dashed var(--borda);outline-offset:-1.5px;background:var(--dou-bg);font-size:12px}
 /* v7.9 (AJ-1): "As telas num olhar": um cartão por tela, com o trecho da tela
    (números à esquerda de cada parte) e a legenda numerada embaixo. */
 .aj-tl{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--card-borda);box-shadow:var(--sombra)}
@@ -46,15 +43,11 @@ function css() {
 .aj-mk-ch .an-mira{width:16px;height:16px}
 .aj-mk-ch .an-mira .mira{width:12px;height:12px}
 .aj-mk-ref{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--borda);font-size:14px}
-.aj-mk-seg{display:flex;width:100%;padding:3px;border-radius:12px;border:1px solid var(--borda)}
-.aj-mk-seg span{flex:1;text-align:center;padding:5px 2px;border-radius:9px;font-size:11.5px;font-weight:600;color:var(--sub);white-space:nowrap}
-.aj-mk-seg span.on{background:var(--card2);color:var(--fg)}
 .aj-mk-it{display:flex;align-items:center;gap:9px;width:100%;min-width:0}
 .aj-tl-mk .thumb{flex:none;width:30px;height:30px;border-radius:8px}
 .aj-mk-box{display:flex;flex-direction:column;gap:7px;width:100%;padding:9px 10px;border-radius:12px;background:var(--card)}
 .aj-mk-lados{display:grid;grid-template-columns:1fr 1fr;gap:1px;border-radius:9px;overflow:hidden}
 .aj-mk-lados>span{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px;background:var(--rec-bg,var(--card2))}
-.aj-mk-lados>span.trac{background:var(--dou-bg,var(--card2));outline:1.5px dashed var(--borda);outline-offset:-1.5px}
 .aj-mk-lados small,.aj-mk-box small{font-size:11px;font-weight:700;color:var(--sub)}
 .aj-mk-x{flex:none;color:var(--sub);font-size:15px;font-weight:700}
 .aj-mk-bar{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-top:2px solid var(--pos);background:var(--folha)}
@@ -107,8 +100,6 @@ function css() {
 .aj-grupo>.item+.item{border-top:1px solid var(--borda)}
 .aj-tela .item:active{background:none}
 span.thumb.aj-mini{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--sub);background-color:var(--card2);background-size:cover;background-position:center}
-.an-ft span.thumb.aj-mini{font-size:10px}
-.aj-tela .an-lx{cursor:default}
 .aj-veredito{border:1px solid var(--card-borda)}
 .aj-veredito .motivos{margin-bottom:0}
 .aj-veredito .motivos li:last-child{border-bottom:0}

@@ -198,14 +198,14 @@ body.digitando #menu,body.digitando::after{display:none}
 /* v7.1: cores da forma da trade (do seu lado): upgrade roxo, downgrade laranja. */
 .f-up{color:var(--c-up)}.f-down{color:var(--c-down)}
 
-/* Janela no meio da tela: .folha (cresce com o conteúdo), .an-fl e .folha-busca (altura
-   fixa, a lista rola por dentro) e a do Resumo. Atrás, o véu escuro desfocado. */
+/* Janela no meio da tela: .folha (cresce com o conteúdo), .folha-busca (altura fixa, a
+   lista rola por dentro) e a do Resumo. Atrás, o véu escuro desfocado. */
 .fundo,#rs-fundo{position:fixed;z-index:30;top:0;left:0;right:0;bottom:0;background:#0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.folha,.an-fl,.folha-busca,#rs-folha{position:fixed;z-index:31;left:12px;right:12px;top:50%;max-width:372px;max-height:88vh;margin:0 auto;padding:16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:translateY(-50%);border:1px solid #525862;border-top-color:#727985;border-radius:20px;background:var(--card2);color:var(--fg)}
-.an-fl,.folha-busca{display:flex;flex-direction:column;height:88vh;overflow:hidden}
-.fo-topo,.an-fl-topo,.fb-topo,.rs-topo{display:flex;flex:none;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-:is(.fo-topo,.an-fl-topo,.fb-topo) b,.rs-topo h4{margin:0;font-size:20px;line-height:26px;font-weight:800}
-:is(.fo-topo,.an-fl-topo,.fb-topo,.rs-topo) button{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:1.5px solid var(--fio);border-radius:50%;background:none;font-size:18px;font-weight:500}
+.folha,.folha-busca,#rs-folha{position:fixed;z-index:31;left:12px;right:12px;top:50%;max-width:372px;max-height:88vh;margin:0 auto;padding:16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:translateY(-50%);border:1px solid #525862;border-top-color:#727985;border-radius:20px;background:var(--card2);color:var(--fg)}
+.folha-busca{display:flex;flex-direction:column;height:88vh;overflow:hidden}
+.fo-topo,.fb-topo,.rs-topo{display:flex;flex:none;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+:is(.fo-topo,.fb-topo) b,.rs-topo h4{margin:0;font-size:20px;line-height:26px;font-weight:800}
+:is(.fo-topo,.fb-topo,.rs-topo) button{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:1.5px solid var(--fio);border-radius:50%;background:none;font-size:18px;font-weight:500}
 .folha .op{display:block;width:100%;height:46px;padding:0 18px;border:0;border-radius:23px;background:none;box-shadow:inset 0 0 0 1.5px var(--fio);font-size:16px;font-weight:700}
 .folha .op.on{background:var(--fundo-roxo);box-shadow:inset 0 0 0 1.5px var(--roxo);color:#fff}
 .folha .cancelar{display:none}
@@ -225,7 +225,7 @@ textarea{width:100%;height:240px;margin-top:8px;font:12px/1.4 ui-monospace,Menlo
 // ainda usa este miolo).
 const CSS_G1 = `
 .gx{font-weight:800;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
-.an-parte h2,.al-cab b{font-weight:var(--t-peso)}
+.al-cab b{font-weight:var(--t-peso)}
 /* Rótulos: sem CAIXA ALTA nem espaçamento; cinza pequeno, em letra comum. */
 .f-rot,.tf .rp,
 .av-tile .n i,.ti-graf small,.ct-c small,.ti-leg small,.ti-bloco h3,.dia-rot,

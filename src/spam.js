@@ -666,15 +666,11 @@ function paginaSpam(D, P, PS) {
 
   // ---------- Montador de trade (0 pedidos: catálogo + seus itens + inventário do dono) ----------
   // Item seguro para RECEBER: as mesmas regras dos Anúncios (projected, demanda
-  // terrível, RAP subindo demais em 24h) + giro vermelho (vendas/dia; sem vendas,
-  // demanda baixa já conta como vermelho).
-  function giroNeg(id, c) {
-    var ln = D.linhas ? D.linhas[id] : null;
-    if (ln && ln.v != null && typeof giroCor === 'function') {
-      try { return giroCor(ln.v, vv(c), P.giro) === 'neg'; } catch (e) {}
-    }
-    var lim = P.giro && P.giro.demVermelha != null ? P.giro.demVermelha : 1;
-    return c[4] >= 0 && c[4] <= lim;
+  // terrível, RAP subindo demais em 24h) + a nota do item (negativa nunca aparece). Sem as
+  // vendas ainda não há nota: só a demanda Baixa fica de fora.
+  function notaRuim(id, c) {
+    var n = window.thAN ? window.thAN.nota(itemDoCatalogo(C, id)) : null;
+    return n == null ? c[4] === 1 : n < 0;
   }
   function seguroRec(id) {
     var c = C[id];
@@ -682,7 +678,7 @@ function paginaSpam(D, P, PS) {
     if ((c[6] & 1) || c[4] === 0) return false;
     if (c[7] != null && c[7] >= P.alertaRap24) return false;
     if (vv(c) <= 0) return false;
-    return !giroNeg(id, c);
+    return !notaRuim(id, c);
   }
   function meusLivres() {
     var inv = D.inventario || [], r = [];

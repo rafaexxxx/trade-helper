@@ -89,7 +89,7 @@ ${CSS_G1}
 </style></head><body>
 <p id="th-abrindo" style="position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;pointer-events:none">Abrindo…</p>
 <div class="app">
-<header class="tit"><h1 id="tit">Início</h1></header>
+<header class="tit"><h1 id="tit">Início</h1>${av.erro ? '' : anuncios.topo()}</header>
 ${av.erro ? '' : '<div class="linha oculto" data-sub="inv"><div class="seg"><button type="button" class="on">Tenho</button><button type="button" id="m-alvos">Metas</button></div></div>'}
 <div class="linha oculto" data-sub="trades"><div class="seg"><button type="button" data-aba="avaliar">Avaliar</button><button type="button" data-aba="plano">Ideias</button>${dia || diaErro ? '<button type="button" id="m-diario">Diário</button>' : ''}</div></div>
 
