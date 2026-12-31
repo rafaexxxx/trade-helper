@@ -1319,8 +1319,9 @@ function paginaAnuncios(D, P, PA) {
     var r = L.rs[0];
     return { chave: chaveDe(r), u: r.ad[2] || '', r: r, g: primeiro(r), gente: genteHtml(L), lados: ladosHtml(r), motivos: motivosHtml(Object.assign({}, r, { pedeMeu: false }), 'solto') };
   }
-  function pedirLinhas(ids) {
-    var novos = ids.filter(function (id) { return !vendasAn.pedidosPor[id]; });
+  // deNovo = pede também o que já foi pedido nesta abertura e não está a caminho (Ideias).
+  function pedirLinhas(ids, deNovo) {
+    var novos = ids.filter(function (id) { return deNovo ? !vendasAn.pendentes[id] : !vendasAn.pedidosPor[id]; });
     if (!novos.length) return;
     novos.forEach(function (id) { vendasAn.pedidosPor[id] = 1; vendasAn.pendentes[id] = 1; });
     var tam = Math.max(1, (P.maxItens || 4) * 2);

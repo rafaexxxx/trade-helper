@@ -1114,10 +1114,14 @@ async function executar(ctx) {
     const pg = guardados.itens[id] && guardados.itens[id].p;
     if (semDado && pg && typeof pg.vendasDia !== 'number') mapa[id] = Object.assign({ v: null, c: '', tv: null, tb: null, b: null }, l, { sv: 1 });
     try {
-      await wv.evaluateJavaScript(
-        'window.receberLinhas && window.receberLinhas(' + avaliador.serializar(mapa) + ',' + avaliador.serializar(resumoFila()) + (fim ? ',true' : '') + ')',
-        false
-      );
+      // No máximo 10 s, como em naPagina: a página trocada no meio não pode parar a fila.
+      await Promise.race([
+        wv.evaluateJavaScript(
+          'window.receberLinhas && window.receberLinhas(' + avaliador.serializar(mapa) + ',' + avaliador.serializar(resumoFila()) + (fim ? ',true' : '') + ')',
+          false
+        ),
+        esperar(10000),
+      ]);
     } catch (e) {
       // página fechada ou sem a função: ignora
     }

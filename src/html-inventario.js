@@ -44,6 +44,8 @@ function css() {
 .graf .r b{margin-right:6px;font-size:15px;color:var(--fg)}
 .sobe .graf{color:var(--pos)}.desce .graf{color:var(--neg)}
 .sobe .graf .p{box-shadow:0 0 0 6px #22e06b33}.desce .graf .p{box-shadow:0 0 0 6px #ff4d4d33}
+/* Sem histórico não há gráfico: 12 + os 4 do total = os 16 entre blocos do desenho. */
+#in-graf:empty{height:12px}
 /* Busca com a lupa. */
 .in-busca{flex:1;display:flex;align-items:center;gap:10px;min-width:0;height:46px;padding:0 15px;border:1.5px solid var(--fio);border-radius:23px;color:var(--sub)}
 .in-busca:focus-within{border-color:var(--roxo)}

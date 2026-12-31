@@ -31,9 +31,14 @@ function paginaPlano(A, SALDO0) {
   // PA.rec.buscaTeto por abertura (sem rajada).
   var est = {
     sec: 'up', ativo: false, cache: null, timer: null, trocas: [],
-    pedidos: {}, gasto: { down: 0, up: 0 }, por: { down: [], up: [] },
+    pedidos: {}, gasto: { down: 0, up: 0 },
     rodando: false, livreEm: 0, proxima: null, aguarda: null, fixos: {},
+    // livres = itens que o "Atualizar" deixa pedir de novo; ate = quando o "Preparando" de
+    // cada parte acaba.
+    livres: {}, ate: {}, fimEspera: null,
   };
+  // "Preparando" fica no máximo este tempo por parte; a busca continua por trás.
+  var ESPERA_MS = 15000;
   var MAX_TROCAS = 5;
   // Com 1 item livre, os 8 de 1 por 1 mais perto do meio da faixa têm as vendas
   // buscadas antes dos outros.
@@ -153,10 +158,12 @@ function paginaPlano(A, SALDO0) {
     var v = A.vendas(i);
     return v != null && !vermelho(i) && giroCor(v, valorEfetivo(i), PA.giro) === 'pos';
   }
+  // Vendas já pedidas nesta abertura (daqui ou de outra tela).
+  function jaPedi(id) { return !!est.pedidos[id] || (A.jaPedido(id) && !est.livres[id]); }
   // Ainda pode ser verde: verde, ou sem vendas e ainda não buscado (ou buscando).
   function pode(i) {
     if (A.vendas(i) != null) return verde(i);
-    return est.pedidos[i.id] || A.jaPedido(i.id) ? A.pendente(i.id) : true;
+    return jaPedi(i.id) ? A.pendente(i.id) : true;
   }
   // v9: sai da lista = nota do item negativa (a mesma dos Anúncios), ou sem demanda no
   // Rolimon's e as vendas mostram menos que a mínima.
@@ -269,17 +276,32 @@ function paginaPlano(A, SALDO0) {
     grupos.forEach(function (g) {
       var falta = [];
       g.forEach(function (i) {
-        if (A.vendas(i) != null) return;
-        if (A.pendente(i.id)) { if (est.por[sec].indexOf(i.id) < 0) est.por[sec].push(i.id); return; }
-        if (!est.pedidos[i.id] && !A.jaPedido(i.id) && ids.indexOf(i.id) < 0) falta.push(i.id);
+        if (A.vendas(i) != null || A.pendente(i.id)) return;
+        if (!jaPedi(i.id) && ids.indexOf(i.id) < 0) falta.push(i.id);
       });
       if (ids.length + falta.length <= livre) ids = ids.concat(falta);
     });
     if (!ids.length) return;
     est.gasto[sec] += ids.length;
-    ids.forEach(function (id) { est.pedidos[id] = 1; est.por[sec].push(id); });
+    ids.forEach(function (id) { est.pedidos[id] = 1; delete est.livres[id]; });
     est.rodando = true;
-    A.pedirLinhas(ids);
+    A.pedirLinhas(ids, true);
+  }
+  // "Atualizar": o que ficou sem resposta (ou falhou) nesta parte pode ser pedido de novo.
+  // Item que respondeu sem vendas/dia (sv) não. Com a busca ainda rodando, só recomeça a espera.
+  function deNovo(sec) {
+    est.ate[sec] = 0;
+    if (est.aguarda === sec || !AN.meus.length) return;
+    est.gasto[sec] = 0;
+    var d = dados();
+    (sec === 'down' ? d.down.map(recDe) : d.up.concat(d.robA, d.um).map(doItem)).forEach(function (l) {
+      l.forEach(function (i) {
+        var ln = A.linha(i.id);
+        if (A.vendas(i) != null || A.pendente(i.id) || (ln && ln.sv)) return;
+        delete est.pedidos[i.id];
+        est.livres[i.id] = 1;
+      });
+    });
   }
   // Já tem o bastante na tela: não busca mais (os de giro médio não contam:
   // ainda pode haver verdes).
@@ -320,8 +342,9 @@ function paginaPlano(A, SALDO0) {
   // Uma rodada por vez: espera a anterior responder, dá a pausa e só então pede.
   function buscar(sec, d) {
     est.aguarda = null;
-    // Rodada no ar, desta ou da outra parte: espera (a pausa vale para todas).
-    if (est.por[sec].some(A.pendente) || Object.keys(est.pedidos).some(A.pendente)) {
+    // Rodada no ar, desta ou da outra parte: espera (a pausa vale para todas). O que a aba
+    // Anúncios pediu não segura a rodada: são muitos itens e a fila é uma só.
+    if (Object.keys(est.pedidos).some(A.pendente)) {
       est.aguarda = sec;
       return;
     }
@@ -332,11 +355,12 @@ function paginaPlano(A, SALDO0) {
     if (est.gasto[sec] >= PA.rec.buscaTeto || cheio(sec, d)) return;
     var grupos = candidatosDe(sec, d);
     var falta = grupos.some(function (g) {
-      return g.some(function (i) { return A.vendas(i) == null && !est.pedidos[i.id] && !A.jaPedido(i.id); });
+      return g.some(function (i) { return A.vendas(i) == null && !jaPedi(i.id) && !A.pendente(i.id); });
     });
+    function chegando() { return grupos.some(function (g) { return g.some(function (i) { return A.pendente(i.id); }); }); }
     if (!falta) {
       // Nada novo a pedir; o que a aba Anúncios já pediu ainda pode chegar.
-      if (grupos.some(function (g) { return g.some(function (i) { return A.pendente(i.id); }); })) est.aguarda = sec;
+      if (chegando()) est.aguarda = sec;
       return;
     }
     var espera = est.livreEm - Date.now();
@@ -347,7 +371,18 @@ function paginaPlano(A, SALDO0) {
       return;
     }
     conferir(sec, grupos);
-    if (est.por[sec].some(A.pendente)) est.aguarda = sec;
+    if (chegando()) est.aguarda = sec;
+  }
+  // Mostra "Preparando"? Só com busca no ar e até ESPERA_MS da 1ª vez que a parte esperou
+  // (trocar de parte não recomeça). No fim do tempo, redesenha.
+  function preparar(sec) {
+    if (est.aguarda !== sec) return false;
+    if (!est.ate[sec]) est.ate[sec] = Date.now() + ESPERA_MS;
+    var falta = est.ate[sec] - Date.now();
+    if (falta <= 0) return false;
+    clearTimeout(est.fimEspera);
+    est.fimEspera = setTimeout(window.thPlanoMudou, falta);
+    return true;
   }
 
   // ---------- Desenho ----------
@@ -380,7 +415,7 @@ function paginaPlano(A, SALDO0) {
         buscar(est.sec, d);
         est.trocas = naTela(est.sec, d).map(function (t) { return window.thTrade.montar({ dou: t.dou, rec: t.rec, rd: t.robuxDou }); });
       }
-      h = est.trocas.length ? est.trocas.map(cartao).join('') : AN.meus.length && est.aguarda === est.sec ? preparando()
+      h = est.trocas.length ? est.trocas.map(cartao).join('') : AN.meus.length && preparar(est.sec) ? preparando()
         : meio('Nenhuma ideia agora', 'As trades são montadas com os seus itens.', 'atualizar', 'Atualizar');
     }
     var el = $('pl-pane');
@@ -435,7 +470,7 @@ function paginaPlano(A, SALDO0) {
     if (a === 'conta') window.thConta();
     else if (a === 'avaliar') window.thAba('avaliar');
     else if (a === 'atualizar') {
-      est.gasto[est.sec] = 0;
+      deNovo(est.sec);
       desenhar();
       entrar();
     } else if (a === 'mudar') window.thGuardadas.mudar(k);
