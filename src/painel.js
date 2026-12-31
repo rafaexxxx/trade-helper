@@ -7,7 +7,8 @@ const widget = require('widget');
 // O resto só é carregado em executar(), DEPOIS de o widget decidir se roda no modo
 // leve (que não usa nada disto): carregar tudo pesa e o iOS corta o widget por isso.
 let api, avaliador, anuncios, diario, notificacoes, disparos, cartao, chegada, velho;
-let html, spam, resumo; // só o app
+let resumo;
+let html, spam; // só o app
 function carregarModulos(noWidget) {
   api = require('api');
   avaliador = require('avaliador');
@@ -18,10 +19,10 @@ function carregarModulos(noWidget) {
   cartao = require('cartao');
   chegada = require('chegada');
   velho = require('velho');
+  resumo = require('resumo');
   if (noWidget) return;
   html = require('html');
   spam = require('spam');
-  resumo = require('resumo');
 }
 
 // v6.2: o que abrir pelo toque na notificação: { aba, anuncio, item } (?aba=&anuncio=&item=
@@ -266,30 +267,16 @@ function guardarWidget(store, r) {
   if (base) {
     for (const i of r.itens) {
       const b = dia.base.itens[i.uaid];
-      if (b) base.itens[i.uaid] = { rap: b.rap };
+      if (b) base.itens[i.uaid] = { valorEfetivo: b.valorEfetivo };
     }
   }
   try {
     store.gravar(WIDGET_PRONTO, {
-      usuario: { nome: r.usuario.nome },
-      itens: r.itens.map((i) => ({
-        assetId: i.assetId, uaid: i.uaid, nome: i.nome, sigla: i.sigla, rap: i.rap, value: i.value,
-        hold: i.hold ? 1 : 0, demanda: i.demanda, tendencia: i.tendencia, projected: i.projected,
-      })),
+      itens: r.itens.map((i) => ({ assetId: i.assetId, uaid: i.uaid, valorEfetivo: i.valorEfetivo, hold: i.hold ? 1 : 0 })),
       totais: r.totais,
-      riscos: r.riscos.map((x) => ({
-        item: { nome: x.item.nome },
-        motivos: x.motivos.map((m) => ({ texto: m.texto, grav: m.grav, queda: m.queda })),
-      })),
-      dia: {
-        base,
-        var: dia.var,
-        mudancas: dia.mudancas ? dia.mudancas.map((m) => ({
-          item: { nome: m.item.nome },
-          mudancas: m.mudancas.slice(0, 1).map((x) => ({ texto: x.texto, dir: x.dir })),
-        })) : dia.mudancas,
-      },
-      miniaturas: r.miniaturas,
+      riscos: r.riscos.map(() => 1), // só a conta (tela bloqueada)
+      dia: { base, var: dia.var },
+      base30: r.base30,
       dadosEm: r.diag.origem.dadosEm || r.agora,
     });
   } catch (e) {
@@ -300,17 +287,19 @@ function guardarWidget(store, r) {
 async function desenharLeve(store, dirDados) {
   const g = store.ler(WIDGET_PRONTO);
   if (!g || !g.itens || !g.dia || !g.totais) return false;
+  // Guardado por uma versão antiga (sem o value do item): faz a rodada completa.
+  if (g.itens.length && g.itens[0].valorEfetivo == null) return false;
   const agora = Date.now();
   Script.setWidget(widget.montar({
-    usuario: g.usuario,
     itens: g.itens,
     totais: g.totais,
     riscos: g.riscos || [],
     comparacoes: { dia: g.dia },
+    base30: g.base30,
     // Só as fotos já salvas: baixar aqui (8 s cada) podia fazer o iOS cortar o modo leve.
-    imagens: await imagensParaWidget(dirDados, g.itens, {}, cfg.WIDGET_MAX_ITENS_GRANDE),
+    imagens: await imagensParaWidget(dirDados, widget.agrupar(g.itens), {}, widget.MAX_ITENS),
     agora,
-    diag: { origem: { dadosEm: g.dadosEm, dadosVelhos: agora - g.dadosEm > 30 * 60000 } },
+    diag: { origem: { dadosEm: g.dadosEm } },
   }, cfg));
   return true;
 }
@@ -468,6 +457,7 @@ async function executar(ctx) {
     riscos: analise.encontrarRiscos(itens, dia.base, cfg, linhasParaRisco(store, itens)),
     comparacoes: { ultima, dia },
     miniaturas,
+    base30: resumo.base30(store, agora),
     imagens: {},
     avisos,
     agora,
@@ -508,7 +498,7 @@ async function executar(ctx) {
   if (!leve) guardarWidget(store, resultado);
 
   if (noWidget) {
-    resultado.imagens = await imagensParaWidget(ctx.dirDados, itens, miniaturas, cfg.WIDGET_MAX_ITENS_GRANDE);
+    resultado.imagens = await imagensParaWidget(ctx.dirDados, widget.agrupar(itens), miniaturas, widget.MAX_ITENS);
     etapaWidget(store, passos, 'desenho');
     Script.setWidget(widget.montar(resultado, cfg));
     // v6.2: notificação-resumo (anúncios "Vale muito a pena" e riscos dos seus

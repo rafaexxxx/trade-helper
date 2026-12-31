@@ -6,7 +6,7 @@
 - **Menu e abas** (`html.js`: `ABAS`, `menuFixo`; `html-script.js`: `aba`, `marcarMenu`): `nav#menu` com Início, Itens, Trades, Anúncios e Ajustes. As seções por dentro são `inicio`, `inv`, `avaliar`, `plano`, `anuncios` e `ajustes` (é o que vai em `body[data-aba]` e `?aba=`); `avaliar` e `plano` acendem Trades. Abre sempre no Início (só a notificação e o ↻ pedem outra aba; não há mais aba lembrada).
 - **Teste no iPhone**: `loader-v9.js` = cópia do `loader.js` com a branch `v9`, a pasta `trade-helper-v9` (dados separados do app normal) e `Notification` vazio (o teste não avisa nada).
 - **Trocar de aba por código**: `window.thAba('avaliar')`. Um título só: `#tit`.
-- **Abas de dentro**: `.linha[data-sub="inv"]` (Tenho, Metas e Mudou, ver a parte 4) e `.linha[data-sub="trades"]` (Avaliar, Ideias = `plano`, Diário = `thAbrirDiario`). O Diário ainda abre em tela cheia. `diario.topo()` mora no Início; Ajuda e Diagnóstico, nos Ajustes.
+- **Abas de dentro**: `.linha[data-sub="inv"]` (Tenho, Metas e Mudou, ver a parte 4) e `.linha[data-sub="trades"]` (Avaliar, Ideias = `plano`, Diário = `diario`, ver a parte 5).
 - **Saíram**: menu Mais (`#m-folha`), barra antiga (`#barra`, `#abas`), escolha de tema, `data-tema`, ponte `tema`, fontes do Google, degrau (`PECAS`, `--degrau`), `--bloco-*`, `--barra-h`, `--vidro`.
 - **CSS**: cores em `temas-base.js` (1º bloco = nomes do desenho; 2º = nomes antigos apontando para eles, a apagar conforme as telas forem refeitas). Peças em `html-css.js`: `.tit`, `.linha`, `.seg` (abas), `.chip` (opção solta), `.btn`/`.btn.sec`, `.mais` (redondo), `.li` (linha de lista), `.meio` (tela vazia), `#menu`, janelas no centro (`.folha`, `.folha-busca`) e o véu `.fundo`. Mensagem = `.an-toast`; com Desfazer = `.av-desf`; balão = `#an-bal`.
 
@@ -30,8 +30,16 @@
 - **Usar nas trades** = `dados/meusitens.json` (o mesmo "Itens para dar" de antes): `window.thAN.usa` e `alternarUso` (`anuncios-pagina.js`).
 - **window.thAN** é a caixa de peças das outras telas: `carteira`, `miniatura`, `celula`, `quemPede`, `abrirTrade`, `verTrades`, `anima`, `noFundo` (redesenha só com o dedo parado) etc.
 - **Atualiza sozinho**: ao abrir (`atualizarPorTras`) e ao voltar para o app (`visibilitychange` → ponte `voltou` → `atenderVoltou`, `painel.js`; no máximo a cada 5 min, nunca durante a pausa do Rolimon's). Tela em uso = botão "Dados novos"; tela parada = troca sozinha. Não há mais ↻ em Itens, ponte `recarregar` nem `opcoes.forcar`.
-- **Ajustes** ganhou a conta (skin e nome, `html.js`) e o cartão Robux para trade (`montarRobux`, `spam.js`).
 - **Saíram**: `.inv-lista`, `.vit*`, `.pf-*`, `.faixa`, `#rs-folha`, `#al-tela`, `#tela-item`, `linhaItem`, `thAbrirAlvos`, o selo "liberou" e o de 24 h na foto (agora em Mais detalhes).
+
+## v9, parte 5: Trades, Início, Ajustes e widget (vale sobre tudo o que está acima e abaixo)
+- **Avaliar** (`avaliador.js`): `script` = contas e dados (`paginaAvaliador`), `tela` = a parte Avaliar (`paginaAvaliar`, depois dos Anúncios). Peças para as outras telas: `window.thJan` (janela `#jan`), `thTrade`, `thRobux`, `thVira`, `thFesta`, `thAvaliarTrade`, `thGuardadas`.
+- **Diário e Início** (`diario.js`): `secao` + `paginaDiario` (`#aba-diario`) e `secaoInicio` + `paginaInicio` (`#aba-inicio`, cartões que passam em 5 s). `window.thDiario` = pergunta e resposta. Ponte `diario?acao=desfazer` volta o último passo. `dados/diario.json` guarda em `contas` o retrato das outras contas usadas.
+- **Ordem dos scripts em `html.js`**: principal → avaliador → anuncios → avaliador.tela → plano → spam → chegada → cartao → itens → ajuda → diario (o último usa todos).
+- **Ajustes e Ajuda** (`ajuda.js`): conta, Robux, chaves dos avisos (`dados/avisos.json`, ponte `avisos?q=over|mudou&v=0|1`, `notificacoes.lerLigados`) e a Ajuda em 3 partes. `ajuda-*.js` estão vazios: só ficam porque o `versao.json` os lista.
+- **Trocar de conta**: ponte `conta?n=<nome>` → `trocarConta` (`painel.js`). Os arquivos de uma conta só (`DA_CONTA`) ficam em `dados/conta_<id>.json` e voltam ao destrocar. `ajustes.escolhida` = não forçar a conta fixa.
+- **Widget** (`widget.js`): `meusItens` nos 3 tamanhos, `agrupar` junta as cópias iguais, fotos com selo por `DrawContext`; 30 dias = `resumo.base30`. A tela bloqueada segue a de antes.
+- **Saíram**: tela de Diagnóstico (os dados de `resultado.diag` continuam sendo montados), pontes `holdteste` e `copiardiag`, `testarHold`, `CSS_G1`, `cartao.ICONES`/`ic`/`RBX`/`MIRA`/`opFaixas`, helpers de `html-item.js` (só `esc` ficou).
 
 ## Revisão de 28/12 (vale sobre o que está mais abaixo)
 - **Perfil**: `.inv-lista` é uma grade CSS de 3 colunas; `.inv-col`, `thRebalancar` e o masonry NÃO existem mais. Topo: `#aba-inv .pf-*` num bloco só em `html-css.js`; o RAP encolhe por tamanho (`.r2/.r3/.r4`), Value a partir de 123.456 põe `.pf-gd` no `.pf-corpo` (3 faixas) e item de 1 milhão ou mais leva `.vit-mi`. Os botões de ordem somem com 0 ou 1 item. O "Editar" do Robux (`spam.js`) vira lápis só por CSS (`LAPIS`, tirado de `cartao.ICONES`).

@@ -123,6 +123,17 @@ function porDia(s, value, agora) {
   return l.concat([[agora, value]]);
 }
 
+// Widget: o value do começo dos 30 dias (o 1º ponto do gráfico do Tenho). null sem histórico. Só lê.
+function base30(store, agora) {
+  try {
+    const d = store.ler(ARQ_TOTAL);
+    const l = porDia((Array.isArray(d) ? d : []).filter((p) => p[0] >= agora - 31 * DIA), 0, agora);
+    return l.length > 1 ? l[0][1] : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function paraPagina(o) {
   const { store, itens, totais, agora } = o;
   const m = porDiaDoMes(store, porAsset(itens), agora, o.fonte);
@@ -141,4 +152,4 @@ function paraPagina(o) {
   };
 }
 
-module.exports = { paraPagina, gravarVisto };
+module.exports = { paraPagina, gravarVisto, base30 };
