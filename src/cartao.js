@@ -542,19 +542,15 @@ html.ti-aberta,html.ti-aberta body{overflow:hidden}
 button.ic-lin:active{opacity:.6}
 #ti-folha h3.ic-g{justify-content:flex-start;gap:8px;margin:12px 0 -22px}
 #ti-folha .graf{height:84px}
-.ic-vazio{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:84px;margin:24px 0 16px;font-size:14px;line-height:19px;color:var(--sub)}
+.ic-vazio{display:flex;align-items:center;min-height:84px;margin:24px 0 16px}
 .ic-vazio .an-osso{flex:1}
-.ic-vazio .btn{flex:none}
 #ti-folha h3.ic-k{margin:0}
 .ic-k button{height:46px;padding:0 15px;border:0;border-radius:23px;background:none;box-shadow:inset 0 0 0 1.5px var(--fio);color:#b9bec6;font-size:16px;font-weight:700}
 .ic-k [aria-pressed=true]{background:var(--fundo-roxo);box-shadow:inset 0 0 0 1.5px var(--roxo);color:#fff}
 #ti-folha .an-fim{margin-top:8px}
-/* O que o desenho não mostra, recolhido no fim. */
-.ic-mais summary{display:flex;align-items:center;justify-content:center;height:44px;margin-top:4px;color:var(--sub);font-size:15px;font-weight:600;list-style:none;-webkit-tap-highlight-color:transparent}
-.ic-mais summary::-webkit-details-marker{display:none}
-.ic-mais p.t{margin:0 0 8px;font-size:15px;line-height:20px}
-.ic-mais .btn{padding:0 8px;text-decoration:none}
-.ic-mais .an-fim{grid-template-columns:1fr 1fr}
+.ic-pr{margin:12px 0}
+#ti-folha .li{margin-bottom:8px}
+#ti-folha .li .btn{padding:0 14px}
 .ic-voa{position:fixed;z-index:48;margin:0;pointer-events:none;transform-origin:0 0;object-fit:contain;border-radius:0;background:none}
 #diag-cartao{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
@@ -565,12 +561,10 @@ button.ic-lin:active{opacity:.6}
 // tocada (ela voa até a ficha); remover = função (só no Avaliar). O resto a ficha busca:
 // window.thAN (itens dele, conselho, anúncios), window.thItens (hold, mudanças) e a ponte.
 function paginaItem(PONTE, G) {
-  // { id, o, res: resposta da ponte, erro, quem: vista "Quem quer", mais: detalhes abertos }.
+  // { id, o, res: resposta da ponte, erro, quem: 'quer' ou 'tem' (a lista de pessoas) }.
   var F = null;
   var timer = null;
   function $(id) { return document.getElementById(id); }
-  function pct(p) { return (Math.round(p * 10) / 10).toLocaleString('pt-BR'); }
-  function faixa(l, f) { return l[0] === l[1] ? f(l[0]) : f(l[0]) + '–' + f(l[1]); }
   // "2,6/dia" (mesmo formato do resto do app).
   function vendasTxt(v) {
     var casas = v >= 10 ? 0 : v >= 1 ? 1 : 2;
@@ -597,72 +591,10 @@ function paginaItem(PONTE, G) {
       if (r.value != null) i.value = r.value;
       if (r.best) x.best = r.best;
       if (r.vendasDia != null) x.vendas = r.vendasDia;
-      if (r.demanda) x.demanda = r.demanda + (r.demandaEstimada ? ' (pelas vendas)' : '');
+      if (r.demanda) x.demanda = r.demanda;
     }
     return x;
   }
-  // Item que ele NÃO tem: pegar ou evitar, pela régua dele (giro, demanda, value contra RAP
-  // e Best). Sem vendas = sem palpite.
-  function decidirPegar(x) {
-    var i = x.i;
-    if (i.projected) return ['Evitar', 'Projected: o RAP está inflado.'];
-    if (i.value != null && i.value >= (1 + G.riscoPct / 100) * Math.max(i.rap || 0, x.best || 0)) return ['Evitar', 'Value bem acima do RAP e do Best: pode cair.'];
-    var cor = x.vendas != null ? giroCor(x.vendas, i.value != null ? i.value : i.rap, G) : null;
-    var dem = x.r.demandaN;
-    if (!cor) return null;
-    if (cor === 'neg' || dem === 0) return ['Evitar', 'Vende pouco: pode ficar parado com você.'];
-    if (cor === 'pos' && dem >= 2) return ['Bom de pegar', 'Gira bem e tem demanda.'];
-    return ['Dá para pegar', 'Giro ou demanda no meio: só com a conta boa.'];
-  }
-
-  // O que o desenho não mostra: conselho, alertas, mudanças em 24 h, venda no Best, OP e links.
-  function maisHtml(x) {
-    var A = window.thAN;
-    var I = window.thItens.info;
-    var i = x.i;
-    var r = x.r;
-    var h = '';
-    var c = x.meu ? (x.meu.cons ? [x.meu.cons.n, x.meu.cons.t] : null) : r ? decidirPegar(x) : null;
-    if (c) h += '<p class="t"><b>' + c[0] + '</b>: ' + A.esc(c[1]) + '</p>';
-    var m = (x.meu && I.menu[x.meu.uaid]) || { a: [], m: [] };
-    var av = m.a.map(function (y) { return y[0]; });
-    // Os riscos que o conselho não disse.
-    if (x.meu && x.meu.rk.indexOf('giro vermelho') >= 0 && !/giro vermelho/i.test(c ? c[1] : '')) av.push('Giro vermelho: o item está parado');
-    if (x.meu && x.meu.rk.indexOf('pode cair') >= 0 && !/pode cair/i.test(c ? c[1] : '')) av.push('Pode cair: value bem acima do RAP e do Best');
-    var disp = window.thItens.disparos[F.id];
-    if (disp) av.push(disp);
-    av.forEach(function (t) { h += '<p class="t">' + A.esc(t) + '</p>'; });
-    if (m.m.length) h += '<p class="t"><b>' + A.esc(I.tituloMud || 'Mudanças') + '</b>: ' + m.m.map(function (y) { return A.esc(y[0]); }).join('; ') + '</p>';
-    else if (i.rap24 || i.val24) {
-      h += (i.val24 && fmtVar(i.val24) ? lin('Value em 24h', fmtVar(i.val24), i.val24 > 0 ? 'pos' : 'neg') : '') + (i.rap24 && fmtVar(i.rap24) ? lin('RAP em 24h', fmtVar(i.rap24), i.rap24 > 0 ? 'pos' : 'neg') : '');
-    }
-    if (r && r.depois != null && r.rap != null) {
-      var dif = r.depois - r.rap;
-      // Só tem cor se a diferença importa (1% do RAP ou 10 Robux).
-      var vale = Math.abs(dif) >= 10 || (r.rap > 0 && Math.abs(dif) / r.rap >= 0.01);
-      h += lin('RAP se vender no Best', A.ic('x') + fmtNum(r.depois), !vale ? 'sub' : dif > 0 ? 'pos' : 'neg');
-    }
-    if (r && r.op) {
-      h += lin('OP para pedir', faixa(r.op.pedir.pct, pct) + '%, +' + faixa(r.op.pedir.robux, fmtNum), 'pos') +
-        lin('OP para dar', faixa(r.op.dar.pct, pct) + '%, +' + faixa(r.op.dar.robux, fmtNum), 'neg');
-      var aj = Math.round((r.op.mult - 1) * 100);
-      if (aj || r.semValue) h += '<p class="t sub">OP' + (aj ? ' ' + (aj > 0 ? '+' : '−') + Math.abs(aj) + '% pela demanda' : '') + (r.semValue ? (aj ? ',' : '') + ' sobre o RAP (item sem value)' : '') + '.</p>';
-    }
-    if (r && r.serie && r.serie.length > 1) {
-      var vs = r.serie.map(function (p) { return p[1]; });
-      h += lin('Maior e menor RAP', fmtNum(Math.max.apply(null, vs)) + ' · ' + fmtNum(Math.min.apply(null, vs)));
-    }
-    var ex = [];
-    if (i.serial) ex.push('#' + i.serial);
-    if (i.sigla) ex.push(i.sigla);
-    if (i.hyped) ex.push('Hyped');
-    if (i.rare) ex.push('Rare');
-    if (i.fora) ex.push('Fora do Rolimon\'s');
-    if (ex.length) h += lin('Sobre o item', A.esc(ex.join(' · ')));
-    return '<details class="ic-mais"' + (F.mais ? ' open' : '') + '><summary>Mais detalhes</summary>' + h +
-      '<div class="an-fim"><a class="btn sec" href="https://www.rolimons.com/item/' + encodeURIComponent(F.id) + '">Ver no Rolimon\'s</a><a class="btn sec" href="https://www.roblox.com/catalog/' + encodeURIComponent(F.id) + '">Ver no Roblox</a></div></details>';
-  }
-
   function graficoHtml(r) {
     var T = window.thItens;
     var s = r && r.serie;
@@ -672,9 +604,10 @@ function paginaItem(PONTE, G) {
         '<div class="' + (p > 0 ? 'sobe' : p < 0 ? 'desce' : '') + '">' + T.graf('item', s) + '</div>';
     }
     if (F.erro || (F.res && F.res.erro)) {
-      return '<div class="ic-vazio"><span>Não deu para buscar o gráfico agora.</span><button type="button" class="btn sec" data-ic="tentar">Tentar de novo</button></div>';
+      return '<div class="pr ic-pr">' + window.thAN.ic('aviso') + '<span><b>Sem gráfico agora</b><small>O Rolimon\'s não respondeu.</small></span><button type="button" class="btn" data-ic="tentar">Tentar</button></div>';
     }
-    if (r) return '<div class="ic-vazio">' + (r.paginaOk ? 'Este item ainda não tem histórico de RAP.' : 'O Rolimon\'s não respondeu: sem gráfico desta vez.') + '</div>';
+    // Sem histórico de RAP: a ficha fica sem o gráfico.
+    if (r) return r.paginaOk ? '' : '<div class="pr ic-pr">' + window.thAN.ic('aviso') + '<span><b>Sem gráfico agora</b><small>O Rolimon\'s não respondeu.</small></span></div>';
     return '<div class="ic-vazio" role="status" aria-label="Buscando o gráfico"><i class="an-osso" style="width:auto;border-radius:8px;height:16px"></i></div>';
   }
 
@@ -686,15 +619,14 @@ function paginaItem(PONTE, G) {
     var hold = !!(meu && meu.hold);
     var usa = !!meu && !hold && !meu.fora && A.usa(F.id);
     var esperando = !F.res && !F.erro;
-    var h = '<div class="ic-t"><span class="an-q" id="ti-foto">' + A.miniatura(F.id) + (hold ? '<span class="in-re so">' + A.ic('relogio') + '</span>' : window.thItens.aviso(i)) + '</span>' +
+    var h = '<div class="ic-t"><span class="an-q" id="ti-foto">' + A.miniatura(F.id) + (hold ? '<span class="in-re av">' + A.ic('relogio') + '</span>' : window.thItens.aviso(i)) + '</span>' +
       '<strong>' + A.esc(i.nome) + (x.n > 1 ? '<small>Você tem ' + x.n + '</small>' : '') + '</strong><button type="button" class="mais" data-ic="sai" aria-label="Fechar">' + A.ic('xis') + '</button></div>';
     h += lin('Value', i.value != null ? A.ic('x') + fmtNum(i.value) : '—', 'v') + lin('RAP', i.rap != null ? A.ic('x') + fmtNum(i.rap) : '—');
-    h += lin('Best', x.best ? (i.rap > 0 && x.best !== i.rap ? (x.best > i.rap ? '<i class="pos">↑</i>' : '<i class="neg">↓</i>') : '') + A.ic('x') + fmtNum(x.best) : esperando ? '…' : '—');
     var cg = x.vendas != null ? giroCor(x.vendas, i.value != null ? i.value : i.rap, G) : null;
     h += lin('Demanda', (x.demanda ? A.esc(x.demanda) : '—') + (x.vendas != null ? ' · <i class="' + (cg === 'pos' || cg === 'neg' ? cg : '') + '">' + vendasTxt(x.vendas) + '</i>' : esperando ? ' · …/dia' : ''));
     if (hold) {
       var f = window.thItens.falta(meu);
-      h += lin('Hold', f ? 'Volta em ' + f.t : 'Ainda não dá para trocar');
+      if (f) h += lin('Hold', 'Volta em ' + f.t);
     }
     // Antes de ler os anúncios nesta abertura vale a última contagem guardada.
     var q = A.quemPede(F.id);
@@ -713,23 +645,24 @@ function paginaItem(PONTE, G) {
     if (!meu || !meu.fora) {
       h += '<h3 class="ic-k">' + (meu ? 'Usar nas trades' : 'Minha meta') + '<button type="button" data-ic="' + (meu ? 'usar' : 'meta') + '" aria-pressed="' + on + '">' + (on ? 'Ligado' : 'Desligado') + '</button></h3>';
     }
-    // Aberta do Avaliar: "Remover da proposta" no lugar de "Avaliar".
-    var esq = F.o.remover ? ['remover', 'Remover da proposta'] : ['avaliar', 'Avaliar'];
-    var dir = !meu ? (window.thCacar ? ['donos', 'Ver donos'] : null) : usa ? ['trades', 'Ver trades'] : null;
-    function b(o, cls) { return '<button type="button" class="btn' + cls + '" data-ic="' + o[0] + '">' + o[1] + '</button>'; }
-    h += '<div class="an-fim' + (dir ? '' : ' um') + '">' + b(esq, dir || F.o.remover ? ' sec' : '') + (dir ? b(dir, '') : '') + '</div>';
-    return h + maisHtml(x);
+    var dir = !meu ? ['donos', 'Ver donos'] : usa ? ['trades', 'Ver trades'] : null;
+    function b(a, nome, cls) { return '<button type="button" class="btn' + cls + '" data-ic="' + a + '">' + nome + '</button>'; }
+    return h + '<div class="an-fim' + (dir ? '' : ' um') + '">' + b('avaliar', 'Avaliar', dir ? ' sec' : '') + (dir ? b(dir[0], dir[1], '') : '') + '</div>';
   }
 
-  // Quem pede o item nos anúncios, uma linha por pessoa.
+  // Quem pede o item nos anúncios (F.quem = 'quer') ou quem tem o item ('tem', spam.js):
+  // uma linha por pessoa.
   function quemHtml() {
     var A = window.thAN;
-    var q = A.quemPede(F.id);
-    var h = '<div class="fo-topo"><b>Quem quer ' + A.esc(juntar().i.nome) + '</b><button type="button" class="mais" data-ic="sai" aria-label="Fechar">' + A.ic('xis') + '</button></div>';
-    if (!(q && q.length) && A.buscandoAnuncios()) return h + '<div class="an-busca" role="status"><span>Buscando quem quer…</span></div>';
+    var tem = F.quem === 'tem';
+    var d = tem ? window.thDonos.ver(F.id) : null;
+    var q = tem ? d.lista : A.quemPede(F.id);
+    var h = '<div class="fo-topo"><b>Quem ' + (tem ? 'tem ' : 'quer ') + A.esc(juntar().i.nome) + '</b><button type="button" class="mais" data-ic="sai" aria-label="Fechar">' + A.ic('xis') + '</button></div>';
+    if (!(q && q.length) && (tem ? d.buscando : A.buscandoAnuncios())) return h + '<div class="an-busca" role="status"><span>Buscando pessoas…</span></div>';
+    if (tem && d.erro && !(q && q.length)) return h + '<div class="pr">' + A.ic('aviso') + '<span><b>Sem resposta</b><small>O Rolimon\'s não respondeu.</small></span><button type="button" class="btn" data-ic="donos">Tentar</button></div>';
     if (!q || !q.length) return h + '<div class="meio" style="padding:24px 0"><span class="ic">' + A.ic('face') + '</span><b>Ninguém agora</b><small>Os anúncios mudam toda hora.</small></div>';
     return h + q.slice(0, 40).map(function (p) {
-      return '<div class="li"><span class="foto">' + A.ic('face') + '</span><span class="q"><b>' + A.esc(p.nome) + '</b><small>' + (p.ja ? '✓ Aberta' : A.haQuanto(p.em)) + '</small></span>' +
+      return '<div class="li"><span class="foto">' + A.ic('face') + '</span><span class="q"><b>' + A.esc(p.nome) + '</b><small' + (p.ja ? ' class="acc">✓ Aberta' : '>' + A.haQuanto(p.em)) + '</small></span>' +
         (p.u ? '<button type="button" class="btn' + (p.ja ? ' sec' : '') + '" data-ic="abrir" data-k="' + A.esc(p.chave) + '" data-u="' + A.esc(p.u) + '" aria-label="Abrir trade com ' + A.esc(p.nome) + '">' + A.ic('abre') + 'Abrir trade</button>' : '') + '</div>';
     }).join('');
   }
@@ -824,22 +757,18 @@ function paginaItem(PONTE, G) {
     else if (a === 'tentar') pedir();
     else if (a === 'usar') A.alternarUso(id);
     else if (a === 'meta') {
-      if (!window.thAlvos.tem(id) && window.thAlvos.qtd() >= 8) { A.toast('Já são 8 metas. Tire uma antes.'); return; }
+      if (!window.thAlvos.tem(id) && window.thAlvos.qtd() >= 8) { window.thMsg('Já são 8 metas. Tire uma antes.', null, true); return; }
       window.thAlvos.alternar(id);
-    } else if (a === 'quem') {
-      F.quem = true;
-      A.lerAnuncios();
+    } else if (a === 'quem' || a === 'donos') {
+      F.quem = a === 'quem' ? 'quer' : 'tem';
+      if (a === 'quem') A.lerAnuncios();
+      else window.thDonos.pedir(id);
       $('ti-folha').scrollTop = 0;
       desenhar();
       A.umAum($('ti-folha').querySelectorAll('.li'));
     } else if (a === 'abrir') {
       mudoAte = Date.now() + 700;
       A.abrirTrade(b.getAttribute('data-k'), b.getAttribute('data-u'));
-    } else if (a === 'donos') window.thCacar(id);
-    else if (a === 'remover') {
-      var r = F.o.remover;
-      fechar();
-      r();
     } else {
       var meu = juntar().meu;
       if (a === 'trades') sairPara(function () { A.verTrades(meu.uaid); });
@@ -852,8 +781,6 @@ function paginaItem(PONTE, G) {
     }
     desenhar();
   });
-  // "toggle" não sobe na árvore: escuta na descida.
-  $('ti-folha').addEventListener('toggle', function (ev) { if (F && ev.target.className === 'ic-mais') F.mais = ev.target.open; }, true);
   $('ti-fundo').addEventListener('click', fechar);
 
   window.receberCartao = function (res) {
@@ -865,7 +792,15 @@ function paginaItem(PONTE, G) {
     F.res = res;
     desenhar();
   };
-  window.thItem = { abrir: abrir, fechar: fechar, mudou: desenhar };
+  // donos: abre direto em "Quem tem" (Ideias).
+  function donos(id) {
+    abrir({ id: id });
+    if (!F) return;
+    F.quem = 'tem';
+    window.thDonos.pedir(F.id);
+    desenhar();
+  }
+  window.thItem = { abrir: abrir, fechar: fechar, mudou: desenhar, donos: donos };
 }
 
 // v7.9: giroJson = parametrosGiro (a régua de giro pinta as vendas/dia).

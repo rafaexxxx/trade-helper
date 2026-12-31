@@ -33,8 +33,6 @@ window.TH_RBX = ${avaliador.serializar(cartao.RBX)};
     document.body.setAttribute('data-aba', x);
     marcarMenu();
     if (x === 'inv' && window.thAbrirItens) window.thAbrirItens();
-    // Dados novos já baixados e ainda não vistos: o botão volta (pgDadosNovos, painel.js).
-    if (x === 'inv' && window.thNovos) window.thNovos();
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
     if (x === 'plano' && window.thAbrirPlano) window.thAbrirPlano();
@@ -55,13 +53,61 @@ window.TH_RBX = ${avaliador.serializar(cartao.RBX)};
     }
   }
   // Trocar de aba começa do topo. As outras telas usam window.thAba('avaliar').
-  window.thAba = function(x){ aba(x); window.scrollTo(0, 0); };
+  window.thAba = function(x){ window.thMsg.some(); aba(x); window.scrollTo(0, 0); };
+
+  // ---------- Mensagem rápida, acima do menu: 5 segundos, com "Desfazer" se der ----------
+  // A nova entra na frente e as antigas ficam empilhadas atrás. window.thMsg(texto, desfazer,
+  // ruim); window.thMsg.some() tira todas.
+  var msgT = null;
+  function calmo(){ return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function mover(el, quadros, ms, atraso){ if (el && el.animate && !calmo()) el.animate(quadros, { duration: ms, delay: atraso || 0, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); }
+  function someMsg(){
+    clearTimeout(msgT);
+    var ms = document.querySelectorAll('.msg');
+    for (var n = 0; n < ms.length; n++) ms[n].parentNode.removeChild(ms[n]);
+  }
+  window.thMsg = function(txt, desfazer, ruim){
+    clearTimeout(msgT);
+    var velhas = document.querySelectorAll('.msg');
+    // velhas[0] é a da frente.
+    for (var n = 0; n < velhas.length; n++) {
+      var v = velhas[n];
+      if (n > 1 || calmo()) { v.parentNode.removeChild(v); continue; }
+      var b = v.querySelector('button');
+      if (b) b.parentNode.removeChild(b);
+      v.removeAttribute('id');
+      v.removeAttribute('role');
+      v.setAttribute('aria-hidden', 'true');
+      v.style.transform = 'translateY(' + -12 * (n + 1) + 'px) scale(' + (1 - 0.06 * (n + 1)) + ')';
+      v.style.zIndex = 59 - n;
+    }
+    var m = document.createElement('div');
+    m.id = 'msg';
+    m.className = 'msg' + (ruim ? ' ruim' : '');
+    m.setAttribute('role', 'status');
+    m.innerHTML = '<svg class="an-i" aria-hidden="true"><use href="#an-i-' + (ruim ? 'aviso' : 'ok') + '"/></svg><span></span>';
+    m.querySelector('span').textContent = txt;
+    if (desfazer) {
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.textContent = 'Desfazer';
+      d.addEventListener('click', function(){ someMsg(); desfazer(); });
+      m.appendChild(d);
+    }
+    document.body.insertBefore(m, velhas[0] && velhas[0].parentNode ? velhas[0] : null);
+    mover(m, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 340);
+    msgT = setTimeout(someMsg, 5000);
+  };
+  window.thMsg.some = someMsg;
   var botoesAba = document.querySelectorAll('button[data-aba]');
   for (var k = 0; k < botoesAba.length; k++) {
     botoesAba[k].addEventListener('click', function(){ window.thAba(this.getAttribute('data-aba')); });
   }
   // v9: abre sempre no Início; só o toque na notificação e a troca de dados pedem outra aba.
   aba(${avaliador.serializar(r.abaInicial || null)});
+
+  // Uma janela de cada vez não deixa a página atrás rolar.
+  document.addEventListener('touchmove', function(ev){ if (ev.target.classList && ev.target.classList.contains('fundo')) ev.preventDefault(); }, { passive: false });
 
   // Manda um pedido ao Scriptable (o endereço é barrado lá, a página não sai do lugar).
   function pedir(caminho){
@@ -84,36 +130,20 @@ window.TH_RBX = ${avaliador.serializar(cartao.RBX)};
   setTimeout(function(){ pedir('linhas'); }, ${Number(cfg.CARTAO_LINHA_ESPERA_MS) || 2500});
 
   // ---------- Atualização por trás (painel.js, atualizarPorTras) ----------
-  // Voltou para o app: o Scriptable busca os itens de novo, se já faz uns minutos. Com a
-  // tela no topo e nada aberto, ela troca sozinha; em uso, sai o botão "Dados novos".
-  document.addEventListener('visibilitychange', function(){
-    if (document.hidden) return;
-    var parada = !window.scrollY && !document.querySelector('.folha:not(.oculto),.folha-busca:not(.oculto),.ti:not(.oculto),.aj-tela:not(.oculto)');
-    if (parada && (!window.thItens || window.thItens.parada())) window.__thToque = 0;
-    pedir('voltou');
-  });
-  // v8.29: um aviso só, flutuando embaixo (não empurra a tela nem se repete).
-  var avisoRecargaT = null;
-  function avisoRecarga(txt){
-    var t = $('pf-toast');
-    if (!t) {
-      t = document.createElement('div');
-      t.id = 'pf-toast';
-      t.className = 'an-toast';
-      t.setAttribute('role', 'status');
-      t.setAttribute('aria-live', 'polite');
-      document.body.appendChild(t);
-    }
-    t.textContent = txt;
-    t.classList.add('on');
-    clearTimeout(avisoRecargaT);
-    avisoRecargaT = setTimeout(function(){ t.classList.remove('on'); }, 3500);
-  }
+  // Voltou para o app: o Scriptable busca os itens de novo, se já faz uns minutos.
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) pedir('voltou'); });
+  // Dados novos trocam a tela sozinhos, mas só com ela parada: no topo, sem nada aberto nem
+  // digitado e uns segundos sem toque (painel.js, pgEstado).
+  var tocou = 0;
+  ['touchstart', 'touchend', 'scroll'].forEach(function(n){ window.addEventListener(n, function(){ tocou = Date.now(); }, { passive: true, capture: true }); });
+  window.thParada = function(){
+    var f = document.activeElement;
+    return !document.hidden && !(window.scrollY > 0) && Date.now() - tocou > 5000 && !(f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) &&
+      !document.querySelector('.folha:not(.oculto),#an-bal,.msg') && (!window.thItens || window.thItens.parada());
+  };
   window.receberRecarga = function(res){
     var m = res && res.erro ? String(res.erro) : '';
-    if (/Já está/.test(m)) avisoRecarga('Já está atualizando…');
-    else if (/pausa até/.test(m)) avisoRecarga(m.slice(0, 48));
-    else avisoRecarga('Não deu para atualizar agora');
+    window.thMsg(/pausa até/.test(m) ? m.slice(0, 48) : 'Não deu para atualizar agora', null, true);
   };
 
   // ---------- Diário, Ajuda e Diagnóstico ----------

@@ -2,8 +2,6 @@
 // Aqui saem o HTML fixo, o CSS e o código da página. Os itens vêm de TH_D (avaliador) e as
 // peças (foto, ícones, animação, conselho) de window.thAN (anuncios-pagina.js).
 const avaliador = require('avaliador');
-const ajuda = require('ajuda');
-const { esc, periodoReal, alertasPorUaid, dadosDoMenu, quando } = require('html-item');
 
 // Abas de dentro, embaixo do título.
 function abas() {
@@ -11,10 +9,8 @@ function abas() {
     '<button type="button" data-in="' + k + '" aria-pressed="' + (k === 0) + '">' + n + '</button>').join('') + '</div></div>';
 }
 
-function secao(erro) {
-  return '<div id="aba-inv" class="aba oculto">' +
-    (erro ? '<p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar os seus itens. Feche e abra o app de novo; se repetir, copie o Diagnóstico nos Ajustes.</p>' : '<div id="in-corpo"></div>') +
-    ajuda.link('aj-sinais', 'O que significam os sinais?') + '</div>';
+function secao() {
+  return '<div id="aba-inv" class="aba oculto"><div id="in-corpo"></div></div>';
 }
 
 // A janela do filtro e a de escolher metas (uma só, desenhada na página).
@@ -71,6 +67,7 @@ function css() {
 .in-re,.in-vz{position:absolute;display:flex;align-items:center;gap:4px;height:24px;border-radius:12px;background:#0b0c0ee6;color:#fff;font-size:13px;font-weight:700}
 .in-re{top:6px;left:6px;padding:0 5px}
 .in-re:not(.so){padding-right:8px}
+.in-re.av{left:auto;right:6px;padding:0 5px}
 .in-re .an-i{width:15px;height:15px}
 .in-vz{right:6px;bottom:6px;padding:0 8px}
 /* Metas e Mudou: linhas (.li). */
@@ -84,32 +81,18 @@ function css() {
 .in-l small.pos{color:var(--pos)}
 .in-ba{display:block;height:8px;margin-top:8px;border-radius:4px;background:#0008;overflow:hidden}
 .in-ba i{display:block;height:100%;border-radius:4px;background:var(--botao);transform-origin:0 50%}
-#in-corpo h2{margin:4px 0 8px;font-size:20px;line-height:26px;font-weight:800}
-#in-corpo .meio .btn{margin-top:10px}
-/* Pé: conta, quantos itens, a hora dos dados e os avisos. */
-.in-pe{margin-top:14px;text-align:center}
-.in-pe p{margin:0;font-size:14px;line-height:20px;color:var(--sub)}
-#in-folha .an-fim{margin-top:8px}
 `;
 }
 
-// O que a página precisa além de TH_D: r = resumo.paraPagina (gráfico e "Mudou"), menu =
-// alertas e mudanças de 24 h por uaid, pegou = value do dia em que cada item chegou.
+// O que a página precisa além de TH_D: r = resumo.paraPagina (gráfico e "Mudou"), pegou =
+// value do dia em que cada item chegou.
 function dadosDaPagina(r) {
-  const d = r.comparacoes.dia;
-  const per = periodoReal(d.base, r.agora);
-  const og = (r.diag && r.diag.origem) || {};
   return {
     r: r.resumo || {},
-    menu: dadosDoMenu(alertasPorUaid(r.riscos, per), d),
-    tituloMud: per ? per.longo : '',
     pegou: (r.diario && r.diario.dados && r.diario.dados.pegou) || {},
     conta: !!(r.usuario && r.usuario.id),
     value: r.totais.value,
     rap: r.totais.rap,
-    hora: quando(og.dadosEm > 0 ? og.dadosEm : r.agora, r.agora),
-    velho: !!og.dadosVelhos,
-    avisos: r.avisos,
   };
 }
 
@@ -253,27 +236,20 @@ function paginaItens(D, P, I) {
       var g = I.value - s[0][1];
       var n = diasDe(s);
       var em = ' <i>em ' + n + (n === 1 ? ' dia' : ' dias') + '</i>';
-      h += '<p>' + (g ? '<span class="' + (g > 0 ? 'pos' : 'neg') + '">' + A.sinal(g) + A.curto(g) + ' (' + Math.round(Math.abs(g) / s[0][1] * 100) + '%)' + em + '</span>' : '<span>Igual' + em + '</span>') + '</p>';
+      h += '<p><span class="' + (g < 0 ? 'neg' : 'pos') + '">' + A.sinal(g) + A.curto(g) + ' (' + Math.round(Math.abs(g) / s[0][1] * 100) + '%)' + em + '</span></p>';
     }
     return h + '<p><span><i>RAP</i>' + ic('x') + fmtNum(I.rap) + '</span><span><i>Robux</i>' + ic('x') + fmtNum(A.saldo()) + '</span></p>';
-  }
-  function peHtml() {
-    var n = D.inventario.length;
-    var h = D.inventario.filter(function (x) { return x[3]; }).length;
-    return '<p>' + n + (n === 1 ? ' item' : ' itens') + (h ? ', ' + h + ' em hold' : '') + ' · ' + (I.velho ? 'dados antigos, de ' : 'atualizado ') + esc(I.hora) + '</p>' +
-      I.avisos.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
   }
   function tenho() {
     if (!$('in-g')) {
       por('in-corpo', '<div class="in-total" id="in-total"></div><div id="in-graf"></div><div class="linha">' + busca('in-q', S.q) +
-        '<button type="button" class="mais" id="in-filtrar" data-faz="filtro" aria-label="Filtro">' + ic('filtro') + '</button></div><div class="in-g" id="in-g"></div><div class="in-pe" id="in-pe"></div>');
+        '<button type="button" class="mais" id="in-filtrar" data-faz="filtro" aria-label="Filtro">' + ic('filtro') + '</button></div><div class="in-g" id="in-g"></div>');
     }
     por('in-total', totalHtml());
     por('in-graf', (R.serie || []).length > 1 ? graf('total', R.serie) : '');
     if (S.mostra === 'todos') $('in-filtrar').removeAttribute('data-n');
     else $('in-filtrar').setAttribute('data-n', 1);
     por('in-g', gradeHtml());
-    por('in-pe', peHtml());
   }
 
   // ---------- Metas (os alvos de sempre, window.thAlvos) ----------
@@ -293,32 +269,21 @@ function paginaItens(D, P, I) {
   }
 
   // ---------- Mudou ----------
-  function quandoTxt(ms) {
-    var d = new Date(ms);
-    var o = new Date();
-    var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    if (d.toDateString() === o.toDateString()) return 'hoje, ' + hm;
-    o.setDate(o.getDate() - 1);
-    if (d.toDateString() === o.toDateString()) return 'ontem, ' + hm;
-    return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ', ' + hm;
-  }
   function mudouHtml() {
-    var l = R.mudou || [];
-    var h = l.length ? '<h2>Desde ' + quandoTxt(R.desde) + '</h2><div class="in-l">' + l.map(function (m) {
+    return dia('Hoje', R.hoje || []) + dia('Ontem', R.ontem || []) || meio('caixas', 'Nada mudou', 'O que mudar nos seus itens aparece aqui.');
+  }
+  function dia(nome, l) {
+    return l.length ? '<h2 class="sec-t">' + nome + '</h2><div class="in-l">' + l.map(function (m) {
       var num = m.c !== 'dem';
-      function v(x) { return num ? (x == null ? 'sem value' : fmtNum(x)) : esc(x); }
-      var g = num && m.de != null && m.para != null ? m.para - m.de : 0;
+      function v(x) { return num ? fmtNum(x) : esc(x); }
+      var g = num ? m.para - m.de : 0;
       var i = itemDoCatalogo(D.catalogo, m.id);
       return '<button type="button" class="li" data-id="' + esc(m.id) + '"><span class="foto">' + A.miniatura(m.id) + (i ? aviso(i) : '') + '</span><span class="q"><b>' + esc(m.nome) + '</b><small>' +
         (m.c === 'value' ? 'Value: ' : m.c === 'rap' ? 'RAP: ' : 'Demanda: ') + v(m.de) + ' → ' + v(m.para) + '</small></span>' +
         (g ? '<strong class="' + (g > 0 ? 'pos' : 'neg') + '">' + ic('x') + A.sinal(g) + fmtNum(Math.abs(g)) + '</strong>' : '') + '</button>';
-    }).join('') + '</div>' : meio('caixas', 'Nada mudou', R.desde ? 'Desde ' + quandoTxt(R.desde) + '.' : 'O que mudar nos seus itens aparece aqui.');
-    // O total em 24 h e 7 dias, só com o que o app tem.
-    function pc(p) { return p == null ? null : (Math.abs(p) < 0.05 ? 'igual' : fmtVar(p)); }
-    var t = [[R.per, R.v24, R.r24], ['em 7 dias', R.v7, R.r7]].filter(function (x) { return x[1] != null && x[2] != null; });
-    return h + (t.length ? '<div class="in-pe">' + t.map(function (x) { return '<p>Total ' + esc(x[0]) + ': Value ' + pc(x[1]) + ' · RAP ' + pc(x[2]) + '</p>'; }).join('') + '</div>' : '');
+    }).join('') + '</div>' : '';
   }
-  // Conta ao Scriptable que ele viu: o próximo "Mudou" começa daqui.
+  // Conta ao Scriptable que ele viu: a bolinha só volta com mudança nova.
   function marcarVisto() {
     if (S.visto || !D.inventario.length) return;
     S.visto = true;
@@ -335,7 +300,7 @@ function paginaItens(D, P, I) {
     var bs = document.querySelectorAll('[data-in]');
     for (var n = 0; n < bs.length; n++) bs[n].setAttribute('aria-pressed', n === S.aba);
     bs[2].innerHTML = 'Mudou' + (S.novos ? '<i class="in-bn">' + S.novos + '</i>' : '');
-    if (!I.conta) por('in-corpo', meio('caixas', 'Nenhuma conta ainda', 'Só o nome no Roblox, sem senha.'));
+    if (!I.conta) por('in-corpo', meio('caixas', 'Nenhuma conta ainda', 'Só o nome no Roblox, sem senha.', 'conta', 'Escolher conta'));
     else if (S.aba === 1) por('in-corpo', metasHtml());
     else if (S.aba === 2) por('in-corpo', mudouHtml());
     else if (D.inventario.length) tenho();
@@ -343,7 +308,7 @@ function paginaItens(D, P, I) {
       por('in-corpo', '<div class="an-busca" role="status"><span>Buscando seus itens…</span></div><div class="in-l">' + [58, 42, 52, 36].map(function (w) {
         return '<div class="li" aria-hidden="true"><i class="an-osso"></i><i class="an-osso" style="width:' + w + '%"></i></div>';
       }).join('') + '</div>');
-    } else por('in-corpo', meio('caixas', 'Nenhum item ainda', 'Os Limiteds da sua conta aparecem aqui.') + '<div class="in-pe">' + peHtml() + '</div>');
+    } else por('in-corpo', meio('caixas', 'Nenhum item ainda', 'Os Limiteds da sua conta aparecem aqui.'));
   }
   // Ao abrir a aba ou trocar de parte: o número rola, o gráfico se desenha e as linhas entram.
   function entrar() {
@@ -381,11 +346,13 @@ function paginaItens(D, P, I) {
     // Sem busca, as escolhidas primeiro.
     if (!q) ids = S.sel.concat(ids.filter(function (id) { return S.sel.indexOf(id) < 0; }));
     A.pedirMiniaturas(ids);
+    var cheio = S.sel.length >= MAX_METAS;
     return ids.map(function (id) {
       var i = itemDoCatalogo(D.catalogo, id) || { id: id, nome: 'Item ' + id, rap: 0 };
+      var on = S.sel.indexOf(id) >= 0;
       i.vb = valorEfetivo(i);
-      return A.celula(i, 'data-meta="' + esc(id) + '"', S.sel.indexOf(id) >= 0);
-    }).join('') || '<p>Nenhum item com esse nome</p>';
+      return A.celula(i, 'data-meta="' + esc(id) + '"' + (cheio && !on ? ' disabled' : ''), on);
+    }).join('') || '<p>' + (q ? 'Nenhum item com esse nome' : 'Nenhum item ainda') + '</p>';
   }
   function contaMetas() { return S.sel.length + ' de ' + MAX_METAS; }
   function desenharJan() {
@@ -396,6 +363,7 @@ function paginaItens(D, P, I) {
   }
   function abrirJan(v) {
     S.jan = v;
+    window.thMsg.some();
     S.sel = window.thAlvos.lista();
     S.jq = '';
     desenharJan();
@@ -417,7 +385,8 @@ function paginaItens(D, P, I) {
 
   // ---------- Toques ----------
   function fazer(a) {
-    if (a === 'filtro' || a === 'metas') abrirJan(a);
+    if (a === 'conta') window.thConta();
+    else if (a === 'filtro' || a === 'metas') abrirJan(a);
     else if (a === 'sai') fecharJan();
     else if (a === 'zera') {
       S.sel = [];
@@ -444,10 +413,15 @@ function paginaItens(D, P, I) {
       desenhar();
     } else if ((x = b.getAttribute('data-meta'))) {
       var n = S.sel.indexOf(x);
-      if (n < 0 && S.sel.length >= MAX_METAS) { A.toast('Já são ' + MAX_METAS + ' metas. Tire uma antes.'); return; }
       if (n < 0) S.sel.push(x);
       else S.sel.splice(n, 1);
-      b.setAttribute('aria-pressed', n < 0);
+      // Só os quadros mudam: a grade não volta para o começo.
+      var cs = $('in-jg').querySelectorAll('[data-meta]');
+      for (var k = 0; k < cs.length; k++) {
+        var on = S.sel.indexOf(cs[k].getAttribute('data-meta')) >= 0;
+        cs[k].setAttribute('aria-pressed', on);
+        cs[k].disabled = !on && S.sel.length >= MAX_METAS;
+      }
       $('in-n').textContent = contaMetas();
     } else if ((x = b.getAttribute('data-id'))) {
       window.thItem.abrir({ id: x, uaid: b.getAttribute('data-u'), nome: (b.querySelector('b') || b).textContent, de: b.querySelector('.thumb') });
@@ -480,21 +454,16 @@ function paginaItens(D, P, I) {
 
   // ---------- Para as outras telas ----------
   window.thItens = {
-    graf: graf, riscar: riscar, dias: diasDe, falta: falta, aviso: aviso, info: I, disparos: R.disparos || {},
+    graf: graf, riscar: riscar, dias: diasDe, falta: falta, aviso: aviso, info: I,
     fechar: function () {
       fecharJan();
       if (window.thItem) window.thItem.fechar();
     },
     // Nada escolhido nem digitado: a tela pode ser trocada pelos dados novos (html-script.js).
     parada: function () { return !S.aba && !S.q && S.mostra === 'todos' && S.ordem === 'value'; },
-    // Os dados estão sendo buscados (painel.js); a hora nova quando nada mudou.
+    // Os dados estão sendo buscados (painel.js).
     buscando: function (on) {
       S.buscando = on;
-      desenhar();
-    },
-    hora: function (txt) {
-      I.hora = txt;
-      I.velho = false;
       desenhar();
     },
   };
@@ -505,11 +474,7 @@ function paginaItens(D, P, I) {
       if (window.thItem) window.thItem.mudou();
     });
   };
-  window.thAbrirItens = function () {
-    // Primeira vez: a comparação do "Mudou" começa agora.
-    if (!R.desde) marcarVisto();
-    abrirParte(S.aba);
-  };
+  window.thAbrirItens = function () { abrirParte(S.aba); };
   // A bolinha do "Mudou" já aparece antes de a aba abrir; se ela abriu primeiro, desenha.
   if (!escondida()) window.thAbrirItens();
 }

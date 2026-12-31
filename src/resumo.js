@@ -1,8 +1,6 @@
-// Itens (v9): o que mudou desde a última vez que ele abriu a aba "Mudou", o total dos
-// últimos 30 dias (gráfico do Tenho) e os disparos dos itens dele. A tela fica em
-// html-inventario.js; aqui só saem os dados.
+// Itens (v9): o que mudou hoje e ontem nos itens dele (aba "Mudou") e o total dos últimos
+// 30 dias (gráfico do Tenho). A tela fica em html-inventario.js; aqui só saem os dados.
 const analise = require('analise');
-const { periodoReal } = require('html-item');
 
 const ARQ = 'resumo_visto';
 const ARQ_TOTAL = 'resumo_total';
@@ -34,56 +32,64 @@ function porAsset(itens) {
   return m;
 }
 
-// { data, itens, base }: itens = { uaid: [rap, value, demanda, 1 se tem value] } de quando
-// ele abriu a aba; base = o retrato anterior ({ data, ate, itens }), que segura a lista na
-// tela por 24 h depois de vista (só o número da aba some na hora).
-function lerVisto(store) {
-  let d = null;
-  try {
-    d = store.ler(ARQ);
-  } catch (e) {
-    d = null;
-  }
-  return d && d.itens && typeof d.itens === 'object' ? d : null;
-}
-
-// Chamado pela ponte `resumovisto` quando a aba Mudou abre.
-function gravarVisto(store, itens, agora) {
-  const v = lerVisto(store);
-  const mapa = {};
-  for (const i of itens || []) {
-    mapa[String(i.uaid)] = [num(i.rap), num(i.valorEfetivo != null ? i.valorEfetivo : i.value), i.demanda != null ? num(i.demanda) : -1, num(i.value) > 0 ? 1 : 0];
-  }
-  const base = v ? (v.base && v.base.ate > agora ? v.base : { data: v.data, ate: agora + DIA, itens: v.itens }) : null;
-  store.gravar(ARQ, { data: agora, itens: mapa, base });
-}
-
-// O que mudou nos itens de agora em relação a um retrato, do mais forte para o mais fraco.
+// O que mudou nos itens de um retrato (historico.js: { uaid: { rap, valorEfetivo, demanda } })
+// para outro, do mais forte para o mais fraco. depois = null: compara com os itens de agora.
 // Uma linha por dado: { id, nome, c: 'value' | 'rap' | 'dem', de, para }.
-function mudancas(ret, atual) {
+function mudancas(antes, depois, atual) {
   const l = [];
   for (const k of Object.keys(atual)) {
     const a = atual[k];
-    const u = a.uaids.filter((x) => ret[x])[0];
+    const u = a.uaids.filter((x) => antes[x] && (!depois || depois[x]))[0];
     if (!u) continue;
-    const r0 = ret[u];
-    const rap0 = num(r0[0]);
-    const v0 = num(r0[1]);
-    const dr = Math.abs(pct(rap0, a.rap));
-    // Retrato antigo (sem o 4º campo): value diferente do RAP = tinha value.
-    const tinhaV = r0.length > 3 ? !!num(r0[3]) : v0 !== rap0 || a.temV;
-    const dv = tinhaV && a.temV ? Math.abs(pct(v0, a.value)) : 0;
-    const d0 = r0.length > 2 ? num(r0[2]) : -1;
+    const r0 = antes[u];
+    const r1 = depois ? depois[u] : null;
     const x = { id: k, nome: a.nome };
-    // null = sem value.
-    if (tinhaV !== a.temV) l.push([1000, Object.assign({ c: 'value', de: tinhaV ? v0 : null, para: a.temV ? a.value : null }, x)]);
-    else if (dv >= 0.05) l.push([dv, Object.assign({ c: 'value', de: v0, para: a.value }, x)]);
-    if (dr >= 0.05) l.push([dr, Object.assign({ c: 'rap', de: rap0, para: a.rap }, x)]);
-    if (d0 >= 0 && a.demanda >= 0 && d0 !== a.demanda) {
-      l.push([0.01, Object.assign({ c: 'dem', de: analise.rotuloDemanda(d0), para: analise.rotuloDemanda(a.demanda), sobe: a.demanda > d0 }, x)]);
-    }
+    const rap0 = num(r0.rap);
+    const rap1 = r1 ? num(r1.rap) : a.rap;
+    const v0 = num(r0.valorEfetivo);
+    const v1 = r1 ? num(r1.valorEfetivo) : a.value;
+    const d0 = r0.demanda != null ? num(r0.demanda) : -1;
+    const d1 = r1 ? (r1.demanda != null ? num(r1.demanda) : -1) : a.demanda;
+    const dv = a.temV ? Math.abs(pct(v0, v1)) : 0;
+    const dr = Math.abs(pct(rap0, rap1));
+    if (dv >= 0.05) l.push([dv, Object.assign({ c: 'value', de: v0, para: v1 }, x)]);
+    if (dr >= 0.05) l.push([dr, Object.assign({ c: 'rap', de: rap0, para: rap1 }, x)]);
+    if (d0 >= 0 && d1 >= 0 && d0 !== d1) l.push([0.01, Object.assign({ c: 'dem', de: analise.rotuloDemanda(d0), para: analise.rotuloDemanda(d1) }, x)]);
   }
   return l.sort((x, y) => y[0] - x[0]).map((x) => x[1]);
+}
+
+// Hoje = do último retrato de ontem até agora; ontem = do último de anteontem até o último de
+// ontem. Sem o retrato da véspera, vale o primeiro do próprio dia.
+function porDiaDoMes(store, atual, agora, fonte) {
+  let h = [];
+  try {
+    h = (store.ler('historico_horario') || []).filter((s) => s && s.itens && s.fonte === fonte && s.data <= agora);
+  } catch (e) {
+    h = [];
+  }
+  const d = new Date(agora);
+  d.setHours(0, 0, 0, 0);
+  const hoje = d.getTime();
+  d.setDate(d.getDate() - 1);
+  const ontem = d.getTime();
+  const ultimo = (ate) => h.filter((s) => s.data < ate).pop() || null;
+  const primeiro = (de, ate) => h.filter((s) => s.data >= de && s.data < ate)[0] || null;
+  const fimOntem = ultimo(hoje);
+  const base = fimOntem || primeiro(hoje, agora);
+  const baseOntem = ultimo(ontem) || primeiro(ontem, hoje);
+  return {
+    hoje: base ? mudancas(base.itens, null, atual) : [],
+    ontem: baseOntem && fimOntem && fimOntem.data >= ontem ? mudancas(baseOntem.itens, fimOntem.itens, atual) : [],
+  };
+}
+
+function chave(m) {
+  return m.id + '|' + m.c + '|' + m.para;
+}
+// Chamado pela ponte `resumovisto` quando a aba Mudou abre: a bolinha some.
+function gravarVisto(store, resumo, agora) {
+  store.gravar(ARQ, { data: agora, vistos: ((resumo && resumo.hoje) || []).map(chave) });
 }
 
 // Série dos totais [[t, rap, value]]: um ponto a cada 3 h nos últimos 8 dias e um por dia
@@ -110,16 +116,6 @@ function serieTotal(store, totais, agora, fonte) {
   return s;
 }
 
-// O ponto de 7 dias atrás (com até 12 h de diferença) ou null.
-function ponto7d(s, agora) {
-  let melhor = null;
-  for (const p of s) {
-    const dist = Math.abs(p[0] - (agora - 7 * DIA));
-    if (dist <= 12 * 3600000 && (!melhor || dist < melhor.dist)) melhor = { p, dist };
-  }
-  return melhor && melhor.p;
-}
-
 // Para o gráfico: o value do fim de cada dia e o de agora no último.
 function porDia(s, value, agora) {
   const l = s.filter((p, k) => p[2] > 0 && s[k + 1] && new Date(s[k + 1][0]).toDateString() !== new Date(p[0]).toDateString() &&
@@ -127,49 +123,21 @@ function porDia(s, value, agora) {
   return l.concat([[agora, value]]);
 }
 
-// 24 h vem de dia.var (compararTotais): { value: {antes, depois, pct}, rap: {...} }. Sem base ou antes 0 → null.
-function pct24(dia, campo) {
-  const v = dia && dia.var && dia.var[campo];
-  if (!v || !(num(v.antes) > 0) || !isFinite(Number(v.pct))) return null;
-  return Number(v.pct);
-}
-
-// Disparo do item (selo de disparos.js: "▲ 52% RAP") em uma frase, para a ficha.
-function fraseDisparo(selo) {
-  const pc = /(\d+)% RAP/.exec(selo);
-  if (pc) return 'O RAP subiu ' + pc[1] + '% em 24h. Pode voltar a cair: evite pagar esse preço.';
-  if (/value/i.test(selo)) return 'O value subiu de repente. Pode voltar a cair: evite pagar esse preço.';
-  if (/projected/i.test(selo)) return null;
-  return 'A demanda subiu: está mais fácil de trocar.';
-}
-
 function paraPagina(o) {
-  const { store, itens, totais, dia, agora } = o;
-  const atual = porAsset(itens);
-  const visto = lerVisto(store);
-  const lista = visto ? mudancas(visto.itens, atual) : [];
-  const base = visto && visto.base && visto.base.ate > agora ? visto.base : visto;
-  const s = serieTotal(store, totais, agora, o.fonte);
-  const p7 = ponto7d(s, agora);
-  const per = periodoReal(dia && dia.base, agora);
-  const disparos = {};
-  const por = (o.disparos && o.disparos.por) || {};
-  for (const id of Object.keys(atual)) {
-    const f = por[id] ? fraseDisparo(String(por[id])) : null;
-    if (f) disparos[id] = f;
+  const { store, itens, totais, agora } = o;
+  const m = porDiaDoMes(store, porAsset(itens), agora, o.fonte);
+  let vistos = [];
+  try {
+    vistos = (store.ler(ARQ) || {}).vistos || [];
+  } catch (e) {
+    vistos = [];
   }
   return {
-    desde: base ? base.data : null,
-    // novos = o número na aba (itens que mudaram desde a última vez que ele abriu).
-    novos: Object.keys(lista.reduce((m, x) => { m[x.id] = 1; return m; }, {})).length,
-    mudou: base === visto ? lista : mudancas(base.itens, atual),
-    serie: itens.length ? porDia(s, num(totais.value), agora) : [],
-    per: per ? per.curto : '',
-    r24: pct24(dia, 'rap'),
-    v24: pct24(dia, 'value'),
-    r7: p7 ? pct(p7[1], num(totais.rap)) : null,
-    v7: p7 ? pct(p7[2], num(totais.value)) : null,
-    disparos,
+    hoje: m.hoje,
+    ontem: m.ontem,
+    // O número na aba: as mudanças de hoje que ele ainda não viu.
+    novos: m.hoje.filter((x) => vistos.indexOf(chave(x)) < 0).length,
+    serie: itens.length ? porDia(serieTotal(store, totais, agora, o.fonte), num(totais.value), agora) : [],
   };
 }
 

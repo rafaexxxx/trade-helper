@@ -7,7 +7,7 @@ const widget = require('widget');
 // O resto só é carregado em executar(), DEPOIS de o widget decidir se roda no modo
 // leve (que não usa nada disto): carregar tudo pesa e o iOS corta o widget por isso.
 let api, avaliador, anuncios, diario, notificacoes, disparos, cartao, chegada, velho;
-let html, spam, resumo, quando; // só o app
+let html, spam, resumo; // só o app
 function carregarModulos(noWidget) {
   api = require('api');
   avaliador = require('avaliador');
@@ -22,7 +22,6 @@ function carregarModulos(noWidget) {
   html = require('html');
   spam = require('spam');
   resumo = require('resumo');
-  quando = require('html-item').quando;
 }
 
 // v6.2: o que abrir pelo toque na notificação: { aba, anuncio, item } (?aba=&anuncio=&item=
@@ -51,67 +50,15 @@ const CONTA_FIXA = { username: 'obsory', userId: 466264969, nomeReal: 'obsory', 
 // ---------- Funções que rodam DENTRO da página (injetadas por toString) ----------
 // Não usam nada de fora delas. Chamadas por naPagina(), em executar.
 
-// Liga o "a pessoa já tocou na tela" e avisa a aba Itens que a atualização corre
-// ("Buscando seus itens…", se ela ainda não tem nada).
+// Avisa a aba Itens que a atualização corre ("Buscando seus itens…", se ela não tem nada).
 function pgPreparar(buscando) {
-  if (window.__thToque === undefined) {
-    window.__thToque = 0;
-    document.addEventListener('touchstart', function () { window.__thToque = 1; }, { passive: true, capture: true });
-  }
   if (window.thItens) window.thItens.buscando(!!buscando);
   return 1;
 }
 
-// "1|anuncios" = já tocou, está na aba Anúncios.
+// "0|inv" = tela parada (thParada, html-script.js), na aba Itens. "1|..." = em uso.
 function pgEstado() {
-  return (window.__thToque ? '1' : '0') + '|' + (document.body.getAttribute('data-aba') || 'inv');
-}
-
-// Nada mudou nos itens: só a hora e o Diagnóstico ficam novos (sem recarregar a página).
-function pgHora(o) {
-  if (window.thItens) window.thItens.hora(o.hora);
-  var t = document.querySelector('#d-folha .dg-in textarea');
-  if (t) t.value = o.diag;
-  return 1;
-}
-
-// Chegaram dados novos com a tela em uso: botão flutuante. Some sozinho e volta quando a
-// aba Itens é aberta (thNovos, html-script.js).
-function pgDadosNovos(ponte) {
-  if (!window.thNovos) window.thNovos = function () { mostrar(); };
-  mostrar();
-  return 1;
-  function mostrar() {
-    var b = document.getElementById('th-novos') || criar();
-    b.style.pointerEvents = 'auto';
-    b.style.minHeight = '44px';
-    b.classList.add('on');
-    setTimeout(function () { if (!b.disabled && b.parentNode) b.parentNode.removeChild(b); }, 12000);
-  }
-  function criar() {
-    var b = document.createElement('button');
-    b.id = 'th-novos';
-    b.type = 'button';
-    b.className = 'an-toast';
-    b.textContent = 'Dados novos · tocar para ver';
-    b.addEventListener('click', function () {
-      b.disabled = true;
-      b.textContent = 'Atualizando…';
-      var f = document.createElement('iframe');
-      f.style.display = 'none';
-      f.src = ponte + 'vernovos?aba=' + (document.body.getAttribute('data-aba') || 'inv') + '&t=' + Date.now();
-      document.body.appendChild(f);
-    });
-    document.body.appendChild(b);
-    return b;
-  }
-}
-
-// A troca falhou: o botão não pode ficar preso em "Atualizando…" (abrir Itens traz ele de volta).
-function pgTirarNovos() {
-  var b = document.getElementById('th-novos');
-  if (b && b.disabled && b.parentNode) b.parentNode.removeChild(b);
-  return 1;
+  return (window.thParada && window.thParada() ? '0' : '1') + '|' + (document.body.getAttribute('data-aba') || 'inv');
 }
 
 // Toque na notificação de um item: abre a ficha dele.
@@ -435,7 +382,6 @@ async function executar(ctx) {
   const pedido = pedidoDeAbertura();
   let dados;
   let itens;
-  let itensTela; // os itens que estão na tela (o "Mudou" marca como vistos só estes)
   let guardados;
   let baseCatalogo = null;
   async function montarTudo(op) {
@@ -661,7 +607,7 @@ async function executar(ctx) {
 
   // v9: o gráfico do total e o "Mudou" da aba Itens.
   try {
-    resultado.resumo = resumo.paraPagina({ store, itens, totais, dia, fonte, agora, disparos: resultado.disparos });
+    resultado.resumo = resumo.paraPagina({ store, itens, totais, fonte, agora });
   } catch (e) {
     resultado.resumo = null;
     resultado.diag.resumo = 'erro: ' + (e.message || String(e));
@@ -678,7 +624,7 @@ async function executar(ctx) {
   }
 
   // Avaliador de trade: catálogo enxuto + variação de 24h + miniaturas conhecidas.
-  // Se algo falhar aqui, só a aba do avaliador mostra o erro; o inventário segue.
+  // Se algo falhar aqui, a página abre só com os itens dele no catálogo.
   if (op.soDados) return resultado;
   baseCatalogo = null;
   try {
@@ -697,7 +643,9 @@ async function executar(ctx) {
     const json = avaliador.serializar(avaliador.prepararDados(dados.rolimons, itens, baseCatalogo, thumbs, linhasAv, salvas));
     resultado.avaliador = { json, base: baseCatalogo ? baseCatalogo.data : null, erro: null };
   } catch (e) {
-    resultado.avaliador = { json: null, base: null, erro: e.message || String(e) };
+    const meus = {};
+    for (const i of itens) meus[i.assetId] = [i.nome, i.sigla, i.rap, i.value, i.value, i.demanda, i.tendencia, i.projected ? 1 : 0];
+    resultado.avaliador = { json: avaliador.serializar(avaliador.prepararDados(meus, itens, null, miniaturas, {}, [])), base: null, erro: e.message || String(e) };
   }
   let retratos = null;
   try {
@@ -744,7 +692,6 @@ async function executar(ctx) {
   }
   if (!resultado) resultado = await montarTudo({});
   if (!resultado) return;
-  itensTela = itens;
   anotar('dados');
 
   const wv = new WebView();
@@ -900,15 +847,6 @@ async function executar(ctx) {
         // sem gravar: a marca vale só até fechar o app (a página já marcou)
       }
     }
-    // v8.28.0 (FX-2): colinha "Dou… · Recebo… · ganho" vai para a área de transferência.
-    const mc = /[?&]c=([^&]*)/.exec(url);
-    if (mc && typeof Pasteboard !== 'undefined') {
-      try {
-        Pasteboard.copyString(decodeURIComponent(mc[1]));
-      } catch (e) {
-        // sem colinha: abre a trade do mesmo jeito
-      }
-    }
     if (mu && typeof Safari !== 'undefined') Safari.open('https://www.roblox.com/users/' + mu[1] + '/trade');
   }
 
@@ -991,9 +929,8 @@ async function executar(ctx) {
     });
   }
 
-  // v8.1: ponte da aba Spam trade: PONTE + 'spam?a=<ação>&q=<sessão>&...'. Fila
-  // própria (uma conferência de donos leva segundos e não pode segurar as outras
-  // pontes). A resposta volta em window.receberSpam; ações que só gravam não respondem.
+  // Ponte de "Ver donos" e do saldo de Robux (spam.js): PONTE + 'spam?a=<ação>&...'. Fila
+  // própria (a página do item leva segundos e não pode segurar as outras pontes). A resposta volta em window.receberSpam; ações que só gravam não respondem.
   let filaSpam = Promise.resolve();
   function atenderSpam(url) {
     const q = spam.lerQuery(url);
@@ -1387,13 +1324,13 @@ async function executar(ctx) {
     return p;
   }
   async function mostrarDados(inicio) {
+    trocaEspera++; // a tela já sai com os dados mais novos
     const novo = await montarTudo({ pronto: dados, inicio });
     fila.ids = [];
     fila.vistos = {};
     fila.avisar = {};
     // DD-19: a página nova pede a chegada de novo.
     chegadaPedida = false;
-    itensTela = itens;
     naTela = novo;
     await carregar(html.gerar(novo, cfg), 8000);
     desistiu = false;
@@ -1560,11 +1497,34 @@ async function executar(ctx) {
     }
   }
 
-  // Depois da abertura rápida: busca tudo (o mesmo que a abertura fazia antes) com a
-  // tela já aberta. Nada mudou = só a hora troca. Mudou e a pessoa ainda não tocou em
-  // nada = a tela troca sozinha. Mudou com a tela em uso = botão "Dados novos".
-  // Falhou = fica a tela, com a hora dos dados, e um aviso curto (na volta ao app, sem aviso).
-  async function atualizarPorTras(primeiro, segurarTela, quieto) {
+  // Dados novos com a tela em uso: espera ela ficar parada (no Início ou em Itens) e troca.
+  let trocaEspera = 0;
+  async function trocarQuandoParar() {
+    const eu = ++trocaEspera;
+    while (!fechada && eu === trocaEspera) {
+      if (!carregando && !recarregando && !desistiu) {
+        const est = String((await naPagina(pgEstado)) || '1|inv').split('|');
+        if (fechada || eu !== trocaEspera) return;
+        if (est[0] === '0' && (est[1] === 'inv' || est[1] === 'inicio') && !recarregando && !carregando) {
+          recarregando = true;
+          try {
+            await trocarTela(est[1]);
+          } catch (e) {
+            // fica a tela antiga; a próxima busca tenta de novo
+          }
+          recarregando = false;
+          return;
+        }
+      }
+      await esperar(3000);
+    }
+  }
+
+  // Depois da abertura rápida: busca tudo (o mesmo que a abertura fazia antes) com a tela
+  // já aberta. Mudou = a tela troca sozinha assim que estiver parada. Falhou = fica a tela
+  // e um aviso curto (na volta ao app, sem aviso).
+  async function atualizarPorTras(primeiro, quieto) {
+    let trocar = false;
     recarregando = true;
     ultimaRecarga = Date.now();
     try {
@@ -1584,48 +1544,25 @@ async function executar(ctx) {
       const falhou = !novo || og.jogador === 'cache-antigo' || og.values === 'cache-antigo';
       const mudou = !!novo && (assinatura(novo) !== antes || (catalogoVelho && og.values !== 'cache-antigo') ||
         perguntasDoDiario().some((id) => perguntas.indexOf(id) < 0));
-      const est = String((await naPagina(pgEstado)) || '1|inv').split('|');
-      if (mudou && est[0] === '0' && (est[1] === 'inv' || est[1] === 'inicio') && !segurarTela) {
-        await trocarTela(est[1]);
-        return;
-      }
+      trocar = mudou;
       await naPagina(pgPreparar, false);
-      if (mudou) {
-        await naPagina(pgDadosNovos, avaliador.PONTE);
-      } else if (falhou) {
-        if (!quieto) avisarRecarga(textoBloqueio() || 'sem resposta');
-      } else {
-        await naPagina(pgHora, { hora: quando(og.dadosEm, Date.now()), diag: JSON.stringify(Object.assign({}, primeiro.diag, novo.diag), null, 2) });
-      }
+      if (!mudou && falhou && !quieto) avisarRecarga(textoBloqueio() || 'sem resposta');
     } catch (e) {
       if (!quieto) avisarRecarga(e.message || String(e));
     } finally {
       recarregando = false;
     }
+    if (trocar) trocarQuandoParar();
   }
   // A pessoa voltou para o app (PONTE + 'voltou', html-script.js): busca de novo, com pelo
   // menos 5 min desde a última busca e nunca durante uma pausa do Rolimon's.
   function atenderVoltou() {
     if (recarregando || carregando || desistiu || !naTela || Date.now() - ultimaRecarga < 5 * 60000 || textoBloqueio()) return;
-    atualizarPorTras(naTela, false, true);
+    atualizarPorTras(naTela, true);
   }
 
   function avisarRecarga(erro) {
-    naPagina(pgTirarNovos);
     wv.evaluateJavaScript('window.receberRecarga && window.receberRecarga(' + JSON.stringify({ erro }) + ')', false).catch(() => {});
-  }
-
-  // Botão "Dados novos" (pgDadosNovos): PONTE + 'vernovos?aba=<aba>'. Os dados já estão aqui.
-  function atenderVerNovos(url) {
-    const ma = /[?&]aba=([a-z]+)/.exec(url);
-    if (recarregando) {
-      avisarRecarga('Já está atualizando');
-      return;
-    }
-    recarregando = true;
-    trocarTela(ma ? ma[1] : 'inv')
-      .catch((e) => avisarRecarga(e.message || String(e)))
-      .then(() => { recarregando = false; });
   }
 
   // Links do menu de toque abrem fora do painel (Safari ou app do Roblox).
@@ -1641,10 +1578,6 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'voltou') === 0) {
       atenderVoltou();
-      return false;
-    }
-    if (url.indexOf(avaliador.PONTE + 'vernovos') === 0) {
-      atenderVerNovos(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'cartao') === 0) {
@@ -1681,7 +1614,7 @@ async function executar(ctx) {
     }
     if (url.indexOf(avaliador.PONTE + 'resumovisto') === 0) {
       try {
-        resumo.gravarVisto(store, itensTela, Date.now());
+        resumo.gravarVisto(store, naTela && naTela.resumo, Date.now());
       } catch (e) {
         // tenta na próxima vez que abrir
       }
@@ -1729,7 +1662,6 @@ async function executar(ctx) {
     if (!rapida) throw e;
     rapida = false;
     resultado = await montarTudo({});
-    itensTela = itens;
     pagina = html.gerar(resultado, cfg);
   }
   naTela = resultado;
@@ -1747,17 +1679,16 @@ async function executar(ctx) {
   const respondeu = new Promise((ok) => { vigiar(ok).catch(ok); });
   await Promise.race([respondeu, tela, esperar(20000)]);
   // Aberto pelo toque num aviso: vai direto para o anúncio ou o item dele.
-  let direto = false;
   if (fechada) rapida = false;
-  else if (pedido.anuncio) direto = !!(await naPagina(pgAbrirAnuncio, pedido.anuncio));
+  else if (pedido.anuncio) await naPagina(pgAbrirAnuncio, pedido.anuncio);
   else if (pedido.item) {
     const linha = dados.rolimons[pedido.item];
-    direto = !!(await naPagina(pgAbrirItem, {
+    await naPagina(pgAbrirItem, {
       id: pedido.item,
       nome: (Array.isArray(linha) && linha[0]) || 'Item ' + pedido.item,
-    }));
+    });
   }
-  if (rapida) atualizarPorTras(resultado, direto);
+  if (rapida) atualizarPorTras(resultado);
   await tela;
   fechada = true;
   anotar('fechou');

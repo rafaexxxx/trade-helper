@@ -100,6 +100,27 @@ input[type=search]::placeholder{color:var(--sub);opacity:1}
 
 /* v8.13.0 (GL-1): ícone do Robux (hexágono) no lugar de "R$"; acompanha a cor e o tamanho do texto. */
 .rbx{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+/* Aviso de problema de verdade (sem internet, Rolimon's em pausa) e nome de um grupo. */
+.pr{display:flex;align-items:center;gap:11px;min-height:56px;padding:8px 10px 8px 14px;border-radius:12px;background:var(--neg-bg)}
+.pr>svg{flex:none;width:24px;height:24px;color:var(--neg)}
+.pr>span{flex:1;min-width:0}
+.pr b,.pr small{display:block}
+.pr small{font-size:14px;line-height:18px;color:#e3b4b6}
+.pr .btn{flex:none;padding:0 14px}
+.sec-t{margin:16px 0 8px;font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.2px}
+.sec-t:first-child{margin-top:0}
+/* Mensagem rápida acima do menu, com "Desfazer" (thMsg, html-script.js). */
+.msg{position:fixed;z-index:60;left:16px;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px);display:flex;align-items:center;gap:10px;max-width:412px;height:48px;margin:0 auto;padding:0 6px 0 16px;border:1px solid #4a3488;border-radius:16px;background:var(--fundo-roxo);font-size:16px;font-weight:600;white-space:nowrap;transition:transform .2s}
+.msg svg{flex:none;width:20px;height:20px;color:var(--roxo)}
+.msg.ruim svg{color:var(--neg)}
+.msg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.msg button{height:44px;padding:0 12px;border:0;background:none;color:var(--claro);font-weight:700}
+/* Campo com ícone (Robux, nome da conta). */
+.num{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border:1.5px solid var(--fio);border-radius:23px}
+.num:focus-within{border-color:var(--roxo)}
+.num svg{flex:none;width:18px;height:18px;color:var(--rap)}
+.num input{flex:1;width:0;min-width:0;height:100%;padding:0;border:0;background:none;color:var(--fg);font:inherit;font-weight:600;outline:0;-webkit-appearance:none}
+.num input::placeholder{color:var(--sub);font-weight:400;opacity:1}
 /* Botão redondo (filtro, fechar, +). */
 .mais{display:grid;place-items:center;flex:none;width:46px;height:46px;margin:0;padding:0;border:1.5px solid var(--fio);border-radius:50%;background:none;font-size:20px;font-weight:600;line-height:1}
 .mais:disabled{opacity:.6}

@@ -7,7 +7,7 @@ function css() {
 .an-des{position:absolute;width:0;height:0}
 .an-i{flex:none;display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 /* Toque: sem o zoom de toque duplo do iPhone. */
-#aba-anuncios button,#aba-anuncios a,#af-folha button,#af-folha a,#an-bal button,#sp-tela button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#aba-anuncios button,#aba-anuncios a,#af-folha button,#af-folha a,#ti-folha a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* ---------- Ao lado do título: a hora com o atualizar e o filtro ---------- */
 .an-cab{display:none;align-items:center;gap:10px}
 body[data-aba=anuncios] .an-cab{display:flex}
@@ -30,9 +30,6 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-gente b,.an-gente small,.li>.q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-gente b{font-size:17px;line-height:21px}
 .an-gente small{font-size:14px;line-height:18px;color:var(--sub)}
-.an-c .an-velho,#af-folha .an-velho{margin:0 0 8px}
-.an-selo-alvo{flex:none;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:13px;font-weight:700;white-space:nowrap}
-.an-alvo-nota{display:block;margin-top:8px;font-size:14px;font-weight:600;line-height:19px;color:var(--hold)}
 /* Um lado: rótulo, value (roxo) e RAP; embaixo os 4 quadros. */
 .an-ld{display:flex;align-items:center;height:24px;margin-bottom:6px;font-size:16px;font-weight:700;white-space:nowrap}
 .an-ld h2{flex:1;margin:0;font:inherit;color:var(--sub)}
@@ -50,7 +47,6 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-cai{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#d93a40;color:#fff}
 .an-cai .an-i{width:13px;height:13px}
 .an-q .an-cai{position:absolute;top:6px;right:6px}
-.an-q .an-mira.na-foto{top:6px;left:6px}
 .an-mr{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:14px;line-height:18px;font-weight:700;white-space:nowrap}
 .an-vs{display:flex;align-items:center;gap:12px;height:18px;margin:8px 0;color:#8f96a0}
 .an-vs::before,.an-vs::after{content:"";flex:1;height:1px;background:#434851}
@@ -65,7 +61,6 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-vd.pos{color:var(--pos)}.an-vd.neg{color:var(--neg)}.an-vd.warn{color:var(--warn)}
 .an-vd>b{padding-right:10px;margin-right:10px;border-right:1px solid #434851;font-size:31px;line-height:42px;font-weight:800;letter-spacing:-.5px}
 .an-vd>b.dois{font-size:27px}
-.an-vd .lg{font-size:16px;font-weight:700;line-height:20px}
 .an-gan{display:grid;grid-template-columns:17px auto;column-gap:6px;align-items:center;justify-items:start}
 .an-gan b{font-size:19px;line-height:22px}
 .an-gan small{font-size:13px;line-height:20px;font-weight:600;color:var(--sub)}
@@ -91,9 +86,6 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-osso:first-child{width:46px;height:46px;border-radius:50%}
 .an-osso::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,transparent,#ffffff24,transparent);animation:anPassa 1.5s ease-in-out infinite}
 @keyframes anPassa{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-#an-lista .meio .btn{margin-top:10px}
-.an-vermais{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:4px}
-.an-vermais p{margin:0;font-size:14px;color:var(--sub)}
 /* Esqueleto (só o Plano usa). */
 .an-esq i{display:block;height:12px;border-radius:6px;background:var(--card2);animation:anEsq 1.4s ease-in-out infinite}
 .an-esq i:nth-child(1){width:60%}
@@ -109,7 +101,6 @@ body[data-aba=anuncios] .an-cab{display:flex}
 #an-bal p .v{color:var(--rap)}
 #an-bal p i{font-style:normal}
 #an-bal p .an-i{width:16px;height:16px}
-#an-bal>button{width:100%;height:44px;margin-top:8px;border:1.5px solid var(--fio);border-radius:22px;background:none;font-size:16px;font-weight:700}
 .an-pq{margin:0;padding:0;list-style:none}
 .an-pq li{display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 0;font-size:16px;line-height:21px}
 .an-pq li>u{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#10331f;color:var(--pos)}
@@ -141,12 +132,10 @@ body[data-aba=anuncios] .an-cab{display:flex}
 :is(#af-folha,#ti-folha) .li{margin-bottom:8px}
 :is(#af-folha,#ti-folha) div.li:active{opacity:1;transform:none}
 :is(#af-folha,#ti-folha) .li .btn{flex:none;padding:0 14px}
-#af-folha .li .mais .an-i{width:17px;height:17px}
-#af-folha .an-dn{width:100%;margin-top:10px}
-/* ---------- Mensagem acima do menu (Anúncios, Itens, Diário e painel usam a mesma) ---------- */
-.an-toast{position:fixed;left:16px;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px);z-index:60;width:calc(100% - 32px);max-width:412px;min-height:48px;margin:0 auto;padding:12px 16px;border:1px solid #4a3488;border-radius:16px;background:var(--fundo-roxo);color:var(--fg);font-size:16px;line-height:22px;font-weight:600;text-align:left;transform:translateY(8px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
-.an-toast.on{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){#an-atualizar.vai .an-i,#an-atualizar.vai span,.an-luz i,.an-busca span,.an-osso::after,.an-esq i{animation:none}.an-toast{transition:none}}
+.fo-topo .mais .an-i{width:17px;height:17px}
+.fo-topo small{font-size:15px;color:var(--sub)}
+.an-cel:disabled{opacity:.35}
+@media (prefers-reduced-motion:reduce){#an-atualizar.vai .an-i,#an-atualizar.vai span,.an-luz i,.an-busca span,.an-osso::after,.an-esq i{animation:none}}
 /* ---------- Foto, vendas por dia e alvo (busca e Ajuda) ---------- */
 /* Item sem foto (ou foto que falhou): a inicial. */
 .thumb.an-ini{display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;color:var(--sub)}

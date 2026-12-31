@@ -52,7 +52,8 @@ function traco(d) {
 }
 
 function gerar(r, cfg) {
-  const av = r.avaliador || { erro: 'dados não preparados' };
+  const av = r.avaliador;
+  const meuId = r.usuario && r.usuario.id;
   const dia = r.diario && r.diario.dados ? r.diario : null;
   // O Diário deu erro ao montar: o botão continua no Trades e abre o Diagnóstico.
   const diaErro = !dia && !!(r.diario && r.diario.erro);
@@ -76,7 +77,6 @@ ${CSS_BASE}
 ${avaliador.css()}
 ${anuncios.css()}
 ${plano.css()}
-${spam.css()}
 ${chegada.css()}
 ${ajuda.css()}
 ${diario.css()}
@@ -86,8 +86,8 @@ ${CSS_G1}
 </style></head><body>
 <p id="th-abrindo" style="position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;pointer-events:none">Abrindo…</p>
 <div class="app">
-<header class="tit"><h1 id="tit">Início</h1>${av.erro ? '' : anuncios.topo()}</header>
-${av.erro ? '' : itens.abas()}
+<header class="tit"><h1 id="tit">Início</h1>${anuncios.topo()}</header>
+${itens.abas()}
 <div class="linha oculto" data-sub="trades"><div class="seg"><button type="button" data-aba="avaliar">Avaliar</button><button type="button" data-aba="plano">Ideias</button>${dia || diaErro ? '<button type="button" id="m-diario">Diário</button>' : ''}</div></div>
 
 <div id="aba-inicio" class="aba">
@@ -95,14 +95,15 @@ ${dia ? diario.topo() : ''}
 <div class="meio"><span class="ic">${traco('M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z')}</span><b>Nada para fazer agora</b><small>Trade boa e aviso aparecem aqui.</small></div>
 </div>
 
-${itens.secao(av.erro)}
+${itens.secao()}
 
-${avaliador.secao(cfg, av.base, av.erro)}
-${anuncios.secao(cfg, av.erro ? 'os dados do avaliador não foram preparados (' + av.erro + ')' : null)}
-${plano.secao(av.erro)}
+${avaliador.secao(cfg, av.base, null)}
+${anuncios.secao()}
+${plano.secao(null)}
 
 <div id="aba-ajustes" class="aba oculto">
 <div class="li"><span class="foto">${r.avatar ? '<img class="thumb" src="' + esc(r.avatar) + '" alt="">' : traco('M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8M4.500 20.500c0-4 3-6 7.500-6s7.500 2 7.500 6')}</span><span><b>${esc((r.usuario && r.usuario.nome) || 'Sem conta')}</b><small>Sua conta no Roblox</small></span></div>
+<h2 class="sec-t">Robux para trade</h2><label class="num"><svg class="an-i" aria-hidden="true"><use href="#an-i-x"/></svg><input id="rb-in" inputmode="numeric" placeholder="Quantos Robux você tem" aria-label="Quantos Robux você tem" autocomplete="off"></label>
 <button type="button" class="li" id="m-ajuda"><span class="foto">${traco('M6 3.5h12v17H6zM9.5 8h5M9.5 12h5M9.5 16h3')}</span><span><b>Ajuda</b><small>O que cada coisa quer dizer</small></span></button>
 <button type="button" class="li" id="m-diag"><span class="foto">${traco('M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18M12 7.5v5.500M12 16.5v.1')}</span><span><b>Diagnóstico</b><small>Versão ${esc(r.versao)}</small></span></button>
 </div>
@@ -112,7 +113,6 @@ ${plano.secao(av.erro)}
 ${menuFixo()}
 ${dia ? diario.tela() : ''}
 ${cartao.tela()}
-${spam.tela(cfg, av.erro)}
 <div id="d-fundo" class="fundo oculto"></div>
 <div id="d-folha" class="folha oculto">
   <div class="fo-topo"><b>Diagnóstico</b><button type="button" class="fo-x" data-fecha="d-fechar" aria-label="Fechar">✕</button></div>
@@ -132,15 +132,15 @@ ${spam.tela(cfg, av.erro)}
   </div>
   <button type="button" class="op cancelar" id="d-fechar">Fechar</button>
 </div>
-${av.erro ? '' : avaliador.folhas() + anuncios.folha() + itens.folha()}
+${avaliador.folhas() + anuncios.folha() + itens.folha()}
 ${ajuda.secao(cfg, ABAS)}
 
 ${scriptPrincipal(r, cfg)}
-${av.erro ? '' : avaliador.script(av.json, cfg) + anuncios.script(cfg, r.usuario.id, r.meusItens, r.alvos, r.abertos, r.spam && r.spam.robux, r.fama) + plano.script(r.spam && r.spam.robux) + spam.script(cfg, r.usuario.id, r.totais ? r.totais.value : 0, r.spam)}
+${avaliador.script(av.json, cfg) + anuncios.script(cfg, meuId, r.meusItens, r.alvos, r.abertos, r.spam && r.spam.robux, r.fama) + plano.script(r.spam && r.spam.robux) + spam.script(cfg, meuId, r.spam)}
 ${chegada.script(r.chegadas)}
 <script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-fecha]');if(b){var t=document.getElementById(b.getAttribute('data-fecha'));if(t)t.click();}});</script>
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
-${av.erro ? '' : itens.script(r)}
+${itens.script(r)}
 ${ajuda.script()}
 ${dia ? diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {})) : ''}
 <script>

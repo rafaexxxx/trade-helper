@@ -3,20 +3,11 @@
 // por algumas horas. Lado página: regras de match, combinações e desenho, usando
 // as funções do avaliador (value base e veredito) já injetadas na página.
 const avaliador = require('avaliador');
-const ajuda = require('ajuda');
-// v7.8: so o icone de alvo (MIRA). cartao.js nao usa este arquivo (sem ciclo).
-const cartao = require('cartao');
 const dados = require('anuncios-dados');
 const { css } = require('anuncios-css');
 const { criarAnalisador } = require('anuncios-regras');
 const { paginaAnuncios } = require('anuncios-pagina');
 const { TAGS, lerAnuncio, carregar, lerFama, parametros, lerMeusItens, gravarMeusItens, ocultosDe, lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto } = dados;
-
-function esc(s) {
-  const mapa = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => mapa[c]);
-}
-
 
 // ---------- HTML ----------
 // v9 (desenho guia-trade/prototipos/app-completo.html): a hora com o atualizar e o filtro
@@ -24,7 +15,7 @@ function esc(s) {
 // Desenhos usados várias vezes por cartão: ficam uma vez na página e a tela aponta para
 // eles (<use href="#an-i-nome">, função ic em anuncios-pagina.js). [lado do viewBox, miolo]
 const DESENHOS = {
-  x: [24, '<path stroke-width="2" d="M12 2.8 20.2 7.4v9.2L12 21.2 3.8 16.6V7.4zM12 8.2l3.2 1.8v4L12 15.8 8.8 14v-4z"/>'],
+  x: [24, '<path stroke-width="2.400" d="M12 2.200 20.500 7v10L12 21.800 3.500 17V7z"/><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M12 6.600 16.700 9.300v5.400L12 17.400l-4.700-2.700V9.300zM10 10v4h4v-4z"/>'],
   gira: [24, '<path stroke-width="2.4" d="M19.4 9a8 8 0 1 0 0 6M20 4.3V9h-4.7"/>'],
   filtro: [24, '<path stroke-width="2.4" d="M4 7h16M7 12h10M10 17h4"/>'],
   mais: [24, '<path stroke-width="2.6" d="M12 5v14M5 12h14"/>'],
@@ -34,11 +25,18 @@ const DESENHOS = {
   anuncio: [24, '<path stroke-width="2.2" d="M4 10v4h3l9 5V5l-9 5zM19.500 9.500v5M8 14l1.500 5"/>'],
   cai: [14, '<path stroke-width="2" d="M7 2.500v9M3.200 7.700 7 11.500l3.800-3.800"/>'],
   troca: [18, '<path stroke-width="1.8" d="M5.500 15V3.500M2.900 6.100l2.600-2.600 2.600 2.600M12.500 3v11.500M9.900 11.900l2.600 2.600 2.600-2.600"/>'],
-  abre: [20, '<path stroke-width="1.8" d="M5 1.500 18.500 5 15 18.500 1.500 15zM8.600 7.600l-1 3.800 3.800 1 1-3.800z"/>'],
+  abre: [20, '<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M5 1.500 18.500 5 15 18.500 1.500 15zM8.600 7.600l-1 3.800 3.800 1 1-3.800z"/>'],
   // Itens e a ficha do item (html-inventario.js, cartao.js).
   lupa: [24, '<path stroke-width="2.2" d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14M16 16l4.500 4.500"/>'],
   relogio: [24, '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path stroke="#23262b" stroke-width="2.4" d="M12 6.500V12l3.500 2.500"/>'],
   erro: [24, '<path stroke-width="3.4" d="M12 4.500V13M12 19v.1"/>'],
+  aviso: [24, '<path stroke-width="2.2" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18M12 7.500v5.500M12 16.500v.1"/>'],
+  lixo: [24, '<path stroke-width="2" d="M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10.500 11v5M13.500 11v5"/>'],
+  lapis: [24, '<path stroke-width="2.2" d="m5 19 1-4.500L16.500 4 20 7.500 9.500 18z"/>'],
+  livro: [24, '<path stroke-width="2.2" d="M6 3.500h12v17H6zM9.500 8h5M9.500 12h5M9.500 16h3"/>'],
+  raio: [24, '<path fill="currentColor" stroke-width="1.400" d="M13.500 2 4.500 13.500H11L9.500 22l10-12.500h-7z"/>'],
+  setas: [24, '<path stroke-width="2.600" d="M3.500 8.500H20M15.500 4 20 8.500 15.500 13M20.500 16H4M8.500 11.500 4 16l4.500 4.500"/>'],
+  mega: [24, '<path fill="currentColor" stroke="none" d="M3 9.500A1.500 1.500 0 0 1 4.500 8H8l8.500-4.500v16L8 15H4.500A1.500 1.500 0 0 1 3 13.500zM6 16h3.200l1.200 5H7.200z"/><path stroke-width="2" d="M19.500 8.500q2 3 0 6"/>'],
   alvo: [24, '<g stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/></g><circle cx="12" cy="12" r="1.500" fill="currentColor" stroke="none"/>'],
   caixas: [24, '<g fill="currentColor" stroke="none"><rect x="3" y="3" width="8" height="8" rx="2.200"/><rect x="13" y="3" width="8" height="8" rx="2.200"/><rect x="3" y="13" width="8" height="8" rx="2.200"/><rect x="13" y="13" width="8" height="8" rx="2.200"/></g>'],
   vai: [24, '<path stroke-width="2.6" d="m9.500 5 7 7-7 7"/>'],
@@ -56,18 +54,8 @@ function topo() {
     '<div class="an-cab"><button type="button" id="an-atualizar" aria-label="Atualizar"><span id="an-hora"></span>' + ic('gira') + '</button>' +
     '<button type="button" class="mais" id="an-filtrar" aria-label="Filtro">' + ic('filtro') + '</button></div>';
 }
-function secao(cfg, erro) {
-  if (erro) {
-    return '<div id="aba-anuncios" class="aba oculto"><p class="aviso" data-erro="' + esc(erro) + '">Não consegui montar a aba Anúncios. Feche e abra o app de novo; se repetir, copie o Diagnóstico nos Ajustes.</p></div>';
-  }
-  return (
-    '<div id="aba-anuncios" class="aba oculto">' +
-    '<p class="aviso oculto" id="an-erro"></p>' +
-    '<div id="an-lista"></div>' +
-    // v5.4: as regras desta aba ficam na Ajuda (a tag é do dono do anúncio etc.).
-    ajuda.link('aj-tags', 'O que são as tags?') +
-    '</div>'
-  );
+function secao() {
+  return '<div id="aba-anuncios" class="aba oculto"><div class="oculto" id="an-erro"></div><div id="an-lista"></div></div>';
 }
 
 // A janela dos Anúncios (filtro, escolher itens, trade aberta e pessoas): uma só, desenhada
@@ -89,7 +77,6 @@ function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux, fama) {
   PA.meusItens = meusItens || {};
   PA.alvos = Array.isArray(alvos) ? alvos : [];
   PA.abertos = abertos && typeof abertos === 'object' ? abertos : {};
-  PA.mira = cartao.MIRA;
   return (
     '<script>\n' +
     criarAnalisador.toString() + '\n' +
