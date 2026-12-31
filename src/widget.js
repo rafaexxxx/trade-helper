@@ -71,6 +71,24 @@ function agrupar(itens) {
   return l;
 }
 
+// Size, DrawContext, Path, Rect e Point não vêm do loader (são globais do Scriptable): se algum
+// faltar, o widget sai sem aquele desenho em vez de não abrir.
+function tam(w, h) {
+  return typeof Size !== 'undefined' ? new Size(w, h) : null;
+}
+function imagem(pilha, fazer, w, h, reserva) {
+  let img = null;
+  try {
+    img = fazer();
+  } catch (e) {
+    img = reserva || null;
+  }
+  if (!img) return;
+  const im = pilha.addImage(img);
+  const t = tam(w, h);
+  if (t) im.imageSize = t;
+}
+
 function texto(pilha, conteudo, fonte, cor) {
   const t = pilha.addText(conteudo);
   t.font = fonte;
@@ -168,8 +186,7 @@ function numero(pilha, txt, fonte) {
   l.layoutHorizontally();
   l.centerAlignContent();
   l.spacing = 5;
-  const im = l.addImage(iconeX(21));
-  im.imageSize = new Size(21, 21);
+  imagem(l, () => iconeX(21), 21, 21);
   texto(l, txt, Font.heavySystemFont(fonte), C.val);
 }
 
@@ -191,7 +208,8 @@ function varDia(r, i) {
 function centro(pilha, conteudo, fonte, cor, larg) {
   const s = pilha.addStack();
   s.layoutHorizontally();
-  s.size = new Size(larg, 0);
+  const tm = tam(larg, 0);
+  if (tm) s.size = tm;
   s.addSpacer();
   texto(s, conteudo, fonte, cor);
   s.addSpacer();
@@ -209,8 +227,8 @@ function grade(w, r, lista, c, util) {
       const larg = px + 2 * SOBRA;
       const s = linha.addStack();
       s.layoutVertically();
-      const im = s.addImage(foto(i, r.imagens[String(i.assetId)], px));
-      im.imageSize = new Size(larg, px + SOBRA);
+      const img = r.imagens[String(i.assetId)];
+      imagem(s, () => foto(i, img, px), larg, px + SOBRA, img);
       s.addSpacer(3);
       centro(s, curto(i.valorEfetivo), Font.boldSystemFont(14), C.texto, larg);
       const p = varDia(r, i);
@@ -229,10 +247,7 @@ function vazio(w, pequeno) {
     fn(s);
     s.addSpacer();
   };
-  linha((s) => {
-    const im = s.addImage(iconeCaixas(28));
-    im.imageSize = new Size(28, 28);
-  });
+  linha((s) => imagem(s, () => iconeCaixas(28), 28, 28));
   w.addSpacer(6);
   linha((s) => texto(s, 'Nenhum item ainda', Font.boldSystemFont(14), C.texto));
   if (!pequeno) {
