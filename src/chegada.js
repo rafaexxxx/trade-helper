@@ -263,17 +263,6 @@ async function agendarHold(cfg, itens, mapa, noWidget) {
   return n + ' agendados, ' + tirar.length + ' tirados' + (ligadas ? '' : ' (desligadas)');
 }
 
-function css() {
-  return `
-.s1.rap{background:var(--rap);color:var(--on-status)}
-/* v8.15 (K1): o hold tem cor própria (--hold, lilás); o RAP fica com --rap. */
-.s1.hold{background:var(--hold);color:var(--on-hold,var(--on-status))}
-/* v8.2: faixa "Trocou o item" do anúncio velho (Anúncios). v8.29: bloco do mosaico com ponto rosa. */
-.an-velho{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:9px 12px;border-radius:14px;background:var(--card2);border:0;color:var(--fg);font-size:13px;font-weight:800;line-height:1.25;text-align:left}
-.an-velho::before{content:"";display:inline-block;flex:none;margin-right:2px;vertical-align:0;width:10px;height:10px;border-radius:50%;background:var(--neg)}
-`;
-}
-
 // Roda no WebView. INI = { uaid: ms } guardado; PONTE = endereço da ponte.
 function paginaChegada(PONTE, INI) {
   var MAP = INI || {};
@@ -301,4 +290,4 @@ function script(mapa) {
   );
 }
 
-module.exports = { ler, atualizar, agendarHold, limparConta2, css, script };
+module.exports = { ler, atualizar, agendarHold, limparConta2, script };

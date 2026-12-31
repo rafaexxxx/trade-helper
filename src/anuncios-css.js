@@ -3,11 +3,11 @@
 function css() {
   return `
 /* ===== Aba Anúncios (v9, desenho guia-trade/prototipos/app-completo.html) =====
-   Só variáveis de temas-base.js e os cinzas do desenho. O cartão (.an-c) a Ajuda também usa. */
+   Só variáveis de temas-base.js e os cinzas do desenho. As peças valem para todas as telas. */
 .an-des{position:absolute;width:0;height:0}
 .an-i{flex:none;display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 /* Toque: sem o zoom de toque duplo do iPhone. */
-#aba-anuncios button,#aba-anuncios a,#af-folha button,#af-folha a,#ti-folha a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.app button,#jan button,#aba-anuncios a,#af-folha button,#af-folha a,#ti-folha a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* ---------- Ao lado do título: a hora com o atualizar e o filtro ---------- */
 .an-cab{display:none;align-items:center;gap:10px}
 body[data-aba=anuncios] .an-cab{display:flex}
@@ -86,12 +86,6 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-osso:first-child{width:46px;height:46px;border-radius:50%}
 .an-osso::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,transparent,#ffffff24,transparent);animation:anPassa 1.5s ease-in-out infinite}
 @keyframes anPassa{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
-/* Esqueleto (só o Plano usa). */
-.an-esq i{display:block;height:12px;border-radius:6px;background:var(--card2);animation:anEsq 1.4s ease-in-out infinite}
-.an-esq i:nth-child(1){width:60%}
-.an-esq i:nth-child(2){width:35%}
-.an-esq i:nth-child(3){width:100%;height:56px}
-@keyframes anEsq{50%{opacity:.5}}
 /* ---------- Balão (item e motivos) ---------- */
 #an-bal{z-index:70;width:250px;padding:12px 16px;border:1px solid var(--fio);border-radius:18px;background:#000;box-shadow:0 12px 32px #000c}
 #an-bal.largo{width:min(330px,calc(100vw - 24px))}
@@ -108,7 +102,7 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-pq .an-i{width:16px;height:16px}
 .an-pq div .an-i{display:inline-block;margin-right:3px;vertical-align:-2px}
 /* ---------- Janela (.folha, html-css.js): filtro, itens e trade aberta (e as de Itens) ---------- */
-:is(#af-folha,#in-folha,#ti-folha) h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-size:15px;line-height:20px;color:#b9bec6}
+:is(#af-folha,#in-folha,#ti-folha,#jan) h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-size:15px;line-height:20px;color:#b9bec6}
 #af-folha h3 span,#af-tot{display:flex;align-items:center;gap:4px}
 #af-folha h3 span{font-size:16px;color:var(--rap)}
 #af-tot:not(:empty){margin-left:4px;padding-left:10px;border-left:1px solid #fff6}
@@ -135,17 +129,9 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .fo-topo .mais .an-i{width:17px;height:17px}
 .fo-topo small{font-size:15px;color:var(--sub)}
 .an-cel:disabled{opacity:.35}
-@media (prefers-reduced-motion:reduce){#an-atualizar.vai .an-i,#an-atualizar.vai span,.an-luz i,.an-busca span,.an-osso::after,.an-esq i{animation:none}}
-/* ---------- Foto, vendas por dia e alvo (busca e Ajuda) ---------- */
+@media (prefers-reduced-motion:reduce){#an-atualizar.vai .an-i,#an-atualizar.vai span,.an-luz i,.an-busca span,.an-osso::after,.vira>i{animation:none}}
 /* Item sem foto (ou foto que falhou): a inicial. */
 .thumb.an-ini{display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1;color:var(--sub)}
-.an-gv{display:inline-block;font-size:12px;font-weight:700;line-height:1.35;white-space:nowrap}
-.an-gv.pos{color:var(--pos)}.an-gv.neg{color:var(--neg)}.an-gv.cin{color:var(--fg)}
-.an-mira{flex:none;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--fg);color:var(--bg)}
-.an-mira .mira{width:13px;height:13px}
-.an-mira.na-foto{position:absolute;top:-5px;left:-5px;z-index:1;box-shadow:0 0 0 2px var(--card)}
-#diag-anuncios{white-space:pre-wrap;overflow-wrap:anywhere}
-.fb-num .r{color:var(--rap)}
 `;
 }
 

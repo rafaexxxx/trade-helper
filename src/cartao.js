@@ -129,39 +129,6 @@ function demandaPorVendas(v) {
   return d;
 }
 
-// OP do item sobre o value base (value; sem value = RAP).
-// dar = quanto pagar a mais para PEGAR o item (seu upgrade);
-// pedir = quanto pedir a mais quando você DÁ o item (seu downgrade).
-// v6.12: a conta ficou pura (R = reguaOp()) porque também roda na página do
-// Avaliar (injetada por toString: não pode usar nada de fora dela).
-function opFaixas(base, demanda, R) {
-  var mult = R.mult && typeof R.mult[demanda] === 'number' ? R.mult[demanda] : 1;
-  // RG-15: nunca menos que o OP mínimo (ninguém aceita 0%).
-  var dar = [R.dar[0], Math.max(R.dar[0], R.dar[1] * mult)];
-  var pedir = [R.pedir[0] * mult, R.pedir[1] * mult];
-  function robux(l) {
-    return l.map(function (p) {
-      var r = (base * p) / 100;
-      return base >= 1000 ? Math.round(r / 10) * 10 : Math.round(r);
-    });
-  }
-  return { base: base, mult: mult, dar: { pct: dar, robux: robux(dar) }, pedir: { pct: pedir, robux: robux(pedir) } };
-}
-
-// As mesmas faixas do Plano, dos Anúncios e do Sniper (ALVOS_*): antes a ficha
-// dizia "pedir 7–12%" e o Plano, 9,5–12%.
-function reguaOp() {
-  return {
-    dar: [cfg.ALVOS_UP_OP_MIN_PCT, cfg.ALVOS_UP_OP_MAX_PCT],
-    pedir: [cfg.ALVOS_DOWN_MIN_PCT, cfg.ALVOS_DOWN_MAX_PCT],
-    mult: cfg.CARTAO_OP_DEMANDA_MULT || {},
-  };
-}
-
-function opDoItem(base, demanda) {
-  return opFaixas(base, demanda, reguaOp());
-}
-
 function kb(texto) {
   return Math.round((texto.length / 1024) * 10) / 10;
 }
@@ -231,11 +198,9 @@ async function carregar(assetId, rolimons, pag) {
   const rap = Array.isArray(linha) && typeof linha[2] === 'number' && linha[2] >= 0 ? linha[2] : null;
   const value = Array.isArray(linha) && typeof linha[3] === 'number' && linha[3] > 0 ? linha[3] : null;
   const demCatalogo = Array.isArray(linha) && typeof linha[5] === 'number' ? linha[5] : -1;
-  const base = value != null ? value : rap;
   const res = {
     id,
     em: Date.now(),
-    op: null,
     semValue: value == null,
     // v7.0: o value vai para a linha embaixo do nome ("Value N · RAP N").
     value,
@@ -290,7 +255,6 @@ async function carregar(assetId, rolimons, pag) {
   }
   res.demandaN = dem;
   res.demanda = dem >= 0 ? a.rotuloDemanda(dem) : null;
-  if (base > 0) res.op = opDoItem(base, dem);
 
   if (res.faltou.length) res.diag.push('faltou: ' + res.faltou.join('; '));
   return res;
@@ -454,58 +418,7 @@ function parametrosNota(c) {
   return Object.assign({ riscoPct: parametrosGiro(c).riscoPct }, (c || cfg).NOTA_ITEM);
 }
 
-// ---------- v7.9: ícones S1 (bolinha cheia com o desenho por cima) ----------
-// Regra da etapa 1.5: ícone sozinho só nas ações universais e nos selos que a
-// mesma tela explica com palavra; ícone + palavra curta em títulos, chips,
-// botões, blocos e estados; nunca ícone no lugar de número.
-// Desenhos 24×24 em traço (stroke = currentColor).
-const ICONES = {
-  up: 'M5 17 12 11.5 19 17M12 17V3.5M8 7.5l4-4 4 4',
-  down: 'M5 17 12 11.5 19 17M12 17V3.5M8 7.5l4 4 4-4',
-  cubo: 'M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2zM4 7.2l8 4.4 8-4.4M12 11.6v9.6',
-  mochila: 'M6 10a6 6 0 0 1 12 0v9.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5zM9.5 4.6V4a2.5 2.5 0 0 1 5 0v.6M9 14.5h6v3.5H9z',
-  ordem: 'M4 6h10M4 12h7M4 18h4M18 4.5v15M14.5 16l3.5 3.5 3.5-3.5',
-  todos: 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z',
-  gauge: 'M3.5 17.5a8.5 8.5 0 0 1 17 0M12 17.5l5.6-6.7',
-  parado: 'M3.5 17.5a8.5 8.5 0 0 1 17 0M12 17.5 6.4 10.8',
-  ampulheta: 'M6 3h12M6 21h12M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9',
-  trade: 'M14 3.5h6.5V10M20.5 3.5 11 13M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10',
-  check: 'M2.5 12.5 7 17 16.5 7M11.5 16l1 1L21.5 7',
-  cadeado: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11',
-  alerta: 'M12 4v10M12 18.5v.5',
-  info: 'M12 11v7M12 6.5v.5',
-  lapis: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
-  troca: 'M4 8h15M15 4.5 19 8l-4 3.5M20 16H5M9 12.5 5 16l4 3.5',
-  tema: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18',
-  ajuda: 'M9.4 9.4a2.6 2.6 0 1 1 3.7 2.4c-.7.3-1.1.9-1.1 1.7v.6M12 17.2v.3',
-  varinha: 'M4 20 15 9M14 4v3M19.5 9.5h-3M18 6l-2 2M10 5.5h2',
-  sobe: 'M12 19.5V5M6.5 10.5 12 5l5.5 5.5',
-  desce: 'M12 4.5V19M6.5 13.5 12 19l5.5-5.5',
-  lixo: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13',
-};
-
-// <span class="s1"> com o desenho. cor = classe de cor (pos, neg, warn, cin) ou
-// '' (cor do texto); px = tamanho (16, 20 ou 24); rotulo = aria-label (ícone
-// sozinho) ou '' quando a palavra está ao lado.
-function ic(nome, cor, px, rotulo) {
-  const d = ICONES[nome];
-  if (!d) return '';
-  return '<span class="s1' + (cor ? ' ' + cor : '') + (px ? ' s' + px : '') + '"' +
-    (rotulo ? ' role="img" aria-label="' + String(rotulo).replace(/"/g, '&quot;') + '"' : ' aria-hidden="true"') +
-    '><svg viewBox="0 0 24 24"><path d="' + d + '"/></svg></span>';
-}
-
-// v8.13.0 (GL-1): ícone do Robux (hexágono em traço, currentColor), no lugar de "R$".
-// UM helper só: a página lê window.TH_RBX (html-script.js) e a Ajuda usa RBX direto.
-const RBX = '<svg class="rbx" viewBox="0 0 24 24" role="img" aria-label="Robux"><path d="M12 2.8 20.2 7.4v9.2L12 21.2 3.8 16.6V7.4zM12 8.2l3.2 1.8v4L12 15.8 8.8 14v-4z"/></svg>';
-
 // ---------- Página ----------
-// v7.8: ícone de alvo (mira), usado na tela do item, nos Anúncios e no Mais.
-// currentColor: quem usa escolhe a cor.
-const MIRA = '<svg class="mira" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.7"/>' +
-  '<circle cx="8" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="0.9" fill="currentColor"/>' +
-  '<path d="M8 0.6v3.2M8 12.2v3.2M0.6 8h3.2M12.2 8h3.2" stroke="currentColor" stroke-width="1.7"/></svg>';
-
 // A ficha do item e "Quem quer" (v9, desenho guia-trade/prototipos/app-completo.html): uma
 // janela no meio da tela, desenhada na página (paginaItem). Todas as abas usam a mesma.
 function tela() {
@@ -514,16 +427,6 @@ function tela() {
 
 function css() {
   return `
-.ti{position:fixed;top:0;left:0;right:0;bottom:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);color:var(--fg)}
-html.ti-aberta,html.ti-aberta body{overflow:hidden}
-.ti-barra{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 0}
-.ti-titulo{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
-/* Telas cheias (.ti): Diário, Ver donos e o rodapé da Ajuda. */
-.ti-pe{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--borda)}
-.ti-voltar{display:block;width:100%;max-width:640px;height:46px;margin:0 auto;padding:0 18px;border:0;border-radius:23px;background:none;box-shadow:inset 0 0 0 1.5px var(--fio);font-size:16px;font-weight:700;-webkit-tap-highlight-color:transparent}
-.ti-voltar:active{opacity:.7}
-.ti-titulo b{min-width:0;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ti-corpo{display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
 /* ===== Ficha do item e "Quem quer" (janela por cima das outras) ===== */
 #ti-fundo{z-index:46}
 #ti-folha{z-index:47}
@@ -552,13 +455,12 @@ button.ic-lin:active{opacity:.6}
 #ti-folha .li{margin-bottom:8px}
 #ti-folha .li .btn{padding:0 14px}
 .ic-voa{position:fixed;z-index:48;margin:0;pointer-events:none;transform-origin:0 0;object-fit:contain;border-radius:0;background:none}
-#diag-cartao{white-space:pre-wrap;overflow-wrap:anywhere}
 `;
 }
 
 // Roda na página (injetada por toString: não pode usar nada de fora dela).
-// window.thItem.abrir({ id, uaid, nome, de, remover }): uaid = a cópia tocada; de = a foto
-// tocada (ela voa até a ficha); remover = função (só no Avaliar). O resto a ficha busca:
+// window.thItem.abrir({ id, uaid, nome, de }): uaid = a cópia tocada; de = a foto
+// tocada (ela voa até a ficha). O resto a ficha busca:
 // window.thAN (itens dele, conselho, anúncios), window.thItens (hold, mudanças) e a ponte.
 function paginaItem(PONTE, G) {
   // { id, o, res: resposta da ponte, erro, quem: 'quer' ou 'tem' (a lista de pessoas) }.
@@ -775,7 +677,6 @@ function paginaItem(PONTE, G) {
       else if (a === 'avaliar') {
         sairPara(function () {
           window.thAvaliarTrade({ dou: meu ? [{ u: meu.uaid }] : [], recebo: meu ? [] : [{ id: id }], robuxDou: 0, robuxRecebo: 0 });
-          window.thAba('avaliar');
         });
       }
     }
@@ -784,8 +685,6 @@ function paginaItem(PONTE, G) {
   $('ti-fundo').addEventListener('click', fechar);
 
   window.receberCartao = function (res) {
-    var d = $('diag-cartao');
-    if (d && res) d.textContent = 'Tela do item ' + res.id + ': ' + (res.erro || (res.diag || []).join(' · '));
     if (!res || !F || String(res.id) !== F.id) return;
     clearTimeout(timer);
     F.erro = false;
@@ -810,7 +709,6 @@ function script(ponteJson, giroJson) {
 
 module.exports = {
   carregar, lerPagina, tela, css, script, extrairVar, serieDoHistorico, porDia, demandaPorVendas,
-  lerGuardados, gravarGuardados, entrada, guardarPagina, marcarFalhaPagina, CARTAO_FALHA_H, guardarBest, paginaGuardada, linha, linhas, MIRA, RBX,
-  opFaixas, reguaOp,
-  giroCor, parametrosGiro, notaItem, parametrosNota, ICONES, ic,
+  lerGuardados, gravarGuardados, entrada, guardarPagina, marcarFalhaPagina, CARTAO_FALHA_H, guardarBest, paginaGuardada, linha, linhas,
+  giroCor, parametrosGiro, notaItem, parametrosNota,
 };

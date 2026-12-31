@@ -74,10 +74,13 @@ function pgAbrirAnuncio(id) {
   return 1;
 }
 
-// Atualiza o texto da abertura no Diagnóstico.
-function pgAbertura(texto) {
-  var p = document.getElementById('diag-abertura');
-  if (p) p.textContent = texto;
+// A troca de conta (Ajustes) não deu certo, ou deu (era = a conta de antes, para o Desfazer).
+function pgConta(r) {
+  if (window.receberConta) window.receberConta(r);
+  return 1;
+}
+function pgContaTrocada(era) {
+  window.thMsg('Conta trocada', function () { window.thTrocarConta(era); });
   return 1;
 }
 
@@ -128,6 +131,31 @@ function textoAbertura(a) {
     t += ' | Anterior ' + (respondeu ? 'abriu' : 'NÃO ABRIU, parou depois de: ' + (passos.length ? passos[passos.length - 1][0] : 'começar')) + ': ' + resumoAbertura(ant);
   }
   return t;
+}
+
+// DD-7: o que é de uma conta só (retratos, resumo, disparos, avisos, Robux, Alvos, "já
+// abri", chegadas...). O Diário (já separa por conta) e os caches ficam de fora.
+const DA_CONTA = ['snapshot', 'historico_horario', 'resumo_visto', 'resumo_total', 'disparos', 'notificacoes', 'spam', 'robux', 'alvos', 'abertos', 'meusitens', 'chegadas', 'avatares', 'salvas'];
+// v9: guarda os arquivos da conta "de" em dados/conta_<id>.json e põe os da conta "para" no
+// lugar (os que ela não tem saem). Nada se perde: voltar para a conta traz tudo de volta.
+function trocarArquivos(store, de, para) {
+  if (typeof store.segurar === 'function') store.segurar([]);
+  const era = {};
+  for (const nome of DA_CONTA) {
+    const d = store.ler(nome);
+    if (d != null) era[nome] = d;
+  }
+  // Sem conseguir guardar, dá erro aqui e nada muda.
+  store.gravar('conta_' + de, era);
+  const novos = store.ler('conta_' + para) || {};
+  for (const nome of DA_CONTA) {
+    try {
+      if (novos[nome] != null) store.gravar(nome, novos[nome]);
+      else if (era[nome] != null) store.apagar(nome);
+    } catch (e) {
+      // este fica como está: segue com os outros
+    }
+  }
 }
 
 // v8.14.0: tira dos ajustes a conta 2 e limpa o que ela deixou (chegadas2.json e
@@ -345,21 +373,14 @@ async function executar(ctx) {
   }
   let ajustes = store.ler('ajustes') || {};
 
-  // v8.27.4: o app é só da conta do Rafael, em qualquer iPhone. A conta salva
-  // no celular (de outra pessoa, ou um username pedido antes) é trocada pela
-  // dele, sem perguntar nada.
-  if (ajustes.userId !== CONTA_FIXA.userId || ajustes.username !== CONTA_FIXA.username) {
-    // DD-7: havia OUTRA conta salva: apaga o que era dela (retratos, resumo, disparos,
-    // avisos, Sniper, Robux, Alvos, "já abri", chegadas...), para não comparar o
-    // inventário do Rafael com o dela. O Diário (já é por userId) fica.
+  // v8.27.4: o app abre na conta do Rafael, em qualquer iPhone. v9: a conta escolhida nos
+  // Ajustes (escolhida) fica; qualquer outra salva no celular é trocada pela dele.
+  if (!(ajustes.escolhida && ajustes.userId && ajustes.username) && (ajustes.userId !== CONTA_FIXA.userId || ajustes.username !== CONTA_FIXA.username)) {
     if (ajustes.userId && String(ajustes.userId) !== String(CONTA_FIXA.userId)) {
-      const daContaAntiga = ['snapshot', 'historico_horario', 'resumo_visto', 'resumo_total', 'disparos', 'notificacoes', 'spam', 'robux', 'alvos', 'abertos', 'meusitens', 'chegadas', 'avatares'];
-      for (const nome of daContaAntiga) {
-        try {
-          store.apagar(nome);
-        } catch (e) {
-          // sem apagar este: segue com os outros
-        }
+      try {
+        trocarArquivos(store, ajustes.userId, CONTA_FIXA.userId);
+      } catch (e) {
+        // sem guardar (iPhone cheio): segue com os arquivos que estão aí
       }
     }
     ajustes = Object.assign({}, CONTA_FIXA);
@@ -380,6 +401,8 @@ async function executar(ctx) {
   // histórico, Diário nem "última consulta" (abertura rápida e troca da tela).
   // op.soDados = o contrário: busca e grava tudo, mas não prepara a página.
   const pedido = pedidoDeAbertura();
+  // O aviso de saída do hold segue a chave "Item meu mudou" dos Ajustes.
+  const cfgHold = () => Object.assign({}, cfg, { NOTIFICACOES_LIGADAS: cfg.NOTIFICACOES_LIGADAS && notificacoes.lerLigados(store).mudou });
   let dados;
   let itens;
   let guardados;
@@ -497,7 +520,7 @@ async function executar(ctx) {
       }
       // v8.10: o widget também reagenda o aviso "saiu do hold" (só o guardado).
       try {
-        await chegada.agendarHold(cfg, itens, chegada.ler(store, itens), true);
+        await chegada.agendarHold(cfgHold(), itens, chegada.ler(store, itens), true);
       } catch (e3) {
         // sem agendar: tenta na próxima vez
       }
@@ -532,6 +555,7 @@ async function executar(ctx) {
     resultado.diag.notificacoes = 'erro: ' + (e.message || String(e));
   }
 
+  resultado.ligados = notificacoes.lerLigados(store);
   // v6.21: itens desmarcados em "Meus itens" (arquivo), por conta.
   resultado.meusItens = anuncios.lerMeusItens(store);
   resultado.diag.meusItens = 'desmarcados nesta conta: ' +
@@ -580,7 +604,7 @@ async function executar(ctx) {
   // v8.10: notificação local na hora em que cada item seu sai do hold.
   if (!leve) {
     try {
-      resultado.diag.hold = await chegada.agendarHold(cfg, itens, resultado.chegadas);
+      resultado.diag.hold = await chegada.agendarHold(cfgHold(), itens, resultado.chegadas);
     } catch (e) {
       resultado.diag.hold = 'erro: ' + (e.message || String(e));
     }
@@ -890,7 +914,7 @@ async function executar(ctx) {
       }
       if (!mapa) return;
       try {
-        await chegada.agendarHold(cfg, itens, mapa);
+        await chegada.agendarHold(cfgHold(), itens, mapa);
       } catch (e) {
         // sem agendar: tenta na próxima abertura
       }
@@ -950,58 +974,70 @@ async function executar(ctx) {
     });
   }
 
-  // v7.9.8: TESTE do Diagnóstico: PONTE + 'holdteste?t=<ms>'. Só leitura; mostra o
-  // texto por etapa em window.receberHoldTeste. Um teste por vez.
-  let holdTesteRodando = false;
-  function atenderHoldTeste() {
-    if (holdTesteRodando) return;
-    holdTesteRodando = true;
-    const mandar = async (txt) => {
+  // v9: "Avisos no iPhone" (Ajustes): PONTE + 'avisos?q=over|mudou&v=0|1'.
+  function atenderAvisos(url) {
+    const m = /[?&]q=(over|mudou)&v=([01])/.exec(url);
+    if (!m) return;
+    filaPonte = filaPonte.then(async () => {
       try {
-        await wv.evaluateJavaScript('window.receberHoldTeste && window.receberHoldTeste(' + avaliador.serializar(txt) + ')', false);
+        notificacoes.gravarLigados(store, m[1], m[2] === '1');
+        // O aviso de saída do hold já fica agendado no iPhone: entra ou sai na hora.
+        if (m[1] === 'mudou') await chegada.agendarHold(cfgHold(), itens, chegada.ler(store, itens));
       } catch (e) {
-        // página fechada: ignora
+        // sem gravar: a escolha vale só até fechar o app
       }
-    };
-    (async () => {
-      try {
-        const rob = dados.roblox ? dados.roblox.itens : [];
-        const txt = await api.testarHold(dados.jogador, rob, dados.usuario.id, mandar);
-        await mandar(txt + '\nFim do teste.');
-      } catch (e) {
-        await mandar('Teste de hold: erro inesperado: ' + (e.message || String(e)));
-      }
-      holdTesteRodando = false;
-    })();
+    });
   }
 
-
-  // v7.9.10: PONTE + 'copiardiag': lê o texto do Diagnóstico direto da página
-  // (sem passar pela URL) e copia para a área de transferência.
-  function atenderCopiarDiag() {
-    (async () => {
-      let ok = false;
+  // v9: trocar de conta (Ajustes): PONTE + 'conta?n=<nome no Roblox>'. Deu certo = a tela é
+  // refeita com a conta nova; não deu = fica a de antes e a página recebe receberConta.
+  let trocandoConta = false;
+  function atenderConta(url) {
+    const m = /[?&]n=(\w{3,20})(&|$)/.exec(url);
+    trocandoConta = true;
+    filaPonte = filaPonte.then(async () => {
+      let r;
       try {
-        // v8.0.5: com useCallback=true o script PRECISA chamar completion(); antes não chamava
-        // e a promessa nunca terminava (nada era copiado). Agora chama.
-        const texto = await wv.evaluateJavaScript('completion(window.thTextoDiag ? window.thTextoDiag() : "")', true);
-        if (texto && typeof Pasteboard !== 'undefined') {
-          Pasteboard.copyString(String(texto));
-          ok = true;
-        }
+        // Espera a atualização por trás acabar (ela ainda é da conta de antes).
+        for (let k = 0; k < 60 && (recarregando || carregando); k++) await esperar(1000);
+        recarregando = true;
+        r = m ? await trocarConta(m[1]) : { semNome: true };
       } catch (e) {
-        ok = false;
+        r = { erro: e.message || String(e), semNome: /não encontrado/.test(String(e.message)) };
       }
-      try {
-        await wv.evaluateJavaScript('window.receberCopiado && window.receberCopiado(' + (ok ? 'true' : 'false') + ')', false);
-      } catch (e) {
-        // página fechada: ignora
-      }
-    })();
+      recarregando = false;
+      trocandoConta = false;
+      if (r) await naPagina(pgConta, r);
+    }).catch(() => {});
+  }
+  async function trocarConta(nome) {
+    const u = await api.buscarUsuario(nome);
+    if (u.id === ajustes.userId) return { igual: true };
+    const era = { ajustes, dados, itens };
+    trocarArquivos(store, era.ajustes.userId, u.id);
+    ajustes = { username: u.nome, userId: u.id, nomeReal: u.nome, userIdDe: u.nome, escolhida: 1 };
+    try {
+      store.gravar('ajustes', ajustes);
+      await montarTudo({ soDados: true, inicio: { aba: null } });
+    } catch (e) {
+      ajustes = era.ajustes;
+      dados = era.dados;
+      itens = era.itens;
+      trocarArquivos(store, u.id, ajustes.userId);
+      store.gravar('ajustes', ajustes);
+      throw e;
+    }
+    diarioAntes = null;
+    ultimaRecarga = Date.now();
+    await mostrarDados({ aba: 'ajustes' });
+    await naPagina(pgContaTrocada, era.ajustes.nomeReal || era.ajustes.username);
+    return null;
   }
 
   // v6.1: ponte do diário: PONTE + 'diario?acao=sim|nao|apagar&id=<n>&r=<robux>'.
   // Grava no arquivo do diário e devolve o estado salvo para a página.
+  // v9: acao=desfazer volta a última mudança (diarioAntes = como estava antes dela).
+  let diarioAntes = null;
   function atenderDiario(url) {
     const ma = /[?&]acao=([a-z]+)/.exec(url);
     const mi = /[?&]id=(\d+)/.exec(url);
@@ -1009,7 +1045,7 @@ async function executar(ctx) {
     const acao = ma ? ma[1] : '';
     const id = mi ? Number(mi[1]) : 0;
     const robux = mr ? Number(mr[1]) : 0;
-    // v8.10: trade antiga à mão: acao=manual&d=<ms>&r=<robux>&s=<asset>:<v>,...&e=<asset>:<v>,...
+    // v8.10: trade anotada à mão: acao=manual&d=<ms>&r=<robux>&s=<asset>:<v>,...&e=<asset>:<v>,...
     const lista = (chave) => {
       const m = new RegExp('[?&]' + chave + '=([0-9:,]*)').exec(url);
       if (!m || !m[1]) return [];
@@ -1018,13 +1054,16 @@ async function executar(ctx) {
     filaPonte = filaPonte.then(async () => {
       let res;
       try {
-        if (acao === 'manual') {
+        const antes = acao === 'desfazer' ? null : diario.copiar(store);
+        if (acao === 'desfazer') diario.voltar(store, diarioAntes);
+        else if (acao === 'manual') {
           const md = /[?&]d=(\d+)/.exec(url);
           diario.adicionarManual(store, dados.rolimons, { data: md ? Number(md[1]) : 0, robux, saiu: lista('s'), entrou: lista('e') });
         } else if (!id) throw new Error('pedido sem id');
         else if (acao === 'sim' || acao === 'nao') diario.responder(store, id, acao === 'sim', robux);
         else if (acao === 'apagar') diario.apagar(store, id);
         else throw new Error('ação desconhecida: ' + acao);
+        diarioAntes = antes;
         res = diario.paraPagina(store, dados.rolimons, dados.usuario.id);
       } catch (e) {
         res = { erro: e.message || String(e) };
@@ -1458,7 +1497,6 @@ async function executar(ctx) {
           anotar(!abertura.passos.some((p) => p[0] === 'respondeu') ? 'respondeu' : 'voltou');
           if (erro) anotarQueda('erro na página: ' + erro);
           if (vida !== null && pintou !== '1') anotarQueda('respondeu sem desenhar');
-          naPagina(pgAbertura, textoAbertura(abertura));
           aoAbrir();
         }
         // Um minuto bem: outra queda, mais tarde, ganha nova recarga sozinha.
@@ -1502,7 +1540,7 @@ async function executar(ctx) {
   async function trocarQuandoParar() {
     const eu = ++trocaEspera;
     while (!fechada && eu === trocaEspera) {
-      if (!carregando && !recarregando && !desistiu) {
+      if (!carregando && !recarregando && !desistiu && !trocandoConta) {
         const est = String((await naPagina(pgEstado)) || '1|inv').split('|');
         if (fechada || eu !== trocaEspera) return;
         if (est[0] === '0' && (est[1] === 'inv' || est[1] === 'inicio') && !recarregando && !carregando) {
@@ -1632,12 +1670,12 @@ async function executar(ctx) {
       atenderSpam(url);
       return false;
     }
-    if (url.indexOf(avaliador.PONTE + 'copiardiag') === 0) {
-      atenderCopiarDiag();
+    if (url.indexOf(avaliador.PONTE + 'avisos?') === 0) {
+      atenderAvisos(url);
       return false;
     }
-    if (url.indexOf(avaliador.PONTE + 'holdteste') === 0) {
-      atenderHoldTeste();
+    if (url.indexOf(avaliador.PONTE + 'conta?') === 0) {
+      atenderConta(url);
       return false;
     }
     if (url.indexOf(avaliador.PONTE + 'anuncios') === 0) {

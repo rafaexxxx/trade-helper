@@ -59,6 +59,25 @@ function ler(store) {
   };
 }
 
+// v9: as chaves de "Avisos no iPhone" (Ajustes), em dados/avisos.json. over = anúncios
+// (pedido de item dele e metas); mudou = o que aconteceu com os itens (value, RAP, risco,
+// saída do hold). Sem o arquivo, tudo ligado.
+const ARQ_LIGADOS = 'avisos';
+function lerLigados(store) {
+  let d = null;
+  try {
+    d = store.ler(ARQ_LIGADOS);
+  } catch (e) {
+    // sem ler: tudo ligado
+  }
+  return { over: !d || d.over !== 0, mudou: !d || d.mudou !== 0 };
+}
+function gravarLigados(store, qual, on) {
+  const d = lerLigados(store);
+  d[qual] = on;
+  store.gravar(ARQ_LIGADOS, { over: d.over ? 1 : 0, mudou: d.mudou ? 1 : 0 });
+}
+
 function diaLocal(ms) {
   const d = new Date(ms);
   return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
@@ -425,6 +444,16 @@ async function verificar(o) {
   // Lista de itens velha (mais de 30 min): avisaria "Seu X" de item que já pode ter ido embora.
   if (o.dados.origem && o.dados.origem.dadosVelhos) return 'pulou: lista de itens de um cache antigo';
 
+  const ligados = lerLigados(store);
+  // Desligado: o que mudou conta como visto (não chega tudo de uma vez ao ligar).
+  if (!ligados.mudou && mudAlvos.length) {
+    try {
+      disparos.marcarAlvosAvisados(store, mudAlvos);
+    } catch (e) {
+      erroAlvos = e.message || String(e);
+    }
+    mudAlvos = [];
+  }
   const est = ler(store);
   const primeira = !est.iniciado;
   const silencio = emSilencio(o.agora, cfg);
@@ -437,7 +466,7 @@ async function verificar(o) {
   const riscos = [];
   for (const k of Object.keys(atuais)) {
     if (est.riscos[k]) continue;
-    if (primeira) est.riscos[k] = o.agora;
+    if (primeira || !ligados.mudou) est.riscos[k] = o.agora;
     else if (!silencio) {
       est.riscos[k] = o.agora;
       riscos.push(atuais[k]);
@@ -453,7 +482,7 @@ async function verificar(o) {
   let descartados = 0;
   for (const ad of res.lista) {
     if (est.anuncios[ad[0]]) continue;
-    if (silencio || emSilencio(ad[1], cfg) || o.agora - ad[1] > idadeMax) {
+    if (!ligados.over || silencio || emSilencio(ad[1], cfg) || o.agora - ad[1] > idadeMax) {
       est.anuncios[ad[0]] = ad[1];
       descartados++;
     } else {
@@ -490,6 +519,7 @@ async function verificar(o) {
   if (!silencio) {
     try {
       disp = disparos.separarParaAviso(store, ativosDisparo);
+      if (!ligados.mudou) disp = [];
     } catch (e) {
       erroDisparo = e.message || String(e);
     }
@@ -696,4 +726,4 @@ function registrarErro(store, e, agora) {
   store.gravar(ARQ, est);
 }
 
-module.exports = { verificar, ultimaVerificacao, registrarErro, emSilencio };
+module.exports = { lerLigados, gravarLigados, verificar,ultimaVerificacao, registrarErro, emSilencio };

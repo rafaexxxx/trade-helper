@@ -1,8 +1,9 @@
-// Diário de trades (v6.1): detecção automática + "lucro até hoje".
+// Diário de trades (v6.1): detecção automática + "lucro até hoje". Também a tela Início, que
+// mostra a pergunta do Diário entre os cartões grandes (v9).
 // Painel e widget comparam os itens da conta principal (uaids do Rolimon's)
 // com a consulta anterior. Se algo saiu E algo entrou, nasce uma pergunta
-// pendente ("Você fez esta trade?"); quem pergunta é o painel, no topo do
-// Inventário. Só saiu ou só entrou (compra, venda, presente) não pergunta.
+// pendente ("Você fez esta trade?"); quem pergunta é o painel, no Início.
+// Só saiu ou só entrou (compra, venda, presente) não pergunta.
 // Tudo fica no arquivo dados/diario.json, só neste iPhone.
 //
 // v6.14: a trade pode aparecer partida em consultas diferentes (o painel vê o
@@ -61,6 +62,8 @@ function ler(store) {
     trades: Array.isArray(d.trades) ? d.trades : [],
     // DD-16: trades cortadas pelo limite de MAX_TRADES (só a soma, para o "Tudo").
     arquivo: { n: Number(a.n) || 0, lucro: Number(a.lucro) || 0, dou: Number(a.dou) || 0 },
+    // { userId: { ref, sumidos, soltos, pendentes } } das outras contas usadas aqui.
+    contas: obj(d.contas),
     estado: lido.estado,
     de: lido.de || null,
   };
@@ -75,6 +78,7 @@ function gravar(store, d) {
     soltos: d.soltos, pendentes: d.pendentes, trades: d.trades,
   };
   if (d.arquivo && d.arquivo.n) salvar.arquivo = d.arquivo;
+  if (Object.keys(d.contas).length) salvar.contas = d.contas;
   store.gravar(ARQ, salvar);
 }
 
@@ -208,6 +212,14 @@ function detectar(store, dados, itens, fonte, agora, origem) {
 function aplicar(d, userId, atual, porUaid, rolimons, agora, origem) {
   // Primeira vez (ou outra conta principal): só fotografa o inventário.
   if (!d.ref || d.userId !== userId) {
+    // v9: trocou de conta (Ajustes): o que era da outra fica guardado, e o desta volta.
+    if (d.userId && d.ref) d.contas[d.userId] = { ref: d.ref, sumidos: d.sumidos, soltos: d.soltos, pendentes: d.pendentes };
+    const volta = d.userId !== userId && d.contas[userId];
+    if (volta) {
+      delete d.contas[userId];
+      Object.assign(d, volta, { userId });
+      return aplicar(d, userId, atual, porUaid, rolimons, agora, origem);
+    }
     d.userId = userId;
     d.ref = { data: agora, itens: atual };
     d.sumidos = {};
@@ -343,7 +355,7 @@ function responder(store, id, sim, robux) {
     let r = Math.round(Number(robux) || 0);
     if (Math.abs(r) > MAX_ROBUX) r = 0;
     d.trades.push({ id: p.id, data: p.data, confirmadaEm: Date.now(), userId: d.userId, saiu: p.saiu, entrou: p.entrou, robux: r });
-    // v8.10: com trades à mão (datas antigas ou de hoje ao meio-dia), mantém a ordem por data.
+    // v8.10: com trades anotadas à mão, mantém a ordem por data.
     d.trades.sort((x, y) => x.data - y.data);
     cortarTrades(d);
   }
@@ -351,11 +363,10 @@ function responder(store, id, sim, robux) {
   return true;
 }
 
-// v8.10: trade antiga adicionada à mão (feita antes de o Diário existir).
+// v8.10: trade anotada à mão ("Anotar trade").
 // m = { data, robux, saiu: [{ a, v }], entrou: [{ a, v }] }, já lido da ponte.
-// O nome vem do catálogo; v é o value que a pessoa deixou (o de hoje ou o da
-// época). u é sintético ('m' + id + '-' + n): nunca é um uaid real, e a
-// detecção automática não olha as trades. Retorna o id novo (ou lança erro).
+// O nome vem do catálogo; v é o value do dia. u é sintético ('m' + id + '-' + n): nunca é um
+// uaid real, e a detecção automática não olha as trades. Retorna o id novo (ou lança erro).
 function adicionarManual(store, rolimons, m) {
   const d = ler(store);
   if (!d.userId) throw new Error('o Diário ainda não começou nesta conta');
@@ -400,11 +411,26 @@ function apagar(store, id) {
   return true;
 }
 
+// "Desfazer" (v9): o painel guarda o que copiar() devolveu antes de cada mudança e, no
+// Desfazer, só as perguntas e as trades voltam (o inventário de referência fica o de agora).
+function copiar(store) {
+  const d = ler(store);
+  return { userId: d.userId, pendentes: d.pendentes, trades: d.trades, arquivo: d.arquivo };
+}
+function voltar(store, c) {
+  const d = ler(store);
+  if (!c || c.userId !== d.userId) throw new Error('nada para desfazer');
+  d.pendentes = c.pendentes;
+  d.trades = c.trades;
+  d.arquivo = c.arquivo;
+  gravar(store, d);
+}
+
 // Dados para a página: só da conta principal, com o value de HOJE de cada item
 // (o value da hora fica no arquivo, sem aparecer). Item fora do catálogo fica
 // com o value guardado.
 // v9: pegou = { uaid: value do dia da trade } dos itens de agora que vieram de uma trade
-// guardada (a ficha do item mostra "Desde que você pegou"). As trades antigas adicionadas à
+// guardada (a ficha do item mostra "Desde que você pegou"). As trades anotadas à
 // mão ficam de fora: não têm o uaid do item.
 function paraPagina(store, rolimons, userId, itens) {
   const d = ler(store);
@@ -418,31 +444,18 @@ function paraPagina(store, rolimons, userId, itens) {
   const hoje = (it) => {
     const c = doCatalogo(rolimons, it.a);
     const v = c && c.v != null ? c.v : it.v;
-    return { a: it.a, n: (c && c.n) || it.n, v: typeof v === 'number' ? v : 0, h: c && typeof c.v === 'number' ? c.v : null };
+    return { a: it.a, n: (c && c.n) || it.n, v: typeof v === 'number' ? v : 0 };
   };
-  // v8.10 (placar): h = value de hoje pelo catálogo (sem value = RAP), ou null sem preço hoje.
-  const guardado = (it) => {
-    const c = doCatalogo(rolimons, it.a);
-    return { a: it.a, n: (c && c.n) || it.n, v: typeof it.v === 'number' ? it.v : 0, h: c && typeof c.v === 'number' ? c.v : null };
-  };
+  const pronta = (t) => ({ id: t.id, data: t.data, saiu: t.saiu.map(hoje), entrou: t.entrou.map(hoje), robux: t.robux || 0 });
   const mesmaConta = d.userId === userId;
   return {
     pegou,
-    comecou: !!d.ref && mesmaConta,
     // Arquivo e cópia ilegíveis: a tela avisa (não pode parecer um Diário vazio).
     ilegivel: d.estado === 'corrompido',
-    // DD-16: soma das trades cortadas pelo limite (entra só no "Tudo" do placar).
+    // DD-16: soma das trades cortadas pelo limite (entra só no "Tudo").
     arquivo: mesmaConta && d.arquivo.n ? d.arquivo : null,
-    pendentes: mesmaConta
-      ? d.pendentes.map((p) => ({ id: p.id, data: p.data, origem: p.origem, partes: Number(p.partes) || 1, saiu: p.saiu.map(hoje), entrou: p.entrou.map(hoje) }))
-      : [],
-    trades: d.trades
-      .filter((t) => t.userId === userId)
-      .map((t) => (t.manual
-        // v8.10: na trade à mão vale o value que a pessoa deixou (pode ser o da época).
-        ? { id: t.id, data: t.data, manual: true, saiu: t.saiu.map(guardado), entrou: t.entrou.map(guardado), robux: t.robux || 0 }
-        : { id: t.id, data: t.data, saiu: t.saiu.map(hoje), entrou: t.entrou.map(hoje), robux: t.robux || 0 }))
-      .reverse(),
+    pendentes: mesmaConta ? d.pendentes.map(pronta) : [],
+    trades: d.trades.filter((t) => t.userId === userId).map(pronta).reverse(),
   };
 }
 
@@ -456,823 +469,615 @@ function idsDaPagina(pag) {
 }
 
 // ---------- Página ----------
-// v6.13 (Etapa 5, protótipo Q2): a pergunta fica no topo do Inventário, compacta
-// (miniaturas do que saiu → do que entrou, a diferença e Sim / Não; Robux e os
-// itens só no toque). O lucro e as trades saíram do fim do Inventário e moram
-// numa tela cheia própria, aberta pelo menu ⋯ > Diário de trades (só na conta
-// principal), no mesmo molde da tela do item.
-
-// Lugar no topo do Início (v9): o aviso de "salvo" e as perguntas.
-function topo() {
-  return '<div id="dia-ok" class="dia-ok oculto" role="status"></div><div id="dia-pend" class="dia-pend"></div>';
+// Desenho guia-trade/prototipos/app-completo.html (verDiario, jTrade, jAnota e agora).
+function secaoInicio() {
+  return '<div id="aba-inicio" class="aba"></div>';
 }
-
-// Tela cheia do Diário (fica no fim do <body>, antes da tela do item).
-function tela() {
-  return (
-    '<div id="tela-dia" class="ti oculto" role="dialog" aria-modal="true" aria-labelledby="td-nome">' +
-    '<div class="ti-barra"><div class="ti-titulo"><b id="td-nome">Diário de trades</b></div>' +
-    // v8.10 (protótipo T2): "+" redondo ao lado do título abre a trade antiga.
-    '<button type="button" class="dm-mais" id="td-mais" aria-label="Adicionar trade antiga"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' +
-    '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>' +
-    '<div class="ti-corpo" id="dia-secao"></div>' +
-    '<div class="ti-pe"><button type="button" class="ti-voltar" id="td-voltar">‹ Voltar</button></div>' +
-    '</div>' +
-    // v8.10: tela cheia da trade antiga (data, Dou, Recebo; Voltar e Salvar embaixo).
-    '<div id="tela-dman" class="ti oculto" role="dialog" aria-modal="true" aria-labelledby="dm-nome">' +
-    '<div class="ti-barra"><div class="ti-titulo"><b id="dm-nome">Trade antiga</b></div></div>' +
-    '<div class="ti-corpo" id="dm-corpo"></div>' +
-    '<div class="ti-pe"><div class="dm-pe"><button type="button" class="ti-voltar" id="dm-voltar">‹ Voltar</button>' +
-    '<button type="button" class="btn dm-salvar" id="dm-salvar">Salvar trade</button></div></div>' +
-    '</div>'
-  );
+function secao() {
+  return '<div id="aba-diario" class="aba oculto"><div class="an-sol pl-sol oculto" id="dia-per">' +
+    [['7', '7 dias'], ['30', '30 dias'], ['0', 'Tudo']].map((p) =>
+      '<button type="button" data-per="' + p[0] + '" aria-pressed="' + (p[0] === '30') + '">' + p[1] + '</button>').join('') +
+    '</div><div id="dia-corpo"></div></div>';
 }
 
 function css() {
   return `
-/* ===== v8.29: Diário no visual P2 "Mosaico" (protótipo mosaico-diario.html) =====
-   Moldura (--card) com blocos (--card2) colados a 6px; o resultado é um bloco
-   cheio: verde (lucro), rosa (perda) ou neutro. Sem classes da lista de peças do
-   G1 (o degrau de 4px) nas molduras do mosaico. */
-.dia-num{font-family:var(--f-grifo,inherit);font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dia-b0{display:block;width:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:0;text-align:left;text-transform:none;-webkit-tap-highlight-color:transparent}
-.dia-b0:focus-visible,.dp-chip:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.dia-g{background:var(--pos)!important;color:var(--on-status)!important}
-.dia-p{background:var(--neg)!important;color:var(--on-status)!important}
-.dia-z{background:var(--card2);color:var(--fg)}
-:is(.dq-sq,.dia-it,.dm-it) .thumb{box-shadow:none!important;border:0!important;border-radius:0!important;clip-path:none!important;animation:none!important;outline:0!important;background:none!important;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
-:is(.dd-fts,.dt-l,.dq-sq,.dia-it,.dm-it) span.thumb{background:var(--card2)!important;border-radius:10px!important}
-.dia-quem{position:absolute;top:9px;left:11px;font-size:11px;font-weight:700;color:var(--sub)}
-.dia-seta{position:absolute;z-index:2;left:50%;top:52px;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;margin-left:-15px;border-radius:50%;background:var(--bg);border:2.5px solid currentColor;color:var(--pos);pointer-events:none}
-.dia-seta.p,.dq-seta.p{color:var(--neg)}
-.dia-seta svg{width:15px;height:15px}
-.dia-seta svg,.dq-seta svg,.dia-ic svg,.dm-mais svg{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-.dia-pend{display:flex;flex-direction:column;gap:12px}
-.dia-pend:empty{display:none}
-.dia-ok{padding:12px 14px;border-radius:14px;background:var(--pos);color:var(--on-status);font-size:14px;font-weight:800}
-/* Pergunta (as duas formas): moldura com contorno azul. */
-.dia-q{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1.5px solid var(--rap)}
-.dia-lado{padding:8px 10px;border-radius:14px;background:var(--card2)}
-.dia-lado.rec{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
-.dia-rot{display:flex;justify-content:space-between;gap:10px;padding-bottom:4px;font-size:12px;font-weight:800;color:var(--sub)}
-.dia-it{display:flex;align-items:center;gap:8px;min-height:44px}
-.dia-it .thumb{flex:none;width:36px;height:36px}
-.dia-it .nome{flex:1;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
-.dia-it .v{font-size:14px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.dia-rbx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}
-.dia-rbx label{grid-column:1/-1;padding:4px 6px 0;font-size:13px;font-weight:800}
-.dia-rbx label small{font-size:12px;font-weight:600;color:var(--sub)}
-.dia-rbx-lin{display:contents}
-.dia-rbx .seg button{padding:0 12px}
-.dia-rbx input{width:100%;min-width:0;height:46px;margin:0;padding:0 14px;border:1.5px solid var(--fio);border-radius:23px;background:none;color:var(--fg);font:inherit;font-weight:700;-webkit-appearance:none}
-.dia-rbx input:focus{outline:0;border-color:var(--roxo)}
-.dia-bts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dia-bts .btn{padding:0 8px}
-/* Pergunta curta (Início): abre no toque. */
-.dq-lin{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:8px;min-height:64px;padding:4px 4px 4px 8px}
-.dq-txt{display:flex;flex-direction:column;gap:6px;min-width:0}
-.dq-txt>b{font-size:15px;font-weight:800;line-height:1.2}
-.dq-txt>b small{margin-left:6px;font-size:11.5px;font-weight:700;color:var(--sub)}
-.dq-fs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-.dq-sq{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:var(--card2)}
-.dq-sq.r{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
-.dq-sq .thumb{width:32px;height:32px}
-.dq-seta{display:grid;place-items:center;flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid currentColor;color:var(--pos)}
-.dq-seta svg{width:11px;height:11px}
-.dq-dif{display:flex;flex-direction:column;align-items:flex-end;padding:8px 10px;border-radius:12px;text-align:right}
-.dq-dif b{font-size:20px}
-.dq-dif small{font-size:10px;font-weight:800;white-space:nowrap}
-.dq-chev{color:var(--sub);font-size:22px;font-weight:800;line-height:1;transition:transform .15s}
-.dia-q.aberta .dq-chev{transform:rotate(90deg)}
-.dq-det{display:flex;flex-direction:column;gap:6px}
-/* Pergunta grande (tela do Diário): Dou | Recebo em mosaico. */
-.dd-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 8px 4px}
-.dd-cab b{font-size:16px;font-weight:800}
-.dd-cab small{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
-.dd-duo{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dd-l{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:28px 8px 10px;border-radius:14px;background:var(--card2);text-align:center}
-.dd-l.r{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
-.dd-fts{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:6px}
-.dd-fts .thumb{width:96px;height:96px}
-.dd-l.n2 .dd-fts .thumb{width:64px;height:64px}
-.dd-l.n3 .dd-fts{display:grid;grid-template-columns:repeat(2,52px)}
-.dd-l.n3 .dd-fts .thumb{width:52px;height:52px}
-.dd-l.n5 .dd-fts .thumb{width:40px;height:40px}
-.dd-l>b{font-size:22px}
-.dd-n{margin-top:4px;font-size:11.5px;font-weight:700;line-height:1.3;color:var(--sub);overflow-wrap:anywhere}
-.dd-dif{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-radius:14px}
-.dd-dif span{font-size:12px;font-weight:800}
-.dd-dif b{font-size:28px}
-/* Tela do Diário */
-#dia-secao{gap:12px}
-#tela-dia .ti-corpo,#tela-dman .ti-corpo{padding-top:12px}
-#tela-dia .ti-titulo b,#tela-dman .ti-titulo b{font-family:var(--f-titulo);font-style:var(--t-estilo);font-weight:var(--t-peso);font-size:var(--fs-5)}
-/* Placar: bloco cheio + 3 períodos. */
-.dp-mos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.dp-luc{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:14px 16px;border-radius:18px}
-.dp-t{min-width:0}
-.dp-t small{display:block;font-size:12px;font-weight:800;opacity:.8}
-.dp-t b{display:block;font-size:42px}
-.dp-pct{text-align:right;font-size:12px;font-weight:800;line-height:1.25}
-.dp-pct strong{display:block;font-size:20px;font-weight:800;white-space:nowrap}
-.dp-chip{min-height:46px;margin:0;padding:0 8px;border-radius:14px;border:1px solid var(--borda);background:var(--card);color:var(--fg);box-shadow:none;font:inherit;font-size:15px;font-weight:800;-webkit-tap-highlight-color:transparent}
-.dp-chip.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-.dp-chip:active{opacity:.7}
-/* Lucro acumulado + Melhor / Pior / Média / Com lucro. */
-.dia-bento{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dia-gf{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;padding:12px 12px 6px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
-.dia-gf small{font-size:12px;font-weight:800;color:var(--sub)}
-.dia-gf svg{display:block;width:100%;height:auto;overflow:visible}
-.dia-st{display:flex;align-items:center;gap:10px;min-width:0;min-height:62px;padding:0 12px;border-radius:14px;background:var(--card);border:1px solid var(--borda)}
-.dia-st>div{min-width:0}
-.dia-st small{display:block;font-size:11px;font-weight:700;color:var(--sub)}
-.dia-st b{display:block;font-size:19px}
-.dia-ic{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;color:var(--on-status);background:var(--sub)}
-.dia-ic svg{width:62%;height:62%}
-.dia-ic.g{background:var(--pos)}.dia-ic.p{background:var(--neg)}.dia-ic.b{background:var(--rap)}.dia-ic.l{background:var(--hold)}
-/* Cada trade: Dou | Recebo em cima, data e resultado embaixo. */
-.dia-trs{display:flex;flex-direction:column;gap:12px}
-.dt-tr{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
-.dt-mos{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 58px;gap:6px}
-.dt-l{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:26px 8px 10px;border-radius:14px;background:var(--card2);text-align:center}
-.dt-l.r{background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)),var(--card2)}
-.dt-l .m{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-bottom:4px}
-.dt-l .m .thumb{width:64px;height:64px}
-.dt-l.n2 .m .thumb{width:50px;height:50px}
-.dt-l.n3 .m .thumb{width:40px;height:40px}
-.dt-l.n5 .m .thumb{width:32px;height:32px}
-.dt-l>b{font-size:17px}
-.dt-mos .dia-seta{top:40px}
-.dt-d{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding:0 12px;border-radius:14px;background:var(--card2)}
-.dt-d b{font-size:16px;font-weight:800;white-space:nowrap}
-.dt-d small{font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dt-tag{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;background:var(--hold);color:var(--on-hold,var(--on-status));font-size:10px;font-style:normal;font-weight:800;vertical-align:2px}
-.dt-g{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:0 14px;border-radius:14px}
-.dt-g span{font-size:11px;font-weight:800}
-.dt-g b{font-size:24px}
-.dt-g b.dia-gr,.dia-st b.dia-gr{font-size:16px}
-.dp-t b.dia-gr{font-size:32px}
-.dia-apagar{width:100%;min-height:46px;margin:0;border:1.5px solid var(--neg);border-radius:14px;background:none;box-shadow:none;color:var(--neg);font:inherit;font-size:14px;font-weight:800}
-.dia-vazio{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;border:1.5px dashed var(--borda)}
-.dia-vazio.erro{border:1.5px solid var(--neg);background:var(--card)}
-.dia-vazio b{font-size:16px;font-weight:800}
-.dia-vazio span{font-size:13px;font-weight:600;color:var(--sub);line-height:1.45}
-/* Trade antiga à mão. */
-.dm-mais{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--fg);color:var(--bg);-webkit-tap-highlight-color:transparent}
-.dm-mais:active,.dm-val:active{opacity:.7}
-.dm-pe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:640px;margin:0 auto}
-.dm-pe .ti-voltar{margin:0}
-#dm-corpo{gap:12px}
-.dm-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 8px 0 14px;border-radius:18px;background:var(--card);border:1px solid var(--borda)}
-.dm-lin label{font-size:15px;font-weight:800}
-.dm-lin input[type=date]{min-height:44px;padding:0 12px;border:1px solid var(--borda);border-radius:12px;background:var(--card2);color:var(--fg);font:inherit;font-size:16px;font-weight:800;-webkit-appearance:none}
-.dm-lado{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:22px;background:var(--card);border:1px solid var(--borda)}
-.dm-rot{display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px 2px}
-.dm-rot b{font-size:16px;font-weight:800}
-.dm-rot .dia-num{font-size:20px}
-.dm-it{display:flex;align-items:center;gap:8px;min-height:64px;padding:0 4px 0 6px;border-radius:14px;background:var(--card2)}
-.dm-it .thumb{flex:none;width:52px;height:52px}
-.dm-it .nome{flex:1;min-width:0;font-size:14px;font-weight:800;overflow-wrap:anywhere}
-.dm-val{flex:none;min-width:84px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--card);color:var(--fg);box-shadow:none;font:inherit;font-size:15px;font-weight:800;text-align:right;-webkit-tap-highlight-color:transparent}
-.dm-val.falta{color:var(--neg)}
-.dm-it input{flex:none;width:104px;min-height:44px;box-sizing:border-box;padding:0 10px;border:1.5px solid var(--rap);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;font-size:16px;font-weight:800;text-align:right;-webkit-appearance:none}
-.dm-x{flex:none;width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--sub);font-size:22px;line-height:1}
-.dm-rbx{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 6px 0 12px;border-radius:14px;background:var(--card2)}
-.dm-rbx label{font-size:14px;font-weight:800}
-.dm-rbx input{width:120px;min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--borda);border-radius:12px;background:var(--card);color:var(--fg);font:inherit;font-size:16px;font-weight:800;text-align:right;-webkit-appearance:none}
-.dm-rbx input:focus{outline:0;border-color:var(--rap)}
-.dm-add{width:100%;min-height:50px;margin:0;border:1.5px dashed var(--borda);border-radius:14px;background:none;box-shadow:none;color:var(--fg);font:inherit;font-size:14px;font-weight:800}
-.dm-add:disabled{opacity:.4}
-.dm-tot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px}
-.dm-tot span{font-size:12px;font-weight:800}
-.dm-tot b{font-size:28px}
-.dm-erro{margin:0;padding:10px 14px;border-radius:14px;background:var(--card2);color:var(--neg);font-size:13.5px;font-weight:700}
-.dm-erro:empty{display:none}
-#fb-fundo.sobre-ti{z-index:48}
-#fb-folha.sobre-ti{z-index:49}
+/* ===== Diário ===== */
+.dia-l{display:grid;gap:8px;margin-top:8px}
+.in-total>strong b{font-weight:800}
+button.dia-c{display:block;width:100%;text-align:left}
+.dia-c header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dia-c header strong{display:flex;align-items:center;gap:5px;font-size:19px}
+.dia-d{display:grid;grid-template-columns:1fr 18px 1fr;align-items:start;gap:8px;color:#8f96a0}
+.dia-d>.an-i{width:18px;height:18px;margin-top:29px}
+.dia-d small{display:block;margin-bottom:4px;font-size:13px;line-height:18px;font-weight:600;color:var(--sub)}
+.dia-d .f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.dia-d .an-q{border-radius:9px}
+.dia-d .an-q .thumb{width:70%;height:70%}
+.dia-d .an-mr{color:var(--fg)}
+/* ===== Início: uma coisa por vez, em cartão grande ===== */
+:root{--pe:calc(max(12px,env(safe-area-inset-bottom)) + 76px)}
+#aba-inicio{display:block}
+body[data-aba=inicio]:has(.ini-big){padding-bottom:var(--pe)}
+.ini-p{display:flex;align-items:center;gap:6px;height:20px;margin-bottom:8px}
+.ini-p i{flex:1;height:5px;border-radius:3px;background:#2b2f35;overflow:hidden}
+.ini-p s{display:block;height:100%;border-radius:3px;background:var(--botao)}
+.ini-trilho{margin:0 -16px;padding:0 16px;overflow:hidden;overflow:clip}
+.ini-fita{position:relative}
+.ini-big{display:flex;flex-direction:column;min-height:calc(100vh - var(--f,84px) - var(--pe) - max(16px,env(safe-area-inset-top)));padding:12px;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ini-big.viz{position:absolute;top:0;width:100%}
+.ini-big.dir{left:calc(100% + 16px)}
+.ini-big.esq{left:calc(-100% - 16px)}
+.ini-big>header{display:flex;align-items:center;gap:12px}
+.ini-big>header h2{flex:1;margin:0;font-size:24px;line-height:28px;font-weight:800;letter-spacing:-.3px}
+.ini-big>header small{display:block;font-size:15px;line-height:19px;font-weight:500;letter-spacing:0;color:var(--sub)}
+.ini-ic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--fundo-roxo);color:var(--claro)}
+.ini-ic.mal{background:#3d1518;color:var(--neg)}
+.ini-ic .an-i{width:24px;height:24px}
+.ini-corpo{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0}
+.ini-dois{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.ini-dois .sec{padding:0 24px}
+.ini-big .btn:not(.sec){position:relative;overflow:hidden}
+.ini-brilho{position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(100deg,transparent,#ffffff40,transparent);pointer-events:none}
+.ini-fig{display:grid;justify-items:center;text-align:center}
+.ini-fig .an-q{width:168px;border-radius:28px}
+.ini-fig .an-cai{top:10px;right:10px;width:38px;height:38px}
+.ini-fig .an-cai .an-i{width:24px;height:24px}
+.ini-fig strong{margin-top:14px;font-size:25px;line-height:30px;font-weight:800}
+.ini-bars{margin-top:22px}
+.ini-bars p{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px;height:40px;margin:0}
+.ini-bars p>i{height:16px;border-radius:8px;background:#23262b;overflow:hidden}
+.ini-bars i i{display:block;height:100%;border-radius:8px}
+.ini-bars span{color:var(--sub)}
+.ini-bars b{min-width:64px;font-size:20px;text-align:right}
+.ini-fila small{display:block;margin-bottom:8px;font-size:17px;font-weight:700;color:var(--sub);text-align:center}
+.ini-fila>div{display:flex;justify-content:center;gap:10px}
+.ini-fila>div>span{flex:0 1 116px;min-width:0}
+.ini-fila .an-q{border-radius:20px}
+.ini-fila .v{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px;font-size:18px;font-weight:700;color:var(--rap)}
+.ini-fila .v .an-i{width:16px;height:16px}
+.ini-res{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:36px;line-height:42px;font-weight:800;letter-spacing:-.5px}
+.ini-res b{font-weight:800}
+.ini-res .an-i{width:30px;height:30px}
+/* Nada rola no Início: o cartão aperta aos poucos até caber (função cabe). */
+.ap1 .an-pq.solto{margin-top:6px;padding-top:2px}
+.ap1 .an-pq.solto li{min-height:32px;padding:2px 0}
+.ap1 .ini-corpo{padding:2px 0}
+.ap1 .an-gente,.ap1 .an-ld{margin-bottom:4px}
+.ap1 .ini-bars{margin-top:14px}
+.ap1 .an-pe{margin-top:4px}
+.ap2 .an-q4>*{aspect-ratio:1/.84}
+.ap2 .an-q4 .thumb{width:54%;height:auto;aspect-ratio:1}
+.ap2 .ini-fig .an-q{width:136px}
+.ap2 .ini-fila>div>span{flex-basis:92px}
+.ap3 .an-q4>*{aspect-ratio:1/.68}
+.ap3 .an-q4 .thumb{width:44%}
+.ap3 .an-vs{margin:4px 0}
+.ap3 .ini-fig .an-q{width:104px}
+.ap3 .ini-fig .an-cai{width:30px;height:30px}
+.ap3 .ini-fig strong{margin-top:8px}
+.ap3 .ini-fila>div>span{flex-basis:72px}
+.ap3 .ini-fila small{margin-bottom:4px}
+.ap3 .ini-res{margin-top:6px;font-size:30px;line-height:34px}
+.ap3 .ini-bars p{height:32px}
+.ap4 .an-pq.solto{display:none}
+.ap4 .ini-fig .an-q{width:76px;border-radius:20px}
+.ap4 .ini-fila>div>span{flex-basis:56px}
+.ap4 .ini-corpo{padding:0}
+.ap4 .ini-fila small{margin-bottom:2px;font-size:15px;line-height:18px}
+.ap4 .ini-fila .v{margin-top:0;font-size:16px;line-height:20px}
+.ap4 .an-vs{margin:0}
+.ap4 .ini-res{margin-top:2px;font-size:26px;line-height:30px}
+/* "Teve Robux?": o número grande. */
+.ini-num{display:flex;align-items:center;justify-content:center;gap:10px;height:76px}
+.ini-num .an-i{width:32px;height:32px;color:var(--rap)}
+.ini-num input{flex:none;width:calc(var(--n)*29px + 6px);min-width:0;padding:0;border:0;outline:0;background:none;color:#fff;font:inherit;font-size:44px;font-weight:800;letter-spacing:-1px;-webkit-appearance:none}
+.ini-num input::placeholder{color:var(--sub);opacity:1}
+#jan .ini-num+.an-sol{margin:4px 0 0}
 `;
 }
 
-// <script> do diário: desenha as perguntas e a tela, e fala com o Scriptable
-// pela ponte (PONTE + 'diario?acao=sim|nao|apagar&id=..&r=..').
-// A página atualiza na hora; a resposta da ponte (window.receberDiario) confirma.
-// window.thAbrirDiario() abre a tela; window.thDiarioPendentes() diz quantas perguntas há.
-function script(dadosJson, ponteJson, miniJson) {
-  return `<script>
-(function(){
-  var PONTE = ${ponteJson};
-  var D = ${dadosJson};
-  var MINI = ${miniJson};
-  var aberta = null, apagarArmado = null, okTimer = null;
-  var rbx = {}, perguntaAberta = {};
-  function $(id){ return document.getElementById(id); }
-  if (!$('dia-secao') || !$('dia-pend')) return;
-  function esc(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
-  }
-  function fmt(n){ return String(Math.round(Math.abs(n))).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.'); }
-  function sinal(n){ n = Math.round(n); return (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(n); }
-  function cor(n){ n = Math.round(n); return n > 0 ? 'pos' : n < 0 ? 'neg' : 'sub'; }
-  // v8.29 (Mosaico): bloco cheio do resultado (verde, rosa ou neutro).
-  function fundo(n){ n = Math.round(n); return n > 0 ? 'dia-g' : n < 0 ? 'dia-p' : 'dia-z'; }
-  // De 100 mil para cima (com o sinal), o número diminui para caber no bloco.
-  function gr(n){ return Math.abs(Math.round(n)) >= 100000 ? ' dia-gr' : ''; }
-  // Tamanho das fotos pelo número de itens do lado.
-  function nc(l){ return l.length <= 1 ? 'n1' : l.length === 2 ? 'n2' : l.length <= 4 ? 'n3' : 'n5'; }
-  function icone(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
-  var SETA = icone('M4 12h15M13 5.5l6.5 6.5-6.5 6.5');
-  function seta(n, classe){ return '<span class="' + classe + (Math.round(n) < 0 ? ' p' : '') + '" aria-hidden="true">' + SETA + '</span>'; }
-  function soma(l){ var s = 0; for (var k = 0; k < l.length; k++) s += l[k].v || 0; return s; }
-  // v8.27.1: mesma conta do placar (value de hoje). v8.28.0: o Robux entra como
-  // foi digitado ("o que caiu ou saiu da conta", já sem a taxa): sem ×0,7 de novo.
-  function lucro(t){ return somaHoje(t.entrou) - somaHoje(t.saiu) + (t.robux || 0); }
-  function dois(n){ return (n < 10 ? '0' : '') + n; }
-  var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-  function quando(ms){
-    var x = new Date(ms), h = new Date();
-    var hora = dois(x.getHours()) + ':' + dois(x.getMinutes());
-    if (x.toDateString() === h.toDateString()) return 'hoje ' + hora;
-    return dois(x.getDate()) + '/' + dois(x.getMonth() + 1) + ' ' + hora;
-  }
-  function thumb(it){
-    var u = MINI[String(it.a)];
-    return u ? '<img class="thumb" src="' + esc(u) + '" alt="">' : '<span class="thumb"></span>';
-  }
-  // Miniaturas de um lado (todas; a linha quebra se precisar).
-  function mini(l){ return l.map(thumb).join(''); }
-  function ponte(q){
-    try {
-      var f = document.createElement('iframe');
-      f.style.display = 'none';
-      f.src = PONTE + 'diario?' + q + '&t=' + Date.now();
-      document.body.appendChild(f);
-      setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
-    } catch (e) {}
-  }
-  function robuxDe(id){
-    var r = rbx[id] || { modo: 'rec', txt: '' };
-    var n = parseInt(String(r.txt).replace(/\\D/g, ''), 10) || 0;
-    return r.modo === 'rec' ? n : -n;
-  }
+// Roda na página. D = paraPagina() ou null; MINI = { assetId: url }.
+function paginaDiario(A, D, MINI, PONTE) {
+  var T = window.thTrade;
+  var ic = A.ic;
+  D = D || { trades: [], pendentes: [] };
+  var per = 30;
+  var trades = [];
+  var X = null; // a trade sendo anotada: { r: [{ id }], d: [{ u, id }], rr, rd }
+  function $(id) { return document.getElementById(id); }
 
-  function lado(l, classe, rotulo){
-    return '<div class="dia-lado ' + classe + '"><div class="dia-rot"><span>' + rotulo + '</span><span>' + fmt(somaHoje(l)) + '</span></div>' +
-      l.map(function(it){
-        return '<div class="dia-it">' + thumb(it) + '<span class="nome">' + esc(it.n) + '</span><span class="v">' + fmt(vHoje(it)) + '</span></div>';
-      }).join('') + '</div>';
+  // Uma trade guardada com os values de hoje. g = o que ele ganhou.
+  function item(x) {
+    var i = T.item(x.a, x.n);
+    if (!TH_D.catalogo[x.a]) i.rap = i.vb = x.v || 0;
+    return i;
   }
+  function pronta(t) {
+    var r = T.montar({ dou: t.saiu.map(item), rec: t.entrou.map(item), rd: Math.max(0, -(t.robux || 0)), rr: Math.max(0, t.robux || 0), liq: true });
+    r.id = t.id;
+    r.data = t.data;
+    r.g = r.tr.value - r.td.value;
+    // No Diário a cor é a do ganho.
+    r.v = { nivel: r.g < 0 ? 1 : 3 };
+    return r;
+  }
+  function ganho(g) { return ic('x') + '<b>' + A.sinal(g) + fmtNum(Math.abs(g)) + '</b>'; }
+  function cor(g) { return g < 0 ? 'neg' : 'pos'; }
 
-  // ---------- Perguntas (topo do Inventário) ----------
-  function cartao(p){
-    var r = rbx[p.id] || (rbx[p.id] = { modo: 'rec', txt: '' });
-    var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(p.id);
-    var ab = !!perguntaAberta[p.id];
-    var sq = function(l, r){ return l.map(function(it){ return '<span class="dq-sq' + r + '">' + thumb(it) + '</span>'; }).join(''); };
-    var h = '<div class="dia-q dq' + (ab ? ' aberta' : '') + '" data-id="' + p.id + '">' +
-      '<button type="button" class="dq-lin dia-b0" data-abrir-p="1" aria-expanded="' + ab + '">' +
-      '<span class="dq-txt"><b>Você fez esta trade?<small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></b>' +
-      '<span class="dq-fs" aria-label="Dou ' + p.saiu.length + ', recebo ' + p.entrou.length + '">' + sq(p.saiu, '') + seta(dif, 'dq-seta') + sq(p.entrou, ' r') + '</span></span>' +
-      '<span class="dq-dif ' + fundo(dif) + '"><b class="dia-num">' + sinal(dif) + '</b><small>value de hoje</small></span>' +
-      '<span class="dq-chev" aria-hidden="true">›</span></button>';
-    if (ab) {
-      h += '<div class="dq-det">' + lado(p.saiu, 'dou', 'Dou') + lado(p.entrou, 'rec', 'Recebo') + robuxCampo('dia-r-', p, r) + '</div>';
-    }
-    return h + botoesPergunta() + '</div>';
+  // ---------- Ponte: uma mudança por vez; volta(true) quando o iPhone gravou ----------
+  var fila = [];
+  function pedir(q, volta) {
+    var p = { volta: volta, t: setTimeout(function () { receber({ erro: 'sem resposta' }); }, 20000) };
+    fila.push(p);
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = PONTE + 'diario?' + q + '&t=' + Date.now();
+    document.body.appendChild(f);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
   }
-  // v7.9 (DI-2): a pergunta é a mesma no Perfil e no Diário: "Dei / Recebi" em
-  // tudo (itens e Robux) e os botões na mesma ordem ("Sim, fiz" à esquerda,
-  // como no Perfil), para o dedo acostumado não errar.
-  function robuxCampo(pref, p, r){
-    return '<div class="dia-rbx"><label for="' + pref + p.id + '">Robux <small>(opcional: o que caiu ou saiu da conta)</small></label>' +
-      '<div class="dia-rbx-lin"><div class="seg"><button type="button" data-modo="dei" class="' + (r.modo === 'dei' ? 'on' : '') + '">Dou</button>' +
-      '<button type="button" data-modo="rec" class="' + (r.modo === 'rec' ? 'on' : '') + '">Recebo</button></div>' +
-      '<input id="' + pref + p.id + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(r.txt) + '"></div></div>';
-  }
-  function botoesPergunta(){
-    return '<div class="dia-bts"><button type="button" class="btn" data-acao="sim">Sim, fiz</button><button type="button" class="btn sec" data-acao="nao">Não foi trade</button></div>';
-  }
-  function desenharPerguntas(){
-    $('dia-pend').innerHTML = D.pendentes.map(cartao).join('');
-  }
-  // v7.0: a mesma pergunta na tela do Diário, como duelo Dei | Recebi.
-  function nomes(l){ return l.map(function(it){ return esc(it.n); }).join(', '); }
-  function duelo(p){
-    var r = rbx[p.id] || (rbx[p.id] = { modo: 'rec', txt: '' });
-    var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(p.id);
-    var ladoD = function(l, r, rot){
-      return '<div class="dd-l' + r + ' ' + nc(l) + '"><small class="dia-quem">' + rot + '</small><div class="dd-fts">' + mini(l) + '</div>' +
-        '<b class="dia-num">' + fmt(soma(l)) + '</b><span class="dd-n">' + nomes(l) + '</span></div>';
-    };
-    return '<div class="dia-q dd" data-id="' + p.id + '">' +
-      '<div class="dd-cab"><b>Você fez esta trade?</b><small>' + esc(quando(p.data)) + (p.partes > 1 ? ' · ' + p.partes + ' consultas' : p.origem === 'widget' ? ' · pelo widget' : '') + '</small></div>' +
-      '<div class="dd-duo">' + ladoD(p.saiu, '', 'Dou') + ladoD(p.entrou, ' r', 'Recebo') + seta(dif, 'dia-seta') + '</div>' +
-      '<div class="dd-dif ' + fundo(dif) + '"><span>Pelo value de hoje</span><b class="dia-num">' + sinal(dif) + '</b></div>' +
-      robuxCampo('dt-r-', p, r) + botoesPergunta() + '</div>';
-  }
-
-  // ---------- Tela do Diário ----------
-  // Lucro acumulado da trade mais antiga até hoje (área + linha + pontos), no
-  // estilo do gráfico da tela do item. Cores por style (var() em atributo de SVG
-  // não é garantido no WebKit).
-  function grafico(serie){
-    var W = 320, H = 110, E = 2, BAIXO = H + 18;
-    var t0 = serie[0][0], t1 = serie[serie.length - 1][0];
-    var lo = 0, hi = 0;
-    serie.forEach(function(p){ if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; });
-    if (hi === lo) hi = lo + 1;
-    function x(t){ return E + ((t - t0) / (t1 - t0 || 1)) * (W - 2 * E); }
-    function y(v){ return 8 + (1 - (v - lo) / (hi - lo)) * (H - 16); }
-    function cs(v){ return v < 0 ? 'var(--neg)' : 'var(--pos)'; }
-    var y0 = y(0).toFixed(1);
-    var linha = '';
-    serie.forEach(function(p, k){ linha += (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1); });
-    var area = linha + 'L' + x(t1).toFixed(1) + ' ' + y(0).toFixed(1) + 'L' + x(t0).toFixed(1) + ' ' + y(0).toFixed(1) + 'Z';
-    var ult = serie[serie.length - 1];
-    var txt = 'font-size="10" style="fill:var(--sub)"';
-    function dc(t){ var d = new Date(t); return dois(d.getDate()) + '/' + dois(d.getMonth() + 1); }
-    return '<svg viewBox="0 0 ' + W + ' ' + BAIXO + '" role="img" aria-label="Gráfico do lucro acumulado">' +
-      '<defs><clipPath id="dia-cp"><rect x="0" y="0" width="' + W + '" height="' + y0 + '"/></clipPath>' +
-      '<clipPath id="dia-cn"><rect x="0" y="' + y0 + '" width="' + W + '" height="' + (BAIXO - y(0)).toFixed(1) + '"/></clipPath></defs>' +
-      '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" style="stroke:var(--sub);opacity:.45" stroke-dasharray="3 3"/>' +
-      '<path d="' + area + '" clip-path="url(#dia-cp)" style="fill:var(--pos);opacity:.14"/>' +
-      '<path d="' + area + '" clip-path="url(#dia-cn)" style="fill:var(--neg);opacity:.14"/>' +
-      '<path d="' + linha + '" clip-path="url(#dia-cp)" style="fill:none;stroke:var(--pos)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
-      '<path d="' + linha + '" clip-path="url(#dia-cn)" style="fill:none;stroke:var(--neg)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
-      (serie.length <= 16 ? serie.slice(1, -1).map(function(p){ return '<circle cx="' + x(p[0]).toFixed(1) + '" cy="' + y(p[1]).toFixed(1) + '" r="2.5" style="fill:' + cs(p[1]) + '"/>'; }).join('') : '') +
-      '<circle cx="' + x(ult[0]).toFixed(1) + '" cy="' + y(ult[1]).toFixed(1) + '" r="4" style="fill:' + cs(ult[1]) + ';stroke:var(--card)" stroke-width="2"/>' +
-      '<text x="' + (x(ult[0]) - 6).toFixed(1) + '" y="' + (y(ult[1]) - 8).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="700" style="fill:' + cs(ult[1]) + '">' + sinal(ult[1]) + '</text>' +
-      '<text x="' + E + '" y="' + (y(0) - 3).toFixed(1) + '" font-size="10" style="fill:var(--sub)">0</text>' +
-      '<text x="' + E + '" y="' + (BAIXO - 1) + '" ' + txt + '>' + dc(t0) + '</text>' +
-      '<text x="' + (W - E) + '" y="' + (BAIXO - 1) + '" text-anchor="end" ' + txt + '>' + dc(t1) + '</text></svg>';
-  }
-  // ---------- Placar de lucro (v8.10, protótipo P3) ----------
-  // Recebo − Dou pelo value de HOJE de cada item (h; sem preço hoje, o value
-  // guardado v), inclusive nas trades à mão. Robux como foi digitado (o que caiu
-  // ou saiu da conta, já sem taxa). % = lucro ÷ total do Dou no período.
-  var PERIODOS = { '7d': 7, '30d': 30, 'tudo': 0 };
-  var periodo = '30d';
-  try { var pg = localStorage.getItem('th-dia-placar'); if (PERIODOS[pg] != null) periodo = pg; } catch (e) {}
-  function vHoje(it){ return typeof it.h === 'number' ? it.h : (it.v || 0); }
-  function somaHoje(l){ var s = 0; for (var k = 0; k < l.length; k++) s += vHoje(l[k]); return s; }
-  function placar(){
-    var dias = PERIODOS[periodo];
-    var desde = dias ? Date.now() - dias * 86400000 : -Infinity;
-    var luc = 0, dou = 0, n = 0;
-    D.trades.forEach(function(t){
-      if (!(t.data >= desde)) return;
-      luc += lucro(t);
-      dou += somaHoje(t.saiu);
-      n++;
-    });
-    // DD-16: as trades que passaram do limite de 500 só existem como soma.
-    if (!dias && D.arquivo && D.arquivo.n) { luc += D.arquivo.lucro || 0; dou += D.arquivo.dou || 0; n += D.arquivo.n; }
-    var pct = n && dou > 0 ? Math.abs(luc / dou * 100).toFixed(1).replace('.', ',') + '%' : '';
-    var sobe = !n || Math.round(luc) === 0 ? '' : luc > 0 ? '▲ ' : '▼ ';
-    var chips = ['7d', '30d', 'tudo'].map(function(p){
-      return '<button type="button" class="dp-chip' + (p === periodo ? ' on' : '') + '" data-periodo="' + p + '" aria-pressed="' + (p === periodo) + '">' + (p === 'tudo' ? 'Tudo' : p) + '</button>';
-    }).join('');
-    // v8.29 (Mosaico): bloco cheio com o lucro do período; o % ao lado; os 3 períodos embaixo.
-    var rotulo = !n ? (dias ? 'Nenhuma trade nos últimos ' + dias + ' dias' : 'Nenhuma trade ainda') : dias ? 'Lucro em ' + dias + ' dias' : 'Lucro de todas as trades';
-    return '<div class="dp-mos" role="group" aria-label="Período do lucro"><div class="dp-luc ' + (n ? fundo(luc) : 'dia-z') + '">' +
-      '<div class="dp-t"><small>' + rotulo + '</small><b class="dia-num' + gr(luc) + '">' + (n ? sinal(luc) : '—') + '</b></div>' +
-      (pct ? '<div class="dp-pct"><strong>' + sobe + pct + '</strong>sobre o que deu</div>' : '') + '</div>' + chips + '</div>';
-  }
-  function desenharSecao(){
-    if (D.ilegivel) {
-      $('dia-secao').innerHTML = '<div class="dia-vazio erro"><b>O Diário não abriu</b><span>O arquivo das trades está ilegível, e a cópia também. Nada foi apagado, e o app não grava nada por cima enquanto estiver assim.</span>' +
-        '<span>Feche e abra o app. Se continuar, toque em Ajustes > Diagnóstico > Copiar diagnóstico.</span></div>';
-      return;
-    }
-    var l = D.trades;
-    var n = l.length;
-    // O gráfico, os 4 números e a lista seguem o período do placar.
-    var diasP = PERIODOS[periodo];
-    var desdeP = diasP ? Date.now() - diasP * 86400000 : -Infinity;
-    var lp = l.filter(function(t){ return t.data >= desdeP; });
-    var np2 = lp.length;
-    var total = 0, melhor = -Infinity, pior = Infinity, ganhou = 0;
-    lp.forEach(function(t){ var x = lucro(t); total += x; if (x > melhor) melhor = x; if (x < pior) pior = x; if (Math.round(x) > 0) ganhou++; });
-    // v8.10 (protótipo P3): o placar do período fica no topo, no lugar do antigo "Lucro até hoje".
-    var np = D.pendentes.length;
-    var h = (!n && !np) ? '' : placar();
-    // v7.0: as perguntas são respondidas aqui mesmo, como duelos.
-    if (np) h += D.pendentes.map(duelo).join('');
-    if (np2) {
-      // D.trades vem da mais nova para a mais antiga. Em "Tudo", começa da soma das
-      // trades guardadas só como total (DD-16), igual ao placar.
-      var arq = !diasP && D.arquivo && D.arquivo.n ? D.arquivo : null;
-      var acc = arq ? arq.lucro || 0 : 0;
-      var media = (total + acc) / (np2 + (arq ? arq.n : 0));
-      var antigas = lp.slice().reverse(), serie = [[antigas[0].data - 86400000, acc]];
-      antigas.forEach(function(t){ acc += lucro(t); serie.push([t.data, acc]); });
-      // v8.29 (Mosaico): gráfico em cima e os 4 números em blocos 2 × 2.
-      var st = function(ic, d, rot, val, classe){
-        return '<div class="dia-st"><span class="dia-ic ' + ic + '">' + icone(d) + '</span><div><small>' + rot + '</small><b class="dia-num ' + classe + '">' + val + '</b></div></div>';
-      };
-      h += '<div class="dia-bento"><div class="dia-gf"><small>Lucro acumulado</small>' + grafico(serie) + '</div>' +
-        st('g', 'M12 20V6M5.5 12 12 5.5l6.5 6.5', 'Melhor', sinal(melhor), cor(melhor) + gr(melhor)) +
-        st('p', 'M12 4v14M5.5 12l6.5 6.5 6.5-6.5', 'Pior', sinal(pior), cor(pior) + gr(pior)) +
-        st('b', 'M4 16l5-5 4 4 7-8', 'Média', sinal(media), cor(media) + gr(media)) +
-        st('l', 'M5 12.5l4.5 4.5L19 7.5', 'Com lucro', ganhou + ' de ' + np2, '') + '</div>';
-    }
-    if (n && !np2) {
-      h += '<div class="dia-vazio"><b>Nenhuma trade nestes ' + diasP + ' dias</b><span>Toque em Tudo para ver ' + (n === 1 ? 'a trade guardada.' : 'as ' + n + ' trades guardadas.') + '</span></div>';
-    }
-    if (np2) {
-      // v8.29 (Mosaico): cada trade = Dou | Recebo (fotos e soma) em cima; data e
-      // Robux à esquerda e o resultado num bloco cheio à direita, embaixo.
-      // O toque mostra os itens e "Apagar do diário" (o 2º toque apaga).
-      h += '<div class="dia-trs">' + lp.map(function(t){
-        var lu = lucro(t);
-        var x = new Date(t.data);
-        var rb = t.robux ? (t.robux > 0 ? 'Recebo ' : 'Dou ') + fmt(Math.abs(t.robux)) + ' Robux' : 'sem Robux';
-        return '<div class="dt-tr"><button type="button" class="dt-ab dia-b0" data-abrir="' + t.id + '" aria-expanded="' + (aberta === t.id) + '">' +
-          '<span class="dt-mos"><span class="dt-l ' + nc(t.saiu) + '"><small class="dia-quem">Dou</small><span class="m">' + mini(t.saiu) + '</span><b class="dia-num">' + fmt(somaHoje(t.saiu)) + '</b></span>' +
-          '<span class="dt-l r ' + nc(t.entrou) + '"><small class="dia-quem">Recebo</small><span class="m">' + mini(t.entrou) + '</span><b class="dia-num">' + fmt(somaHoje(t.entrou)) + '</b></span>' +
-          seta(lu, 'dia-seta') +
-          '<span class="dt-d"><b>' + x.getDate() + ' ' + MESES[x.getMonth()] + (t.manual ? '<i class="dt-tag">à mão</i>' : '') + '</b><small>' + rb + '</small></span>' +
-          '<span class="dt-g ' + fundo(lu) + '"><span>' + (Math.round(lu) < 0 ? 'perda' : 'lucro') + '</span><b class="dia-num' + gr(lu) + '">' + sinal(lu) + '</b></span></span></button>' +
-          (aberta === t.id ? (t.saiu.length ? lado(t.saiu, 'dou', 'Dou') : '') + (t.entrou.length ? lado(t.entrou, 'rec', 'Recebo') : '') : '') +
-          // Trade à mão recém-salva (id < 0) só pode ser apagada depois que a ponte devolve o id.
-          (aberta === t.id && t.id > 0 ? '<button type="button" class="dia-apagar" data-apagar="' + t.id + '">' + (apagarArmado ? 'Toque de novo para apagar' : 'Apagar do diário') + '</button>' : '') +
-          '</div>';
-      }).join('') + '</div>';
-    }
-    if (n || np) {
-      h += '<p class="nota">Lucro = value de hoje do que entrou − do que saiu + Robux que caiu ou saiu da conta. Toque numa trade para ver os itens. Mais detalhes na Ajuda.</p>';
-    } else {
-      h += '<div class="dia-vazio"><b>Nenhuma trade ainda</b><span>' + (D.comecou
-        ? 'O app compara os seus itens a cada consulta (painel e widget). Quando itens saírem e outros entrarem, ele pergunta no Início se foi uma trade. Para registrar uma trade antiga, toque no + lá em cima.'
-        : 'A partir desta abertura o app passa a acompanhar os seus itens. Quando itens saírem e outros entrarem, ele pergunta no Início se foi uma trade.') + '</span></div>';
-    }
-    $('dia-secao').innerHTML = h;
-  }
-  function tudo(){
-    // v8.10: o "+" da trade antiga só aparece depois que o Diário começou nesta conta.
-    var mais = $('td-mais');
-    if (mais) mais.classList.toggle('oculto', !D.comecou);
-    desenharPerguntas();
-    desenharSecao();
-  }
-  // O último estado confirmado pelo arquivo: se a ponte recusar, a tela volta para ele.
-  var certo = { trades: D.trades.slice(), pendentes: D.pendentes.slice() };
-  // Aviso por cima de qualquer tela (o do topo do Perfil não aparece com o Diário aberto).
-  var toastTimer = null;
-  function avisoErro(txt){
-    var t = $('dia-toast');
-    if (!t) {
-      t = document.createElement('div');
-      t.id = 'dia-toast';
-      t.className = 'an-toast';
-      t.setAttribute('role', 'alert');
-      document.body.appendChild(t);
-    }
-    t.textContent = txt;
-    t.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 4000);
-  }
-
-  function avisoOk(txt){
-    var el = $('dia-ok');
-    el.textContent = txt;
-    el.classList.remove('oculto');
-    clearTimeout(okTimer);
-    okTimer = setTimeout(function(){ el.classList.add('oculto'); }, 4000);
-  }
-
-  function abrirTela(){
-    aberta = null;
-    desenharSecao();
-    var t = $('tela-dia');
-    t.classList.remove('oculto');
-    t.scrollTop = 0;
-    document.documentElement.classList.add('ti-aberta');
-  }
-  function fecharTela(){
-    $('tela-dia').classList.add('oculto');
-    document.documentElement.classList.remove('ti-aberta');
-  }
-  window.thAbrirDiario = abrirTela;
-  window.thDiarioPendentes = function(){ return D.pendentes.length; };
-  $('td-voltar').addEventListener('click', fecharTela);
-
-  // v7.0: as perguntas são respondidas no topo do Inventário (curtas) e na tela
-  // do Diário (duelo). As duas usam as mesmas regras.
-  function tocarPergunta(ev){
-    var card = ev.target.closest('.dia-q');
-    if (!card) return false;
-    var id = Number(card.getAttribute('data-id'));
-    var b = ev.target.closest('button');
-    if (!b) return true;
-    if (b.getAttribute('data-abrir-p')) {
-      perguntaAberta[id] = !perguntaAberta[id];
-      desenharPerguntas();
-      return true;
-    }
-    var modo = b.getAttribute('data-modo');
-    if (modo) {
-      rbx[id] = rbx[id] || { modo: 'rec', txt: '' };
-      rbx[id].modo = modo;
-      desenharPerguntas();
-      desenharSecao();
-      return true;
-    }
-    var acao = b.getAttribute('data-acao');
-    if (!acao) return true;
-    var p = null, k;
-    for (k = 0; k < D.pendentes.length; k++) if (D.pendentes[k].id === id) { p = D.pendentes[k]; break; }
-    if (!p) return true;
-    D.pendentes.splice(k, 1);
-    if (acao === 'sim') {
-      var r = robuxDe(id);
-      D.trades.unshift({ id: p.id, data: p.data, saiu: p.saiu, entrou: p.entrou, robux: r });
-      ponte('acao=sim&id=' + id + '&r=' + r);
-      avisoOk('Trade salva no Diário (Trades > Diário).');
-    } else {
-      ponte('acao=nao&id=' + id);
-    }
-    delete rbx[id];
-    delete perguntaAberta[id];
-    tudo();
-    return true;
-  }
-  $('dia-pend').addEventListener('click', tocarPergunta);
-  function digitarRobux(ev){
-    var card = ev.target.closest('.dia-q');
-    if (!card || ev.target.tagName !== 'INPUT') return;
-    var id = Number(card.getAttribute('data-id'));
-    var limpo = ev.target.value.replace(/\\D/g, '').slice(0, 9);
-    if (limpo !== ev.target.value) ev.target.value = limpo;
-    rbx[id] = rbx[id] || { modo: 'rec', txt: '' };
-    rbx[id].txt = limpo;
-    var p = null;
-    for (var k = 0; k < D.pendentes.length; k++) if (D.pendentes[k].id === id) p = D.pendentes[k];
-    if (!p) return;
-    var dif = soma(p.entrou) - soma(p.saiu) + robuxDe(id);
-    // v8.29 (Mosaico): o bloco do resultado muda de cor junto (e a seta).
-    var bl = card.querySelector('.dq-dif, .dd-dif');
-    if (!bl) return;
-    bl.className = bl.className.split(' ')[0] + ' ' + fundo(dif);
-    var el = bl.querySelector('b');
-    if (el) el.textContent = sinal(dif);
-    var sa = card.querySelector('.dq-seta, .dia-seta');
-    if (sa) sa.classList.toggle('p', Math.round(dif) < 0);
-  }
-  $('dia-pend').addEventListener('input', digitarRobux);
-  $('dia-secao').addEventListener('input', digitarRobux);
-  $('dia-secao').addEventListener('click', function(ev){
-    if (ev.target.closest('.dia-q') && tocarPergunta(ev)) return;
-    var b = ev.target.closest('button');
-    if (!b) return;
-    var per = b.getAttribute('data-periodo');
-    if (per && PERIODOS[per] != null) {
-      periodo = per;
-      try { localStorage.setItem('th-dia-placar', per); } catch (e) {}
-      desenharSecao();
-      return;
-    }
-    var ap = b.getAttribute('data-apagar');
-    if (ap) {
-      // Apagar pede um segundo toque (sem confirm(), que pode não existir no Scriptable).
-      if (!apagarArmado) {
-        apagarArmado = setTimeout(function(){ apagarArmado = null; desenharSecao(); }, 3000);
-        desenharSecao();
-        return;
-      }
-      clearTimeout(apagarArmado);
-      apagarArmado = null;
-      var id = Number(ap);
-      D.trades = D.trades.filter(function(t){ return t.id !== id; });
-      aberta = null;
-      ponte('acao=apagar&id=' + id);
-      tudo();
-      return;
-    }
-    var ab = b.getAttribute('data-abrir');
-    if (ab) {
-      ab = Number(ab);
-      aberta = aberta === ab ? null : ab;
-      clearTimeout(apagarArmado);
-      apagarArmado = null;
-      desenharSecao();
-    }
-  });
-
-  // ---------- Trade antiga à mão (v8.10, protótipo T2) ----------
-  // Busca no catálogo = a mesma folha do Avaliar (window.thBuscarItem).
-  // Cada item entra com o value de hoje (sem value, o RAP); tocar no número
-  // abre um campo para pôr o value da época. Robux: como no Diário, o que caiu
-  // (Recebo) ou saiu (Dou) da conta, do jeito que a pessoa digitar.
-  var MAX_LADO = ${MAX_ITENS_EVENTO};
-  var man = null;
-  function hojeTxt(){ var h = new Date(); return h.getFullYear() + '-' + dois(h.getMonth() + 1) + '-' + dois(h.getDate()); }
-  function manVazia(){ return { data: hojeTxt(), saiu: [], entrou: [], rDou: '', rRec: '', editando: null, erro: '' }; }
-  function soNum(s){ return String(s == null ? '' : s).replace(/\\D/g, '').slice(0, 11); }
-  // Robux com até 8 dígitos (o arquivo zera acima de 100 milhões).
-  function manRobux(){ return (parseInt(man.rRec, 10) || 0) - (parseInt(man.rDou, 10) || 0); }
-  function manLado(lado, rotulo, chaveR, idR){
-    var l = man[lado];
-    var h = '<div class="dm-lado"><div class="dm-rot"><b>' + rotulo + '</b><span class="dia-num">' + fmt(soma(l)) + '</span></div>';
-    l.forEach(function(it, k){
-      var ed = man.editando && man.editando.lado === lado && man.editando.k === k;
-      h += '<div class="dm-it">' + thumb(it) + '<span class="nome">' + esc(it.n) + '</span>' +
-        (ed
-          ? '<input id="dm-ed" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Value de ' + esc(it.n) + '" value="' + (it.v || '') + '">'
-          : '<button type="button" class="dm-val' + (it.v > 0 ? '' : ' falta') + '" data-ed="' + lado + ':' + k + '" aria-label="Mudar o value de ' + esc(it.n) + '">' + (it.v > 0 ? fmt(it.v) : 'value?') + '</button>') +
-        '<button type="button" class="dm-x" data-tira="' + lado + ':' + k + '" aria-label="Tirar ' + esc(it.n) + '">×</button></div>';
-    });
-    h += '<div class="dm-rbx"><label for="' + idR + '">Robux</label><input id="' + idR + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(man[chaveR]) + '"></div>';
-    h += '<button type="button" class="dm-add" data-add="' + lado + '"' + (l.length >= MAX_LADO ? ' disabled' : '') + '>+ Adicionar</button></div>';
-    return h;
-  }
-  function manLucro(){ return soma(man.entrou) - soma(man.saiu) + manRobux(); }
-  function desenharMan(){
-    var lu = manLucro();
-    var ativo = document.activeElement && document.activeElement.id;
-    $('dm-corpo').innerHTML =
-      '<div class="dm-lin"><label for="dm-data">Data</label><input id="dm-data" type="date" min="2006-01-01" max="' + hojeTxt() + '" value="' + esc(man.data) + '"></div>' +
-      manLado('saiu', 'Dou', 'rDou', 'dm-rdou') + manLado('entrou', 'Recebo', 'rRec', 'dm-rrec') +
-      '<div class="dm-tot ' + fundo(lu) + '"><span>Lucro</span><b id="dm-lucro" class="dia-num">' + sinal(lu) + '</b></div>' +
-      '<p class="dm-erro" id="dm-erro" role="alert">' + esc(man.erro) + '</p>';
-    var ed = $('dm-ed');
-    if (ed) { ed.focus(); try { ed.select(); } catch (e) {} }
-    else if (ativo === 'dm-rdou' || ativo === 'dm-rrec') $(ativo).focus();
-  }
-  function atualizarTotaisMan(){
-    var lu = manLucro(), el = $('dm-lucro');
-    if (el) { el.textContent = sinal(lu); el.parentNode.className = 'dm-tot ' + fundo(lu); }
-  }
-  function abrirMan(){
-    man = manVazia();
-    desenharMan();
-    var t = $('tela-dman');
-    t.classList.remove('oculto');
-    t.scrollTop = 0;
-  }
-  function fecharMan(){
-    $('tela-dman').classList.add('oculto');
-    man = null;
-  }
-  // Fecha o campo do value: vazio, zero ou letras voltam ao número de antes.
-  // Só guarda o número (sem redesenhar): usado no pointerdown de um botão,
-  // para a tela não mudar por baixo do dedo antes do clique.
-  function confirmarEdicao(){
-    if (!man || !man.editando) return false;
-    var e = man.editando;
-    man.editando = null;
-    var n = parseInt(e.txt, 10) || 0;
-    var it = man[e.lado][e.k];
-    if (it && n > 0) it.v = n;
-    return true;
-  }
-  function fecharEdicao(){
-    if (confirmarEdicao()) desenharMan();
-  }
-  var ultimaMan = null;
-  function salvarMan(){
-    if (!man) return;
-    fecharEdicao();
-    man.erro = '';
-    var falta = man.saiu.concat(man.entrou).filter(function(it){ return !(it.v > 0); })[0];
-    if (!man.saiu.length && !man.entrou.length) man.erro = 'Adicione pelo menos 1 item.';
-    else if (falta) man.erro = 'Falta o value de ' + falta.n + '.';
-    else if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(man.data)) man.erro = 'Escolha a data.';
-    else if (man.data > hojeTxt()) man.erro = 'A data não pode ser no futuro.';
-    else if (man.data < '2006-01-02') man.erro = 'Escolha uma data a partir de 2006.';
-    if (man.erro) { desenharMan(); return; }
-    var p = man.data.split('-');
-    var data = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0).getTime();
-    var r = manRobux();
-    var lista = function(l){ return l.map(function(it){ return it.a + ':' + it.v; }).join(','); };
-    var copia = function(it){ return { a: it.a, n: it.n, v: it.v, h: it.h }; };
-    var t = { id: -Date.now(), data: data, manual: true, saiu: man.saiu.map(copia), entrou: man.entrou.map(copia), robux: r };
-    // A página mostra na hora (em ordem de data); a resposta da ponte traz o id de verdade.
-    D.trades.push(t);
-    D.trades.sort(function(x, y){ return y.data - x.data; });
-    // Guarda o que foi digitado: se a ponte recusar, a tela reabre com tudo.
-    ultimaMan = man;
-    ponte('acao=manual&d=' + data + '&r=' + r + '&s=' + lista(man.saiu) + '&e=' + lista(man.entrou));
-    fecharMan();
-    aberta = null;
-    // Trade de antes do período aberto: mostra "Tudo", senão ela sumiria ao salvar.
-    if (PERIODOS[periodo] && data < Date.now() - PERIODOS[periodo] * 86400000) periodo = 'tudo';
-    tudo();
-  }
-  $('td-mais').addEventListener('click', abrirMan);
-  $('dm-voltar').addEventListener('click', fecharMan);
-  $('dm-salvar').addEventListener('click', salvarMan);
-  $('dm-corpo').addEventListener('click', function(ev){
-    if (!man) return;
-    var b = ev.target.closest('button');
-    if (!b) return;
-    var add = b.getAttribute('data-add');
-    if (add) {
-      fecharEdicao();
-      if (man[add].length >= MAX_LADO) return;
-      if (!window.thBuscarItem) { man.erro = 'A busca de itens não carregou. Abra o app de novo.'; desenharMan(); return; }
-      window.thBuscarItem('Adicionar em ' + (add === 'saiu' ? 'Dou' : 'Recebo'), function(i){
-        if (!man || man[add].length >= MAX_LADO) return;
-        var v = i.value != null && i.value > 0 ? i.value : (i.rap > 0 ? i.rap : 0);
-        if (i.thumb && !MINI[String(i.id)]) MINI[String(i.id)] = i.thumb;
-        // h = value de hoje (o mesmo do catálogo que paraPagina usa), para o placar; v pode virar o da época.
-        man[add].push({ a: Number(i.id), n: i.nome, v: v, h: v > 0 ? v : null });
-        man.erro = '';
-        desenharMan();
-      });
-      return;
-    }
-    var ed = b.getAttribute('data-ed');
-    if (ed) {
-      fecharEdicao();
-      var pe = ed.split(':');
-      var alvo = man[pe[0]][Number(pe[1])];
-      man.editando = { lado: pe[0], k: Number(pe[1]), txt: alvo && alvo.v > 0 ? String(alvo.v) : '' };
-      desenharMan();
-      return;
-    }
-    var tira = b.getAttribute('data-tira');
-    if (tira) {
-      fecharEdicao();
-      var pt = tira.split(':');
-      man[pt[0]].splice(Number(pt[1]), 1);
-      desenharMan();
-    }
-  });
-  $('dm-corpo').addEventListener('input', function(ev){
-    if (!man) return;
-    var el = ev.target;
-    if (el.id === 'dm-data') { man.data = el.value; return; }
-    var limpo = soNum(el.value);
-    if (limpo !== el.value) el.value = limpo;
-    if (el.id === 'dm-ed') { if (man.editando) man.editando.txt = limpo; return; }
-    if (limpo.length > 8) { limpo = limpo.slice(0, 8); el.value = limpo; }
-    if (el.id === 'dm-rdou') man.rDou = limpo;
-    else if (el.id === 'dm-rrec') man.rRec = limpo;
-    else return;
-    atualizarTotaisMan();
-  });
-  // Toque num botão (da tela ou do rodapé) com o campo do value aberto: guarda o
-  // número já no pointerdown, sem redesenhar; o clique do botão redesenha.
-  function pointerBotao(ev){
-    if (ev.target.closest('button')) confirmarEdicao();
-  }
-  $('dm-corpo').addEventListener('pointerdown', pointerBotao);
-  $('tela-dman').querySelector('.ti-pe').addEventListener('pointerdown', pointerBotao);
-  $('dm-corpo').addEventListener('change', function(ev){
-    if (man && ev.target.id === 'dm-data') man.data = ev.target.value;
-  });
-  // O campo do value fecha ao sair dele ou no "Ir" do teclado.
-  $('dm-corpo').addEventListener('focusout', function(ev){
-    // Espera um pouco: se o toque foi num botão da tela, o clique dele fecha o campo antes.
-    if (ev.target.id === 'dm-ed') setTimeout(function(){ if (man && man.editando && document.activeElement !== $('dm-ed')) fecharEdicao(); }, 300);
-  });
-  $('dm-corpo').addEventListener('keydown', function(ev){
-    if (ev.target.id === 'dm-ed' && ev.key === 'Enter') { ev.preventDefault(); fecharEdicao(); }
-  });
-
-  // Resposta da ponte: o estado gravado no arquivo (confirma o que a página fez).
-  window.receberDiario = function(res){
+  function receber(res) {
+    var p = fila.shift();
+    if (p) clearTimeout(p.t);
     if (!res || res.erro) {
-      var msg = res && res.erro ? res.erro : 'resposta vazia';
-      var diag = $('diag-diario');
-      if (diag) diag.textContent = 'Diário: ' + msg;
-      // Não gravou: a tela volta ao que está no arquivo (a pergunta ou a trade reaparece).
-      D.trades = certo.trades.slice();
-      D.pendentes = certo.pendentes.slice();
-      aberta = null;
-      $('dia-ok').classList.add('oculto');
-      tudo();
-      // v8.10: trade à mão recusada: a tela reabre com o que foi digitado.
-      if (ultimaMan) {
-        man = ultimaMan;
-        ultimaMan = null;
-        man.editando = null;
-        man.erro = 'Não salvou: ' + msg + '.';
-        desenharMan();
-        $('tela-dman').classList.remove('oculto');
-      } else avisoErro('Não gravou no Diário. Tente de novo.');
+      window.thMsg('Não deu para guardar agora', null, true);
       return;
     }
-    ultimaMan = null;
-    certo = { trades: (res.trades || D.trades).slice(), pendentes: (res.pendentes || []).slice() };
-    D.ilegivel = !!res.ilegivel;
-    // Não traz de volta perguntas que a pessoa já respondeu nesta tela.
-    D.trades = res.trades || D.trades;
-    var ids = {};
-    for (var k = 0; k < D.pendentes.length; k++) ids[D.pendentes[k].id] = 1;
-    D.pendentes = (res.pendentes || []).filter(function(p){ return ids[p.id]; });
-    D.comecou = res.comecou;
-    if ('arquivo' in res) D.arquivo = res.arquivo;
-    tudo();
+    D = res;
+    desenhar();
+    if (window.thInicioMudou) window.thInicioMudou();
+    if (p && p.volta) p.volta();
+  }
+  window.receberDiario = receber;
+  function desfazer() { pedir('acao=desfazer'); }
+  // A pergunta do Início ("Você fez esta trade?").
+  window.thDiario = {
+    pergunta: function () { return D.pendentes.length ? pronta(D.pendentes[D.pendentes.length - 1]) : null; },
+    responder: function (id, sim, robux) {
+      pedir('acao=' + (sim ? 'sim' : 'nao') + '&id=' + id + '&r=' + (robux || 0), function () {
+        if (sim) window.thFesta();
+        window.thMsg(sim ? 'Anotada no Diário' : 'Não vai para o Diário', desfazer);
+      });
+    },
   };
 
-  tudo();
-})();
-</script>`;
+  // ---------- A tela ----------
+  function lado(nome, itens, robux) {
+    return '<div><small>' + nome + '</small><span class="f">' + itens.map(function (i) { return '<span class="an-q">' + A.miniatura(i.id) + '</span>'; }).join('') + '</span>' +
+      (robux ? '<span class="an-mr">+ ' + ic('x') + fmtNum(robux) + ' Robux</span>' : '') + '</div>';
+  }
+  function desenhar() {
+    var tem = D.trades.length > 0;
+    $('dia-mais').classList.toggle('oculto', !tem);
+    $('dia-per').classList.toggle('oculto', !tem);
+    if ($('aba-diario').classList.contains('oculto')) return;
+    var h;
+    if (D.ilegivel) h = '<div class="pr">' + ic('aviso') + '<span><b>O Diário não abriu</b><small>Nada foi apagado. Feche e abra o app.</small></span></div>';
+    else if (!tem) {
+      h = '<div class="meio"><span class="ic">' + ic('livro') + '</span><b>Nenhuma trade anotada</b><small>As que você fizer aparecem aqui.</small>' +
+        '<button type="button" class="btn" data-anota="1">Anotar trade</button></div>';
+    } else {
+      // Os dias inteiros: "7 dias" pega desde o começo do dia.
+      var de = 0;
+      if (per) {
+        de = new Date();
+        de.setHours(0, 0, 0, 0);
+        de = de.getTime() - per * 86400000;
+      }
+      trades = D.trades.filter(function (t) { return t.data >= de; }).map(pronta);
+      var arq = !per && D.arquivo;
+      var g = trades.reduce(function (s, r) { return s + r.g; }, 0) + (arq ? arq.lucro : 0);
+      var n = trades.length + (arq ? arq.n : 0);
+      h = '<div class="in-total"><small>Ganho em value</small><strong style="color:var(--' + cor(g) + ')">' + ganho(g) + '</strong><p><span><i>' + n + (n === 1 ? ' trade' : ' trades') + '</i></span></p></div>' +
+        '<div class="dia-l">' + trades.map(function (r, k) {
+          return '<button type="button" class="an-c dia-c" data-t="' + k + '"><header><b>' + T.dia(r.data) + '</b><strong class="' + cor(r.g) + '">' + ganho(r.g) + '</strong></header>' +
+            '<div class="dia-d">' + lado('Recebeu', r.rec, r.robux) + ic('troca') + lado('Deu', r.dou, r.robuxDou) + '</div></button>';
+        }).join('') + '</div>';
+    }
+    if ($('dia-corpo').thH === h) return;
+    $('dia-corpo').thH = h;
+    $('dia-corpo').innerHTML = h;
+    var ids = [];
+    trades.forEach(function (r) { r.rec.concat(r.dou).forEach(function (i) { ids.push(i.id); }); });
+    A.pedirMiniaturas(ids);
+  }
+  function entrar() {
+    var c = $('dia-corpo');
+    A.rola(c.querySelector('.in-total strong b'));
+    var cs = c.querySelectorAll('.in-total,.dia-c,.meio');
+    for (var n = 0; n < Math.min(cs.length, 8); n++) A.anima(cs[n], [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], n * 35);
+  }
+  window.thAbrirDiario = function () { desenhar(); entrar(); };
+
+  function verTrade(r) {
+    window.thJan.abrir({
+      html: function () {
+        return window.thJan.topo(T.dia(r.data)) + T.lados(r, 'Recebeu', 'Deu') + '<div class="an-pe">' + A.vereditoHtml(r) +
+          '<button type="button" class="btn apaga" data-apaga="1">' + ic('lixo') + 'Apagar</button></div>';
+      },
+      tocar: function (b) {
+        if (!b.hasAttribute('data-apaga')) { T.tocar(b, r); return; }
+        window.thJan.fechar();
+        pedir('acao=apagar&id=' + r.id, function () { window.thMsg('Trade apagada', desfazer); });
+      },
+    });
+  }
+
+  // ---------- Anotar trade ----------
+  function total(l, robux) {
+    var v = T.itens(l).reduce(function (s, i) { return s + i.vb; }, 0) + robux;
+    return v ? ic('x') + A.curto(v) : '';
+  }
+  function campo(id, nome, v) {
+    return '<label class="num">' + ic('x') + '<input id="' + id + '" inputmode="numeric" placeholder="' + nome + '" aria-label="' + nome + '" value="' + (v ? fmtNum(v) : '') + '" autocomplete="off"></label>';
+  }
+  function largar() {
+    var era = X;
+    if (era.r.length || era.d.length || era.rr || era.rd) window.thMsg('Saiu sem guardar', function () { X = era; anotar(); });
+  }
+  function lista(l) {
+    return T.itens(l).filter(function (i) { return i.vb > 0; }).map(function (i) { return i.id + ':' + i.vb; }).join(',');
+  }
+  function anotar() {
+    window.thJan.abrir({
+      html: function () {
+        return window.thJan.topo('Anotar trade') + '<h3>Recebi<span id="dia-tr">' + total(X.r, X.rr) + '</span></h3><div class="an-q4">' + T.vagas(T.itens(X.r), 'r') + '</div>' +
+          campo('dia-rr', 'Robux que caiu na conta', X.rr) + '<h3>Dei<span id="dia-td">' + total(X.d, X.rd) + '</span></h3><div class="an-q4">' + T.vagas(T.itens(X.d), 'd') + '</div>' +
+          campo('dia-rd', 'Robux que dei', X.rd) + '<div class="an-fim um"><button type="button" class="btn" data-guarda="1"' + (X.r.length && X.d.length ? '' : ' disabled') + '>Guardar</button></div>';
+      },
+      digitar: function (el) {
+        var k = el.id === 'dia-rr' ? 'rr' : 'rd';
+        X[k] = window.thRobux(el);
+        $(k === 'rr' ? 'dia-tr' : 'dia-td').innerHTML = k === 'rr' ? total(X.r, X.rr) : total(X.d, X.rd);
+      },
+      tocar: function (b) {
+        var x = b.getAttribute('data-tira');
+        var k = b.getAttribute('data-pega');
+        if (x) {
+          X[x.split(',')[0]].splice(Number(x.split(',')[1]), 1);
+          window.thJan.redesenhar();
+        } else if (k) {
+          T.escolher({
+            titulo: k === 'r' ? 'Recebi estes itens' : 'Dei estes itens', meu: k === 'd', sel: X[k],
+            mudou: function (l) { X[k] = l; },
+            pronto: anotar,
+            sair: largar,
+          });
+        } else if (b.hasAttribute('data-guarda')) {
+          window.thVira(b, function () {
+            var q = 'acao=manual&d=' + Date.now() + '&r=' + (X.rr - X.rd) + '&s=' + lista(X.d) + '&e=' + lista(X.r);
+            window.thJan.fechar();
+            pedir(q, function () {
+              window.thFesta();
+              window.thMsg('Anotada no Diário', desfazer);
+            });
+          });
+        }
+      },
+      sair: largar,
+    });
+  }
+  function nova() {
+    X = { r: [], d: [], rr: 0, rd: 0 };
+    anotar();
+  }
+
+  $('dia-mais').addEventListener('click', nova);
+  $('aba-diario').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-anota')) nova();
+    else if (b.hasAttribute('data-t')) verTrade(trades[Number(b.getAttribute('data-t'))]);
+    else if (b.hasAttribute('data-per')) {
+      per = Number(b.getAttribute('data-per'));
+      var bs = document.querySelectorAll('[data-per]');
+      for (var n = 0; n < bs.length; n++) bs[n].setAttribute('aria-pressed', bs[n] === b);
+      desenhar();
+      entrar();
+    }
+  });
+  window.receberMiniaturas(MINI || {});
+  desenhar();
+  if (!$('aba-diario').classList.contains('oculto')) entrar();
+}
+
+// Início: os cartões grandes, um por vez. Passam sozinhos em 5 s; arrastar pula.
+function paginaInicio(A) {
+  var T = window.thTrade;
+  var ic = A.ic;
+  var LENTO = 'cubic-bezier(.2,.8,.2,1)';
+  var PULO = 'cubic-bezier(.3,1.6,.5,1)';
+  // S.preso: a trade aberta nesta visita (fica como "✓ Aberta" até ele sair da tela).
+  var S = { l: [], id: null, h: null, pronto: false, preso: '', q: 'qr', qr: 0, qd: 0 };
+  var raiz = document.getElementById('aba-inicio');
+  function visivel() { return !raiz.classList.contains('oculto'); }
+
+  // ---------- Os cartões ----------
+  function grande(id, icone, ruim, t, corpo, fim, luz) {
+    return { id: id, h: '<article class="an-c ini-big">' + (luz ? '<span class="an-luz"><i></i></span>' : '') + '<header><span class="ini-ic' + (ruim ? ' mal' : '') + '">' + ic(icone) + '</span><h2>' + t + '</h2></header>' +
+      '<div class="ini-corpo">' + corpo + '</div>' + fim + '</article>' };
+  }
+  function bot(a, nome, cls) { return '<button type="button" class="btn' + (cls || '') + '" data-faz="' + a + '">' + nome + '</button>'; }
+  function fileira(nome, l) {
+    return '<div class="ini-fila"><small>' + nome + '</small><div>' + l.map(function (i) {
+      return '<span><span class="an-q">' + A.miniatura(i.id) + '</span><span class="v">' + ic('x') + A.curto(i.vb) + '</span></span>';
+    }).join('') + '</div></div>';
+  }
+  function cartoes() {
+    var l = [];
+    var ids = [];
+    S.pedido = A.pedido(S.preso, S.pedido && S.pedido.chave);
+    if (S.pedido) {
+      var p = S.pedido;
+      l.push(grande('pedido', 'raio', false, 'Querem um item seu', p.gente + p.lados + p.motivos,
+        '<div class="an-pe">' + A.vereditoHtml(p.r) + (A.aberta(p.chave) ? bot('desmarcar', '✓ Aberta', ' sec') : bot('abrir', ic('abre') + 'Abrir trade')) + '</div>', true));
+      p.g.rec.concat(p.g.dou).forEach(function (i) { ids.push(i.id); });
+    }
+    var q = S.pergunta = window.thDiario ? window.thDiario.pergunta() : null;
+    if (q) {
+      var h = new Date(q.data);
+      l.push(grande('pergunta', 'livro', false, 'Você fez esta trade?<small>' + T.dia(q.data) + ', ' + h.getHours() + ':' + ('0' + h.getMinutes()).slice(-2) + '</small>',
+        fileira('Você recebeu', q.rec) + '<div class="an-vs">' + ic('troca') + '</div>' + fileira('Você deu', q.dou) +
+        '<div class="ini-res ' + (q.g < 0 ? 'neg' : 'pos') + '">' + ic('x') + '<b>' + A.sinal(q.g) + fmtNum(Math.abs(q.g)) + '</b></div>',
+        '<div class="ini-dois">' + bot('nao', 'Não', ' sec') + bot('sim', 'Sim') + '</div>'));
+      q.rec.concat(q.dou).forEach(function (i) { ids.push(i.id); });
+    }
+    var c = S.cai = A.carteira().filter(function (i) { return i.rk.indexOf('pode cair') >= 0; })[0];
+    if (c) {
+      var max = Math.max(c.vb, c.rap, 1);
+      var usa = !c.hold && A.usa(c.id);
+      l.push(grande('cai', 'cai', true, 'Este item pode cair', '<div class="ini-fig"><span class="an-q">' + A.miniatura(c.id) + '<i class="an-cai">' + ic('cai') + '</i></span><strong>' + A.esc(c.nome) + '</strong></div>' +
+        '<div class="ini-bars">' + [['Value', c.vb, '--roxo'], ['RAP', c.rap, '--sub']].map(function (b) {
+          return '<p><span>' + b[0] + '</span><i><i style="width:' + b[1] / max * 100 + '%;background:var(' + b[2] + ')"></i></i><b>' + fmtNum(b[1]) + '</b></p>';
+        }).join('') + '</div>', usa ? '<div class="ini-dois">' + bot('item', 'Ver item', ' sec') + bot('trades', 'Ver trades') + '</div>' : bot('item', 'Ver item')));
+      ids.push(c.id);
+    }
+    A.pedirMiniaturas(ids);
+    return l;
+  }
+  function meio(titulo, texto, a, nome) {
+    return '<div class="meio"><span class="ic">' + ic('raio') + '</span><b>' + titulo + '</b><small>' + texto + '</small>' + bot(a, nome) + '</div>';
+  }
+  function osso(w, h, r) { return '<i class="an-osso" style="width:' + w + ';height:' + h + 'px;border-radius:' + r + 'px"></i>'; }
+  function vendo() {
+    return '<div class="ini-p"><i></i><i></i><i></i><i></i></div><article class="an-c ini-big"><header>' + osso('46px', 46, 23) + osso('55%', 22, 8) + '</header>' +
+      '<div class="ini-corpo" style="align-items:center;gap:18px">' + osso('168px', 168, 28) + '<span class="an-busca" style="padding:0" role="status"><span>Vendo o que tem para hoje…</span></span>' + osso('60%', 18, 8) + '</div>' + osso('100%', 46, 23) + '</article>';
+  }
+  // Aperta o cartão aos poucos até caber na tela.
+  function cabe(e) {
+    var h = parseFloat(getComputedStyle(e).minHeight);
+    for (var n = 1; n < 5 && e.offsetHeight > h + 1; n++) e.classList.add('ap' + n);
+  }
+  function indice() {
+    for (var n = 0; n < S.l.length; n++) if (S.l[n].id === S.id) return n;
+    return 0;
+  }
+  // rumo = 1 ou -1: veio de passar o cartão; x = de onde o dedo soltou.
+  function desenhar(rumo, x) {
+    if (!visivel()) return;
+    var h;
+    var n = 0;
+    if (!A.PA.meuId) h = meio('Nenhuma conta ainda', 'Só o nome no Roblox, sem senha.', 'conta', 'Escolher conta');
+    else if (!S.pronto) h = vendo();
+    else {
+      S.l = cartoes();
+      n = S.l.length;
+      var i = indice();
+      S.id = n ? S.l[i].id : null;
+      if (!n) h = meio('Nada para fazer agora', 'Trade boa e aviso aparecem aqui.', 'atualizar', 'Atualizar');
+      else if (n === 1) h = S.l[0].h;
+      else {
+        var viz = function (j, c) { return S.l[(j + n) % n].h.replace('ini-big"', 'ini-big viz ' + c + '" inert aria-hidden="true"'); };
+        h = '<div class="ini-p" role="img" aria-label="' + (i + 1) + ' de ' + n + '">' + S.l.map(function (c, j) {
+          return '<i>' + (j <= i ? '<s' + (j === i ? ' id="ini-enche"' : '') + '></s>' : '') + '</i>';
+        }).join('') + '</div><div class="ini-trilho"><div class="ini-fita">' + S.l[i].h + viz(i + 1, 'dir') + viz(i - 1, 'esq') + '</div></div>';
+      }
+    }
+    if (S.h === h) return;
+    var era = S.h;
+    S.h = h;
+    A.fecharBalao();
+    raiz.style.setProperty('--f', (n === 1 ? 56 : 84) + 'px');
+    raiz.innerHTML = h;
+    var bs = raiz.querySelectorAll('.ini-big');
+    for (var k = 0; k < bs.length; k++) cabe(bs[k]);
+    contar();
+    var fita = raiz.querySelector('.ini-fita');
+    if (rumo && fita) A.anima(fita, [{ transform: 'translateX(' + (rumo * (fita.offsetWidth + 16) + (x || 0)) + 'px)' }, { transform: 'none' }], 0, 380);
+    else if (!era || !raiz.querySelector('.ini-big')) encher();
+  }
+  // O que se mexe quando a tela aparece.
+  function encher() {
+    var c = raiz.querySelector('.ini-big:not(.viz)');
+    if (!c) { A.anima(raiz.firstChild, [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }]); return; }
+    A.anima(c, [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }]);
+    function cada(q, f) { var es = c.querySelectorAll(q); for (var n = 0; n < es.length; n++) f(es[n], n); }
+    cada('.ini-bars i i', function (e, n) { A.anima(e, [{ clipPath: 'inset(-8px 100% -8px 0)' }, { clipPath: 'inset(-8px 0 -8px 0)' }], n * 70, 700); });
+    cada('.ini-fig .an-q,.ini-fila .an-q', function (e, n) { A.anima(e, [{ transform: 'scale(.86)' }, { transform: 'none' }], 80 + n * 50); });
+    cada('.ini-ic', function (e) { if (!A.calmo() && e.animate) e.animate([{ transform: 'scale(.6)' }, { transform: 'none' }], { duration: 460, easing: PULO }); });
+    A.umAum(c.querySelectorAll('.an-pq.solto li'));
+    A.rola(c.querySelector('.ini-res b'));
+    A.detalhes(c);
+    cada('.btn:not(.sec)', function (e) {
+      if (A.calmo() || !e.animate) return;
+      var g = document.createElement('i');
+      g.className = 'ini-brilho';
+      e.appendChild(g);
+      g.animate([{ transform: 'translateX(-120%)' }, { transform: 'translateX(420%)' }], { delay: 450, duration: 900, easing: 'ease-in-out', fill: 'both' }).onfinish = function () { g.remove(); };
+    });
+  }
+
+  // ---------- Passar: sozinho em 5 s ou com o dedo ----------
+  // A barrinha para enquanto o dedo está na tela, ou com janela, balão ou mensagem aberta.
+  var conto = null;
+  var passouEm = -999;
+  var dedo = false;
+  function contar() {
+    if (conto) {
+      conto.onfinish = null;
+      conto.cancel();
+      conto = null;
+    }
+    var b = document.getElementById('ini-enche');
+    if (!b || A.calmo() || !b.animate) return;
+    conto = b.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 5000, fill: 'both' });
+    conto.onfinish = function () { passouEm = performance.now(); passar(1); };
+    pausar();
+  }
+  function pausar() {
+    if (!conto || conto.playState === 'finished') return;
+    var p = dedo || document.hidden || !visivel() || !!document.querySelector('.folha:not(.oculto),#an-bal,.msg,.vira');
+    if (p && conto.playState === 'running') conto.pause();
+    else if (!p && conto.playState === 'paused') conto.play();
+  }
+  setInterval(pausar, 100);
+  document.addEventListener('pointerdown', function () { dedo = true; pausar(); }, true);
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { dedo = false; }, true); });
+  function passar(d, x) {
+    if (S.l.length < 2) return;
+    S.id = S.l[(indice() + d + S.l.length) % S.l.length].id;
+    desenhar(d, x);
+  }
+  var mao = null;
+  var arrastou = false;
+  raiz.addEventListener('pointerdown', function (ev) {
+    arrastou = false;
+    var f = raiz.querySelector('.ini-fita');
+    mao = f && ev.isPrimary && f.contains(ev.target) ? { f: f, x: ev.clientX, y: ev.clientY, id: ev.pointerId, t: ev.timeStamp, d: 0, on: false } : null;
+  });
+  raiz.addEventListener('pointermove', function (ev) {
+    if (!mao || ev.pointerId !== mao.id) return;
+    var d = ev.clientX - mao.x;
+    var y = Math.abs(ev.clientY - mao.y);
+    if (!mao.on) {
+      if ((y > 10 && y > Math.abs(d)) || !mao.f.isConnected) { mao = null; return; }
+      if (Math.abs(d) < 10) return;
+      A.fecharBalao();
+      mao.on = true;
+      mao.f.setPointerCapture(mao.id);
+    }
+    mao.d = d;
+    mao.f.style.transform = 'translateX(' + d + 'px)';
+  });
+  function largou(ev) {
+    if (!mao || ev.pointerId !== mao.id) return;
+    var m = mao;
+    mao = null;
+    if (!m.on || !m.f.isConnected) return;
+    arrastou = true;
+    setTimeout(function () { arrastou = false; }, 60);
+    var a = Math.abs(m.d);
+    if (ev.type === 'pointerup' && (a > 90 || (a > 30 && a / (ev.timeStamp - m.t) > 0.5))) { passar(m.d < 0 ? 1 : -1, m.d); return; }
+    m.f.style.transform = '';
+    if (!A.calmo() && m.f.animate) m.f.animate([{ transform: 'translateX(' + m.d + 'px)' }, { transform: 'none' }], { duration: 340, easing: LENTO });
+  }
+  raiz.addEventListener('pointerup', largou);
+  raiz.addEventListener('pointercancel', largou);
+
+  // ---------- "Teve Robux?" (depois do Sim) ----------
+  function teve(q) {
+    S.q = 'qr';
+    S.qr = S.qd = 0;
+    function guardar(robux) {
+      window.thJan.fechar();
+      window.thDiario.responder(q.id, true, robux);
+    }
+    window.thJan.abrir({
+      html: function () {
+        var nome = S.q === 'qr' ? 'Robux que caiu na conta' : 'Robux que dei';
+        var v = S[S.q];
+        return window.thJan.topo('Teve Robux?') + '<div class="seg"><button type="button" data-qual="qr" aria-pressed="' + (S.q === 'qr') + '">Recebi</button><button type="button" data-qual="qd" aria-pressed="' + (S.q === 'qd') + '">Dei</button></div>' +
+          '<label class="ini-num" style="--n:' + (v ? fmtNum(v).length : 1) + '">' + ic('x') + '<input inputmode="numeric" placeholder="0" value="' + (v ? fmtNum(v) : '') + '" aria-label="' + nome + '" autocomplete="off"></label>' +
+          '<div class="an-sol">' + [100, 500, 1000].map(function (n) { return '<button type="button" data-mais="' + n + '">+' + fmtNum(n) + '</button>'; }).join('') + '</div>' +
+          '<div class="an-fim"><button type="button" class="btn sec" data-sem="1">Não teve</button><button type="button" class="btn" data-guarda="1">Guardar</button></div>';
+      },
+      digitar: function (el) {
+        S[S.q] = window.thRobux(el);
+        el.parentNode.style.setProperty('--n', el.value.length || 1);
+      },
+      tocar: function (b) {
+        if (b.hasAttribute('data-qual')) S.q = b.getAttribute('data-qual');
+        else if (b.hasAttribute('data-mais')) S[S.q] = Math.min(9999999, S[S.q] + Number(b.getAttribute('data-mais')));
+        else if (b.hasAttribute('data-sem')) { guardar(0); return; } else {
+          window.thVira(b, function () { guardar(S.qr - S.qd); });
+          return;
+        }
+        window.thJan.redesenhar();
+      },
+    });
+  }
+
+  // ---------- Toques ----------
+  raiz.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    // Acabou de arrastar, ou o cartão trocou sozinho debaixo do dedo: não é um toque nele.
+    if (!b || arrastou || performance.now() - passouEm < 400) return;
+    var p = S.pedido;
+    var a = b.getAttribute('data-faz');
+    if (a === 'conta') window.thConta();
+    else if (a === 'atualizar') {
+      S.pronto = false;
+      A.buscarAnuncios();
+      esperar();
+      desenhar();
+    } else if (a === 'abrir') {
+      S.preso = p.chave;
+      A.abrirTrade(p.chave, p.u);
+      desenhar();
+    } else if (a === 'desmarcar') {
+      A.desmarcar(p.chave);
+      desenhar();
+    } else if (a === 'nao') window.thDiario.responder(S.pergunta.id, false);
+    else if (a === 'sim') teve(S.pergunta);
+    else if (a === 'item') window.thItem.abrir({ id: S.cai.id, uaid: S.cai.uaid, nome: S.cai.nome, de: raiz.querySelector('.ini-big:not(.viz) .ini-fig .thumb') });
+    else if (a === 'trades') A.verTrades(S.cai.uaid);
+    else if (b.hasAttribute('data-q')) {
+      var q = b.getAttribute('data-q').split(',');
+      A.balaoItem(b, p.g[q[0]][Number(q[1])]);
+    } else if (b.hasAttribute('data-v')) A.balaoMotivos(b, p.r);
+  });
+  window.addEventListener('resize', function () {
+    var bs = raiz.querySelectorAll('.ini-big');
+    for (var n = 0; n < bs.length; n++) {
+      bs[n].classList.remove('ap1', 'ap2', 'ap3', 'ap4');
+      cabe(bs[n]);
+    }
+  });
+
+  // ---------- Começo ----------
+  // Espera os anúncios serem lidos; se demorar, mostra o que já tem.
+  var espera = null;
+  function esperar() {
+    clearTimeout(espera);
+    espera = setTimeout(function () { S.pronto = true; mudou(); }, 12000);
+  }
+  function mudou() {
+    if (!S.pronto && !A.buscandoAnuncios() && A.leuAnuncios()) {
+      S.pronto = true;
+      clearTimeout(espera);
+    }
+    A.noFundo('inicio', function () { if (!mao) desenhar(); });
+  }
+  window.thInicioMudou = mudou;
+  window.thAbrirInicio = function () {
+    S.preso = '';
+    S.h = null;
+    desenhar();
+  };
+  if (A.PA.meuId) {
+    esperar();
+    setTimeout(A.lerAnuncios, 300);
+  }
+  desenhar();
+}
+
+// Vem depois do Avaliar (window.thTrade e window.thJan) e da ficha do item.
+function script(dadosJson, ponteJson, minisJson) {
+  return '<script>\nif (window.thAN && window.thTrade) {\n(' + paginaDiario.toString() + ')(window.thAN, ' + dadosJson + ', ' + minisJson + ', ' + ponteJson + ');\n(' +
+    paginaInicio.toString() + ')(window.thAN);\n}\n</script>';
 }
 
 module.exports = {
-  detectar, responder, adicionarManual, apagar, paraPagina, idsDaPagina,
-  topo, tela, css, script,
+  detectar, responder, adicionarManual, apagar, copiar, voltar, paraPagina, idsDaPagina,
+  secaoInicio, secao, css, script,
 };
