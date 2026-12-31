@@ -25,7 +25,7 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
 
   // v9: seções da página. No menu, "Trades" vale para avaliar e plano (Ideias), e abre a
   // última das duas. Os ids inv, avaliar, anuncios e plano são os de sempre: as
-  // notificações, o ↻ e a aba lembrada usam esses nomes.
+  // notificações e o ↻ usam esses nomes.
   var TITULOS = { inicio: 'Início', inv: 'Itens', avaliar: 'Trades', plano: 'Trades', anuncios: 'Anúncios', ajustes: 'Ajustes' };
   var ultimaTrades = 'avaliar';
   function noMenu(x){ return x === 'avaliar' || x === 'plano' ? 'trades' : x; }
@@ -42,7 +42,6 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
     // v7.0: a página sabe a aba atual (o Avaliar prende a barra do veredito embaixo).
     document.body.setAttribute('data-aba', x);
     marcarMenu();
-    try { localStorage.setItem('aba', x); } catch (e) {}
     // A aba Anúncios só busca os anúncios quando é aberta.
     if (x === 'anuncios' && window.thAbrirAnuncios) window.thAbrirAnuncios();
     if (x === 'plano' && window.thAbrirPlano) window.thAbrirPlano();
@@ -68,10 +67,8 @@ var TH_GIRO =${avaliador.serializar(cartao.parametrosGiro(cfg))};
   for (var k = 0; k < botoesAba.length; k++) {
     botoesAba[k].addEventListener('click', function(){ window.thAba(this.getAttribute('data-aba')); });
   }
-  // v6.2: aberto pelo toque na notificação -> começa na aba pedida (vale mais que a lembrada).
-  var abaInicial = ${avaliador.serializar(r.abaInicial || null)};
-  if (!abaInicial || !TITULOS[abaInicial]) try { abaInicial = localStorage.getItem('aba'); } catch (e) {}
-  aba(abaInicial);
+  // v9: abre sempre no Início; só o toque na notificação e o ↻ pedem outra aba.
+  aba(${avaliador.serializar(r.abaInicial || null)});
 
   // v6.10: o toque no item abre a tela do item (cartao.js, usada pelas duas contas
   // e pelo Avaliar), com os alertas e as mudanças do período no fim.
