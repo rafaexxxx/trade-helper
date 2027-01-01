@@ -165,10 +165,12 @@ function paginaFila(A, PONTE, S) {
         return h + '<div class="an-fim' + (X.era ? '' : ' um') + '">' + (X.era ? '<button type="button" class="btn apaga" data-apaga="1">' + ic('lixo') + 'Apagar</button>' : '') +
           '<button type="button" class="btn" data-guarda="1"' + (X.d.length && X.q.length + X.tags.length && !(v && v.nao) ? '' : ' disabled') + '>Guardar</button></div>';
       },
-      tocar: function (b) {
+      tocar: function (b, alvo) {
         var x = b.getAttribute('data-tira');
         var k = b.getAttribute('data-pega');
         var g = b.getAttribute('data-tag');
+        // Na foto abre o balão; só o X tira.
+        if (x && !alvo.closest('.an-ok')) return A.balaoItem(b, T.itens(X[x.split(',')[0]])[Number(x.split(',')[1])]);
         if (x) X[x.split(',')[0]].splice(Number(x.split(',')[1]), 1);
         else if (g) X.tags = X.tags.indexOf(g) >= 0 ? X.tags.filter(function (y) { return y !== g; }) : X.tags.concat(g);
         else if (k) {

@@ -262,6 +262,8 @@ function css() {
   return `
 /* ===== Avaliar e a janela dividida (v9, desenho guia-trade/prototipos/app-completo.html) ===== */
 .av-t{gap:0!important}
+/* O X da vaga: o toque vale numa área maior que o desenho. */
+[data-tira] .an-ok::after{content:"";position:absolute;top:-5px;right:-5px;bottom:-13px;left:-13px}
 .an-c .num{margin-top:8px}
 .av-nada{justify-content:center;color:var(--sub)}
 #av-res .pr{margin-top:10px}
@@ -384,7 +386,7 @@ function paginaAvaliar(D, P) {
     var b = ev.target.closest('button');
     if (!J || !b || b.disabled) return;
     if (b.hasAttribute('data-sai')) sair();
-    else if (J.tocar) J.tocar(b);
+    else if (J.tocar) J.tocar(b, ev.target);
   });
   $('jan').addEventListener('input', function (ev) { if (J && J.digitar) J.digitar(ev.target); });
 
@@ -721,6 +723,8 @@ function paginaAvaliar(D, P) {
     var x = b.getAttribute('data-tira');
     var k = b.getAttribute('data-pega');
     if (x) {
+      // Na foto abre o balão; só o X tira.
+      if (!ev.target.closest('.an-ok')) return A.balaoItem(b, itensDe(prop[x.split(',')[0]])[Number(x.split(',')[1])]);
       prop[x.split(',')[0]].splice(Number(x.split(',')[1]), 1);
       mudou();
     } else if (k) {
