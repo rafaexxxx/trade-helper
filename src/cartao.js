@@ -524,6 +524,9 @@ function paginaItem(PONTE, G) {
     var h = '<div class="ic-t"><span class="an-q" id="ti-foto">' + A.miniatura(F.id) + (hold ? '<span class="in-re av">' + A.ic('relogio') + '</span>' : window.thItens.aviso(i)) + '</span>' +
       '<strong>' + A.esc(i.nome) + (x.n > 1 ? '<small>Você tem ' + x.n + '</small>' : '') + '</strong><button type="button" class="mais" data-ic="sai" aria-label="Fechar">' + A.ic('xis') + '</button></div>';
     h += lin('Value', i.value != null ? A.ic('x') + fmtNum(i.value) : '—', 'v') + lin('RAP', i.rap != null ? A.ic('x') + fmtNum(i.rap) : '—');
+    // Last = o menor preço à venda agora (o Best; a ponte da ficha busca se não há guardado).
+    var seta = !x.best || i.rap == null || x.best === i.rap ? '' : x.best > i.rap ? '<i class="pos">↑</i>' : '<i class="neg">↓</i>';
+    h += lin('Last', x.best ? seta + A.ic('x') + fmtNum(x.best) : esperando ? '…' : '—');
     var cg = x.vendas != null ? giroCor(x.vendas, i.value != null ? i.value : i.rap, G) : null;
     h += lin('Demanda', (x.demanda ? A.esc(x.demanda) : '—') + (x.vendas != null ? ' · <i class="' + (cg === 'pos' || cg === 'neg' ? cg : '') + '">' + vendasTxt(x.vendas) + '</i>' : esperando ? ' · …/dia' : ''));
     if (hold) {
