@@ -2,7 +2,7 @@
 // Senha, cookie e token nunca são lidos nem guardados. Só há código injetado em páginas de routility.io.
 // No máximo 1 anúncio por toque, sem repetir sozinho.
 
-const VERSAO = 'rodada 1, versão 2';
+const VERSAO = 'rodada 1, versão 3';
 const HOST = 'routility.io';
 const SITE = 'https://' + HOST;
 const PONTE = 'https://teste-routility.invalid/';
@@ -121,7 +121,7 @@ async function buscarUsuario(nome) {
   return { id: String(u.id), nome: u.name };
 }
 
-// Cópias que o Rolimon's lista e quais delas estão em hold.
+// Cópias que o Rolimon's lista: cópia -> item.
 async function lerRolimons() {
   const pausa = verPausa('rolimons');
   if (pausa) throw new Error("a conferência no Rolimon's falhou. " + pausa);
@@ -133,19 +133,32 @@ async function lerRolimons() {
   if (r.s !== 200 || !j || !j.success || !j.playerAssets || j.playerPrivacyEnabled) {
     throw new Error("a conferência dos seus itens no Rolimon's falhou (" + (r.s || 'sem resposta') + '). Tente de novo.');
   }
-  const copias = new Set();
+  const copias = new Map();
   for (const id of Object.keys(j.playerAssets)) {
-    for (const u of Array.isArray(j.playerAssets[id]) ? j.playerAssets[id] : []) copias.add(String(u));
+    for (const u of Array.isArray(j.playerAssets[id]) ? j.playerAssets[id] : []) copias.set(String(u), id);
   }
-  return { copias, holds: new Set((Array.isArray(j.holds) ? j.holds : []).map(String)) };
+  return copias;
 }
 
-// O Roblox lista itens "fantasma" que a conta não tem mais. Cópia que só ele lista entra apenas se estiver em hold.
+// Nome e RAP pelo catálogo do RoUtility. Sem resposta, o item entra só com o número.
+async function lerNomes(ids) {
+  const nomes = {};
+  if (verPausa('ler')) return nomes;
+  const r = await pedir(SITE + '/api/public/items');
+  if (r.s === 401 || r.s === 403 || r.s === 429) pausar('ler', 'erro ' + r.s, r.depois);
+  for (const i of (r.s === 200 && acharLista(r.j, 'items')) || []) {
+    if (i && ids.has(String(i.id))) nomes[i.id] = { nome: String(i.name), rap: Number(i.rap) || 0 };
+  }
+  return nomes;
+}
+
+// Entra tudo o que o Rolimon's lista. O Roblox lista itens "fantasma" que a conta não tem mais:
+// cópia que só ele lista entra apenas se estiver em hold.
 async function lerInventario() {
-  const rol = await lerRolimons();
+  const copias = await lerRolimons();
   const vistos = {};
   const lidas = new Set();
-  const conta = { t: Date.now(), roblox: 0, rolimons: rol.copias.size, fantasmas: 0, hold: 0, soRolimons: 0 };
+  const conta = { t: Date.now(), roblox: 0, rolimons: copias.size, fantasmas: 0, hold: 0, soRolimons: 0 };
   let cursor = '';
   let n = 0;
   do {
@@ -158,8 +171,8 @@ async function lerInventario() {
       const copia = String(i.userAssetId);
       if (lidas.has(copia)) continue;
       lidas.add(copia);
-      const hold = !!i.isOnHold || rol.holds.has(copia);
-      if (!rol.copias.has(copia) && !i.isOnHold) {
+      const hold = !!i.isOnHold;
+      if (!copias.has(copia) && !hold) {
         conta.fantasmas++;
         continue;
       }
@@ -172,7 +185,14 @@ async function lerInventario() {
     n++;
   } while (cursor && n < 10);
   conta.roblox = lidas.size;
-  conta.soRolimons = Array.from(rol.copias).filter((c) => !lidas.has(c)).length;
+  const soRolimons = Array.from(copias.keys()).filter((c) => !lidas.has(c)).map((c) => copias.get(c));
+  conta.soRolimons = soRolimons.length;
+  const semNome = new Set(soRolimons.filter((id) => !vistos[id]));
+  const nomes = semNome.size ? await lerNomes(semNome) : {};
+  for (const id of soRolimons) {
+    if (vistos[id]) vistos[id].hold = false; // esta cópia não está em hold no Roblox
+    else vistos[id] = Object.assign({ id, nome: 'Item ' + id, rap: 0, hold: false }, nomes[id]);
+  }
   INV = { itens: Object.keys(vistos).map((k) => vistos[k]).sort((a, b) => b.rap - a.rap) };
   st.res.inv = conta;
   // Anúncio guardado com item que não passa na regra é descartado.
@@ -591,7 +611,7 @@ function textoRelatorio() {
   L.push('', 'ITENS' + (v ? ' (' + diaHora(v.t) + ')' : ': não lidos'));
   if (v) {
     L.push("- Roblox listou " + v.roblox + ", Rolimon's listou " + v.rolimons + ', fantasmas fora: ' + v.fantasmas +
-      ", só no Rolimon's (fora): " + v.soRolimons + ', em hold: ' + v.hold);
+      ", só no Rolimon's (entraram): " + v.soRolimons + ', em hold: ' + v.hold);
   }
 
   for (const n of [4, 5]) {
@@ -824,7 +844,7 @@ function pagina(PONTE, S) {
     h += '<section><h2>O que você quer (' + tags.length + ' de 4)</h2><div class="tags">' + S.tags.map(function (t) {
       return botao('tag', t, tags.indexOf(t) >= 0 ? 'on' : '', ' data-id="' + t + '" aria-pressed="' + (tags.indexOf(t) >= 0) + '"');
     }).join('') + '</div></section>';
-    h += '<section><h2>O que você dá (' + dou.length + ' de 4)</h2>' + (S.inv.itens.some(function (i) { return i.hold; }) ? '<p class="cinza">Item em hold: o site pode recusar.</p>' : '') +
+    h += '<section><h2>O que você dá (' + dou.length + ' de 4)</h2>' +
       (S.inv.itens.length ? '' : '<p>Nenhum item para mostrar.</p>') +
       S.inv.itens.map(function (i) {
         var on = dou.indexOf(i.id) >= 0;
