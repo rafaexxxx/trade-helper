@@ -30,7 +30,6 @@ function css() {
 .mu-dq .an-cai{top:-4px;right:-4px}
 .mu-dq u{height:28px;padding:0 9px;border:1px solid #4b515b;border-top-color:#666d78;border-radius:14px;background:linear-gradient(#41464f,#30343b);font-size:13px;font-weight:600;line-height:26px;text-decoration:none}
 .mu-t{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
-.mu-sug{border-style:dashed;border-color:var(--fio);background:none}
 .mu-tags{margin-top:12px}
 .mu-tags button{flex:0 1 auto;padding:0 13px;font-size:15px}
 .mu-tags button:disabled{opacity:.4}
@@ -76,7 +75,7 @@ function paginaFila(A, PONTE, S) {
     return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + (m < 2160 ? ' dia' : ' dias');
   }
 
-  // ---------- Anúncios e sugestões ----------
+  // ---------- Anúncios ----------
   // 'livre', 'hold' (tem, mas não dá para trocar agora) ou '' (não tem ou "Usar nas trades" desligado).
   function situacao(ids) {
     var n = {};
@@ -92,25 +91,6 @@ function paginaFila(A, PONTE, S) {
     return { k: [dou, quer, tags].map(function (l) { return l.slice().sort().join(); }).join('|'), dou: dou, quer: quer, tags: tags, on: true, t: 0 };
   }
   function achar(k) { return S.itens.filter(function (x) { return x.k === k; })[0]; }
-  // Sugestões: só aparecem, nunca entram sozinhas. No máximo 1 de upgrade (ele dá tantos itens
-  // quantos pede, ou mais) e 1 de downgrade: as trocas das Ideias ou, sem elas, com a tag.
-  var ideias = []; // [[upgrade], [downgrade]]
-  var montado = null; // os itens livres da última vez
-  function pensar() {
-    montado = AN.meusOrdenados;
-    var ids = function (l) { return l.map(function (i) { return String(i.id); }); };
-    var l = ids(AN.meusOrdenados).filter(function (id, k, t) { return t.indexOf(id) === k; });
-    ideias = [[], []];
-    (window.thPlanoTrocas ? window.thPlanoTrocas() : []).forEach(function (x) {
-      ideias[x.dou.length >= x.rec.length ? 0 : 1].push(ad(ids(x.dou), ids(x.rec), []));
-    });
-    if (l.length > 2) ideias[0].push(ad(l.slice(1, 3), [], ['upgrade']));
-    if (l.length) ideias[1].push(ad([l[0]], [], ['downgrade']));
-    desenhar();
-  }
-  function sugestoes() {
-    return ideias.map(function (l) { return l.filter(function (x) { return !achar(x.k); })[0]; }).filter(Boolean);
-  }
 
   // ---------- Criar e editar ----------
   // X = { era (chave do que está sendo editado ou ''), on, d: [{ u, id }], q: [{ id }], tags }.
@@ -291,23 +271,17 @@ function paginaFila(A, PONTE, S) {
       x.dou.map(function (id) { return mini(id, situacao([id]) !== 'livre'); }).join('') + '</span></span><span class="mu-dq"><small>Quer</small><span>' +
       x.quer.map(function (id) { return mini(id); }).join('') + x.tags.map(function (g) { return '<u>' + maiuscula(g) + '</u>'; }).join('') + '</span></span></button>';
   }
-  function sugestao(x) {
-    return '<article class="an-c mu-sug"><div class="mu-topo"><div><b>Sugestão</b><small>Só entra se você guardar</small></div>' +
-      '<button type="button" class="btn sec" data-sug="' + x.k + '">Usar</button></div>' + miolo(x, 'data-sug="' + x.k + '" aria-label="Usar a sugestão"') + '</article>';
-  }
   function desenhar() {
     if (ver) {
       var p = S.ligada ? proximo() : null;
-      var g = sugestoes();
       // O botão vem antes da lista: fica à vista com qualquer número de anúncios.
-      var h = (S.itens.length ? cima() + '<button type="button" class="btn" data-novo="1">' + ic('mais') + 'Novo anúncio</button>' + S.itens.map(function (x) { return cartao(x, p); }).join('')
-        : '<div class="meio"><span class="ic">' + ic('mega') + '</span><b>Nenhum anúncio seu</b><small>Monte um e ele sai sozinho.</small><button type="button" class="btn" data-novo="1">Novo anúncio</button></div>') +
-        g.map(sugestao).join('');
+      var h = S.itens.length ? cima() + '<button type="button" class="btn" data-novo="1">' + ic('mais') + 'Novo anúncio</button>' + S.itens.map(function (x) { return cartao(x, p); }).join('')
+        : '<div class="meio"><span class="ic">' + ic('mega') + '</span><b>Nenhum anúncio seu</b><small>Monte um e ele sai sozinho.</small><button type="button" class="btn" data-novo="1">Novo anúncio</button></div>';
       if (raiz.thH !== h) {
         raiz.thH = h;
         raiz.innerHTML = h;
         var ids = [];
-        S.itens.concat(g).forEach(function (x) { ids = ids.concat(x.dou, x.quer); });
+        S.itens.forEach(function (x) { ids = ids.concat(x.dou, x.quer); });
         A.pedirMiniaturas(ids);
       }
     }
@@ -383,11 +357,7 @@ function paginaFila(A, PONTE, S) {
       pedir('um', '&k=' + encodeURIComponent(x.k) + '&v=' + (x.on ? 1 : 0));
     } else if (d.novo) return abrirEditor(null);
     else if (d.edita) return achar(d.edita) && abrirEditor(achar(d.edita), d.edita);
-    else if (d.sug) {
-      var g = sugestoes().filter(function (i) { return i.k === d.sug; })[0];
-      if (g) abrirEditor(g);
-      return;
-    } else if (d.conecta) return conectar(d.conecta);
+    else if (d.conecta) return conectar(d.conecta);
     else if (d.tenta) return pedir('site', '&s=' + d.tenta + '&v=1');
     else if (d.solta) return pedir('site', '&s=' + d.solta + '&v=0');
     else return;
@@ -410,22 +380,17 @@ function paginaFila(A, PONTE, S) {
     if (!meus) return;
     desenhar();
     A.umAum(raiz.children);
-    setTimeout(pensar, 60);
   };
   $('an-sub').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-an]');
     if (b) window.thAnSub(b.getAttribute('data-an') === 'meus');
   });
-  // Com a tela aberta, o relógio anda e as sugestões mudam se os itens mudaram.
-  setInterval(function () {
-    if (!ver) return;
-    if (montado !== AN.meusOrdenados) pensar();
-    else desenhar();
-  }, 20000);
+  // Com a tela aberta, o relógio anda e os cartões seguem os itens e o hold de agora.
+  setInterval(function () { if (ver) desenhar(); }, 20000);
   desenhar();
 }
 
-// Vem depois dos Ajustes e das Ideias (window.thJan e window.thPlanoTrocas).
+// Vem depois do Avaliar (window.thJan e window.thTrade).
 function script(fila) {
   return '<script>\nif (window.thAN && window.thTrade) (' + paginaFila.toString() + ')(window.thAN, ' + avaliador.serializar(avaliador.PONTE) + ', ' + avaliador.serializar(fila) + ');\n</script>';
 }

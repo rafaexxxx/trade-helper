@@ -495,13 +495,6 @@ function paginaPlano(A, SALDO0, GASTO0) {
     clearTimeout(est.timer);
     est.timer = setTimeout(function () { A.noFundo('plano', desenhar); }, 250);
   };
-  // Para as sugestões de anúncio (ajuda-telas.js): as trocas sem Robux que passam nas regras daqui.
-  window.thPlanoTrocas = function () {
-    if (!AN.meus.length) return [];
-    var d = dados();
-    var up = emOrdem(d.up.concat(d.um.filter(function (x) { return !x.robux; })).filter(function (x) { return visto(x.item); }), doItem);
-    return listaDown(d).concat(up.slice(0, MAX_TROCAS).map(function (x) { return { dou: x.dou, rec: [x.item] }; }));
-  };
   window.thGuardadasMudou = function () { if (est.sec === 'salvas') desenhar(); };
 
   $('aba-plano').addEventListener('click', function (ev) {
