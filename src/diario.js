@@ -782,13 +782,21 @@ function paginaDiario(A, D, MINI, PONTE) {
 }
 
 // Início: os cartões grandes, um por vez. Passam sozinhos em 5 s; arrastar pula.
-function paginaInicio(A) {
+// ESPERA = a página abriu com os dados guardados e os de agora estão a caminho (painel.js).
+// TELA = o que o Início da página anterior mostrava (fica na tela até a conta nova acabar).
+function paginaInicio(A, ESPERA, TELA) {
   var T = window.thTrade;
   var ic = A.ic;
   var LENTO = 'cubic-bezier(.2,.8,.2,1)';
   var PULO = 'cubic-bezier(.3,1.6,.5,1)';
   // S.preso: a trade aberta nesta visita (fica como "✓ Aberta" até ele sair da tela).
-  var S = { l: [], id: null, h: null, pronto: false, preso: '', q: 'qr', qr: 0, qd: 0 };
+  var S = { l: [], id: null, h: null, pronto: false, preso: '', q: 'qr', qr: 0, qd: 0, tela: null, dados: false, pediu: false, tarde: false, acabou: false };
+  if (TELA) {
+    S.tela = TELA.h;
+    S.id = TELA.id;
+    S.k = TELA.k;
+    S.cai = TELA.c ? { id: TELA.c } : null;
+  }
   var raiz = document.getElementById('aba-inicio');
   function visivel() { return !raiz.classList.contains('oculto'); }
 
@@ -806,7 +814,7 @@ function paginaInicio(A) {
   function cartoes() {
     var l = [];
     var ids = [];
-    S.pedido = A.pedido(S.preso, S.pedido && S.pedido.chave);
+    S.pedido = A.pedido(S.preso, S.pedido ? S.pedido.chave : S.k);
     if (S.pedido) {
       var p = S.pedido;
       l.push(grande('pedido', 'raio', false, 'Querem um item seu', p.gente + p.lados + p.motivos,
@@ -822,7 +830,10 @@ function paginaInicio(A) {
         '<div class="ini-dois">' + bot('nao', 'Não', ' sec') + bot('sim', 'Sim') + '</div>'));
       q.rec.concat(q.dou).forEach(function (i) { ids.push(i.id); });
     }
-    var c = S.cai = A.carteira().filter(function (i) { return i.rk.indexOf('pode cair') >= 0; })[0];
+    // Só com o Best conferido agora (o guardado pode ter mudado); o que já está na tela fica.
+    var era = S.cai && S.cai.id;
+    var caem = A.carteira().filter(function (i) { return i.rk.indexOf('pode cair') >= 0 && (i.id === era || (A.jaPedido(i.id) && !A.pendente(i.id))); });
+    var c = S.cai = caem.filter(function (i) { return i.id === era; })[0] || caem[0];
     if (c) {
       var max = Math.max(c.vb, c.rap, 1);
       var usa = !c.hold && A.usa(c.id);
@@ -852,14 +863,21 @@ function paginaInicio(A) {
     for (var n = 0; n < S.l.length; n++) if (S.l[n].id === S.id) return n;
     return 0;
   }
+  // O que conta como mudança: a foto entra no lugar sozinha e o "há X min" não redesenha.
+  function resumo(h) {
+    return String(h).replace(/<img class="thumb" data-im="([^"]*)"[^>]*>/g, '[$1]').replace(/<span class="thumb an-ini" data-th="([^"]*)"[^>]*>[^<]*<\/span>/g, '[$1]')
+      .replace(/<small>(há [^<]*|agora)<\/small>/g, '');
+  }
   // rumo = 1 ou -1: veio de passar o cartão; x = de onde o dedo soltou.
   function desenhar(rumo, x) {
     if (!visivel()) return;
     var h;
     var n = 0;
     if (!A.PA.meuId) h = meio('Nenhuma conta ainda', 'Só o nome no Roblox, sem senha.', 'conta', 'Escolher conta');
-    else if (!S.pronto) h = vendo();
-    else {
+    else if (!S.pronto) {
+      h = S.tela || vendo();
+      n = h.indexOf('class="ini-p"') < 0 ? 1 : 0;
+    } else {
       S.l = cartoes();
       n = S.l.length;
       var i = indice();
@@ -873,7 +891,7 @@ function paginaInicio(A) {
         }).join('') + '</div><div class="ini-trilho"><div class="ini-fita">' + S.l[i].h + viz(i + 1, 'dir') + viz(i - 1, 'esq') + '</div></div>';
       }
     }
-    if (S.h === h) return;
+    if (S.h && !rumo && resumo(S.h) === resumo(h)) return;
     var era = S.h;
     S.h = h;
     A.fecharBalao();
@@ -884,7 +902,7 @@ function paginaInicio(A) {
     contar();
     var fita = raiz.querySelector('.ini-fita');
     if (rumo && fita) A.anima(fita, [{ transform: 'translateX(' + (rumo * (fita.offsetWidth + 16) + (x || 0)) + 'px)' }, { transform: 'none' }], 0, 380);
-    else if (!era || !raiz.querySelector('.ini-big')) encher();
+    else if (!S.tela && (!era || !raiz.querySelector('.ini-big'))) encher();
   }
   // O que se mexe quando a tela aparece.
   function encher() {
@@ -1012,6 +1030,8 @@ function paginaInicio(A) {
     var b = ev.target.closest('button');
     // Acabou de arrastar, ou o cartão trocou sozinho debaixo do dedo: não é um toque nele.
     if (!b || arrastou || performance.now() - passouEm < 400) return;
+    // Ainda a tela da página anterior: os toques valem quando a conta acabar.
+    if (S.tela && !S.pronto) return;
     var p = S.pedido;
     var a = b.getAttribute('data-faz');
     if (a === 'conta') window.thConta();
@@ -1045,20 +1065,52 @@ function paginaInicio(A) {
   });
 
   // ---------- Começo ----------
-  // Espera os anúncios serem lidos; se demorar, mostra o que já tem.
-  var espera = null;
+  // Uma passagem só: carregando até os dados de agora, os anúncios e a conferência acabarem.
+  // Depois de 12 s basta ter um cartão já conferido; depois de 60 s, mostra o que houver.
+  var esperas = [];
   function esperar() {
-    clearTimeout(espera);
-    espera = setTimeout(function () { S.pronto = true; mudou(); }, 12000);
+    esperas.forEach(clearTimeout);
+    S.tarde = S.acabou = false;
+    esperas = [
+      setTimeout(function () { S.tarde = true; mudou(); }, 12000),
+      setTimeout(function () { S.acabou = true; mudou(); }, 60000),
+    ];
+  }
+  function conferir() {
+    if (!S.dados && !S.acabou) return false;
+    var duvida = A.carteira().filter(A.talvezCaia).map(function (i) { return i.id; });
+    if (!S.pediu) {
+      S.pediu = true;
+      A.pedirLinhas(duvida.filter(function (id, n) { return duvida.indexOf(id) === n; }));
+    }
+    if (S.acabou) return true;
+    var n = cartoes().length;
+    if (S.tarde && n) return true;
+    return !A.buscandoAnuncios() && A.leuAnuncios() && !A.faltaPedido() && !duvida.some(A.pendente);
   }
   function mudou() {
-    if (!S.pronto && !A.buscandoAnuncios() && A.leuAnuncios()) {
-      S.pronto = true;
-      clearTimeout(espera);
+    if (!S.pronto && A.PA.meuId && conferir()) {
+      S.pronto = S.dados = true;
+      esperas.forEach(clearTimeout);
+      // A tela da página anterior sai: o mesmo resultado entra sem animação.
+      if (S.tela) {
+        var era = S.h;
+        S.h = null;
+        desenhar();
+        S.tela = S.k = null;
+        if (!S.h) S.h = era;
+        return;
+      }
     }
     A.noFundo('inicio', function () { if (!mao) desenhar(); });
   }
   window.thInicioMudou = mudou;
+  // Os dados guardados já são os de agora (painel.js).
+  window.thInicioDados = function () { S.dados = true; mudou(); };
+  // Para a página que vem no lugar desta.
+  window.thInicioTela = function () {
+    return S.pronto && S.h ? { h: S.h, id: S.id, k: S.pedido && S.pedido.chave, c: S.cai && S.cai.id } : null;
+  };
   window.thAbrirInicio = function () {
     S.preso = '';
     S.h = null;
@@ -1066,15 +1118,18 @@ function paginaInicio(A) {
   };
   if (A.PA.meuId) {
     esperar();
-    setTimeout(A.lerAnuncios, 300);
+    setTimeout(function () {
+      A.lerAnuncios();
+      if (!ESPERA) window.thInicioDados();
+    }, 300);
   }
   desenhar();
 }
 
 // Vem depois do Avaliar (window.thTrade e window.thJan) e da ficha do item.
-function script(dadosJson, ponteJson, minisJson) {
+function script(dadosJson, ponteJson, minisJson, espera, telaJson) {
   return '<script>\nif (window.thAN && window.thTrade) {\n(' + paginaDiario.toString() + ')(window.thAN, ' + dadosJson + ', ' + minisJson + ', ' + ponteJson + ');\n(' +
-    paginaInicio.toString() + ')(window.thAN);\n}\n</script>';
+    paginaInicio.toString() + ')(window.thAN, ' + !!espera + ', ' + telaJson + ');\n}\n</script>';
 }
 
 module.exports = {

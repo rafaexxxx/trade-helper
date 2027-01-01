@@ -88,7 +88,7 @@ ${chegada.script(r.chegadas)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${itens.script(r)}
 ${ajuda.script(r)}
-${diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {}))}
+${diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {}), r.esperaDados, avaliador.serializar(r.inicioTela || null))}
 <script>
 // Fim da página: tudo acima já rodou.
 (function(){

@@ -194,12 +194,14 @@ function paginaAnuncios(D, P, PA) {
         if (x.parou) estado.velhoUsados = 99;
         if (estado.velhoMudou) { estado.velhoMudou = false; clearTimeout(estado.velhoT); processarFundo(); }
         else pedirVelhos();
+        if (window.thInicioMudou) window.thInicioMudou();
         return;
       }
       if (!x.k) return;
       if (x.own === false && x.inv) {
         VEL[x.k] = { own: false, inv: x.inv, aid: x.aid, em: Date.now() };
         estado.velhoMudou = true;
+        estado.velhoRefaz = true; // até a lista ser refeita (processar)
         clearTimeout(estado.velhoT);
         estado.velhoT = setTimeout(function () {
           if (estado.velhoMudou) { estado.velhoMudou = false; processarFundo(); }
@@ -207,6 +209,7 @@ function paginaAnuncios(D, P, PA) {
       } else {
         // Ainda tem o item, ou não deu para saber: o anúncio segue como está.
         VEL[x.k] = { own: true, em: Date.now() };
+        if (window.thInicioMudou) window.thInicioMudou();
       }
     } catch (e) {}
   };
@@ -581,6 +584,7 @@ function paginaAnuncios(D, P, PA) {
   function processar() {
     // A análise em fatias chama de novo no fim.
     if (estado.analisando) return;
+    estado.velhoRefaz = false;
     var t0 = Date.now();
     var brutos = (estado.res && estado.res.lista) || [];
     var un = unicosDe(brutos);
@@ -1304,14 +1308,29 @@ function paginaAnuncios(D, P, PA) {
   }
   // Início: a melhor trade de quem quer um item dele. preso = a que ele acabou de abrir (fica
   // na tela); mostrada = a que já está lá (não troca enquanto ainda vale). Com filtro nos
-  // Anúncios, vale a última conta sem ele.
+  // Anúncios, vale a última conta sem ele. Trade nova só entra conferida: com as vendas do que
+  // ele recebe e sabendo se a pessoa ainda tem o item. faltaPedido = há trade nessa conferência.
   var ultimosPedidos = [];
+  var faltaPedido = false;
+  function conferida(r) {
+    var v = r.velho ? null : velhoDe(r.ad);
+    var falta;
+    if (parteDe(r) === 'busca') {
+      falta = degrausDe(r).some(function (g) { return g.rec.some(function (i) { return vendasAn.pendentes[i.id]; }); });
+    } else if (v && v.own === false) falta = estado.velhoRefaz;
+    else if (r.velho || v || !velhoChave(r.ad) || !estado.velhoPend) return true;
+    else falta = true;
+    if (falta) faltaPedido = true;
+    return false;
+  }
   function pedido(preso, mostrada) {
+    faltaPedido = false;
     if (estado.carregou && !estado.item && !estado.trocou && !estado.analisando) ultimosPedidos = estado.grupos.match;
     var l = ultimosPedidos.filter(function (L) {
       var r = L.rs[0];
       if (preso && chaveDe(r) === preso) return true;
-      return !jaAbriLinha(L) && aparece(L) && parteDe(r) === 'bons' && corDe(r) !== 'neg' && primeiro(r).dou.every(function (i) { return !estado.ocultos[i.id]; });
+      return !jaAbriLinha(L) && aparece(L) && parteDe(r) !== 'ruim' && corDe(r) !== 'neg' && primeiro(r).dou.every(function (i) { return !estado.ocultos[i.id]; }) &&
+        ((mostrada && chaveDe(r) === mostrada && parteDe(r) === 'bons') || conferida(r));
     }).sort(function (a, b) { return (primeiro(b.rs[0]).pct || 0) - (primeiro(a.rs[0]).pct || 0); });
     function com(k) { return k && l.filter(function (L) { return chaveDe(L.rs[0]) === k; })[0]; }
     var L = com(preso) || com(mostrada) || l[0];
@@ -1443,6 +1462,11 @@ function paginaAnuncios(D, P, PA) {
     leuAnuncios: function () { return estado.carregou || !!estado.res; },
     buscarAnuncios: function () { pedir(true); },
     pedido: pedido,
+    faltaPedido: function () { return faltaPedido; },
+    // Só falta o Best de agora para saber se o item (da carteira) pode cair?
+    talvezCaia: function (i) {
+      return i.vb >= AVISO_MIN_VB && i.value != null && i.value >= (1 + PA.giro.riscoPct / 100) * (i.rap || 0);
+    },
     desmarcar: function (chave) { desmarcarTrade(chave); mostrarMarcas(); },
     buscandoAnuncios: function () { return estado.carregando || !!estado.analisando; },
     usa: function (id) { return !estado.ocultos[id]; },

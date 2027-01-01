@@ -62,6 +62,16 @@ function pgEstado() {
   return (window.thParada && window.thParada() ? '0' : '1') + '|' + (document.body.getAttribute('data-aba') || 'inv');
 }
 
+// Os dados da tela já são os de agora: o Início pode mostrar o resultado.
+function pgDados() {
+  if (window.thInicioDados) window.thInicioDados();
+  return 1;
+}
+// O que o Início mostra, para a página nova não voltar ao carregando (texto JSON).
+function pgInicio() {
+  return JSON.stringify((window.thInicioTela && window.thInicioTela()) || null);
+}
+
 // Toque na notificação de um item: abre a ficha dele.
 function pgAbrirItem(o) {
   if (window.thItem) window.thItem.abrir({ id: o.id, nome: o.nome });
@@ -1353,13 +1363,13 @@ async function executar(ctx) {
   function trocarTela(aba) {
     const p = filaPonte.then(async () => {
       if (fechada) return;
-      await mostrarDados({ aba });
+      await mostrarDados({ aba }, JSON.parse((await naPagina(pgInicio)) || 'null'));
       await naPagina(pgPreparar, false);
     });
     filaPonte = p.catch(() => {});
     return p;
   }
-  async function mostrarDados(inicio) {
+  async function mostrarDados(inicio, telaInicio) {
     trocaEspera++; // a tela já sai com os dados mais novos
     const novo = await montarTudo({ pronto: dados, inicio });
     fila.ids = [];
@@ -1369,6 +1379,7 @@ async function executar(ctx) {
     chegadaPedida = false;
     naTela = novo;
     novo.ideiasGasto = ideiasGasto;
+    novo.inicioTela = telaInicio;
     await carregar(html.gerar(novo, cfg), 8000);
     desistiu = false;
   }
@@ -1589,6 +1600,7 @@ async function executar(ctx) {
       recarregando = false;
     }
     if (trocar) trocarQuandoParar();
+    else await naPagina(pgDados);
   }
   // A pessoa voltou para o app (PONTE + 'voltou', html-script.js): busca de novo, com pelo
   // menos 5 min desde a última busca e nunca durante uma pausa do Rolimon's.
@@ -1691,6 +1703,7 @@ async function executar(ctx) {
     return true;
   };
   let pagina;
+  resultado.esperaDados = rapida; // o Início espera os dados da rede (atualizarPorTras)
   try {
     pagina = html.gerar(resultado, cfg);
   } catch (e) {
