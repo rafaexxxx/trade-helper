@@ -1,12 +1,13 @@
-// Parte "Ideias" da aba Trades (v9, desenho guia-trade/prototipos/app-completo.html): Upgrade
-// (vários por 1 e 1 por 1 + Robux), Downgrade (seu item por 2 ou 3) e as Guardadas.
+// Parte "Ideias" da aba Trades (v9, desenho guia-trade/prototipos/app-completo.html): Todas
+// (upgrade = vários por 1 e itens + Robux por 1; downgrade = seu item por 2 ou 3; e 1 por 1 só
+// com ganho, numa lista só: decisão do Rafael em 01/01/2027) e as Guardadas.
 // As contas (combinações, candidatos, vendas/dia) são as da aba Anúncios: a página usa
 // window.thAN (fim de anuncios-pagina.js). Aqui só escolha e desenho.
 
 function secao() {
   return '<div id="aba-plano" class="aba oculto"><div class="an-sol pl-sol">' +
-    ['Upgrade', 'Downgrade', 'Guardadas'].map((n, k) =>
-      '<button type="button" data-pl="' + ['up', 'down', 'salvas'][k] + '" aria-pressed="' + !k + '">' + n + '</button>').join('') +
+    ['Todas', 'Guardadas'].map((n, k) =>
+      '<button type="button" data-pl="' + ['todas', 'salvas'][k] + '" aria-pressed="' + !k + '">' + n + '</button>').join('') +
     '</div><div class="in-l" id="pl-pane"></div></div>';
 }
 
@@ -26,19 +27,19 @@ function css() {
 function paginaPlano(A, SALDO0) {
   var AN = A.AN;
   var PA = A.PA;
-  // Vendas/dia: cada parte busca em rodadas de até PA.rec.maxBusca itens novos,
-  // com pausa, enquanto está aberta e ainda falta o que mostrar, até
-  // PA.rec.buscaTeto por abertura (sem rajada).
+  // Vendas/dia: "Todas" busca em rodadas de até PA.rec.maxBusca itens novos, com
+  // pausa, enquanto está aberta e ainda falta o que mostrar, até PA.rec.buscaTeto
+  // por abertura (sem rajada).
   var est = {
-    sec: 'up', ativo: false, cache: null, timer: null, trocas: [],
-    pedidos: {}, gasto: { down: 0, up: 0 },
-    rodando: false, livreEm: 0, proxima: null, aguarda: null, fixos: {},
-    // livres = itens que o "Atualizar" deixa pedir de novo; ate = quando o "Preparando" de
-    // cada parte acaba.
-    livres: {}, ate: {}, fimEspera: null,
+    sec: 'todas', ativo: false, cache: null, timer: null, trocas: [],
+    pedidos: {}, gasto: 0,
+    rodando: false, livreEm: 0, proxima: null, aguarda: false, fixos: [],
+    // livres = itens que o "Atualizar" deixa pedir de novo; ate = quando o "Preparando" acaba.
+    livres: {}, ate: 0, fimEspera: null,
   };
-  // "Preparando" fica no máximo este tempo por parte; a busca continua por trás.
+  // "Preparando" fica no máximo este tempo; a busca continua por trás.
   var ESPERA_MS = 15000;
+  // Por forma: até 5 recebendo 1 item e até 5 downgrades (10 na lista).
   var MAX_TROCAS = 5;
   // Com 1 item livre, os 8 de 1 por 1 mais perto do meio da faixa têm as vendas
   // buscadas antes dos outros.
@@ -54,10 +55,9 @@ function paginaPlano(A, SALDO0) {
     var s = saldo();
     var c = est.cache;
     if (c && c.meus === AN.meusOrdenados && c.saldo === s) return c;
-    // Robux novos (Ajustes): outros candidatos no Upgrade, então a busca de vendas dele
-    // recomeça do zero.
-    if (c && c.saldo !== s) est.gasto.up = 0;
-    est.fixos = {};
+    // Robux novos (Ajustes): outros candidatos, então a busca de vendas recomeça do zero.
+    if (c && c.saldo !== s) est.gasto = 0;
+    est.fixos = [];
     var fica = 1 - A.P.taxaRobux;
     var topo = AN.somaTopo();
     var cands = AN.candidatos();
@@ -101,12 +101,13 @@ function paginaPlano(A, SALDO0) {
   }
   // A mesma conta do Avaliar: aqui não aparece troca que lá sai "Não vale a
   // pena" ou "Cuidado" (só de "Troca justa" para cima).
-  function aprovada(dou, robux, rec) {
+  function nivel(dou, robux, rec) {
     var td = somarLado(dou, robux, false, A.P);
     var tr = somarLado(rec, 0, false, A.P);
     var v = calcularVeredito(dou, rec, td, tr, tipoTrocaLados(td, tr), 0, A.P);
-    return !!v && v.nivel >= 2;
+    return v && v.nivel != null ? v.nivel : -1;
   }
+  function aprovada(dou, robux, rec) { return nivel(dou, robux, rec) >= 2; }
   // Não se paga OP por item com o value caindo.
   function caindo(i) { return i.tend === 0; }
   // Ordem de teste (quem tem as vendas buscadas primeiro): o mais perto do alvo,
@@ -121,6 +122,7 @@ function paginaPlano(A, SALDO0) {
   // de upMin a upMax % acima do value (a régua do upgrade), com os Robux mínimos.
   // Sem Robux quando o seu item sozinho já fica na faixa; aí é 1 por 1 puro e o Avaliar só
   // chama de justa até FAIXA_JUSTA_PCT (aprovada() tira o que passa disso).
+  // Só item que vale MAIS que o seu: 1 por 1 no zero a zero ou perdendo não é ideia.
   function umPorUm(x, s) {
     var r = [];
     if (!(x.vb > 0)) return r;
@@ -130,7 +132,7 @@ function paginaPlano(A, SALDO0) {
     var hi = 1 - PA.rec.upMax / 100;
     // Sem Robux salvos: também o item um pouco maior que o seu, dentro da troca justa.
     var justo = maxR ? 0 : x.vb * (1 + A.P.faixa / 100);
-    var cs = AN.candidatos(Math.max((x.vb + fica * maxR) * lo, justo)).filter(function (i) { return i.id !== x.id && i.vb >= x.vb * hi && !caindo(i); });
+    var cs = AN.candidatos(Math.max((x.vb + fica * maxR) * lo, justo)).filter(function (i) { return i.id !== x.id && i.vb > x.vb && !caindo(i); });
     // Alvo: o meio entre o seu item e o máximo que os Robux alcançam.
     cs = porAlvo(cs, x.vb + fica * maxR / 2);
     for (var k = 0; k < cs.length && r.length < 30; k++) {
@@ -243,35 +245,46 @@ function paginaPlano(A, SALDO0) {
     }
     return emOrdem(saida, recDe);
   }
-  function listaDe(sec, d) { return sec === 'down' ? listaDown(d) : listaUp(d); }
+  // As duas formas juntas: o nível do veredito (cada forma com a sua régua) primeiro; no
+  // empate, o giro e a demanda de sempre.
+  function listaTodas(d) {
+    return emOrdem(listaUp(d).concat(listaDown(d)), recDe).map(function (x, k) {
+      return { x: x, k: k, n: nivel(x.dou, x.robuxDou, x.rec) };
+    }).sort(function (a, b) { return b.n - a.n || a.k - b.k; }).map(function (o) { return o.x; });
+  }
 
   // Lista parada enquanto as vendas chegam (o toque não cai na troca errada): o que
   // já está na tela fica no lugar e o novo entra no fim. A ordem é refeita ao
-  // trocar de parte (est.fixos).
-  function naTela(sec, d) {
-    var usados = {};
+  // trocar de parte (est.fixos). Os limites e o "sem repetir item" são de cada forma.
+  function naTela(d) {
+    var usados = { up: {}, down: {} };
+    var qtd = { up: 0, down: 0 };
     var meus = {};
     var cap = Math.max(2, Math.ceil(MAX_TROCAS / Math.max(1, AN.meus.length)));
-    var saida = (est.fixos[sec] || []).filter(function (x) { return x.rec.every(visto); });
+    var saida = est.fixos.filter(function (x) { return x.rec.every(visto); });
+    function forma(x) { return x.rec.length > 1 ? 'down' : 'up'; }
     function marcar(x) {
-      x.rec.forEach(function (i) { usados[i.id] = 1; });
-      if (sec === 'down') meus[x.dou[0].id] = (meus[x.dou[0].id] || 0) + 1;
+      var f = forma(x);
+      qtd[f]++;
+      x.rec.forEach(function (i) { usados[f][i.id] = 1; });
+      if (f === 'down') meus[x.dou[0].id] = (meus[x.dou[0].id] || 0) + 1;
     }
     saida.forEach(marcar);
-    listaDe(sec, d).forEach(function (x) {
-      if (saida.length >= MAX_TROCAS || x.rec.some(function (i) { return usados[i.id]; })) return;
-      if (sec === 'down' && meus[x.dou[0].id] >= cap) return;
+    listaTodas(d).forEach(function (x) {
+      var f = forma(x);
+      if (qtd[f] >= MAX_TROCAS || x.rec.some(function (i) { return usados[f][i.id]; })) return;
+      if (f === 'down' && meus[x.dou[0].id] >= cap) return;
       saida.push(x);
       marcar(x);
     });
-    est.fixos[sec] = saida;
+    est.fixos = saida;
     return saida;
   }
 
   // ---------- Busca das vendas/dia ----------
-  // Pede as vendas que faltam da parte aberta (grupos = itens que só servem juntos).
-  function conferir(sec, grupos) {
-    var livre = Math.min(PA.rec.maxBusca, PA.rec.buscaTeto - est.gasto[sec]);
+  // Pede as vendas que faltam (grupos = itens que só servem juntos).
+  function conferir(grupos) {
+    var livre = Math.min(PA.rec.maxBusca, PA.rec.buscaTeto - est.gasto);
     var ids = [];
     grupos.forEach(function (g) {
       var falta = [];
@@ -282,19 +295,19 @@ function paginaPlano(A, SALDO0) {
       if (ids.length + falta.length <= livre) ids = ids.concat(falta);
     });
     if (!ids.length) return;
-    est.gasto[sec] += ids.length;
+    est.gasto += ids.length;
     ids.forEach(function (id) { est.pedidos[id] = 1; delete est.livres[id]; });
     est.rodando = true;
     A.pedirLinhas(ids, true);
   }
-  // "Atualizar": o que ficou sem resposta (ou falhou) nesta parte pode ser pedido de novo.
+  // "Atualizar": o que ficou sem resposta (ou falhou) pode ser pedido de novo.
   // Item que respondeu sem vendas/dia (sv) não. Com a busca ainda rodando, só recomeça a espera.
-  function deNovo(sec) {
-    est.ate[sec] = 0;
-    if (est.aguarda === sec || !AN.meus.length) return;
-    est.gasto[sec] = 0;
+  function deNovo() {
+    est.ate = 0;
+    if (est.aguarda || !AN.meus.length) return;
+    est.gasto = 0;
     var d = dados();
-    (sec === 'down' ? d.down.map(recDe) : d.up.concat(d.robA, d.um).map(doItem)).forEach(function (l) {
+    d.up.concat(d.robA, d.um).map(doItem).concat(d.down.map(recDe)).forEach(function (l) {
       l.forEach(function (i) {
         var ln = A.linha(i.id);
         if (A.vendas(i) != null || A.pendente(i.id) || (ln && ln.sv)) return;
@@ -305,8 +318,8 @@ function paginaPlano(A, SALDO0) {
   }
   // Já tem o bastante na tela: não busca mais (os de giro médio não contam:
   // ainda pode haver verdes).
-  function cheio(sec, d) {
-    return listaDe(sec, d).filter(function (t) { return !t.medio; }).length >= MAX_TROCAS;
+  function cheio(l) {
+    return l.filter(function (t) { return !t.medio; }).length >= MAX_TROCAS;
   }
   // Downgrades com mais itens de giro já aprovado primeiro: um item bom espera só
   // o par dele, em vez de gastar a busca em pares novos do zero.
@@ -322,9 +335,20 @@ function paginaPlano(A, SALDO0) {
     });
     return g[2].concat(g[1], g[0]);
   }
-  function candidatosDe(sec, d) {
+  // Um grupo de cada forma por vez, só das formas que ainda não têm o bastante: as duas
+  // dividem a mesma busca (PA.rec.buscaTeto).
+  function candidatos(d) {
+    var up = cheio(listaUp(d)) ? [] : candidatosUp(d);
     // Giro verde ou médio entra: busca quem ainda pode não ser vermelho.
-    if (sec === 'down') return pares(maisVistos(d.down), [pode, podeMedio], 10).map(recDe);
+    var down = cheio(listaDown(d)) ? [] : pares(maisVistos(d.down), [pode, podeMedio], 10).map(recDe);
+    var grupos = [];
+    for (var k = 0; k < Math.max(up.length, down.length); k++) {
+      if (up[k]) grupos.push(up[k]);
+      if (down[k]) grupos.push(down[k]);
+    }
+    return grupos;
+  }
+  function candidatosUp(d) {
     function itens(l) { return l.map(function (x) { return x.item; }).filter(podeMedio); }
     var up = itens(d.up);
     var rb = itens(d.robA);
@@ -340,45 +364,45 @@ function paginaPlano(A, SALDO0) {
     return grupos;
   }
   // Uma rodada por vez: espera a anterior responder, dá a pausa e só então pede.
-  function buscar(sec, d) {
-    est.aguarda = null;
-    // Rodada no ar, desta ou da outra parte: espera (a pausa vale para todas). O que a aba
-    // Anúncios pediu não segura a rodada: são muitos itens e a fila é uma só.
+  function buscar(d) {
+    est.aguarda = false;
+    // Rodada no ar: espera. O que a aba Anúncios pediu não segura a rodada: são muitos
+    // itens e a fila é uma só.
     if (Object.keys(est.pedidos).some(A.pendente)) {
-      est.aguarda = sec;
+      est.aguarda = true;
       return;
     }
     if (est.rodando) {
       est.rodando = false;
       est.livreEm = Date.now() + PA.rec.buscaPausa;
     }
-    if (est.gasto[sec] >= PA.rec.buscaTeto || cheio(sec, d)) return;
-    var grupos = candidatosDe(sec, d);
+    if (est.gasto >= PA.rec.buscaTeto) return;
+    var grupos = candidatos(d);
     var falta = grupos.some(function (g) {
       return g.some(function (i) { return A.vendas(i) == null && !jaPedi(i.id) && !A.pendente(i.id); });
     });
     function chegando() { return grupos.some(function (g) { return g.some(function (i) { return A.pendente(i.id); }); }); }
     if (!falta) {
       // Nada novo a pedir; o que a aba Anúncios já pediu ainda pode chegar.
-      if (chegando()) est.aguarda = sec;
+      est.aguarda = chegando();
       return;
     }
     var espera = est.livreEm - Date.now();
     if (espera > 0) {
-      est.aguarda = sec;
+      est.aguarda = true;
       clearTimeout(est.proxima);
       est.proxima = setTimeout(window.thPlanoMudou, espera);
       return;
     }
-    conferir(sec, grupos);
-    if (chegando()) est.aguarda = sec;
+    conferir(grupos);
+    est.aguarda = chegando();
   }
-  // Mostra "Preparando"? Só com busca no ar e até ESPERA_MS da 1ª vez que a parte esperou
-  // (trocar de parte não recomeça). No fim do tempo, redesenha.
-  function preparar(sec) {
-    if (est.aguarda !== sec) return false;
-    if (!est.ate[sec]) est.ate[sec] = Date.now() + ESPERA_MS;
-    var falta = est.ate[sec] - Date.now();
+  // Mostra "Preparando"? Só com busca no ar e até ESPERA_MS da 1ª vez que esperou (ir às
+  // Guardadas e voltar não recomeça). No fim do tempo, redesenha.
+  function preparar() {
+    if (!est.aguarda) return false;
+    if (!est.ate) est.ate = Date.now() + ESPERA_MS;
+    var falta = est.ate - Date.now();
     if (falta <= 0) return false;
     clearTimeout(est.fimEspera);
     est.fimEspera = setTimeout(window.thPlanoMudou, falta);
@@ -412,10 +436,10 @@ function paginaPlano(A, SALDO0) {
       est.trocas = [];
       if (AN.meus.length) {
         var d = dados();
-        buscar(est.sec, d);
-        est.trocas = naTela(est.sec, d).map(function (t) { return window.thTrade.montar({ dou: t.dou, rec: t.rec, rd: t.robuxDou }); });
+        buscar(d);
+        est.trocas = naTela(d).map(function (t) { return window.thTrade.montar({ dou: t.dou, rec: t.rec, rd: t.robuxDou }); });
       }
-      h = est.trocas.length ? est.trocas.map(cartao).join('') : AN.meus.length && preparar(est.sec) ? preparando()
+      h = est.trocas.length ? est.trocas.map(cartao).join('') : AN.meus.length && preparar() ? preparando()
         : meio('Nenhuma ideia agora', 'As trades são montadas com os seus itens.', 'atualizar', 'Atualizar');
     }
     var el = $('pl-pane');
@@ -435,7 +459,7 @@ function paginaPlano(A, SALDO0) {
   }
   // Primeira vez: mostra a tela com "Preparando" e só depois faz as contas.
   window.thAbrirPlano = function () {
-    est.fixos = {};
+    est.fixos = [];
     if (est.ativo) { desenhar(); entrar(); return; }
     est.ativo = true;
     $('pl-pane').innerHTML = PA.meuId && AN.meus.length ? preparando() : '';
@@ -456,7 +480,7 @@ function paginaPlano(A, SALDO0) {
     if (s) {
       if (s === est.sec) return;
       est.sec = s;
-      est.fixos = {};
+      est.fixos = [];
       var bs = document.querySelectorAll('[data-pl]');
       for (var n = 0; n < bs.length; n++) bs[n].setAttribute('aria-pressed', bs[n] === b);
       desenhar();
@@ -470,7 +494,7 @@ function paginaPlano(A, SALDO0) {
     if (a === 'conta') window.thConta();
     else if (a === 'avaliar') window.thAba('avaliar');
     else if (a === 'atualizar') {
-      deNovo(est.sec);
+      deNovo();
       desenhar();
       entrar();
     } else if (a === 'mudar') window.thGuardadas.mudar(k);
