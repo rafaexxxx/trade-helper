@@ -39,7 +39,11 @@ function css() {
 .mu-av{margin-top:10px}
 .mu-txt{margin:0 0 12px;color:#b9bec6}
 .mu-frase{min-height:72px;padding:12px 14px;border:1.5px solid var(--fio);border-radius:16px;font-weight:600;overflow-wrap:anywhere}
-@media(max-width:389px){.mu-lg strong{font-size:36px}}
+.mu-vt{align-content:center;gap:4px;color:var(--claro)}
+.mu-vt>.an-i{width:30px;height:30px}
+.mu-vt small{font-size:12px;line-height:14px;font-weight:700;letter-spacing:-.2px;color:#fff;white-space:nowrap}
+@media(max-width:389px){.mu-lg strong{font-size:36px}.mu-vt small{font-size:11px}}
+@media(max-width:339px){.mu-vt small{font-size:10px}}
 `;
 }
 
@@ -159,10 +163,15 @@ function paginaFila(A, PONTE, S) {
     if (q.length && S.sites.rout.on && S.sites.rout.soTags) return { t: 'O RoUtility só aceita tags. Este sai só no Rolimon’s.' };
     return null;
   }
+  // A tag escolhida ocupa uma vaga, como um item; tocar tira (o mesmo data-tag do botão).
+  var DESENHO = { upgrade: 'sobe', downgrade: 'desce', adds: 'mais', robux: 'x', any: 'caixas' };
+  function vagaTag(g) {
+    return '<button type="button" class="an-q mu-vt" data-tag="' + g + '" aria-label="Tirar ' + maiuscula(g) + '">' + ic(DESENHO[g] || 'anuncio') + '<small>' + maiuscula(g) + '</small><i class="an-ok">' + ic('xis') + '</i></button>';
+  }
   function editor() {
     J.abrir({
       html: function () {
-        var h = J.topo(X.era ? 'Editar anúncio' : 'Novo anúncio') + '<h3>Você quer<span>' + total(X.q) + '</span></h3><div class="an-q4">' + T.vagas(T.itens(X.q), 'q') + '</div><div class="an-sol mu-tags">' +
+        var h = J.topo(X.era ? 'Editar anúncio' : 'Novo anúncio') + '<h3>Você quer<span>' + total(X.q) + '</span></h3><div class="an-q4">' + T.vagas(T.itens(X.q), 'q', X.tags.map(vagaTag)) + '</div><div class="an-sol mu-tags">' +
           TAGS.map(function (g) {
             var on = X.tags.indexOf(g) >= 0;
             return '<button type="button" data-tag="' + g + '" aria-pressed="' + on + '"' + (!on && X.tags.length + X.q.length > 3 ? ' disabled' : '') + '>' + maiuscula(g) + '</button>';

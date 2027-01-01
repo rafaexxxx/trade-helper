@@ -35,6 +35,8 @@ const DESENHOS = {
   lapis: [24, '<path stroke-width="2.2" d="m5 19 1-4.500L16.500 4 20 7.500 9.500 18z"/>'],
   livro: [24, '<path stroke-width="2.2" d="M6 3.500h12v17H6zM9.500 8h5M9.500 12h5M9.500 16h3"/>'],
   raio: [24, '<path fill="currentColor" stroke-width="1.400" d="M13.500 2 4.500 13.500H11L9.500 22l10-12.500h-7z"/>'],
+  sobe: [24, '<path fill="currentColor" stroke-width="1.400" d="M12 3.500 20 11.500h-4.500v9h-7v-9H4z"/>'],
+  desce: [24, '<path fill="currentColor" stroke-width="1.400" d="M12 20.500 4 12.500h4.500v-9h7v9H20z"/>'],
   setas: [24, '<path stroke-width="2.600" d="M3.500 8.500H20M15.500 4 20 8.500 15.500 13M20.500 16H4M8.500 11.500 4 16l4.500 4.500"/>'],
   mega: [24, '<path fill="currentColor" stroke="none" d="M3 9.500A1.500 1.500 0 0 1 4.500 8H8l8.500-4.500v16L8 15H4.500A1.500 1.500 0 0 1 3 13.500zM6 16h3.200l1.200 5H7.200z"/><path stroke-width="2" d="M19.500 8.500q2 3 0 6"/>'],
   alvo: [24, '<g stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/></g><circle cx="12" cy="12" r="1.500" fill="currentColor" stroke="none"/>'],

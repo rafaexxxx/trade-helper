@@ -456,12 +456,14 @@ function paginaAvaliar(D, P) {
   }
   function itensDe(l) { return l.map(itemDe).filter(Boolean); }
 
-  // Os 4 lugares de um lado: o item com o X ou o "+".
-  function vagas(itens, chave) {
+  // Os 4 lugares de um lado: o item com o X ou o "+". tags (só nos anúncios) = quadros já
+  // prontos, que vêm depois dos itens.
+  function vagas(itens, chave, tags) {
     var h = '';
-    for (var n = 0; n < Math.max(MAX, itens.length); n++) {
+    var t = tags || [];
+    for (var n = 0; n < Math.max(MAX, itens.length + t.length); n++) {
       var i = itens[n];
-      h += i ? '<button type="button" class="an-q" data-tira="' + chave + ',' + n + '" aria-label="Tirar ' + esc(i.nome) + '">' + A.miniatura(i.id) +
+      h += !i && t[n - itens.length] ? t[n - itens.length] : i ? '<button type="button" class="an-q" data-tira="' + chave + ',' + n + '" aria-label="Tirar ' + esc(i.nome) + '">' + A.miniatura(i.id) +
         (i.hold ? '<span class="in-re so">' + ic('relogio') + '</span>' : '') + '<i class="an-ok">' + ic('xis') + '</i></button>'
         : '<button type="button" class="an-q livre" data-pega="' + chave + '" aria-label="Escolher item">' + ic('mais') + '</button>';
     }
