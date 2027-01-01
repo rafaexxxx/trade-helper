@@ -1052,15 +1052,45 @@ function paginaAnuncios(D, P, PA) {
     anima(b, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 0, 272);
     umAum(b.querySelectorAll('p,li'));
   }
+  // Last = o menor preço à venda agora (bestDe). Sem guardado, pede só o do item, pela ponte da
+  // ficha. LAST = { id: { b: preço ou 0, pede, ate: até quando vale } }: não pede a cada toque.
+  var LAST = {};
+  function lastHtml(i) {
+    var b = bestDe(i) || (LAST[i.id] && LAST[i.id].b);
+    if (!b) return LAST[i.id] && LAST[i.id].pede ? '…' : 'Sem preço';
+    return (i.rap == null || b === i.rap ? '' : b > i.rap ? '<i class="pos">↑</i>' : '<i class="neg">↓</i>') + ic('x') + fmtNum(b);
+  }
+  function pedirLast(i) {
+    var id = String(i.id);
+    if (bestDe(i) || (LAST[id] && LAST[id].ate > Date.now())) return;
+    LAST[id] = { b: 0, pede: true, ate: Date.now() + 20000 };
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = P.ponte + 'cartao?id=' + encodeURIComponent(id) + '&t=' + Date.now();
+    document.body.appendChild(f);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
+    setTimeout(function () { if (LAST[id].pede) chegouLast({ id: id, erro: 1 }); }, 20000);
+  }
+  // res = a resposta da ponte (receberCartao, cartao.js). Sem preço vale 30 min; falha, 5.
+  function chegouLast(res) {
+    var id = String(res.id);
+    LAST[id] = { b: res.best > 0 ? res.best : 0, ate: Date.now() + (res.best > 0 || res.paginaOk ? 30 : 5) * 60000 };
+    var el = $('an-last');
+    if (el && el.thItem && String(el.thItem.id) === id) el.innerHTML = lastHtml(el.thItem);
+  }
   function balaoItem(alvo, i) {
+    if (estado.alvoBal !== alvo) pedirLast(i);
     var ln = LN[i.id];
     var c = corGiro(i);
     function lin(a, x) { return '<p>' + a + '<span>' + x + '</span></p>'; }
     abrirBalao(alvo, '<b>' + esc(i.nome) + '</b>' +
       lin('Value', i.value != null ? '<span class="v">' + ic('x') + fmtNum(i.value) + '</span>' : '—') +
       lin('RAP', ic('x') + fmtNum(i.rap)) +
+      '<p>Last<span id="an-last">' + lastHtml(i) + '</span></p>' +
       lin('Demanda', (i.dem >= 0 ? esc(P.demandaCurta[i.dem]) : '—') +
         (ln && ln.v != null && ln.tv ? ' · <i class="' + (c === 'cin' ? '' : c) + '">' + esc(ln.tv) + '</i>' : '')));
+    var el = $('an-last');
+    if (el) el.thItem = i;
   }
   function motivosHtml(r, cls) {
     return '<ul class="an-pq' + (cls ? ' ' + cls : '') + '">' + motivosDe(r).map(function (m) {
@@ -1453,7 +1483,7 @@ function paginaAnuncios(D, P, PA) {
     ic: ic, curto: curto, sinal: sinal, anima: anima, umAum: umAum, rola: rola, haQuanto: haQuanto, celula: celula, detalhes: detalhes,
     aberta: function (chave) { return !!ABERTOS[chave]; },
     // Peças da trade, iguais em todas as telas. tr = { rec, dou, recebe, da, tr, td, v, pct, tipo }.
-    ladoHtml: ladoHtml, vereditoHtml: vereditoHtml, motivosHtml: motivosHtml, balaoItem: balaoItem, balaoMotivos: balaoMotivos, fecharBalao: fecharBalao,
+    ladoHtml: ladoHtml, vereditoHtml: vereditoHtml, motivosHtml: motivosHtml, balaoItem: balaoItem, chegouLast: chegouLast,balaoMotivos: balaoMotivos, fecharBalao: fecharBalao,
     calmo: function () { return calmo.matches; },
     noFundo: noFundo, fecharJan: fecharJan,
     podeCair: podeCair, best: bestDe, corGiro: corGiro, carteira: carteira, saldo: saldoAn, fama: famaDe,
