@@ -389,6 +389,7 @@ function paginaAnuncios(D, P, PA) {
     // O que estiver aberto por cima sai da frente.
     fecharJan();
     if (window.thItens) window.thItens.fechar();
+    if (window.thAnSub) window.thAnSub(false);
     if (window.thAba && $('aba-anuncios').classList.contains('oculto')) window.thAba('anuncios');
     if (estado.carregando || estado.analisando) return; // abre quando a lista ficar pronta
     if (estado.carregou) abrirPedido();
@@ -1193,7 +1194,7 @@ function paginaAnuncios(D, P, PA) {
     montar(estado.linhasMostradas.map(function (L) { return { id: String(L.id), L: L, h: cartaoHtml(L, L === melhor) }; }), anc);
   }
   window.addEventListener('scroll', function () {
-    if (!estado.temMais || $('aba-anuncios').classList.contains('oculto')) return;
+    if (!estado.temMais || !$('an-lista').offsetParent) return;
     if (window.pageYOffset + window.innerHeight < document.documentElement.scrollHeight - 1200) return;
     estado.extra += PA.maxLista || 40;
     desenharLista();

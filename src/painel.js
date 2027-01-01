@@ -3,6 +3,7 @@ const cfg = require('config');
 const hist = require('historico');
 const analise = require('analise');
 const widget = require('widget');
+const motor = require('ajuda-base'); // a fila de anúncios (leve: também roda no modo leve do widget)
 
 // O resto só é carregado em executar(), DEPOIS de o widget decidir se roda no modo
 // leve (que não usa nada disto): carregar tudo pesa e o iOS corta o widget por isso.
@@ -90,6 +91,10 @@ function pgConta(r) {
   if (window.receberConta) window.receberConta(r);
   return 1;
 }
+function pgFila(x) {
+  if (window.receberFila) window.receberFila(x[0], x[1]);
+  return 1;
+}
 function pgContaTrocada(era) {
   window.thMsg('Conta trocada', function () { window.thTrocarConta(era); });
   return 1;
@@ -146,7 +151,7 @@ function textoAbertura(a) {
 
 // DD-7: o que é de uma conta só (retratos, resumo, disparos, avisos, Robux, Alvos, "já
 // abri", chegadas...). O Diário (já separa por conta) e os caches ficam de fora.
-const DA_CONTA = ['snapshot', 'historico_horario', 'resumo_visto', 'resumo_total', 'disparos', 'notificacoes', 'spam', 'robux', 'alvos', 'abertos', 'meusitens', 'chegadas', 'avatares', 'salvas'];
+const DA_CONTA = ['snapshot', 'historico_horario', 'resumo_visto', 'resumo_total', 'disparos', 'notificacoes', 'spam', 'robux', 'alvos', 'abertos', 'meusitens', 'chegadas', 'avatares', 'salvas', 'fila'];
 // v9: guarda os arquivos da conta "de" em dados/conta_<id>.json e põe os da conta "para" no
 // lugar (os que ela não tem saem). Nada se perde: voltar para a conta traz tudo de volta.
 function trocarArquivos(store, de, para) {
@@ -244,7 +249,8 @@ function comecarWidget(store) {
     // sem o arquivo: rodada normal
   }
   // Menos de 2 min: pode ser outro widget ainda rodando, não uma rodada que morreu.
-  const morreu = p.ini && p.etapa !== 'fim' && agora - p.ini > 120000 ? p.etapa : null;
+  // 'fila' (publicar anúncio) vem depois do desenho: cortado ali, o widget já estava pronto.
+  const morreu = p.ini && p.etapa !== 'fim' && p.etapa !== 'fila' && agora - p.ini > 120000 ? p.etapa : null;
   const quedas = (Number(p.quedas) || 0) + (morreu ? 1 : 0);
   // Se o próprio modo leve morreu, tenta a rodada completa.
   const leveAte = morreu === 'leve' ? 0 : morreu ? agora + Math.min(quedas, 6) * 30 * 60000 : Number(p.leveAte) || 0;
@@ -263,7 +269,7 @@ function comecarWidget(store) {
 function etapaWidget(store, passos, etapa) {
   if (!passos) return;
   passos.etapa = etapa;
-  if (etapa === 'avisos' || etapa === 'fim') passos.desenhouEm = passos.ini;
+  if (etapa === 'fila' || etapa === 'avisos' || etapa === 'fim') passos.desenhouEm = passos.ini;
   try {
     store.gravar(ETAPAS_WIDGET, passos);
   } catch (e) {
@@ -293,8 +299,24 @@ function guardarWidget(store, r) {
     // sem guardar: o modo leve usa o anterior
   }
 }
+// A fila de anúncios no widget, sempre depois do desenho. Erro nela não mexe no widget.
+async function filaNoWidget(store, passos, u, cat) {
+  etapaWidget(store, passos, 'fila');
+  try {
+    await motor.rodar(store, u, false, cat);
+  } catch (e) {
+    // tenta na próxima atualização
+  }
+}
+function minutosDaFila(store, u) {
+  try {
+    return motor.minutosWidget(store, u);
+  } catch (e) {
+    return null;
+  }
+}
 // true = desenhou. A hora mostrada é a dos dados guardados (em vermelho se velhos).
-async function desenharLeve(store, dirDados) {
+async function desenharLeve(store, dirDados, u) {
   const g = store.ler(WIDGET_PRONTO);
   if (!g || !g.itens || !g.dia || !g.totais) return false;
   // Guardado por uma versão antiga (sem o value do item): faz a rodada completa.
@@ -309,6 +331,7 @@ async function desenharLeve(store, dirDados) {
     // Só as fotos já salvas: baixar aqui (8 s cada) podia fazer o iOS cortar o modo leve.
     imagens: await imagensParaWidget(dirDados, widget.agrupar(g.itens), {}, widget.MAX_ITENS),
     agora,
+    minutos: minutosDaFila(store, u),
     diag: { origem: { dadosEm: g.dadosEm } },
   }, cfg));
   return true;
@@ -333,13 +356,15 @@ async function executar(ctx) {
     if (passos.leveAte > Date.now()) {
       etapaWidget(store, passos, 'leve');
       let desenhou = false;
+      const u = (store.ler('ajustes') || {}).userId;
       try {
-        desenhou = await desenharLeve(store, ctx.dirDados);
+        desenhou = await desenharLeve(store, ctx.dirDados, u);
       } catch (e) {
         // sem o modo leve: segue para a rodada completa
       }
       if (desenhou) {
-        passos.desenhouEm = passos.ini;
+        require('api').ligarBloqueio(store);
+        await filaNoWidget(store, passos, u, null);
         etapaWidget(store, passos, 'fim');
         return;
       }
@@ -510,11 +535,15 @@ async function executar(ctx) {
   if (noWidget) {
     resultado.imagens = await imagensParaWidget(ctx.dirDados, widget.agrupar(itens), miniaturas, widget.MAX_ITENS);
     etapaWidget(store, passos, 'desenho');
+    resultado.minutos = minutosDaFila(store, dados.usuario.id);
     Script.setWidget(widget.montar(resultado, cfg));
+    const antesFila = Date.now();
+    await filaNoWidget(store, passos, dados.usuario.id, dados.rolimons);
     // v6.2: notificação-resumo (anúncios "Vale muito a pena" e riscos dos seus
     // itens). Depois do widget pronto; se algo falhar, o widget segue igual.
     try {
-      if (passos.semAvisosAte <= Date.now()) {
+      // Publicar demorou: os avisos ficam para a próxima atualização.
+      if (passos.semAvisosAte <= Date.now() && Date.now() - antesFila < 8000) {
         etapaWidget(store, passos, 'avisos');
         await notificacoes.verificar({ store, cfg, dados, itens, dirDados: ctx.dirDados, agora });
       }
@@ -695,6 +724,12 @@ async function executar(ctx) {
     resultado.diario = { dados: pag, miniaturas: mini, erro: null };
   } catch (e) {
     resultado.diario = { dados: null, miniaturas: {}, erro: e.message || String(e) };
+  }
+  // A fila de anúncios (Anúncios > Meus).
+  try {
+    resultado.fila = motor.paraPagina(store, dados.usuario.id);
+  } catch (e) {
+    resultado.fila = { ligada: false, sites: { roli: {} }, itens: [], frase: '' };
   }
   return resultado;
   }
@@ -987,6 +1022,37 @@ async function executar(ctx) {
         // sem gravar: a escolha vale só até fechar o app
       }
     });
+  }
+
+  // v9: a fila de anúncios: PONTE + 'fila?a=<ação>&u=<conta>&...' (ACOES, ajuda-base.js). Fila
+  // própria, para não segurar as outras pontes; a página recebe receberFila(estado, resposta).
+  let filaAds = Promise.resolve();
+  function atenderFila(url) {
+    const q = {};
+    for (const par of url.slice(url.indexOf('?') + 1).split('&')) q[par.split('=')[0]] = decodeURIComponent(par.slice(par.indexOf('=') + 1));
+    filaAds = filaAds.then(async () => {
+      let r;
+      try {
+        r = await motor.atender(store, dados.usuario.id, q);
+      } catch (e) {
+        r = { falhou: true };
+      }
+      await mandarFila(r);
+    }).catch(() => {});
+  }
+  function mandarFila(r) {
+    return naPagina(pgFila, [motor.paraPagina(store, dados.usuario.id), r]);
+  }
+  // Com o app aberto: confere de 15 em 15 s (só o arquivo) e publica assim que libera.
+  async function girarFila() {
+    while (!fechada) {
+      try {
+        if (!carregando && !desistiu && !trocandoConta && await motor.rodar(store, dados.usuario.id, true, dados.rolimons)) await mandarFila({});
+      } catch (e) {
+        // tenta na próxima volta
+      }
+      await esperar(15000);
+    }
   }
 
   // v9: trocar de conta (Ajustes): PONTE + 'conta?n=<nome no Roblox>'. Deu certo = a tela é
@@ -1684,6 +1750,10 @@ async function executar(ctx) {
       atenderAvisos(url);
       return false;
     }
+    if (url.indexOf(avaliador.PONTE + 'fila?') === 0) {
+      atenderFila(url);
+      return false;
+    }
     if (url.indexOf(avaliador.PONTE + 'conta?') === 0) {
       atenderConta(url);
       return false;
@@ -1738,6 +1808,7 @@ async function executar(ctx) {
     });
   }
   if (rapida) atualizarPorTras(resultado);
+  girarFila();
   await tela;
   fechada = true;
   anotar('fechou');

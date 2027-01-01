@@ -10,6 +10,7 @@ const cartao = require('cartao');
 const spam = require('spam');
 const chegada = require('chegada');
 const plano = require('plano');
+const fila = require('ajuda-telas');
 const itens = require('html-inventario');
 const { CSS_BASE } = require('html-css');
 const { scriptPrincipal } = require('html-script');
@@ -63,12 +64,14 @@ ${diario.css()}
 ${cartao.css()}
 ${itens.css()}
 ${ajuda.css()}
+${fila.css()}
 </style></head><body>
 <p id="th-abrindo" style="position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;pointer-events:none">Abrindo…</p>
 <div class="app">
 <header class="tit"><h1 id="tit">Início</h1>${anuncios.topo()}${redondo('av-limpa', 'lixo', 'Limpar')}${redondo('dia-mais', 'mais', 'Anotar trade')}</header>
 ${itens.abas()}
 <div class="linha oculto" data-sub="trades"><div class="seg"><button type="button" data-aba="avaliar">Avaliar</button><button type="button" data-aba="plano">Ideias</button><button type="button" data-aba="diario">Diário</button></div></div>
+${anuncios.abas()}
 ${diario.secaoInicio()}
 ${itens.secao()}
 ${avaliador.secao()}
@@ -88,6 +91,7 @@ ${chegada.script(r.chegadas)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${itens.script(r)}
 ${ajuda.script(r)}
+${fila.script(r.fila)}
 ${diario.script(avaliador.serializar(dia.dados), avaliador.serializar(avaliador.PONTE), avaliador.serializar(dia.miniaturas || {}), r.esperaDados, avaliador.serializar(r.inicioTela || null))}
 <script>
 // Fim da página: tudo acima já rodou.

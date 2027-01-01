@@ -322,7 +322,8 @@ function bloqueio(w, r, familia) {
 function montar(r, cfg) {
   const familia = config.widgetFamily || 'large';
   const w = new ListWidget();
-  w.refreshAfterDate = new Date(Date.now() + cfg.WIDGET_ATUALIZAR_MIN * 60000);
+  // r.minutos: a fila de anúncios ligada pede a próxima atualização mais cedo.
+  w.refreshAfterDate = new Date(Date.now() + (r.minutos || cfg.WIDGET_ATUALIZAR_MIN) * 60000);
   // v7.3.1: o Scriptable novo tirou o "When Interacting" (o toque só abria o
   // app). O link roda o próprio script, como o toque na notificação.
   try {

@@ -51,11 +51,15 @@ function ic(nome) {
 function topo() {
   return '<svg class="an-des" aria-hidden="true">' + Object.keys(DESENHOS).map((n) =>
     '<symbol id="an-i-' + n + '" viewBox="0 0 ' + DESENHOS[n][0] + ' ' + DESENHOS[n][0] + '">' + DESENHOS[n][1] + '</symbol>').join('') + '</svg>' +
-    '<div class="an-cab"><button type="button" id="an-atualizar" aria-label="Atualizar"><span id="an-hora"></span>' + ic('gira') + '</button>' +
+    '<div class="an-cab"><button type="button" id="an-atualizar" aria-label="Atualizar"><span id="an-hora"></span>' + ic('gira') + '</button></div>';
+}
+// Embaixo do título: Procurar e Meus (ajuda-telas.js), com o filtro do Procurar.
+function abas() {
+  return '<div class="linha oculto" data-sub="anuncios"><div class="seg" id="an-sub"><button type="button" data-an="busca" aria-pressed="true">Procurar</button><button type="button" data-an="meus" aria-pressed="false">Meus</button></div>' +
     '<button type="button" class="mais" id="an-filtrar" aria-label="Filtro">' + ic('filtro') + '</button></div>';
 }
 function secao() {
-  return '<div id="aba-anuncios" class="aba oculto"><div class="oculto" id="an-erro"></div><div id="an-lista"></div></div>';
+  return '<div id="aba-anuncios" class="aba oculto"><div class="oculto" id="an-erro"></div><div id="an-lista"></div><div id="an-meus"></div></div>';
 }
 
 // A janela dos Anúncios (filtro, escolher itens, trade aberta e pessoas): uma só, desenhada
@@ -87,7 +91,7 @@ function script(cfg, meuId, meusItens, alvos, abertos, saldoRobux, fama) {
 }
 
 module.exports = {
-  TAGS, lerAnuncio, carregar, lerFama, parametros, criarAnalisador, topo, secao, folha, css, script,
+  TAGS, lerAnuncio, carregar, lerFama, parametros, criarAnalisador, topo, abas, secao, folha, css, script,
   lerMeusItens, gravarMeusItens, ocultosDe,
   lerAlvos, gravarAlvos, lerAbertos, marcarAberto, desmarcarAberto,
 };

@@ -21,6 +21,7 @@ function secao(r) {
       const on = av[a[0]] !== false;
       return '<div class="li so"><span class="q"><b>' + a[1] + '</b></span><button type="button" class="aj-k" data-avisa="' + a[0] + '" aria-label="' + a[1] + '" aria-pressed="' + on + '">' + (on ? 'Ligado' : 'Desligado') + '</button></div>';
     }).join('') + '</div>' +
+    '<h2 class="sec-t">Onde postar anúncios</h2><div class="aj-l" id="aj-sites"></div>' + // ajuda-telas.js
     '<h2 class="sec-t">Ajuda</h2><button type="button" class="li" id="aj-ajuda"><span class="foto">' + ic('livro') + '</span><span class="q"><b>O que cada coisa quer dizer</b></span></button></div>';
 }
 
