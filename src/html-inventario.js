@@ -22,7 +22,9 @@ function css() {
   return `
 /* ===== Aba Itens ===== */
 #aba-inv button,#in-folha button,#ti-folha button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.in-bn{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 5px;border-radius:10px;background:#7c4dee;color:#fff;font-size:12px;font-style:normal;font-weight:700;vertical-align:1px}
+/* Solto no canto da palavra: não muda a largura da aba nem o lugar do texto. */
+.in-mu{position:relative}
+.in-bn{position:absolute;top:-5px;left:100%;display:grid;place-items:center;min-width:15px;height:15px;margin-left:3px;padding:0 3px;border-radius:8px;background:#7c4dee;box-shadow:0 0 0 1px #1a1c20;color:#fff;font-size:10px;line-height:1;font-style:normal;font-weight:700}
 /* Total: value grande, a variação no período, RAP e Robux. */
 .in-total{padding:2px 0 4px}
 .in-total>small{display:block;font-size:15px;line-height:20px;color:var(--sub)}
@@ -300,7 +302,7 @@ function paginaItens(D, P, I) {
     if (escondida()) return;
     var bs = document.querySelectorAll('[data-in]');
     for (var n = 0; n < bs.length; n++) bs[n].setAttribute('aria-pressed', n === S.aba);
-    bs[2].innerHTML = 'Mudou' + (S.novos ? '<i class="in-bn">' + S.novos + '</i>' : '');
+    bs[2].innerHTML = '<span class="in-mu">Mudou' + (S.novos ? '<i class="in-bn">' + S.novos + '</i>' : '') + '</span>';
     if (!I.conta) por('in-corpo', meio('caixas', 'Nenhuma conta ainda', 'Só o nome no Roblox, sem senha.', 'conta', 'Escolher conta'));
     else if (S.aba === 1) por('in-corpo', metasHtml());
     else if (S.aba === 2) por('in-corpo', mudouHtml());
