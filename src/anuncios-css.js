@@ -30,6 +30,13 @@ body[data-aba=anuncios] .an-cab{display:flex}
 .an-gente b,.an-gente small,.li>.q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-gente b{font-size:17px;line-height:21px}
 .an-gente small{font-size:14px;line-height:18px;color:var(--sub)}
+/* Trades iguais: as fotos de quem tem a mesma trade (quebra linha, nunca rola de lado). */
+.an-esc{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid #2f333b}
+.an-esc button{position:relative;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:none}
+.an-esc button>.an-i{width:48px;height:48px;border-radius:50%;background:#30343b}
+.an-esc [aria-pressed=true]>.an-i{box-shadow:0 0 0 2px #14161b,0 0 0 5px #8b5cf6}
+.an-esc .ok>.an-i{opacity:.45}
+.an-esc .an-ok{top:auto;right:-1px;bottom:-1px;width:18px;height:18px;background:#8b5cf6;box-shadow:0 0 0 2px #14161b}
 /* Um lado: rótulo, value (roxo) e RAP; embaixo os 4 quadros. */
 .an-ld{display:flex;align-items:center;height:24px;margin-bottom:6px;font-size:16px;font-weight:700;white-space:nowrap}
 .an-ld h2{flex:1;margin:0;font:inherit;color:var(--sub)}

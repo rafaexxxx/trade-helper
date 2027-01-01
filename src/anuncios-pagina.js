@@ -19,6 +19,7 @@ function paginaAnuncios(D, P, PA) {
   var estado = {
     carregando: false, carregou: false, manual: false, res: null, timer: null,
     mostrados: [], diag: null,
+    vez: {}, // trades iguais: a pessoa da vez de cada cartão (juntar)
     // formas = a lista de resultados de cada opção do "Mostrar"; grupos = as linhas dela.
     formas: porForma(), grupos: porForma(), linhas: [],
     // v7.7 (decisão do Rafael): os filtros SEMPRE começam no padrão (Todos, Ganho, sem
@@ -369,6 +370,7 @@ function paginaAnuncios(D, P, PA) {
     estado.linhas = estado.grupos.todos;
     var ad = ((estado.res && estado.res.lista) || []).filter(function (a) { return String(a[0]) === id; })[0];
     estado.doAviso = { id: id, chave: ad ? chaveAnuncio(ad) : '' };
+    estado.vez = {}; // num cartão de trades iguais, quem aparece é a pessoa do aviso
     if (!estado.linhas.some(function (L) { return !!doAviso(L); })) {
       estado.doAviso = null;
       window.thMsg(ad ? 'Esse anúncio não compensa mais' : 'Esse anúncio já saiu da lista', null, true);
@@ -922,7 +924,65 @@ function paginaAnuncios(D, P, PA) {
     return ad[3] || 'Jogador ' + ad[2];
   }
   function jaAbriLinha(L) {
-    return L.rs.every(jaAbri);
+    return L.gente ? L.gente.every(jaAbriLinha) : L.rs.every(jaAbri);
+  }
+
+  // ---------- Trades iguais de pessoas diferentes: um cartão só ----------
+  // Só na lista da tela: estado.linhas continua com uma linha por pessoa (Início, avisos).
+  // Cartão = { id: 'g' + a trade, gente: [linhas], rs e quando da pessoa da vez }, no lugar do
+  // primeiro. estado.vez[id] = { p: pessoa, fica: ele tocou nela já aberta }.
+  function pessoaL(L) { return pessoa(L.rs[0].ad); }
+  function porNaVez(C, L) {
+    C.rs = L.rs;
+    C.quando = L.quando;
+  }
+  function juntar(linhas) {
+    var por = {};
+    var saida = [];
+    linhas.forEach(function (L) {
+      var k = 'g' + chaveTrade(L.rs[0]);
+      if (por[k]) { por[k].gente.push(L); return; }
+      por[k] = { id: k, gente: [L] };
+      saida.push(por[k]);
+    });
+    return saida.map(function (C) {
+      var g = C.gente;
+      if (g.length < 2) return g[0];
+      var v = estado.vez[C.id];
+      porNaVez(C, (v && g.filter(function (L) { return pessoaL(L) === v.p && (v.fica || !jaAbriLinha(L)); })[0]) ||
+        (!v && g.filter(doAviso)[0]) || g.filter(function (L) { return !jaAbriLinha(L); })[0] || g[0]);
+      return C;
+    });
+  }
+  // A próxima não aberta, depois da pessoa da vez (que ele está abrindo agora).
+  function passarVez(C) {
+    var g = C.gente;
+    var k = g.map(pessoaL).indexOf(pessoaL(C));
+    var l = g.slice(k + 1).concat(g.slice(0, k)).filter(function (L) { return !jaAbriLinha(L); });
+    estado.vez[C.id] = { p: pessoaL(l[0] || C) };
+  }
+  function escolherPessoa(C, p) {
+    var L = C.gente.filter(function (x) { return pessoaL(x) === p; })[0];
+    if (!L) return;
+    estado.vez[C.id] = { p: p, fica: jaAbriLinha(L) };
+    porNaVez(C, L);
+  }
+  // As fotos: até 10. Passou disso, as não abertas têm lugar antes das abertas (menos a última
+  // que ele abriu), então as outras entram conforme ele abre.
+  function fotosHtml(C) {
+    if (!C.gente) return '';
+    var vez = pessoaL(C);
+    function em(L) { return Math.max.apply(null, chavesDe(L.rs[0]).map(function (k) { return ABERTOS[k] || 0; })); }
+    var ult = Math.max.apply(null, C.gente.map(em));
+    var l = C.gente.map(function (L, n) {
+      var ja = jaAbriLinha(L);
+      return { L: L, n: n, ja: ja, o: pessoaL(L) === vez ? 0 : ja && em(L) === ult ? 1 : ja ? 3 : 2 };
+    });
+    l = l.sort(function (a, b) { return a.o - b.o || a.n - b.n; }).slice(0, 10).sort(function (a, b) { return a.n - b.n; });
+    return '<div class="an-esc">' + l.map(function (x) {
+      return '<button type="button" data-quem="' + esc(pessoaL(x.L)) + '" aria-label="' + esc(nomeDe(x.L.rs[0].ad)) + (x.ja ? ', aberta' : '') + '" aria-pressed="' + (x.o === 0) + '"' + (x.ja ? ' class="ok"' : '') + '>' +
+        ic('face') + (x.ja ? '<i class="an-ok">' + ic('ok') + '</i>' : '') + '</button>';
+    }).join('') + '</div>';
   }
   // Os dois lados e os Robux de cada um (a abertura, que é o que se manda primeiro).
   function ladosDe(r) {
@@ -1001,7 +1061,8 @@ function paginaAnuncios(D, P, PA) {
     return m;
   }
   function genteHtml(L) {
-    return '<div class="an-gente">' + ic('face') + '<span class="q"><b>' + esc(nomeDe(L.rs[0].ad)) + '</b><small>' + haQuanto(L.quando) + '</small></span></div>';
+    return '<div class="an-gente">' + ic('face') + '<span class="q"><b>' + esc(nomeDe(L.rs[0].ad)) + '</b><small>' + haQuanto(L.quando) +
+      (L.gente ? ', ' + (L.gente.map(pessoaL).indexOf(pessoaL(L)) + 1) + ' de ' + L.gente.length : '') + '</small></span></div>';
   }
   // v7.8: "Abrir trade" com a chave do anúncio (o toque marca "já abri" por PA.jaAbriDias
   // dias; ver abrirTrade). O href fica para o caso de a página não pegar o toque.
@@ -1012,11 +1073,11 @@ function paginaAnuncios(D, P, PA) {
     var r = L.rs[0];
     // Já aberta: encolhe; o toque mostra a trade inteira (janTrade).
     if (jaAbriLinha(L)) {
-      return '<button type="button" class="li an-ab" data-gente="1"><span class="foto">' + ic('face') + '</span><span class="q"><b>' + esc(nomeDe(r.ad)) +
+      return '<button type="button" class="li an-ab" data-gente="1"><span class="foto">' + ic('face') + '</span><span class="q"><b>' + esc(nomeDe(r.ad)) + (L.gente ? ' e mais ' + (L.gente.length - 1) : '') +
         '</b><small>✓ Aberta</small></span><strong class="' + corDe(r) + '">' + pctInt(r) + '</strong></button>';
     }
     return '<article class="an-c">' + (luz ? '<span class="an-luz"><i></i></span>' : '') + genteHtml(L) + ladosHtml(r) +
-      '<div class="an-pe">' + vereditoHtml(r) + botaoTrade(r) + '</div></article>';
+      '<div class="an-pe">' + vereditoHtml(r) + (L.gente && jaAbri(r) ? '<button type="button" class="btn sec" data-desm="0">Desmarcar</button>' : botaoTrade(r)) + '</div>' + fotosHtml(L) + '</article>';
   }
 
   // ---------- Balão (item e motivos) ----------
@@ -1180,8 +1241,10 @@ function paginaAnuncios(D, P, PA) {
   function emOrdem(lista) {
     var g = [[], [], [], []];
     lista.forEach(function (L) {
-      var r = L.rs[0];
-      g[doAviso(L) ? 0 : jaAbriLinha(L) && !L.rs.some(ficouAqui) ? 3 : temAlvo(r) || parteDe(r) !== 'busca' ? 1 : 2].push(L);
+      // Trades iguais: o lugar não muda com a pessoa da vez.
+      var t = L.gente || [L];
+      var r = t[0].rs[0];
+      g[t.some(doAviso) ? 0 : jaAbriLinha(L) && !t.some(function (x) { return x.rs.some(ficouAqui); }) ? 3 : temAlvo(r) || parteDe(r) !== 'busca' ? 1 : 2].push(L);
     });
     return [].concat.apply([], g);
   }
@@ -1190,7 +1253,7 @@ function paginaAnuncios(D, P, PA) {
     fecharBalao();
     desenharFiltro();
     // v9: sem as trades em que ele recebe item de nota negativa (antes do corte da lista).
-    var lista = emOrdem(estado.linhas.filter(aparece));
+    var lista = emOrdem(juntar(estado.linhas.filter(aparece)));
     estado.mostrados = [];
     estado.linhasMostradas = [];
     estado.idsTela = {};
@@ -1207,10 +1270,12 @@ function paginaAnuncios(D, P, PA) {
     estado.linhasMostradas = lista.slice(0, (PA.maxLista || 40) + estado.extra);
     // O resto entra sozinho quando a rolagem chega perto do fim.
     estado.temMais = lista.length > estado.linhasMostradas.length;
-    estado.linhasMostradas.forEach(function (L) {
-      L.rs.forEach(function (r) {
-        estado.mostrados.push(r);
-        itensDe(r).forEach(function (i) { estado.idsTela[i.id] = 1; });
+    estado.linhasMostradas.forEach(function (C) {
+      (C.gente || [C]).forEach(function (L) {
+        L.rs.forEach(function (r) {
+          estado.mostrados.push(r);
+          itensDe(r).forEach(function (i) { estado.idsTela[i.id] = 1; });
+        });
       });
     });
     // Fotos que faltam (só as que ainda não foram pedidas).
@@ -1563,7 +1628,13 @@ function paginaAnuncios(D, P, PA) {
   function janTrade(L) {
     var r = L.rs[0];
     return '<div class="fo-topo"><b>✓ Aberta</b><button type="button" class="mais" data-sai="1" aria-label="Fechar">' + ic('xis') + '</button></div>' + genteHtml(L) + ladosHtml(r) +
-      '<div class="an-pe">' + vereditoHtml(r) + '<button type="button" class="btn sec" data-desm="0">Desmarcar</button></div>';
+      '<div class="an-pe">' + vereditoHtml(r) + '<button type="button" class="btn sec" data-desm="0">Desmarcar</button></div>' + fotosHtml(L);
+  }
+  // Tira a marca da pessoa do cartão (nas trades iguais, só a da vez, que continua nele).
+  function desmarcarLinha(L) {
+    if (L.gente) estado.vez[L.id] = { p: pessoaL(L) };
+    chavesDe(L.rs[0]).forEach(function (k) { delete estado.ficou[k]; desmarcarTrade(k); });
+    mostrarMarcas();
   }
   function desenharJan() {
     var j = estado.jan;
@@ -1624,6 +1695,7 @@ function paginaAnuncios(D, P, PA) {
       ev.preventDefault();
       // Toque duplo: a tela acabou de mudar, então o 2º toque cairia em outra coisa.
       estado.mudoAte = Date.now() + 700;
+      if (L && L.gente) passarVez(L);
       abrirTrade(at.getAttribute('data-abrir'), at.getAttribute('data-u'));
       return true;
     }
@@ -1655,7 +1727,13 @@ function paginaAnuncios(D, P, PA) {
     }
     var el = ev.target.closest('[data-l]');
     var L = el && estado.linhasMostradas.filter(function (x) { return String(x.id) === el.getAttribute('data-l'); })[0];
-    if (!tocarTrade(ev, L) && L && ev.target.closest('[data-gente]')) abrirJan('trade', L);
+    if (tocarTrade(ev, L) || !L) return;
+    var bq = ev.target.closest('[data-quem]');
+    if (bq) {
+      escolherPessoa(L, bq.getAttribute('data-quem'));
+      desenharLista();
+    } else if (ev.target.closest('[data-desm]')) desmarcarLinha(L);
+    else if (ev.target.closest('[data-gente]')) abrirJan('trade', L);
   });
   $('an-filtrar').addEventListener('click', function () { abrirJan('filtro'); });
   $('af-fundo').addEventListener('click', fecharJan);
@@ -1712,9 +1790,11 @@ function paginaAnuncios(D, P, PA) {
       $('af-n').textContent = estado.dou.length + ' de 4';
       $('af-tot').innerHTML = totalDou();
     } else if ((x = tem('desm'))) {
-      chavesDe(j.L.rs[0]).forEach(function (k) { delete estado.ficou[k]; desmarcarTrade(k); });
-      mostrarMarcas();
+      desmarcarLinha(j.L);
       fecharJan();
+    } else if ((x = tem('quem'))) {
+      escolherPessoa(j.L, x);
+      desenharJan();
     }
   });
   // Tocar fora do balão fecha (no iPhone o toque fora pode não gerar "click", então vale o
