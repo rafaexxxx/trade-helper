@@ -729,7 +729,7 @@ async function executar(ctx) {
   try {
     resultado.fila = motor.paraPagina(store, dados.usuario.id);
   } catch (e) {
-    resultado.fila = { ligada: false, sites: { roli: {} }, itens: [], frase: '' };
+    resultado.fila = { ligada: false, sites: { roli: {}, rout: {} }, itens: [], frase: '' };
   }
   return resultado;
   }

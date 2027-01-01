@@ -4,7 +4,7 @@
 //
 // dados/fila.json (por conta): { ligada, itens: [{ k, dou, quer, tags }], off: { k: 1 }, par: { k: 'hold' | 'saiu' },
 //   saiu: { k: ms }, pausa: ms, frase: { u, f }, sites: { roli: { saidas: [{ t, r, k, dou }], vez: { k: ms }, ult, livre,
-//   falhas, parou, fora } } }. Chega desligada: só sai anúncio depois que ele liga.
+//   falhas, parou, fora }, rout: o mesmo e { conta, limite, feitos, feitosEm, wAte, soTags } } }. Chega desligada: só sai anúncio depois que ele liga.
 const api = require('api');
 
 const MIN = 60000;
@@ -112,7 +112,7 @@ function espera(d, s) {
 function escolher(d, s, vale) {
   const x = d.sites[s];
   const ult = objeto(x.ult);
-  const l = d.itens.filter((a) => !d.off[a.k] && SITES[s].serve(a, x) && vale(a));
+  const l = d.itens.filter((a) => !d.off[a.k] && SITES[s].quando(a, x) <= Date.now() && vale(a));
   l.sort((a, b) => (x.vez[a.k] || 0) - (x.vez[b.k] || 0));
   return l.find((a) => ladoDe(a) !== ult.dou && pedeDe(a) !== ult.pede) || l.find((a) => ladoDe(a) !== ult.dou) || l[0] || null;
 }
@@ -196,21 +196,39 @@ async function pedirRoli(caminho, o) {
 // Cópias livres agora: a lista do Rolimon's (a do Roblox tem itens que a conta já não tem) sem o
 // que está em hold no Rolimon's ou no Roblox. null = não deu para conferir.
 async function inventario(store, u, segundos) {
+  let vivo = false; // a lista do Roblox é de agora
   const roblox = (async () => {
     try {
       const r = await comTempo(api.buscarTexto('https://inventory.roblox.com/v1/users/' + u + '/assets/collectibles?limit=100&sortOrder=Asc', 'application/json', segundos), (segundos + 3) * 1000);
       const j = JSON.parse(r.texto);
-      if (Array.isArray(j.data) && !j.nextPageCursor) return j.data;
+      if (Array.isArray(j.data) && !j.nextPageCursor) {
+        vivo = true;
+        return j.data;
+      }
     } catch (e) {
       // usa o guardado
     }
     const g = objeto(store.ler('cache_inventario_' + u));
     return g.dados && Array.isArray(g.dados.itens) && Date.now() - g.salvoEm < 6 * HORA ? g.dados.itens : null;
   })();
-  const [r, rb] = await Promise.all([pedirRoli('players/v1/playerassets/' + u, { segundos }), roblox]);
-  const assets = r.j && r.j.success ? objeto(r.j.playerAssets) : {};
-  if (!rb || !Object.keys(assets).length) return null;
-  const hold = new Set(lista(r.j.holds).map(String).concat(rb.filter((x) => x && x.isOnHold).map((x) => String(x.userAssetId))));
+  const [r, rb] = await Promise.all([pedirRoli('players/v1/playerassets/' + u, { segundos }).catch(() => ({})), roblox]);
+  let assets = r.j && r.j.success ? objeto(r.j.playerAssets) : {};
+  let holds = lista(objeto(r.j).holds);
+  if (!rb) return null;
+  if (!Object.keys(assets).length) {
+    // Rolimon's em pausa não pode parar o outro site: a lista guardada, só com o que o Roblox confirma agora.
+    const g = objeto(store.ler('cache_jogador_' + u));
+    if (!vivo || !g.dados || !(Date.now() - g.salvoEm < 6 * HORA)) return null;
+    const la = new Set(rb.map((x) => String(x.userAssetId)));
+    assets = {};
+    for (const id of Object.keys(objeto(g.dados.assets))) {
+      const l = lista(g.dados.assets[id]).filter((x) => la.has(String(x)));
+      if (l.length) assets[id] = l;
+    }
+    if (!Object.keys(assets).length) return null;
+    holds = lista(g.dados.holds);
+  }
+  const hold = new Set(holds.map(String).concat(rb.filter((x) => x && x.isOnHold).map((x) => String(x.userAssetId))));
   const livres = {};
   for (const id of Object.keys(assets)) livres[id] = lista(assets[id]).filter((x) => !hold.has(String(x))).length;
   return livres;
@@ -273,7 +291,8 @@ function anotar(store, s, a, era, r, muda) {
 
 const ROLI = {
   entre: ENTRE_MS,
-  serve: () => true,
+  quando: () => 0,
+  noWidget: () => true,
   tem: (x, u) => !!lerAcesso(u),
   async enviar(store, u, a, trava, segundos) {
     const acesso = lerAcesso(u);
@@ -301,12 +320,15 @@ const ROLI = {
     return anotar(store, 'roli', a, era, 'nao', { falha: true, livre: Date.now() + MIN, msg });
   },
 };
-const SITES = { roli: ROLI };
+// Cada site: entre (ms entre anúncios), quando(a, x) = ms em que o anúncio pode ir, noWidget(x),
+// tem(x, u) = conectado, enviar(...).
+const SITES = { roli: ROLI, rout: require('ajuda-script')({ mudar, marcar, anotar }) };
 
 // Pode tentar agora? (sem rede)
 function pronto(d, s, u, app) {
   const x = d.sites[s];
-  return !x.fora && !x.parou && !espera(d, s) && (app || !SITES[s].soApp || SITES[s].noWidget(x)) && SITES[s].tem(x, u) && !!escolher(d, s, () => true);
+  if (s === 'roli' && api.estadoBloqueio()) return false;
+  return !x.fora && !x.parou &&!espera(d, s) && (app || SITES[s].noWidget(x)) && SITES[s].tem(x, u) && !!escolher(d, s, () => true);
 }
 // No máximo 1 anúncio por site. app = aberto (senão, widget, com tempos curtos); cat = catálogo
 // ou null. true = mexeu em alguma coisa.
@@ -316,7 +338,7 @@ async function rodar(store, u, app, cat) {
   if (!/^\d+$/.test(u) || !d.ligada || d.pausa > Date.now()) return false;
   const sites = Object.keys(SITES).filter((s) => pronto(d, s, u, app));
   if (!sites.length) return false;
-  const trava = pegarTrava(store, app ? 3 * MIN : 30000);
+  const trava = pegarTrava(store, app ? 3 * MIN : MIN);
   if (!trava) return false;
   try {
     let livres = null;
@@ -343,6 +365,7 @@ async function rodar(store, u, app, cat) {
       const a = escolher(ler(store), s, (i) => !porque(i, livres, ocultos, cat));
       try {
         if (a) await SITES[s].enviar(store, u, a, trava, app ? 45 : 10);
+        else mudar(store, (x) => { x.sites[s].livre = Date.now() + 2 * MIN; }); // nenhum serve agora: não confere sem parar
       } catch (e) {
         // um site não segura o outro
       }
@@ -357,7 +380,7 @@ async function rodar(store, u, app, cat) {
 function minutosWidget(store, u) {
   const d = ler(store);
   if (!d.ligada) return null;
-  const l = Object.keys(SITES).filter((s) => !d.sites[s].fora && !d.sites[s].parou && !SITES[s].soApp && SITES[s].tem(d.sites[s], String(u)));
+  const l = Object.keys(SITES).filter((s) => !d.sites[s].fora && !d.sites[s].parou && SITES[s].noWidget(d.sites[s]) && SITES[s].tem(d.sites[s], String(u)));
   if (!l.length) return null;
   const falta = Math.min(...l.map((s) => espera(d, s) - Date.now()));
   return falta > 0 ? Math.min(30, falta / MIN + 0.1) : 15;
@@ -371,8 +394,15 @@ function paraPagina(store, u) {
   for (const s of Object.keys(SITES)) {
     const x = d.sites[s];
     const tem = SITES[s].tem(x, u) && x.parou !== 'acesso';
-    const prox = escolher(d, s, (a) => !d.par[a.k]);
-    sites[s] = { tem, on: tem && !x.fora, uso: em24h(d, s).length, parou: x.fora ? '' : x.parou || '', em: Math.max(espera(d, s), Number(d.pausa) || 0), k: prox ? prox.k : '', soApp: !!x.soApp };
+    // O próximo; se todos esperam (RoUtility, por item), o que libera antes.
+    const quando = (a) => SITES[s].quando(a, x);
+    const prox = escolher(d, s, (a) => !d.par[a.k]) ||
+      d.itens.filter((a) => !d.off[a.k] && !d.par[a.k] && quando(a) < Infinity).sort((a, b) => quando(a) - quando(b))[0];
+    const noSite = x.feitosEm > Date.now() - HORA ? Number(x.feitos) || 0 : 0;
+    sites[s] = {
+      tem, on: tem && !x.fora, uso: Math.max(em24h(d, s).length, noSite), parou: x.fora ? '' : x.parou || '',
+      em: Math.max(espera(d, s), Number(d.pausa) || 0, prox ? quando(prox) : 0), k: prox ? prox.k : '', soApp: !SITES[s].noWidget(x),
+    };
   }
   return {
     ligada: !!d.ligada, sites, frase: objeto(d.frase).u === u ? d.frase.f : '',
@@ -420,6 +450,7 @@ const ACOES = {
       if (x.parou !== 'acesso') x.parou = '';
     });
   },
+  entrar: (store, u) => SITES.rout.entrar(store, u),
   // Cada frase nova faz a anterior parar de valer: só com o toque dele.
   async frase(store, u) {
     const r = await pedirRoli('auth/v1/getphrase/' + u, { segundos: 20 });

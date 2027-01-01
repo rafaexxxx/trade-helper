@@ -14,7 +14,7 @@ function css() {
 .mu-lg strong{display:block;font-size:42px;line-height:50px;font-weight:800;letter-spacing:-1px;color:var(--rap);white-space:nowrap}
 .mu-lg strong.par{color:var(--sub)}
 .mu-sit{display:flex;justify-content:space-between;margin-top:10px;font-size:15px;line-height:19px;font-weight:600}
-.mu-sit i{font-style:normal;font-weight:500;color:var(--sub)}
+.mu-sit i{text-align:right;font-style:normal;font-weight:500;color:var(--sub)}
 .mu-barra{display:block;height:8px;margin-top:4px;border-radius:4px;background:#0008;overflow:hidden}
 .mu-barra i{display:block;height:100%;border-radius:4px;background:var(--botao)}
 .mu-topo{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}
