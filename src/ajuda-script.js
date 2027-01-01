@@ -7,6 +7,12 @@ const HORA = 60 * MIN;
 const ITEM_MS = 15 * MIN; // a espera do site é por item
 const ENTRE_MS = 5 * MIN; // com itens diferentes, o mínimo entre dois anúncios
 const SITE = 'https://routility.io';
+// No widget a trava do motor dura 60 s: conferir os itens leva até 9 e o Rolimon's até 15. Aqui
+// cabem 32: abrir até 14, ler a conta até os 22 e sempre 10 livres para postar (senão, não posta).
+const W_MS = 30 * MIN; // falhou no widget: tenta de novo
+const W_TOTAL = 32000;
+const W_ABRIR = 14000;
+const W_POSTAR = 10000;
 
 const esperar = (ms) => new Promise((ok) => { Timer.schedule(ms, false, () => ok(null)); });
 
@@ -110,6 +116,15 @@ function depoisDe(r) {
   return n > 0 ? Date.now() + n * 1000 : Date.parse(r.depois || '') || 0;
 }
 
+// O que a resposta do site quer dizer (só para o motivo do widget).
+function motivo(r) {
+  if (r.s >= 200 && r.s < 300) return 'funcionou';
+  if (r.s === 401) return 'sem login no widget';
+  if (r.fora || r.desafio || r.s === 403) return 'site bloqueou';
+  if (r.s === 429) return 'site pediu espera';
+  return r.s >= 300 && r.s < 500 ? 'site recusou' : 'site não abriu a tempo';
+}
+
 // m = { mudar, marcar, anotar } do motor.
 module.exports = function (m) {
   const muda = (store, fn) => m.mudar(store, (d) => fn(d.sites.rout));
@@ -126,18 +141,30 @@ module.exports = function (m) {
   return {
     entre: ITEM_MS, // vale se não der para ler a hora do site depois do envio
     tem: (x, u) => x.conta === u,
-    // No widget a sessão do site pode não existir: se não deu, só tenta de novo em 12 h.
-    noWidget: (x) => !(x.wAte > Date.now()),
+    // No widget a sessão do site pode não existir: se não deu, só tenta de novo em 30 min (espera
+    // maior que isso é da versão antiga, de 12 h: não vale mais).
+    noWidget: (x) => !(x.wAte > Date.now() && x.wAte <= Date.now() + W_MS),
     // ms em que o anúncio pode ir: 15 min depois de cada item dele. soTags = o site não aceitou pedir item.
     quando: (a, x) => (x.soTags && a.quer.length ? Infinity
       : Math.max(0, ...x.saidas.filter((y) => (y.dou || []).some((id) => a.dou.indexOf(id) >= 0)).map((y) => y.t + ITEM_MS))),
     async enviar(store, u, a, trava, segundos) {
       const app = segundos > 20;
-      if (!app) muda(store, (x) => { x.wAte = Date.now() + 12 * HORA; });
-      const wv = await abrir(app ? 25000 : 6000);
-      const s = await chamarPagina(wv, { acao: 'meus' }, app ? 25000 : 6000);
+      const ini = Date.now();
+      const resta = () => ini + W_TOTAL - Date.now();
+      // w = a última tentativa do widget: { t: quando, m: motivo, h: HTTP }. Sem nada do acesso.
+      const nota = (t, h) => { if (!app) muda(store, (x) => { x.w = { t: ini, m: t, h: h || 0 }; }); };
+      if (!app) {
+        // Antes de tentar: se o iOS matar no meio, a espera e o motivo já valem.
+        muda(store, (x) => { x.wAte = ini + W_MS; });
+        nota('cortado pelo iPhone');
+      }
+      const wv = await abrir(app ? 25000 : W_ABRIR).catch(() => null);
+      if (!wv) return nota('site não abriu a tempo');
+      const demorou = Date.now() - ini >= W_ABRIR;
+      const s = await chamarPagina(wv, { acao: 'meus' }, app ? 25000 : Math.max(1000, resta() - W_POSTAR));
       if (!s.valida) {
-        if (!app) return; // não conectado no widget não é acesso perdido
+        // Não conectado no widget não é acesso perdido. Página que nem carregou não é bloqueio.
+        if (!app) return nota(s.s === 200 || (demorou && s.fora) ? 'site não abriu a tempo' : motivo(s), s.s);
         muda(store, (x) => {
           if (s.s === 401) x.parou = 'acesso';
           else if (s.fora || s.desafio || s.s === 403) x.parou = 'bloqueio';
@@ -145,8 +172,13 @@ module.exports = function (m) {
         });
         return;
       }
-      muda(store, (x) => { x.wAte = 0; });
-      if (guardar(store, s) > Date.now()) return;
+      const deu = () => {
+        muda(store, (x) => { x.wAte = 0; });
+        nota('funcionou', 200);
+      };
+      if (app) deu();
+      if (guardar(store, s) > Date.now()) return deu(); // conectado, mas o site ainda pede espera
+      if (!app && resta() < W_POSTAR - 500) return nota('site não abriu a tempo', s.s);
 
       const era = m.marcar(store, 'rout', a, trava);
       const r = await chamarPagina(wv, {
@@ -157,11 +189,15 @@ module.exports = function (m) {
           note: '',
           show_as: 'roblox',
         },
-      }, app ? 70000 : 12000);
-      const fim = (como, x) => m.anotar(store, 'rout', a, era, como, Object.assign({ msg: 'HTTP ' + (r.s || 0) }, x));
+      }, app ? 70000 : Math.max(1000, resta()));
+      // Falha no widget não desliga a conta: quem decide isso é o app aberto.
+      const fim = (como, x) => m.anotar(store, 'rout', a, era, como, Object.assign({ msg: 'HTTP ' + (r.s || 0) }, x, app ? {} : { parou: '', falha: false }));
+      nota(motivo(r), r.s);
       if (r.s >= 200 && r.s < 300) {
         fim('sim', {});
-        const s2 = await chamarPagina(wv, { acao: 'meus' }, app ? 25000 : 5000);
+        deu();
+        if (!app && resta() < 3000) return;
+        const s2 = await chamarPagina(wv, { acao: 'meus' }, app ? 25000 : Math.min(5000, resta()));
         if (s2.valida) guardar(store, s2, Date.now() + ENTRE_MS);
       } else if (r.s === 401) fim('nao', { parou: 'acesso' });
       else if (r.fora || r.desafio || r.s === 403) fim('nao', { parou: 'bloqueio' });

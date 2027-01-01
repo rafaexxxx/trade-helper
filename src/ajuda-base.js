@@ -4,7 +4,7 @@
 //
 // dados/fila.json (por conta): { v: 2, ligada, itens: [{ k, dou, quer, tags }], off: { k: 1 }, par: { k: 'hold' | 'saiu' },
 //   saiu: { k: ms }, pausa: ms, frase: { u, f }, sites: { roli: { saidas: [{ t, r, k, dou }], vez: { k: ms }, ult, livre,
-//   falhas, parou, fora }, rout: o mesmo e { conta, limite, feitos, feitosEm, wAte, soTags } } }. Chega desligada: só sai anúncio depois que ele liga.
+//   falhas, parou, fora }, rout: o mesmo e { conta, limite, feitos, feitosEm, wAte, w, soTags } } }. Chega desligada: só sai anúncio depois que ele liga.
 const api = require('api');
 
 const MIN = 60000;
@@ -383,9 +383,10 @@ async function rodar(store, u, app, cat) {
 function minutosWidget(store, u) {
   const d = ler(store);
   if (!d.ligada) return null;
-  const l = Object.keys(SITES).filter((s) => !d.sites[s].fora && !d.sites[s].parou && SITES[s].noWidget(d.sites[s]) && SITES[s].tem(d.sites[s], String(u)));
+  const l = Object.keys(SITES).filter((s) => !d.sites[s].fora && !d.sites[s].parou && SITES[s].tem(d.sites[s], String(u)));
   if (!l.length) return null;
-  const falta = Math.min(...l.map((s) => espera(d, s) - Date.now()));
+  // wAte = quando o RoUtility tenta de novo no widget.
+  const falta = Math.min(...l.map((s) => Math.max(espera(d, s), SITES[s].noWidget(d.sites[s]) ? 0 : d.sites[s].wAte) - Date.now()));
   return falta > 0 ? Math.min(30, falta / MIN + 0.1) : 15;
 }
 
