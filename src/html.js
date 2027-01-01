@@ -83,7 +83,7 @@ ${avaliador.folhas() + anuncios.folha() + itens.folha() + cartao.tela()}
 
 ${scriptPrincipal(r, cfg)}
 ${avaliador.script(av.json, cfg) + anuncios.script(cfg, meuId, r.meusItens, r.alvos, r.abertos, r.spam && r.spam.robux, r.fama) + avaliador.tela()}
-${plano.script(r.spam && r.spam.robux) + spam.script(cfg, meuId, r.spam)}
+${plano.script(r.spam && r.spam.robux, r.ideiasGasto) + spam.script(cfg, meuId, r.spam)}
 ${chegada.script(r.chegadas)}
 ${cartao.script(avaliador.serializar(avaliador.PONTE), avaliador.serializar(cartao.parametrosGiro(cfg)))}
 ${itens.script(r)}

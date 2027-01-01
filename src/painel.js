@@ -1310,6 +1310,8 @@ async function executar(ctx) {
     await enviarLinha('0', false, true);
   }
 
+  // Itens que as Ideias já pediram nesta abertura: a página trocada continua a conta (plano.js).
+  let ideiasGasto = 0;
   function atenderLinhas(url) {
     // v6.12: PONTE + 'linhas?ids=1,2,3' = itens da proposta do Avaliar. Furam a
     // fila (vão para a frente); os que já estão guardados há menos de
@@ -1325,6 +1327,7 @@ async function executar(ctx) {
         const k = fila.ids.indexOf(id);
         if (k >= 0) fila.ids.splice(k, 1);
       }
+      if (/[?&]i=1/.test(url)) ideiasGasto += ids.length;
       fila.ids = ids.concat(fila.ids);
       rodarFila();
       return;
@@ -1365,6 +1368,7 @@ async function executar(ctx) {
     // DD-19: a página nova pede a chegada de novo.
     chegadaPedida = false;
     naTela = novo;
+    novo.ideiasGasto = ideiasGasto;
     await carregar(html.gerar(novo, cfg), 8000);
     desistiu = false;
   }

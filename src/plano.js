@@ -23,22 +23,27 @@ function css() {
 
 // ---------- Código que roda DENTRO da página ----------
 // A = window.thAN. SALDO0 = Robux salvos quando a tela foi montada (os Ajustes atualizam
-// window.thSaldoRobux). Usa as globais do avaliador.
-function paginaPlano(A, SALDO0) {
+// window.thSaldoRobux). GASTO0 = itens que as Ideias já pediram nesta abertura do app (a página
+// pode ter sido trocada). Usa as globais do avaliador.
+function paginaPlano(A, SALDO0, GASTO0) {
   var AN = A.AN;
   var PA = A.PA;
-  // Vendas/dia: "Todas" busca em rodadas de até PA.rec.maxBusca itens novos, com
-  // pausa, enquanto está aberta e ainda falta o que mostrar, até PA.rec.buscaTeto
-  // por abertura (sem rajada).
+  // Vendas/dia: busca em rodadas de até PA.rec.maxBusca itens novos, com pausa, enquanto
+  // falta o que mostrar, até PA.rec.buscaTeto por abertura (sem rajada). Começa sozinha
+  // (porTras); as vendas guardadas no iPhone já montam a lista na hora.
   var est = {
     sec: 'todas', ativo: false, cache: null, timer: null, trocas: [],
-    pedidos: {}, gasto: 0,
+    pedidos: {}, gasto: GASTO0,
     rodando: false, livreEm: 0, proxima: null, aguarda: false, fixos: [],
     // livres = itens que o "Atualizar" deixa pedir de novo; ate = quando o "Preparando" acaba.
     livres: {}, ate: 0, fimEspera: null,
+    // tras = nova tentativa da busca por trás; feito = as contas (dados()) em que ela acabou.
+    tras: null, feito: null,
   };
+  // A busca por trás começa este tempo depois da página (Início e Anúncios vão antes).
+  var TRAS_MS = 6000;
   // "Preparando" fica no máximo este tempo; a busca continua por trás.
-  var ESPERA_MS = 15000;
+  var ESPERA_MS = 5000;
   // Por forma: até 5 recebendo 1 item e até 5 downgrades (10 na lista).
   var MAX_TROCAS = 5;
   // Com 1 item livre, os 8 de 1 por 1 mais perto do meio da faixa têm as vendas
@@ -306,6 +311,7 @@ function paginaPlano(A, SALDO0) {
     est.ate = 0;
     if (est.aguarda || !AN.meus.length) return;
     est.gasto = 0;
+    est.feito = null;
     var d = dados();
     d.up.concat(d.robA, d.um).map(doItem).concat(d.down.map(recDe)).forEach(function (l) {
       l.forEach(function (i) {
@@ -397,6 +403,19 @@ function paginaPlano(A, SALDO0) {
     conferir(grupos);
     est.aguarda = chegando();
   }
+  // A mesma busca com "Todas" fora da tela. Só quando a fila das outras telas está vazia.
+  function porTras() {
+    if (!PA.meuId || !AN.meus.length || Object.keys(est.pedidos).some(A.pendente)) return;
+    if (A.ocupado()) {
+      clearTimeout(est.tras);
+      est.tras = setTimeout(window.thPlanoMudou, 3000);
+      return;
+    }
+    var d = dados();
+    if (est.feito === d) return;
+    buscar(d);
+    if (!est.aguarda) est.feito = d;
+  }
   // Mostra "Preparando"? Só com busca no ar e até ESPERA_MS da 1ª vez que esperou (ir às
   // Guardadas e voltar não recomeça). No fim do tempo, redesenha.
   function preparar() {
@@ -426,7 +445,10 @@ function paginaPlano(A, SALDO0) {
       window.thTrade.lados(r) + '<div class="an-pe">' + A.vereditoHtml(r) + '<button type="button" class="btn" data-faz="donos" style="padding:0 18px">Ver donos</button></div></article>';
   }
   function desenhar() {
-    if (!est.ativo || $('aba-plano').classList.contains('oculto')) return;
+    if (!est.ativo) return;
+    var fora = $('aba-plano').classList.contains('oculto');
+    if (fora || est.sec === 'salvas') porTras();
+    if (fora) return;
     var h;
     if (est.sec === 'salvas') {
       est.trocas = window.thGuardadas.lista();
@@ -457,12 +479,14 @@ function paginaPlano(A, SALDO0) {
     for (var n = 0; n < Math.min(cs.length, 8); n++) A.anima(cs[n], [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], n * 35);
     if (cs[0]) A.detalhes(cs[0]);
   }
-  // Primeira vez: mostra a tela com "Preparando" e só depois faz as contas.
+  // Contas já feitas (pela busca por trás): desenha na hora. Senão, a tela abre e a lista
+  // entra logo depois.
   window.thAbrirPlano = function () {
     est.fixos = [];
-    if (est.ativo) { desenhar(); entrar(); return; }
     est.ativo = true;
-    $('pl-pane').innerHTML = PA.meuId && AN.meus.length ? preparando() : '';
+    if (est.cache) { desenhar(); entrar(); return; }
+    $('pl-pane').innerHTML = '';
+    $('pl-pane').thH = null;
     setTimeout(function () { desenhar(); entrar(); }, 60);
   };
   // Vendas, miniaturas, anúncios ou Robux novos: várias chamadas = um redesenho.
@@ -506,12 +530,16 @@ function paginaPlano(A, SALDO0) {
   });
   // Painel aberto direto nesta parte (aba pedida).
   if (!$('aba-plano').classList.contains('oculto')) window.thAbrirPlano();
+  setTimeout(function () {
+    est.ativo = true;
+    window.thPlanoMudou();
+  }, TRAS_MS);
 }
 
 // <script> da parte. Vem depois do Avaliar (window.thTrade).
-function script(saldoRobux) {
+function script(saldoRobux, gasto) {
   return '<script>\n' +
-    'if (window.thAN && window.thTrade) (' + paginaPlano.toString() + ')(window.thAN, ' + (Math.floor(Number(saldoRobux)) || 0) + ');\n' +
+    'if (window.thAN && window.thTrade) (' + paginaPlano.toString() + ')(window.thAN, ' + (Math.floor(Number(saldoRobux)) || 0) + ', ' + (Number(gasto) || 0) + ');\n' +
     '</script>';
 }
 

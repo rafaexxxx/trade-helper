@@ -1330,7 +1330,8 @@ function paginaAnuncios(D, P, PA) {
         setTimeout(function () {
           var f = document.createElement('iframe');
           f.style.display = 'none';
-          f.src = P.ponte + 'linhas?ids=' + p.join(',') + '&t=' + Date.now() + n;
+          // i=1: pedido das Ideias (o painel conta, para o limite valer por abertura do app).
+          f.src = P.ponte + 'linhas?ids=' + p.join(',') + (deNovo ? '&i=1' : '') + '&t=' + Date.now() + n;
           document.body.appendChild(f);
           setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 5000);
         }, n * 400);
@@ -1347,6 +1348,8 @@ function paginaAnuncios(D, P, PA) {
     linha: function (id) { return LN[id]; },
     pendente: function (id) { return !!vendasAn.pendentes[id]; },
     jaPedido: function (id) { return !!vendasAn.pedidosPor[id]; },
+    // Há anúncios sendo lidos ou vendas a caminho?
+    ocupado: function () { return estado.carregando || estado.analisando || Object.keys(vendasAn.pendentes).length > 0; },
     pedirLinhas: pedirLinhas, pedirMiniaturas: pedirMiniaturas,
   };
 
