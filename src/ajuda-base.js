@@ -2,7 +2,7 @@
 // carrega o que está na lista do versao.json. Roda no app e no widget, também no modo leve:
 // por isso só usa o api.js. A página da fila é a ajuda-telas.js.
 //
-// dados/fila.json (por conta): { ligada, itens: [{ k, dou, quer, tags }], off: { k: 1 }, par: { k: 'hold' | 'saiu' },
+// dados/fila.json (por conta): { v: 2, ligada, itens: [{ k, dou, quer, tags }], off: { k: 1 }, par: { k: 'hold' | 'saiu' },
 //   saiu: { k: ms }, pausa: ms, frase: { u, f }, sites: { roli: { saidas: [{ t, r, k, dou }], vez: { k: ms }, ult, livre,
 //   falhas, parou, fora }, rout: o mesmo e { conta, limite, feitos, feitosEm, wAte, soTags } } }. Chega desligada: só sai anúncio depois que ele liga.
 const api = require('api');
@@ -29,6 +29,9 @@ function comTempo(p, ms) {
 // ---------- Arquivo ----------
 function ler(store) {
   const d = objeto(store.ler(ARQ));
+  // v 2: só anúncio criado por ele. Os que o app montava sozinho saem e a fila desliga; a conta
+  // das 24 h, as esperas e os acessos ficam.
+  if (d.v !== 2) Object.assign(d, { v: 2, ligada: false, itens: [], off: {}, par: {}, saiu: {} });
   d.itens = lista(d.itens);
   for (const c of ['off', 'par', 'saiu', 'sites']) d[c] = objeto(d[c]);
   for (const s of Object.keys(SITES)) {
@@ -401,7 +404,7 @@ function paraPagina(store, u) {
     const noSite = x.feitosEm > Date.now() - HORA ? Number(x.feitos) || 0 : 0;
     sites[s] = {
       tem, on: tem && !x.fora, uso: Math.max(em24h(d, s).length, noSite), parou: x.fora ? '' : x.parou || '',
-      em: Math.max(espera(d, s), Number(d.pausa) || 0, prox ? quando(prox) : 0), k: prox ? prox.k : '', soApp: !SITES[s].noWidget(x),
+      em: Math.max(espera(d, s), Number(d.pausa) || 0, prox ? quando(prox) : 0), k: prox ? prox.k : '', soApp: !SITES[s].noWidget(x), soTags: !!x.soTags,
     };
   }
   return {
@@ -410,21 +413,35 @@ function paraPagina(store, u) {
   };
 }
 
+const porAnuncio = (d) => [d.off, d.par, d.saiu].concat(Object.keys(SITES).map((s) => d.sites[s].vez));
 const ACOES = {
-  // A lista montada na página (ajuda-telas.js). O que ele desligou continua desligado.
-  lista(store, u, q) {
-    const itens = [];
-    for (const k of String(q.d || '').split(';')) {
-      const a = deChave(k);
-      if (a && itens.length < 40 && !itens.some((i) => i.k === a.k)) itens.push(a);
-    }
+  // Um anúncio criado ou editado por ele: k = como ficou, era = como estava (editar), v = ligado.
+  salva(store, u, q) {
+    const a = deChave(q.k);
+    if (!a) return { falhou: true };
     mudar(store, (d) => {
-      const fica = (m) => { for (const k of Object.keys(m)) if (!itens.some((i) => i.k === k)) delete m[k]; };
-      d.itens = itens;
+      if (a.k !== q.era && d.itens.some((i) => i.k === a.k)) return;
+      const n = d.itens.findIndex((i) => i.k === q.era);
+      if (n >= 0) d.itens[n] = a;
+      else d.itens.push(a);
+      // Editado continua com a mesma vez no rodízio.
+      if (n >= 0 && a.k !== q.era) {
+        for (const m of porAnuncio(d)) {
+          if (m[q.era]) m[a.k] = m[q.era];
+          delete m[q.era];
+        }
+      }
+      delete d.par[a.k];
+      if (q.v === '0') d.off[a.k] = 1;
+      else delete d.off[a.k];
       d.pausa = 0;
-      fica(d.par);
-      fica(d.saiu);
-      for (const s of Object.keys(SITES)) fica(d.sites[s].vez);
+    });
+  },
+  // Só da lista do app: no site nada é apagado.
+  apaga(store, u, q) {
+    mudar(store, (d) => {
+      d.itens = d.itens.filter((i) => i.k !== q.k);
+      for (const m of porAnuncio(d)) delete m[q.k];
     });
   },
   auto(store, u, q) {

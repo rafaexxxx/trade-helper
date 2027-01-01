@@ -29,6 +29,14 @@ function css() {
 .mu-dq .an-q{width:44px;border-radius:11px}
 .mu-dq .an-cai{top:-4px;right:-4px}
 .mu-dq u{height:28px;padding:0 9px;border:1px solid #4b515b;border-top-color:#666d78;border-radius:14px;background:linear-gradient(#41464f,#30343b);font-size:13px;font-weight:600;line-height:26px;text-decoration:none}
+.mu-t{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.mu-sug{border-style:dashed;border-color:var(--fio);background:none}
+.mu-tags{margin-top:12px}
+.mu-tags button{flex:0 1 auto;padding:0 13px;font-size:15px}
+.mu-tags button:disabled{opacity:.4}
+.mu-ped{margin:10px 0 0;font-size:15px;color:#b9bec6}
+.mu-ped b{color:#fff}
+.mu-av{margin-top:10px}
 .mu-txt{margin:0 0 12px;color:#b9bec6}
 .mu-frase{min-height:72px;padding:12px 14px;border:1.5px solid var(--fio);border-radius:16px;font-weight:600;overflow-wrap:anywhere}
 @media(max-width:389px){.mu-lg strong{font-size:36px}}
@@ -64,7 +72,7 @@ function paginaFila(A, PONTE, S) {
     return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + (m < 2160 ? ' dia' : ' dias');
   }
 
-  // ---------- Montar os anúncios ----------
+  // ---------- Anúncios e sugestões ----------
   // 'livre', 'hold' (tem, mas não dá para trocar agora) ou '' (não tem ou "Usar nas trades" desligado).
   function situacao(ids) {
     var n = {};
@@ -79,58 +87,146 @@ function paginaFila(A, PONTE, S) {
   function ad(dou, quer, tags) {
     return { k: [dou, quer, tags].map(function (l) { return l.slice().sort().join(); }).join('|'), dou: dou, quer: quer, tags: tags, on: true, t: 0 };
   }
-  // Pedindo itens: as trocas das Ideias. Com tags (do lado de quem anuncia): os maiores itens
-  // pedem downgrade e os grupos pedem upgrade, com any e demand.
-  var MAX_ITEM = 8;
-  var MAX_TAG = 12;
-  function novos() {
-    var ids = function (l) { return l.map(function (i) { return String(i.id); }); };
-    var a = (window.thPlanoTrocas ? window.thPlanoTrocas() : []).map(function (x) { return ad(ids(x.dou), ids(x.rec), []); });
-    var l = ids(AN.meusOrdenados).filter(function (id, k, t) { return t.indexOf(id) === k; });
-    var b = [];
-    var fortes = l.slice(0, Math.max(1, Math.min(4, Math.ceil(l.length / 3))));
-    var grupos = [[0, 2], [0, 3], [1, 3], [0, 4], [2, 5], [1, 5], [3, 7], [4, 6]].map(function (p) { return l.slice(p[0], p[1]); })
-      .filter(function (g) { return g.length > 1; });
-    var PF = [['downgrade'], ['downgrade', 'demand'], ['any', 'downgrade']];
-    var PG = [['upgrade'], ['demand', 'upgrade'], ['any', 'upgrade'], ['any', 'demand']];
-    for (var v = 0; v < 2; v++) {
-      for (var k = 0; k < Math.max(fortes.length, grupos.length); k++) {
-        if (fortes[k]) b.push(ad([fortes[k]], [], PF[(k + v) % 3]));
-        if (grupos[k]) b.push(ad(grupos[k], [], PG[(k + v * 2) % 4]));
-      }
-    }
-    var r = [];
-    for (var n = 0; n < Math.max(a.length, b.length); n++) {
-      if (b[n]) r.push(b[n]);
-      if (a[n]) r.push(a[n]);
-    }
-    return r;
-  }
-  // Fica o que ainda vale; entra o que falta. Só grava se mudou.
-  var montado = null; // os itens livres da última montagem
-  function montarLista() {
-    if (!eu || !AN.meus.length) return;
+  function achar(k) { return S.itens.filter(function (x) { return x.k === k; })[0]; }
+  // Sugestões: só aparecem, nunca entram sozinhas. No máximo 1 de upgrade (ele dá tantos itens
+  // quantos pede, ou mais) e 1 de downgrade: as trocas das Ideias ou, sem elas, com a tag.
+  var ideias = []; // [[upgrade], [downgrade]]
+  var montado = null; // os itens livres da última vez
+  function pensar() {
     montado = AN.meusOrdenados;
-    var n = { item: 0, tag: 0 };
-    var l = [];
-    function por(x) {
-      var tipo = x.quer.length ? 'item' : 'tag';
-      if (l.some(function (y) { return y.k === x.k; }) || n[tipo] >= (tipo === 'item' ? MAX_ITEM : MAX_TAG)) return;
-      n[tipo]++;
-      l.push(x);
-    }
-    S.itens.forEach(function (x) {
-      var s = situacao(x.dou);
-      if (!s || x.quer.some(function (id) { return AN.donos[id]; })) return;
-      if (s === 'livre' && x.quer.length && window.thPlanoVale && !window.thPlanoVale(x.dou, x.quer)) return;
-      por(x);
+    var ids = function (l) { return l.map(function (i) { return String(i.id); }); };
+    var l = ids(AN.meusOrdenados).filter(function (id, k, t) { return t.indexOf(id) === k; });
+    ideias = [[], []];
+    (window.thPlanoTrocas ? window.thPlanoTrocas() : []).forEach(function (x) {
+      ideias[x.dou.length >= x.rec.length ? 0 : 1].push(ad(ids(x.dou), ids(x.rec), []));
     });
-    novos().forEach(por);
-    function texto(t) { return t.map(function (x) { return x.k; }).join(';'); }
-    if (texto(l) === texto(S.itens)) return;
-    S.itens = l;
-    pedir('lista', '&d=' + encodeURIComponent(texto(l)));
+    if (l.length > 2) ideias[0].push(ad(l.slice(1, 3), [], ['upgrade']));
+    if (l.length) ideias[1].push(ad([l[0]], [], ['downgrade']));
     desenhar();
+  }
+  function sugestoes() {
+    return ideias.map(function (l) { return l.filter(function (x) { return !achar(x.k); })[0]; }).filter(Boolean);
+  }
+
+  // ---------- Criar e editar ----------
+  // X = { era (chave do que está sendo editado ou ''), on, d: [{ u, id }], q: [{ id }], tags }.
+  var TAGS = ['upgrade', 'downgrade', 'adds', 'robux', 'any'];
+  var T = window.thTrade;
+  var X = null;
+  var antes = '';
+  function foto() { return JSON.stringify([X.d, X.q, X.tags]); }
+  function maiuscula(g) { return g.charAt(0).toUpperCase() + g.slice(1); }
+  function idsDe(l) { return l.map(function (e) { return String(e.id); }); }
+  function feito() { return ad(idsDe(X.d), idsDe(X.q), X.tags); }
+  function abrirEditor(a, era) {
+    var usados = {};
+    X = {
+      era: era || '', on: !era || a.on, tags: a ? a.tags.slice() : [], q: a ? a.quer.map(function (id) { return { id: id }; }) : [],
+      d: a ? a.dou.map(function (id) {
+        // A cópia dele, as livres primeiro.
+        var c = A.carteira().filter(function (i) { return String(i.id) === id && !usados[i.uaid]; }).sort(function (x, y) { return x.hold - y.hold; })[0];
+        if (c) usados[c.uaid] = 1;
+        return c ? { u: c.uaid, id: id } : { id: id };
+      }) : [],
+    };
+    antes = foto();
+    editor();
+  }
+  function soma(l, conta) { return T.itens(l).reduce(function (s, i) { return s + conta(i); }, 0); }
+  function vb(i) { return i.vb; }
+  function total(l) {
+    var v = soma(l, vb);
+    return v ? ic('x') + A.curto(v) : '';
+  }
+  // O que dizer antes de guardar: { nao: o motor ou os sites não deixam sair, t: texto } ou null.
+  function aviso() {
+    var a = feito();
+    if (a.k !== X.era && achar(a.k)) return { nao: 1, t: 'Você já tem um anúncio igual.' };
+    var q = T.itens(X.q);
+    var d = T.itens(X.d);
+    for (var n = 0; n < q.length; n++) {
+      if (q[n].projected) return { nao: 1, t: q[n].nome + ' está projected.' };
+      if (AN.donos[q[n].id]) return { nao: 1, t: 'Você já tem ' + q[n].nome + '.' };
+    }
+    // A mesma conta do motor: o Rolimon's recusa pedido acima de 5 vezes a oferta.
+    var v = function (i) { return i.fora ? 0 : i.value > 0 ? i.value : i.rap; };
+    if (q.length && d.length && soma(X.q, v) > soma(X.d, v) * 5) return { nao: 1, t: 'Você pede mais de 5 vezes o que dá.' };
+    for (n = 0; n < d.length; n++) {
+      if (!AN.donos[d[n].id]) return { t: 'Você não tem mais ' + d[n].nome + '.' };
+      if (AN.ocultos[d[n].id]) return { t: d[n].nome + ' está fora das suas trades. Ligue "Usar nas trades" na ficha dele.' };
+      if (d[n].hold && situacao(a.dou) === 'hold') return { t: d[n].nome + ' está em hold. O anúncio sai quando ele voltar.' };
+    }
+    if (q.length && S.sites.rout.on && S.sites.rout.soTags) return { t: 'O RoUtility só aceita tags. Este sai só no Rolimon’s.' };
+    return null;
+  }
+  function editor() {
+    J.abrir({
+      html: function () {
+        var h = J.topo(X.era ? 'Editar anúncio' : 'Novo anúncio') + '<h3>Você quer<span>' + total(X.q) + '</span></h3><div class="an-q4">' + T.vagas(T.itens(X.q), 'q') + '</div><div class="an-sol mu-tags">' +
+          TAGS.map(function (g) {
+            var on = X.tags.indexOf(g) >= 0;
+            return '<button type="button" data-tag="' + g + '" aria-pressed="' + on + '"' + (!on && X.tags.length + X.q.length > 3 ? ' disabled' : '') + '>' + maiuscula(g) + '</button>';
+          }).join('') + '</div><h3>Você dá<span>' + total(X.d) + '</span></h3><div class="an-q4">' + T.vagas(T.itens(X.d), 'd') + '</div>';
+        var a = soma(X.q, vb);
+        var b = soma(X.d, vb);
+        var p = a && b ? Math.round((a - b) / b * 100) : 0;
+        if (a && b) h += '<p class="mu-ped">Você pede <b>' + (p ? Math.abs(p) + '% a ' + (p > 0 ? 'mais' : 'menos') : 'o mesmo value') + '</b></p>';
+        var v = aviso();
+        if (v) h += '<div class="pr mu-av">' + ic('aviso') + '<span><b>' + (v.nao ? 'Assim não sai' : 'Atenção') + '</b><small>' + A.esc(v.t) + '</small></span></div>';
+        return h + '<div class="an-fim' + (X.era ? '' : ' um') + '">' + (X.era ? '<button type="button" class="btn apaga" data-apaga="1">' + ic('lixo') + 'Apagar</button>' : '') +
+          '<button type="button" class="btn" data-guarda="1"' + (X.d.length && X.q.length + X.tags.length && !(v && v.nao) ? '' : ' disabled') + '>Guardar</button></div>';
+      },
+      tocar: function (b) {
+        var x = b.getAttribute('data-tira');
+        var k = b.getAttribute('data-pega');
+        var g = b.getAttribute('data-tag');
+        if (x) X[x.split(',')[0]].splice(Number(x.split(',')[1]), 1);
+        else if (g) X.tags = X.tags.indexOf(g) >= 0 ? X.tags.filter(function (y) { return y !== g; }) : X.tags.concat(g);
+        else if (k) {
+          if (k === 'q' && X.tags.length > 3) return window.thMsg('São até 4. Tire uma tag');
+          return T.escolher({
+            titulo: k === 'q' ? 'Quero estes itens' : 'Dou estes itens', meu: k === 'd', hold: k === 'd', max: k === 'q' ? 4 - X.tags.length : 4,
+            sel: k === 'd' ? X.d.filter(function (e) { return e.u; }) : X.q,
+            mudou: function (l) { X[k] = l; }, pronto: editor, sair: largar,
+          });
+        } else if (b.hasAttribute('data-apaga')) return apagar(X.era);
+        else if (b.hasAttribute('data-guarda')) return guardar();
+        else return;
+        J.redesenhar();
+      },
+      sair: largar,
+    });
+  }
+  function largar() {
+    var era = X;
+    var a = antes;
+    if (foto() !== a) window.thMsg('Saiu sem guardar', function () { X = era; antes = a; editor(); });
+  }
+  function salvar(a, era) {
+    var velho = era ? achar(era) : null;
+    if (velho) {
+      a.t = velho.t;
+      S.itens[S.itens.indexOf(velho)] = a;
+    } else S.itens.push(a);
+    pedir('salva', '&k=' + encodeURIComponent(a.k) + '&era=' + encodeURIComponent(era || '') + '&v=' + (a.on ? 1 : 0));
+    desenhar();
+  }
+  function guardar() {
+    var a = feito();
+    a.on = X.on;
+    J.fechar();
+    salvar(a, X.era);
+    window.thFesta();
+    window.thMsg(S.ligada ? 'Anúncio guardado' : 'Guardado. Ligue lá em cima para sair');
+  }
+  function apagar(k) {
+    var a = achar(k);
+    J.fechar();
+    if (!a) return;
+    S.itens = S.itens.filter(function (x) { return x !== a; });
+    pedir('apaga', '&k=' + encodeURIComponent(k));
+    desenhar();
+    window.thMsg('Anúncio apagado', function () { salvar(a, ''); });
   }
 
   // ---------- Desenho ----------
@@ -177,22 +273,32 @@ function paginaFila(A, PONTE, S) {
         if (q && (!f || q.ms > f.ms)) f = q;
       });
       sub = 'Em hold' + (f ? ', volta em ' + f.t : '');
-    }
+    } else if (par) sub = 'Item fora das suas trades';
     return '<article class="an-c"><div class="mu-topo"><div><b' + (par ? ' class="neg"' : '') + '>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' +
-      chave(x.on, 'data-um="' + x.k + '"', 'Este anúncio') + '</div><div class="mu-dq"><small>Dá</small><span>' +
-      x.dou.map(function (id) { return mini(id, situacao([id]) !== 'livre'); }).join('') + '</span></div><div class="mu-dq"><small>Quer</small><span>' +
-      x.quer.map(function (id) { return mini(id); }).join('') + x.tags.map(function (g) { return '<u>' + g.charAt(0).toUpperCase() + g.slice(1) + '</u>'; }).join('') + '</span></div></article>';
+      chave(x.on, 'data-um="' + x.k + '"', 'Este anúncio') + '</div>' + miolo(x, 'data-edita="' + x.k + '" aria-label="Editar anúncio"') + '</article>';
+  }
+  function miolo(x, dados) {
+    return '<button type="button" class="mu-t" ' + dados + '><span class="mu-dq"><small>Dá</small><span>' +
+      x.dou.map(function (id) { return mini(id, situacao([id]) !== 'livre'); }).join('') + '</span></span><span class="mu-dq"><small>Quer</small><span>' +
+      x.quer.map(function (id) { return mini(id); }).join('') + x.tags.map(function (g) { return '<u>' + maiuscula(g) + '</u>'; }).join('') + '</span></span></button>';
+  }
+  function sugestao(x) {
+    return '<article class="an-c mu-sug"><div class="mu-topo"><div><b>Sugestão</b><small>Só entra se você guardar</small></div>' +
+      '<button type="button" class="btn sec" data-sug="' + x.k + '">Usar</button></div>' + miolo(x, 'data-sug="' + x.k + '" aria-label="Usar a sugestão"') + '</article>';
   }
   function desenhar() {
     if (ver) {
       var p = S.ligada ? proximo() : null;
-      var h = S.itens.length ? cima() + S.itens.map(function (x) { return cartao(x, p); }).join('')
-        : '<div class="meio"><span class="ic">' + ic('mega') + '</span><b>Nenhum anúncio seu</b><small>Eles são montados com os seus itens livres.</small></div>';
+      var g = sugestoes();
+      // O botão vem antes da lista: fica à vista com qualquer número de anúncios.
+      var h = (S.itens.length ? cima() + '<button type="button" class="btn" data-novo="1">' + ic('mais') + 'Novo anúncio</button>' + S.itens.map(function (x) { return cartao(x, p); }).join('')
+        : '<div class="meio"><span class="ic">' + ic('mega') + '</span><b>Nenhum anúncio seu</b><small>Monte um e ele sai sozinho.</small><button type="button" class="btn" data-novo="1">Novo anúncio</button></div>') +
+        g.map(sugestao).join('');
       if (raiz.thH !== h) {
         raiz.thH = h;
         raiz.innerHTML = h;
         var ids = [];
-        S.itens.forEach(function (x) { ids = ids.concat(x.dou, x.quer); });
+        S.itens.concat(g).forEach(function (x) { ids = ids.concat(x.dou, x.quer); });
         A.pedirMiniaturas(ids);
       }
     }
@@ -266,6 +372,12 @@ function paginaFila(A, PONTE, S) {
       if (!x) return;
       x.on = !x.on;
       pedir('um', '&k=' + encodeURIComponent(x.k) + '&v=' + (x.on ? 1 : 0));
+    } else if (d.novo) return abrirEditor(null);
+    else if (d.edita) return achar(d.edita) && abrirEditor(achar(d.edita), d.edita);
+    else if (d.sug) {
+      var g = sugestoes().filter(function (i) { return i.k === d.sug; })[0];
+      if (g) abrirEditor(g);
+      return;
     } else if (d.conecta) return conectar(d.conecta);
     else if (d.tenta) return pedir('site', '&s=' + d.tenta + '&v=1');
     else if (d.solta) return pedir('site', '&s=' + d.solta + '&v=0');
@@ -289,29 +401,24 @@ function paginaFila(A, PONTE, S) {
     if (!meus) return;
     desenhar();
     A.umAum(raiz.children);
-    setTimeout(montarLista, 60);
+    setTimeout(pensar, 60);
   };
   $('an-sub').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-an]');
     if (b) window.thAnSub(b.getAttribute('data-an') === 'meus');
   });
-  // Com a fila ligada ou a tela aberta: refaz a lista se os itens mudaram, e nas primeiras voltas
-  // espera as trocas das Ideias (as vendas chegam aos poucos). O relógio anda junto.
-  var voltas = 0;
+  // Com a tela aberta, o relógio anda e as sugestões mudam se os itens mudaram.
   setInterval(function () {
-    if (!ver && !S.ligada) return;
-    if (montado !== AN.meusOrdenados || (voltas < 9 && S.itens.filter(function (x) { return x.quer.length; }).length < MAX_ITEM)) {
-      voltas++;
-      montarLista();
-    }
-    if (ver) desenhar();
+    if (!ver) return;
+    if (montado !== AN.meusOrdenados) pensar();
+    else desenhar();
   }, 20000);
   desenhar();
 }
 
 // Vem depois dos Ajustes e das Ideias (window.thJan e window.thPlanoTrocas).
 function script(fila) {
-  return '<script>\nif (window.thAN && window.thJan) (' + paginaFila.toString() + ')(window.thAN, ' + avaliador.serializar(avaliador.PONTE) + ', ' + avaliador.serializar(fila) + ');\n</script>';
+  return '<script>\nif (window.thAN && window.thTrade) (' + paginaFila.toString() + ')(window.thAN, ' + avaliador.serializar(avaliador.PONTE) + ', ' + avaliador.serializar(fila) + ');\n</script>';
 }
 
 module.exports = { css, script };

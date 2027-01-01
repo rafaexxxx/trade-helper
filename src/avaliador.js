@@ -470,8 +470,9 @@ function paginaAvaliar(D, P) {
 
   // ---------- Janela de escolher itens ----------
   // o = { titulo, meu (os itens dele; senão, o catálogo com busca), sel: [entradas],
-  // mudou(entradas) a cada toque, pronto(), sair() }.
+  // mudou(entradas) a cada toque, pronto(), sair(), max (4), hold (marca os em hold) }.
   function escolher(o) {
+    var max = o.max || MAX;
     var q = '';
     var sel = o.sel.map(function (e) { return String(o.meu ? e.u || e.id : e.id); });
     var ini = sel.slice();
@@ -495,7 +496,7 @@ function paginaAvaliar(D, P) {
         var k = chave(i);
         por[k] = i;
         var on = sel.indexOf(k) >= 0;
-        return A.celula(i, 'data-k="' + esc(k) + '"' + (sel.length >= MAX && !on ? ' disabled' : ''), on);
+        return A.celula(i, 'data-k="' + esc(k) + '"' + (sel.length >= max && !on ? ' disabled' : ''), on, o.hold);
       }).join('') || '<p>' + (q.trim() ? 'Nenhum item com esse nome' : 'Nenhum item ainda') + '</p>';
     }
     function total() {
@@ -507,16 +508,16 @@ function paginaAvaliar(D, P) {
       for (var n = 0; n < cs.length; n++) {
         var on = sel.indexOf(cs[n].getAttribute('data-k')) >= 0;
         cs[n].setAttribute('aria-pressed', on);
-        cs[n].disabled = !on && sel.length >= MAX;
+        cs[n].disabled = !on && sel.length >= max;
       }
-      $('jan-n').textContent = sel.length + ' de ' + MAX;
+      $('jan-n').textContent = sel.length + ' de ' + max;
       $('jan-t').innerHTML = total();
       o.mudou(sel.map(function (k) { return o.meu ? { u: k, id: por[k] ? por[k].id : '' } : { id: k }; }));
     }
     window.thJan.abrir({
       html: function () {
         var g = grade();
-        return window.thJan.topo(o.titulo, '<small id="jan-n">' + sel.length + ' de ' + MAX + '</small>') +
+        return window.thJan.topo(o.titulo, '<small id="jan-n">' + sel.length + ' de ' + max + '</small>') +
           (o.meu ? '' : '<label class="in-busca">' + ic('lupa') + '<input id="jan-q" placeholder="Buscar item" aria-label="Buscar item" value="' + esc(q) + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>') +
           '<div class="an-grade" id="jan-g">' + g + '</div><div class="an-fim"><button type="button" class="btn sec" data-zera="1">Limpar</button>' +
           '<button type="button" class="btn" data-pronto="1">Pronto<span class="an-tt" id="jan-t">' + total() + '</span></button></div>';

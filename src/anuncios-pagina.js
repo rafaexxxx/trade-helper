@@ -1504,9 +1504,10 @@ function paginaAnuncios(D, P, PA) {
     return t ? ic('x') + curto(t) : '';
   }
   // Item num quadro com o value embaixo; escolhido = borda roxa e ✓.
-  function celula(i, atrib, on) {
+  // hold = mostra o relógio no item em hold.
+  function celula(i, atrib, on, hold) {
     return '<button type="button" class="an-cel" ' + atrib + ' aria-pressed="' + on + '" aria-label="' + esc(i.nome) + '"><span class="an-q">' + miniatura(i.id) +
-      '<i class="an-ok">' + ic('ok') + '</i></span><small>' + curto(i.vb) + '</small></button>';
+      (hold && i.hold ? '<span class="in-re so">' + ic('relogio') + '</span>' : '') + '<i class="an-ok">' + ic('ok') + '</i></span><small>' + curto(i.vb) + '</small></button>';
   }
   function janFiltro() {
     var dou = itensDou();

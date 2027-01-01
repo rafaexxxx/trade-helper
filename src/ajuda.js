@@ -105,9 +105,9 @@ function paginaAjustes(A, PONTE, nome) {
   // ---------- Ajuda ----------
   var PARTES = ['Números', 'Trades', 'Sinais'];
   var LINHAS = [
-    [['x', 'Value', 'Quanto a comunidade diz que o item vale.'], ['x', 'RAP', 'Média das vendas recentes no Roblox.'], ['x', 'Last', 'Preço da última venda.']],
+    [['x', 'Value', 'Quanto a comunidade diz que o item vale.'], ['x', 'RAP', 'Média das vendas recentes no Roblox.'], ['x', 'Last', 'O menor preço à venda agora.']],
     [['raio', 'Upgrade', 'Você dá vários e recebe 1 maior. Pagar um pouco a mais é normal.'], ['setas', 'Downgrade', 'Você dá 1 maior e recebe vários. Aqui você tem que ganhar.'], ['alvo', 'Match', 'A pessoa quer exatamente um item seu.']],
-    [['cai', 'Seta vermelha', 'O value pode cair: está bem acima do RAP e da última venda.'], ['erro', 'Exclamação', 'RAP inflado. Não confie nele.'], ['relogio', 'Relógio', 'Item em hold, ainda não dá para trocar.']],
+    [['cai', 'Seta vermelha', 'O value pode cair: está bem acima do RAP e do Last.'], ['erro', 'Exclamação', 'RAP inflado. Não confie nele.'], ['relogio', 'Relógio', 'Item em hold, ainda não dá para trocar.']],
   ];
   // Nos sinais, a foto é de um item dele (de preferência um que está assim agora).
   function exemplo(sinal, k) {
